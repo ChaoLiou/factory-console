@@ -45,7 +45,7 @@
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
-      "sha256": "ae4ef808cc687aba973f4a706bf092c47b8cd6b8320eaf460c41fcf3e51c3f80"
+      "sha256": "74738256c66a06a4b7f27406948d98177d4bf5c6a77596fa225535a31fc08eb5"
     },
     ".claude/skills/fac-triage/SKILL.md": {
       "mode": "file",
@@ -57,7 +57,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "70c33d60f34289b6fdcf3106bbd31d05f9e3d6d0f11e496ee289d58abf7c8a43"
+      "sha256": "21adc189a38421b7e90aa132966e17ed32e545ea303053dbbbcbe6ff467b9402"
     },
     ".factory/security.md": {
       "mode": "file",
