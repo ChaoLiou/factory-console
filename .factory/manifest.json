@@ -45,7 +45,7 @@
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
-      "sha256": "74738256c66a06a4b7f27406948d98177d4bf5c6a77596fa225535a31fc08eb5"
+      "sha256": "859fa9f3cfb20ba10a0c8568b2b04f2fe4342fe09adcea42076b5bec124fd49f"
     },
     ".claude/skills/fac-triage/SKILL.md": {
       "mode": "file",
@@ -59,13 +59,17 @@
       "mode": "file",
       "sha256": "21adc189a38421b7e90aa132966e17ed32e545ea303053dbbbcbe6ff467b9402"
     },
+    ".factory/push-spec.sh": {
+      "mode": "file",
+      "sha256": "8eedd2674ac6c1823159964d065e936e1996d9eaef311490ae3af924cec12464"
+    },
     ".factory/security.md": {
       "mode": "file",
       "sha256": "28ef28f7cdccbd724194b48e8b23c20bdc4f916c6ae1d5daef5fb8e029fb2c50"
     },
     ".factory/tools.json": {
       "mode": "file",
-      "sha256": "41d2e8bf32035e4c017e31f1fc6f28b4ca43a5bbd1113c30788f5f24918ebc2c"
+      "sha256": "023ff784c2890eaee917a5a5f235f3e0df223da1b70e41a97c0cae5fc7c49969"
     },
     "CLAUDE.md": {
       "mode": "region",
