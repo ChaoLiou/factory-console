@@ -42,13 +42,65 @@ for pattern in station["allow"]:
 # 不管允許清單有沒有給 Write —— 2026-12-02 實測，只給 Read 的工人照樣寫得出檔案。
 # 那等於把 tools.json 整張架空。不加的話，-p 模式下沒列的工具一律被拒。
 #
-# < /dev/null：工人不讀 stdin。不然它會吃掉呼叫端後面的輸入。
-exec claude -p "載入 $skill 這份 skill，然後用它處理任務 #$task。
+worker=(claude -p "載入 $skill 這份 skill，然後用它處理任務 #$task。
 
 照那份 skill 的硬規則做。它沒寫的事不要做。
 做不到的時候停下來回報，不要找替代寫法繞過去。
 
 要送多行文字上 GitHub 時，先寫進 .factory/tmp/ 底下的檔案，再用 --body-file。" \
   --allowedTools "${allowed[@]}" \
-  --output-format text \
-  < /dev/null
+  --output-format text)
+
+# 哪幾站跑在 container 裡，看 factory.json 的 worker.container.skills。
+# 不在清單上的照舊在本機跑。
+image=$(python3 -c '
+import json, sys
+c = (json.load(open(sys.argv[1], encoding="utf-8")).get("worker") or {}).get("container") or {}
+print(c.get("image", "") if sys.argv[2] in c.get("skills", []) else "")
+' "$here/factory.json" "$skill")
+
+if [[ -z $image ]]; then
+  # < /dev/null：工人不讀 stdin。不然它會吃掉呼叫端後面的輸入。
+  exec "${worker[@]}" < /dev/null
+fi
+
+# ── container ──
+#
+# 工人看得到的只有：這座工廠的目錄、worktree 的目錄、兩把權杖。
+# 廠主的家目錄、~/.config/gh、~/.ssh、~/.claude 都不掛進去。
+#
+# 權杖放在 repo 外面，讀檔送進去，不寫進指令列。
+token_dir=${FAC_TOKEN_DIR:-$HOME/.config/factory}
+[[ -s $token_dir/claude-oauth-token ]] || {
+  echo "找不到 $token_dir/claude-oauth-token。先跑 claude setup-token，把印出來的權杖存進那個檔案（chmod 600）。" >&2
+  exit 1
+}
+if [[ -s $token_dir/gh-token ]]; then
+  gh_token=$(<"$token_dir/gh-token")
+else
+  echo "警告：沒有 $token_dir/gh-token，暫時借用 gh auth token。那把權杖碰得到你所有的 repo，換成只開這個 repo 的 fine-grained token。" >&2
+  gh_token=$(gh auth token)
+fi
+
+root=$(cd -- "$here/.." && pwd)
+# worktree 的 .git 指回主 repo 的 .git，所以主 repo 一定要用同一個絕對路徑掛進去。
+main_root=$(cd -- "$(git -C "$root" rev-parse --git-common-dir)/.." && pwd)
+mounts=(-v "$main_root:$main_root")
+[[ $root == "$main_root" ]] || mounts+=(-v "$root:$root")
+
+name="fac-${skill}-${task}-$(date +%H%M%S)"
+echo "container：$name（$image）。看進度：docker logs -f $name" >&2
+
+export GH_TOKEN=$gh_token
+CLAUDE_CODE_OAUTH_TOKEN=$(<"$token_dir/claude-oauth-token")
+export CLAUDE_CODE_OAUTH_TOKEN
+export GIT_AUTHOR_NAME=$(git -C "$root" config user.name) GIT_AUTHOR_EMAIL=$(git -C "$root" config user.email)
+export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+
+exec docker run --rm --init --name "$name" \
+  --label fac.skill="$skill" --label fac.task="$task" \
+  --user "$(id -u):$(id -g)" \
+  "${mounts[@]}" -w "$PWD" \
+  -e GH_TOKEN -e CLAUDE_CODE_OAUTH_TOKEN \
+  -e GIT_AUTHOR_NAME -e GIT_AUTHOR_EMAIL -e GIT_COMMITTER_NAME -e GIT_COMMITTER_EMAIL \
+  "$image" "${worker[@]}" < /dev/null
