@@ -1,0 +1,185 @@
+# 實作任務 — console
+
+來源任務：#2。需求與設計都已核准，這一份沒有動它們。
+
+依賴順序照 design 第 3 節：B1 → B2 → B3 → B4 → 其他四塊。B5 到 B8 之間沒有依賴。
+
+design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線的問題，交給腳手架修」。所以 B8 不做 `git fetch` 與「本機落後」的提示。
+
+---
+
+- [ ] 1. B1 server 骨架與設定
+- [ ] 1.1 專案骨架與 Node 版本規則
+  - 新增 `package.json`，`engines` 寫 `>=26.13.1 <27`，scripts 照 design 第 9 節的七個
+  - 依賴只加 design 5.1 列的那幾個
+  - 新增 `package-lock.json`、`.nvmrc`、`tsconfig.json`（strict）、`vitest.config.ts`
+  - `.gitignore` 加 `dist/`、`node_modules/`、`console.config.json`
+  - 新增 `scripts/check-node.mjs`、`scripts/check-lockfile.mjs`
+  - 可觀察完成狀態：`.nvmrc` 內容是 `26.13.1`；`package.json` 的依賴清單跟 design 5.1 逐項相同，沒有多一個；在 Node 26.13.0 跑 `npm run check:node` 失敗；只改 `package-lock.json` 時 `npm run check:lockfile` 失敗
+  - _Requirements: 1.1_
+  - _Boundary: B1 server 骨架與設定_
+- [ ] 1.2 設定與憑證
+  - 新增 `src/server/config.ts`：讀 `console.config.json`，照 design B1「設定」那張表補預設值；`CONSOLE_SOURCE=seed` 蓋過 `source`
+  - 新增 `console.config.example.json`
+  - 新增 `src/server/credential.ts`：啟動時跑一次 `gh auth token`，留在模組內的變數；`source` 是 `seed` 時不跑
+  - 可觀察完成狀態：測試裡設定沒給 `repo` 時，`repo` 從 `local_path` 的 `origin` 推出；推不出就啟動失敗；`credential.ts` 執行後 `process.env` 沒有多出任何鍵；`grep -rn "credential" src/server` 只有 `source/github.ts` 與 `events/writer.ts` 匯入它
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 3.1, 3.2_
+  - _Boundary: B1 server 骨架與設定_
+- [ ] 1.3 綁定、擋外來請求、安全標頭
+  - 新增 `src/server/guard.ts`：Host、Origin、內容型別三道檢查，與 design B1 列的三個安全標頭
+  - 新增 `src/server/app.ts`：組 design B1「路由」那張表的全部路由，表外回 404；送 `dist/web`
+  - 新增 `src/server/main.ts`：`hostname` 寫死 `127.0.0.1`，埠號沒給用 `4870`，綁不上就結束程序
+  - `GET /api/health` 回 `ok`；`GET /api/console` 回 `Console`，含 `has_credential`
+  - 沒有憑證時每一個 POST 直接回失敗「沒有憑證，按鈕不會送出」，不打 GitHub
+  - 證據路徑有 `..` 或跑出 `.factory/evidence/pr-<編號>/` 回 400
+  - 可觀察完成狀態：用 `app.request()` 打，`Host: evil.example` 回 403；POST 沒有 `Origin` 回 403；POST 的 `Content-Type` 是 `text/plain` 回 415；任何回應都沒有 `Access-Control-Allow-*`；每一個回應都帶 CSP、`nosniff`、`no-referrer`；沒有憑證時 POST 的假 Octokit 呼叫次數是 0；`/api/pulls/1/evidence/../x` 回 400
+  - _Requirements: 1.1, 1.2, 2.5, 2.6, 3.3, 6.11_
+  - _Boundary: B1 server 骨架與設定_
+- [ ] 1.4 工廠宣告與 CI
+  - 新增 `scripts/check-secrets.mjs`，擋 design 第 9 節列的六種憑證前綴
+  - `.factory/contract.json` 填 design 第 10 節那張表的 `preview`、`seed`、`allowance`
+  - `.factory/checks.json` 填 design 第 9 節那張表；row level security 寫 `applicable: false` 與理由
+  - `docs/tech-spec.md` 填「部署」「資料」「資料模型」「目錄結構」，「技術棧」底下加指令
+  - 不改 `SPEC.md`
+  - 可觀察完成狀態：`dist/` 裡放一個含 `ghp_` 開頭字串的檔案，`npm run check:secrets` 失敗；`contract.json` 的 `preview.address` 是 `http://127.0.0.1:4870`；`checks.json` 的 CI 欄位有 `npm audit --audit-level=high` 與 `npm run check:node`；`git diff --stat` 沒有 `SPEC.md`
+  - _Requirements: 2.2, 2.3_
+  - _Boundary: B1 server 骨架與設定_
+
+- [ ] 2. B2 讀取層
+- [ ] 2.1 讀取來源介面與 GitHub 實作
+  - 新增 `src/server/source/types.ts`：讀取來源的介面
+  - 新增 `src/server/source/github.ts`：用 Octokit 讀 design B2 列的每一種東西
+  - 新增 `GET /api/pulls/:number/diff` 與 `GET /api/pulls/:number/evidence/*`
+  - 不快取
+  - 可觀察完成狀態：`github.ts` 裡沒有任何模組層級的快取變數；同一個請求打兩次，假 Octokit 被呼叫兩次；`specs/` 從預設分支讀，不讀筆電的工作目錄
+  - _Requirements: 4.1, 4.2, 4.3, 5.10, 5.11, 5.12, 6.3, 6.4, 6.9, 8.1, 8.2, 12.1, 12.3_
+  - _Boundary: B2 讀取層_
+- [ ] 2.2 筆電上的兩個檔案
+  - 新增 `src/server/local/dispatch-state.ts`：讀 `.factory/dispatch-state.json`，照 `dispatch.py` 的 `signature()` 拆兩種格式，拆不開就原樣保留
+  - 新增 `src/server/local/traces.ts`：對每一筆任務、每一站都回「沒有」
+  - 可觀察完成狀態：測試輸入 `fac-ready` 拆出標籤、沒有 `phase`；輸入 `<標籤>|<phase>|<記號>` 拆出三段；輸入亂字串時 `DispatchRecord` 只有原始簽名；`traces.ts` 對任何輸入都回「沒有」
+  - _Requirements: 6.6, 6.7, 6.8_
+  - _Boundary: B2 讀取層_
+- [ ] 2.3 初始資料
+  - 新增 `src/server/source/seed.ts`，回跟 `github.ts` 一樣的形狀；`seed` 模式下 `local/` 兩個檔案改讀 `seed/`
+  - 新增 `seed/` 底下 design 5.4 列的五項，全部合成
+  - 新增 `scripts/seed-verify.mjs`，檢查 design 第 9 節最後一段列的每一種情況
+  - 可觀察完成狀態：`npm run seed:verify` 通過；刪掉 `seed/issues.json` 裡「帶兩個狀態標籤」那一筆之後它失敗；`seed/` 裡沒有這個 repo 真實任務的標題
+  - _Requirements: 2.5, 2.6_
+  - _Boundary: B2 讀取層_
+
+- [ ] 3. B3 產品產線推導
+- [ ] 3.1 派工表與共用模型
+  - 新增 `src/shared/model.ts`：design 第 7 節的十二個模型
+  - 新增 `src/server/line/table.ts`：用 `python3 -I` 載入 `local_path` 的 `.factory/dispatch.py`，把 `DISPATCH` 印成 JSON；讀不到就啟動失敗
+  - skill 對站照 design B3 那張表；表外的標籤當停靠點，標「表外的標籤」
+  - 可觀察完成狀態：對這個 repo 的 `.factory/dispatch.py` 真的跑一次，讀出的標籤集合等於 `DISPATCH` 的鍵；`dispatch.py` 的 `git diff` 是空的；把 `local_path` 指到沒有 `dispatch.py` 的目錄，server 啟動失敗
+  - _Requirements: 5.2_
+  - _Boundary: B3 產品產線推導_
+- [ ] 3.2 狀態串、路、計次、異常
+  - 新增 `src/server/line/derive.ts`：照 design B3「怎麼推」的七步
+  - 新增 `src/server/line/paths.ts`：一定畫的七種路與計次；表外的轉換標「表外的路」
+  - 新增 `GET /api/tasks` 與 `GET /api/tasks/:number`
+  - 可觀察完成狀態：測試裡每一條一定畫的路至少一筆合成 timeline；60 秒內先貼後撕不標異常；同時帶兩個狀態標籤標異常而且現在的站是空的；走過回頭二兩次的那筆 `PathEdge` 次數是 2；上一個狀態等於狀態串的倒數第二個
+  - _Requirements: 5.2, 5.3, 5.6, 5.9, 5.13, 14.2, 14.6, 14.7_
+  - _Boundary: B3 產品產線推導_
+- [ ] 3.3 留言歸屬、PR 對應、證據、等廠主
+  - 新增 `src/server/line/comments.ts`、`pull.ts`、`waiting.ts`，照 design B3 對應的四張表
+  - 可觀察完成狀態：第一行是 `## 風險說明 — ` 的留言歸審查而且不標推定；其他留言標「推定」；證據的七碼等於 head 前七碼才算數，head 換了就不算；同時對到兩個 PR 時標異常；規格一道 `generated` true、`approved` false 時，用 `spec.json` 的 `issue` 把那筆任務列進等廠主
+  - _Requirements: 6.4, 6.5, 6.9, 6.10, 7.1, 7.2, 7.3, 13.2_
+  - _Boundary: B3 產品產線推導_
+
+- [ ] 4. B4 GitHub 事件送出層
+- [ ] 4.1 七種 GitHub 事件
+  - 新增 `src/server/events/writer.ts`：只匯出 design B4 表上的七個函式，沒有一個收陣列，簽名裡沒有 repo 參數
+  - 新增 `src/server/events/labels.ts`：先貼新、再撕舊；兩步各自失敗照 design B4 那張表回報
+  - 送出前重讀目標，跟畫面的狀態不同就不送
+  - 失敗回 GitHub 的狀態碼與原文，不改寫
+  - 送 PR review 的 event 固定是 `COMMENT`
+  - 可觀察完成狀態：`writer.ts` 的匯出正好七個；每一個測試裡假 Octokit 收到的 owner/repo 都是設定的那一個；第二步失敗時回應含「任務現在帶兩個狀態標籤，派工會停下來」；畫面帶的狀態標籤跟 GitHub 上的不同時假 Octokit 寫入次數是 0；review 的 event 不是 `COMMENT` 的測試找不到入口
+  - _Requirements: 2.4, 3.4, 4.4, 4.6, 15.3, 15.4_
+  - _Boundary: B4 GitHub 事件送出層_
+- [ ] 4.2 合併與前端的失敗處理
+  - 合併照 design B4「合併」那三步：重讀、重算證據、帶 head sha merge
+  - 新增 `src/web/api.ts`：一律同源、一律 JSON；送出後顯示「送出中」；失敗原樣交給畫面，畫面維持送出前的樣子
+  - 可觀察完成狀態：證據不算數時 merge 沒被呼叫，回「這個 PR 現在沒有算數的證據」；head sha 跟畫面不同時不送；`api.ts` 遇到 HTTP 500、網路斷掉、回應不是 JSON 三種，都回失敗而不是成功
+  - _Requirements: 4.5, 4.6, 4.7, 13.2, 13.3_
+  - _Boundary: B4 GitHub 事件送出層_
+
+- [ ] 5. B5 產品產線畫面
+- [ ] 5.1 首頁與產品產線
+  - 新增 `vite.config.ts`、`src/web/index.html`、`main.tsx`、`Home.tsx`、`Waiting.tsx`、`line/LineView.tsx`
+  - 首頁三區：等廠主、開著的、關掉的；頂端顯示 repo 與「沒有憑證」標記
+  - 八站橫排 SVG，四種樣子；沒走的站與路是灰色；路上寫次數
+  - 時間一律顯示絕對時間
+  - 可觀察完成狀態：在 `seed` 模式打開首頁，三區都有任務；頂端有 repo 名稱與「沒有憑證，按鈕不會送出」；帶兩個狀態標籤的那筆畫成異常；走過兩次的路上寫 2；畫面上找不到「前」「ago」這類相對時間
+  - _Requirements: 2.6, 3.3, 4.6, 4.7, 5.1, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 7.1, 7.2, 7.3_
+  - _Boundary: B5 產品產線畫面_
+- [ ] 5.2 一站的資訊與文字顯示
+  - 新增 `src/web/line/StationPanel.tsx`、`src/web/Text.tsx`
+  - 點任何一站打開那一站的資訊，欄位照 `StationView`；沒走過的站說明它做什麼與為什麼沒走到
+  - 動作紀錄是「沒有」時標「沒有動作紀錄」
+  - `Text.tsx` 用 `react-markdown`，不開原始 HTML；圖片與錄影位址改寫成 `/api/pulls/:number/evidence/*`，其他外部圖片不載入
+  - 證據區預設展開
+  - 可觀察完成狀態：在 `seed` 模式點一站沒走過的站，看得到說明；點實作站看得到 PR 編號、分支、狀態、CI 狀態；任務內文含 `<script>` 與外部 `<img>` 時，DOM 裡沒有 `script` 元素，也沒有指向外部網域的 `img`；證據區不點就看得到截圖
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 13.1_
+  - _Boundary: B5 產品產線畫面_
+
+- [ ] 6. B6 規格檔案與三道核准
+- [ ] 6.1 讀規格與改檔案
+  - 新增 `src/server/specs/specs.ts` 的「讀」與「改檔案」兩個動作；新增 `GET /api/specs`、`GET /api/specs/:feature`、`POST /api/specs/:feature/files/:file`
+  - 檔名只認 `requirements.md`、`design.md`、`tasks.md`
+  - 帶 sha 直接 commit 到預設分支。commit 訊息照 design B6
+  - sha 對不上就不送，回最新內容
+  - 新增 `src/web/specs/SpecPage.tsx`、`SpecEditor.tsx`；`spec.json` 唯讀；sha 對不上時顯示逐行差異，廠主的修改留在編輯框
+  - 可觀察完成狀態：`POST .../files/spec.json` 回失敗而且假 Octokit 寫入次數是 0；sha 舊了時寫入次數是 0、回應含最新內容；commit 訊息是 `#2 控制台改 specs/console/design.md`；`spec.json` 沒有 `issue` 時畫面標「找不到來源任務」
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9_
+  - _Boundary: B6 規格檔案與三道核准_
+- [ ] 6.2 核准與退回
+  - `specs.ts` 的「核准」與「退回」兩個動作；新增 `POST /api/specs/:feature/approve`、`POST /api/specs/:feature/return`
+  - server 重查：這一道 `generated` true、`approved` false，前一道 `approved` true，sha 對得上
+  - 核准：一個 commit，只改那一道的 `approved` 與 `updated_at`
+  - 退回：一個 commit，只改那一道的 `generated`、`phase`、`updated_at`；然後在來源任務下留言，開頭 `## 廠主：退回 <道>`
+  - 先 commit 後留言；commit 失敗不留言；留言失敗回「`spec.json` 已經退回，原因沒留成」
+  - 新增 `src/web/specs/ApprovalBar.tsx`：按鈕旁顯示那一道全文，全文載入失敗不顯示按鈕；退回原因空的送不出去；沒有來源任務不顯示退回
+  - 可觀察完成狀態：退回 tasks 後 `phase` 是 `design-generated`；退回 design 後是 `requirements-generated`；退回 requirements 後是 `initialized`；commit 的 diff 只有 `spec.json` 一個檔案、只動那一道與 `updated_at`；前一道沒核准時寫入次數是 0；退回原因空白時寫入次數是 0；commit 失敗時建留言的次數是 0
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10_
+  - _Boundary: B6 規格檔案與三道核准_
+
+- [ ] 7. B7 關卡與分辨的按鈕
+- [ ] 7.1 入口與分辨
+  - 新增 `src/web/actions/NewTask.tsx`、`Triage.tsx`；新增 `POST /api/tasks`、`/answer`、`/status`、`/kind`
+  - 開任務不貼任何 `fac-` 標籤
+  - 回答：一則留言加一次 `fac-needs-info` 換 `fac-triage`
+  - `fac-needs-decision` 只給 `fac-triage` 與 `fac-wont-do`
+  - 改判狀態只認五個，改判類型只認四個；server 端也照這兩張表擋
+  - 可觀察完成狀態：開任務時假 Octokit 收到的 labels 是空的；`/status` 送 `fac-in-pr` 回失敗、寫入次數是 0；`/kind` 送 `fac-kind-x` 回失敗；`fac-needs-decision` 的任務送 `fac-ready` 回失敗；回答之後留言一則、換標籤一次
+  - _Requirements: 9.1, 9.2, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 15.3_
+  - _Boundary: B7 關卡與分辨的按鈕_
+- [ ] 7.2 審查與驗證
+  - 新增 `src/web/actions/Review.tsx`、`Merge.tsx`；新增 `POST /api/pulls/:number/review`、`/merge`
+  - 審查：風險說明的第一行置頂，下面 diff，再下面只送評論的表單
+  - 驗證：證據預設展開；B3 判定有算數的證據才顯示合併按鈕
+  - 可觀察完成狀態：在 `seed` 模式打開「證據 commit 過期」的那個 PR，畫面上沒有合併按鈕；打開「證據算數」的那個，有合併按鈕而且證據不點就展開；審查頁最上面一行是風險說明的「落在哪一格」；review 表單沒有「核准」與「要求修改」選項
+  - _Requirements: 12.1, 12.2, 12.3, 12.4, 13.1, 13.2, 13.3_
+  - _Boundary: B7 關卡與分辨的按鈕_
+- [ ] 7.3 退回上一個標籤
+  - 新增 `src/web/actions/StepBack.tsx`；新增 `POST /api/tasks/:number/step-back`
+  - 按鈕寫「從 X 退回 Y」；server 送出前重算上一個狀態，跟按鈕上的不同就不送
+  - 沒有上一個、或任務異常，就不顯示
+  - 實作、上線、監控三站只有這一顆按鈕；沒有任何直接起工人的按鈕
+  - 可觀察完成狀態：在 `seed` 模式，帶兩個狀態標籤的那筆沒有退回按鈕；剛開的任務沒有退回按鈕；實作、上線、監控三站的資訊面板裡 `button` 只有退回那一顆；請求帶的「Y」跟 server 重算的不同時寫入次數是 0
+  - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1, 15.2_
+  - _Boundary: B7 關卡與分辨的按鈕_
+
+- [ ] 8. B8 跑派工
+- [ ] 8.1 跑一輪派工
+  - 新增 `src/server/dispatch/run.ts`：在 `local_path` 底下起 `python3 .factory/dispatch.py run`，不帶任務編號；環境變數照 server 自己的，不加憑證
+  - 記憶體裡一個「正在跑」旗標；正在跑時 `POST /api/dispatch/run` 回失敗
+  - 跑完把 `#<編號> <標籤> → <skill>` 解析成派工清單，其他行與錯誤輸出原樣保留
+  - `source` 是 `seed` 時不起子程序，回「預覽不跑派工」
+  - 新增 `GET /api/dispatch`；新增 `src/web/dispatch/DispatchButton.tsx`，正在跑時按鈕關掉
+  - 不做 `git fetch` 與「本機落後」的提示。見本檔開頭
+  - 可觀察完成狀態：用一支假的派工腳本，第二次 POST 在第一次跑完前回失敗；假腳本印出 `env` 時找不到憑證的值；`#7 fac-ready → fac-implement` 解析成一筆派工，`已經派過` 那一行原樣出現在其他行；`seed` 模式 POST 回「預覽不跑派工」而且沒有起子程序
+  - _Requirements: 4.5, 16.1, 16.2, 16.3, 16.4_
+  - _Boundary: B8 跑派工_
