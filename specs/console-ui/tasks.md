@@ -33,22 +33,24 @@
   - _Requirements: 2.4, 2.5_
   - _Boundary: U1 依賴與 CSP 試跑_
 
-- [ ] 2. U2 主題與色彩偏好
-- [ ] 2.1 主題物件與測試共用外殼
+- [x] 2. U2 主題與色彩偏好
+- [x] 2.1 主題物件與測試共用外殼
   - 新增 `src/web/theme.ts`：一份主題，元件不各自寫顏色
   - 主題裡關掉 Mantine 的轉場動畫
   - 新增 `src/web/testing.tsx`：測試共用外殼
   - `src/web/main.tsx` 包上外殼
   - 可觀察完成狀態：`src/web/` 底下只有 `theme.ts` 建立主題物件；主題裡轉場為關；`testing.tsx` 匯出的外殼可以包住任一頁元件
+  - _偏離原計畫：外殼早在 U1 就是 `src/web/Providers.tsx`，`main.tsx` 已包著它，所以沿用，改成吃 `theme` 與色彩偏好。`testing.tsx` 匯出 `TestShell`，內部就是 `Providers`。Mantine 的 `Transition` 不能設預設值，轉場在 Popover、Tooltip、Menu、Modal、Drawer、HoverCard 的 `transitionProps` 設 duration 0_
   - _Requirements: 1.1_
   - _Boundary: U2 主題與色彩偏好_
-- [ ] 2.2 色彩偏好的讀寫
+- [x] 2.2 色彩偏好的讀寫
   - 新增 `src/web/colorScheme.ts` 與 `colorScheme.test.ts`
   - 三種值：`light`、`dark`、`auto`；沒有記住的值或不合法的值一律 `auto`
   - 切換才寫 `localStorage`，一個固定 key，值只能是三種之一
   - `localStorage` 丟例外時照選擇套用、不記住、不報錯
   - 不加 inline script；切換不呼叫 server，不送 GitHub 事件
   - 可觀察完成狀態：`colorScheme.test.ts` 通過，且斷言：預設 `auto`、不合法的值當沒有、切換立刻改根元素屬性、整個 `localStorage` 只有一個 key 且值是三種之一、`localStorage` 丟例外時不報錯、切換期間 `fetch` 零次呼叫；`dist/web/index.html` 沒有 inline `<script>`
+  - _偏離原計畫：沒有用 Mantine 內建的 `localStorageColorSchemeManager`，它寫不進去時會 `console.warn`。自己寫 `colorSchemeManager`（在 `colorScheme.ts`），key 是 `console-color-scheme`_
   - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.6, 6.11, 6.12, 6.13_
   - _Boundary: U2 主題與色彩偏好_
 
