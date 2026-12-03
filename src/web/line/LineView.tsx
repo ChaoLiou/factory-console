@@ -12,6 +12,8 @@ import {
 import { useMemo, useState, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { graph, type BoxLook, type EdgeLook, type Side } from "./graph.ts";
+import { RelationNotice } from "../relations/RelationNotice.tsx";
+import type { RelationView } from "../relations/useRelations.ts";
 import { StationBox, StopBox } from "./StationBox.tsx";
 import { StationPanel } from "./StationPanel.tsx";
 
@@ -107,7 +109,15 @@ function PathEdgeView(props: EdgeProps<PathFlowEdge>): ReactNode {
 const nodeTypes = { box: BoxView };
 const edgeTypes = { path: PathEdgeView };
 
-export function LineView({ task, initialSelected = null }: { task: Task; initialSelected?: string | null }): ReactNode {
+export function LineView({
+  task,
+  initialSelected = null,
+  relation,
+}: {
+  task: Task;
+  initialSelected?: string | null;
+  relation?: RelationView;
+}): ReactNode {
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const scheme = useComputedColorScheme("light");
   const line = task.line;
@@ -188,6 +198,12 @@ export function LineView({ task, initialSelected = null }: { task: Task; initial
         {line.anomaly ? <MText className="anomaly-reasons">{line.anomaly_reasons.join("；")}</MText> : null}
         {line.waiting.length > 0 ? <MText className="waiting-note">等廠主：{line.waiting.join("；")}</MText> : null}
       </Box>
+
+      {relation === undefined ? null : (
+        <Box className="relations" data-relations={relation.status}>
+          <RelationNotice relation={relation} />
+        </Box>
+      )}
 
       <div className="line-flow" role="group" aria-label={`#${task.number} 的產品產線`}>
         <ReactFlow

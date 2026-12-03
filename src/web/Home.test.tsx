@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -9,6 +10,7 @@ import { createSeedSource } from "../server/source/seed.ts";
 import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
+import { loadRelations, type RelationsState } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
 import { TestShell } from "./testing.tsx";
 
@@ -123,6 +125,90 @@ describe("首頁（seed 模式）", async () => {
       </TestShell>,
     );
     expect(panel).toContain("2026-01-06 10:31 UTC");
+  });
+});
+
+describe("關係區（seed 模式）", async () => {
+  const { info, tasks } = await loadSeed();
+  const none = { parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [] };
+  const homeWith = (relations: RelationsState): string =>
+    renderToStaticMarkup(
+      <TestShell>
+        <Shell info={info}>
+          <Home tasks={tasks} relations={relations} />
+        </Shell>
+      </TestShell>,
+    );
+  const card = (html: string, n: number): string =>
+    new RegExp(`<article[^>]*data-task="${n}"[\\s\\S]*?</article>`).exec(html)?.[0] ?? "";
+
+  it("請求還沒回來：任務卡已畫出，關係區寫「讀取關係中」", () => {
+    const html = homeWith({ phase: "loading" });
+    expect(card(html, 102)).toContain("範例：把頁尾文字改短");
+    expect(card(html, 102)).toContain("讀取關係中");
+  });
+
+  it("unreadable 與 no-credential 各一筆：任務卡照畫，關係區是那一行字", () => {
+    const html = homeWith({
+      phase: "loaded",
+      status: "ok",
+      relations: {
+        102: { status: "unreadable", ...none, reason: "boom 502" },
+        104: { status: "no-credential", ...none },
+        107: { status: "ok", ...none },
+      },
+    });
+    const a = card(html, 102);
+    expect(a).toContain("範例：把頁尾文字改短");
+    expect(a).toContain('data-station="入口"');
+    expect(a).toMatch(/class="[^"]*relation-notice[^"]*"[^>]*>關係讀不到：boom 502</);
+    expect(card(html, 104)).toContain("沒有憑證，讀不到關係");
+    expect(card(html, 107)).not.toContain("relation-notice");
+  });
+
+  it("最上層 no-credential：每一筆都寫「沒有憑證，讀不到關係」", () => {
+    const html = homeWith({ phase: "loaded", status: "no-credential", relations: {} });
+    expect(card(html, 102)).toContain("沒有憑證，讀不到關係");
+    expect(card(html, 107)).toContain("沒有憑證，讀不到關係");
+  });
+
+  it("整個請求失敗：每一筆都當 unreadable", () => {
+    const html = homeWith({ phase: "failed", reason: "502 bad" });
+    expect(card(html, 102)).toContain("關係讀不到");
+    expect(card(html, 107)).toContain("關係讀不到");
+  });
+
+  it("沒給 relations 時不畫關係區", () => {
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <Home tasks={tasks} />
+      </TestShell>,
+    );
+    expect(html).not.toContain("relation-notice");
+  });
+});
+
+describe("loadRelations", () => {
+  const res = (body: string, status = 200): typeof fetch => (async () => new Response(body, { status })) as typeof fetch;
+
+  it("成功：保留最上層 status", async () => {
+    const s = await loadRelations(res(JSON.stringify({ status: "no-credential", relations: {} })));
+    expect(s).toEqual({ phase: "loaded", status: "no-credential", relations: {} });
+  });
+  it("502、網路斷掉、不是 JSON、形狀不對：都是 failed", async () => {
+    expect((await loadRelations(res("bad", 502))).phase).toBe("failed");
+    expect((await loadRelations((async () => { throw new Error("down"); }) as typeof fetch)).phase).toBe("failed");
+    expect((await loadRelations(res("<html>"))).phase).toBe("failed");
+    expect((await loadRelations(res(JSON.stringify({ relations: {} })))).phase).toBe("failed");
+  });
+});
+
+describe("新檔案沒有 <button>", () => {
+  it("relations/ 底下的原始碼", () => {
+    const dir = join(import.meta.dirname, "relations");
+    for (const f of readdirSync(dir).filter((x) => /\.tsx?$/.test(x) && !/\.test\./.test(x))) {
+      expect(readFileSync(join(dir, f), "utf8")).not.toMatch(/<button[\s>/]/i);
+    }
   });
 });
 

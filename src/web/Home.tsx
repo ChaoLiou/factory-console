@@ -4,6 +4,7 @@ import type { Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
 import { DispatchButton } from "./dispatch/DispatchButton.tsx";
 import { LineView } from "./line/LineView.tsx";
+import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { Waiting } from "./Waiting.tsx";
 
 export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
@@ -25,7 +26,9 @@ export function Top({ info }: { info: Console }): ReactNode {
 }
 
 // 首頁三區：等廠主、開著的、關掉的。
-export function Home({ tasks }: { tasks: Task[] }): ReactNode {
+// relations 沒給就不畫關係區。
+export function Home({ tasks, relations }: { tasks: Task[]; relations?: RelationsState }): ReactNode {
+  const viewOf = (n: number) => (relations === undefined ? undefined : relationOf(relations, n));
   const open = tasks.filter((t) => t.state === "open");
   const closed = tasks.filter((t) => t.state === "closed");
   return (
@@ -41,14 +44,14 @@ export function Home({ tasks }: { tasks: Task[] }): ReactNode {
         <Title order={2} size="h3" mb="sm">
           開著的
         </Title>
-        {open.length === 0 ? <MText>沒有開著的任務</MText> : <Stack gap="md">{open.map((t) => <LineView key={t.number} task={t} />)}</Stack>}
+        {open.length === 0 ? <MText>沒有開著的任務</MText> : <Stack gap="md">{open.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} />)}</Stack>}
       </Box>
       <Divider />
       <Box component="section" id="closed" className="closed" aria-label="關掉的">
         <Title order={2} size="h3" mb="sm">
           關掉的
         </Title>
-        {closed.length === 0 ? <MText>沒有關掉的任務</MText> : <Stack gap="md">{closed.map((t) => <LineView key={t.number} task={t} />)}</Stack>}
+        {closed.length === 0 ? <MText>沒有關掉的任務</MText> : <Stack gap="md">{closed.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} />)}</Stack>}
       </Box>
     </Stack>
   );
