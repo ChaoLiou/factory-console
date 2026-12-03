@@ -1,3 +1,4 @@
+import { Button, Stack, Textarea, TextInput } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import { SendStatus, useSend } from "./common.tsx";
 
@@ -15,16 +16,12 @@ export function NewTask({ onDone }: { onDone?: () => void }): ReactNode {
           void send("/api/tasks", { title, body });
         }}
       >
-        <label>
-          標題
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
-        </label>
-        <label>
-          內文
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} />
-        </label>
-        <button type="submit" disabled={pending || title.trim() === ""}>開任務</button>
-        <SendStatus pending={pending} error={error} />
+        <Stack gap="xs">
+          <TextInput label="標題" value={title} onChange={(e) => setTitle(e.currentTarget.value)} required />
+          <Textarea label="內文" value={body} onChange={(e) => setBody(e.currentTarget.value)} />
+          <Button type="submit" disabled={pending || title.trim() === ""}>開任務</Button>
+          <SendStatus pending={pending} error={error} />
+        </Stack>
       </form>
     </section>
   );

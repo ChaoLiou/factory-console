@@ -1,3 +1,4 @@
+import { Button, List } from "@mantine/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { DispatchRun } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
@@ -15,9 +16,9 @@ export function DispatchView({
   const running = run?.running ?? false;
   return (
     <section className="dispatch" aria-label="跑派工">
-      <button type="button" disabled={running} onClick={onRun}>
+      <Button type="button" disabled={running} onClick={onRun}>
         {running ? "派工跑著" : "跑派工"}
-      </button>
+      </Button>
       {error ? <p className="error">{error}</p> : null}
       {run && !running ? (
         <div className="dispatch-result">
@@ -25,13 +26,13 @@ export function DispatchView({
           {run.jobs.length === 0 ? (
             <p>沒有派任何任務</p>
           ) : (
-            <ul>
+            <List>
               {run.jobs.map((j) => (
-                <li key={`${j.issue}-${j.label}`}>
+                <List.Item key={`${j.issue}-${j.label}`}>
                   #{j.issue} {j.label} → {j.skill}
-                </li>
+                </List.Item>
               ))}
-            </ul>
+            </List>
           )}
           {run.others.length > 0 ? <pre className="dispatch-others">{run.others.join("\n")}</pre> : null}
           {run.stderr !== "" ? <pre className="dispatch-stderr">{run.stderr}</pre> : null}

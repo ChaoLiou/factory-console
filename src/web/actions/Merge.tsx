@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { PullRequest, Task } from "../../shared/model.ts";
 import { SendStatus, useSend } from "./common.tsx";
@@ -30,9 +31,9 @@ export function Merge({ task, pull, onDone }: { task: Task; pull: PullRequest; o
   return (
     <div className="merge">
       {pull.ci === "none" ? <p className="no-ci">沒有 CI</p> : null}
-      <button type="button" disabled={pending} onClick={() => void send(`/api/pulls/${pull.number}/merge`, { headSha: pull.head_sha })}>
+      <Button type="button" disabled={pending} onClick={() => void send(`/api/pulls/${pull.number}/merge`, { headSha: pull.head_sha })}>
         合併 PR #{pull.number}
-      </button>
+      </Button>
       <SendStatus pending={pending} error={error} />
     </div>
   );
