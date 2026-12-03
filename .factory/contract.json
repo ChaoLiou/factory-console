@@ -2,23 +2,19 @@
   "contract_version": 1,
   "product_form": "web",
   "preview": {
-    "up_command": "{{PREVIEW_UP_COMMAND}}",
-    "address": "{{PREVIEW_ADDRESS}}",
+    "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed npm start",
+    "address": "http://127.0.0.1:4870",
     "ready_timeout_seconds": 600
   },
   "seed": {
-    "reset_command": "{{SEED_RESET_COMMAND}}",
-    "ready_check": "{{SEED_READY_CHECK}}"
+    "reset_command": "npm run seed:verify",
+    "ready_check": "curl -fsS http://127.0.0.1:4870/api/health",
+    "why": "seed 模式只讀不寫，所以重置就是確認初始資料完整"
   },
   "login": {
     "applicable": false,
     "why": "第 3 題答「不用」。只有廠主會用，而且它綁 127.0.0.1"
   },
-  "allowance": [
-    {
-      "kind": "{{ALLOWANCE_KIND}}",
-      "value": "{{ALLOWANCE_VALUE}}",
-      "why": "{{ALLOWANCE_WHY}}"
-    }
-  ]
+  "allowance": [],
+  "allowance_why": "空的。畫面只顯示絕對時間，沒有動畫與隨機排序"
 }

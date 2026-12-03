@@ -1,36 +1,41 @@
 {
   "declaration_version": 1,
   "note": "綁產品技術的指令都在這裡。換技術棧改這一份，不要改 fac-* 或共用的 CI 骨架。",
-
   "commands": {
-    "install": "{{INSTALL_COMMAND}}",
-    "test": "{{TEST_COMMAND}}",
-    "build": "{{BUILD_COMMAND}}"
+    "install": "npm ci",
+    "test": "npm test",
+    "build": "npm run build"
   },
-
   "ci": [
     {
       "blocks": "build 輸出裡有像憑證的字串",
-      "command": "{{CHECK_SECRETS_COMMAND}}",
+      "command": "npm run build && npm run check:secrets",
       "red_blocks_merge": true
     },
     {
       "blocks": "資料庫的 row level security 被關掉或 policy 寫錯",
-      "command": "{{CHECK_RLS_COMMAND}}",
-      "red_blocks_merge": true
+      "red_blocks_merge": true,
+      "applicable": false,
+      "why": "控制台不用資料庫。見 specs/console/design.md 第 11 節第 4 題"
     },
     {
       "blocks": "依賴漏洞",
-      "command": "{{CHECK_DEPS_COMMAND}}",
-      "red_blocks_merge": false
+      "command": "npm audit --audit-level=high",
+      "red_blocks_merge": true,
+      "why": "docs/tech-spec.md 寫 CI 擋 npm audit，所以紅了不能合併"
     },
     {
       "blocks": "偷偷換套件。lockfile 必須有變更紀錄",
-      "command": "{{CHECK_LOCKFILE_COMMAND}}",
+      "command": "npm run check:lockfile",
       "red_blocks_merge": false
+    },
+    {
+      "blocks": "跑在過期的 Node 上",
+      "command": "npm run check:node",
+      "red_blocks_merge": true,
+      "why": "docs/tech-spec.md 寫 CI 擋過期版本"
     }
   ],
-
   "ci_when_personal_data": [
     {
       "blocks": "migration 悄悄多出像個資的欄位名",
@@ -42,5 +47,7 @@
       "command": "{{CHECK_RETENTION_COMMAND}}",
       "red_blocks_merge": true
     }
-  ]
+  ],
+  "ci_when_personal_data_applicable": false,
+  "ci_when_personal_data_why": "建廠第 4 題答「不會」"
 }
