@@ -5,7 +5,7 @@ import type { Task } from "../shared/model.ts";
 export function Waiting({ tasks }: { tasks: Task[] }): ReactNode {
   const waiting = tasks.filter((t) => t.line.waiting.length > 0);
   return (
-    <section className="waiting" aria-label="等廠主">
+    <section id="waiting" className="waiting" aria-label="等廠主">
       <h2>等廠主</h2>
       {waiting.length === 0 ? (
         <p>沒有任務在等廠主</p>

@@ -1,0 +1,56 @@
+import { SegmentedControl, Title, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
+import type { ReactNode } from "react";
+import type { Console } from "../shared/model.ts";
+import { Top } from "./Home.tsx";
+
+// 側欄的三個連結只跳同一頁的錨點，不新增路由，不送事件。
+export const ANCHORS = [
+  { id: "waiting", label: "等廠主" },
+  { id: "open", label: "開著的" },
+  { id: "closed", label: "關掉的" },
+] as const;
+
+const SCHEMES: { value: MantineColorScheme; label: string }[] = [
+  { value: "light", label: "亮" },
+  { value: "dark", label: "暗" },
+  { value: "auto", label: "跟著系統" },
+];
+
+function ColorSwitch(): ReactNode {
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
+  return (
+    <SegmentedControl
+      aria-label="色彩"
+      orientation="vertical"
+      fullWidth
+      data={SCHEMES}
+      value={colorScheme}
+      onChange={(v) => setColorScheme(v as MantineColorScheme)}
+    />
+  );
+}
+
+// 每一頁同一個版面：左側欄、右內容區。內容區頂端是 repo 與沒有憑證的標記。
+export function Shell({ info, children }: { info: Console; children: ReactNode }): ReactNode {
+  return (
+    <div className="shell">
+      <aside className="shell-side">
+        <Title order={1} size="h3">
+          工廠控制台
+        </Title>
+        <nav aria-label="頁內">
+          {ANCHORS.map((a) => (
+            <a key={a.id} href={`#${a.id}`}>
+              {a.label}
+            </a>
+          ))}
+        </nav>
+        <ColorSwitch />
+      </aside>
+      <main className="shell-main">
+        <Top info={info} />
+        {children}
+      </main>
+    </div>
+  );
+}

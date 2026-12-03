@@ -9,6 +9,8 @@ import { createSeedSource } from "../server/source/seed.ts";
 import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
+import { Shell } from "./Shell.tsx";
+import { TestShell } from "./testing.tsx";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 const seedDir = join(ROOT, "seed");
@@ -43,7 +45,13 @@ const section = (html: string, label: string): string => {
 
 describe("首頁（seed 模式）", async () => {
   const { info, tasks } = await loadSeed();
-  const html = renderToStaticMarkup(<Home info={info} tasks={tasks} />);
+  const html = renderToStaticMarkup(
+    <TestShell>
+      <Shell info={info}>
+        <Home tasks={tasks} />
+      </Shell>
+    </TestShell>,
+  );
 
   it("三區都有任務", () => {
     expect(section(html, "等廠主")).toMatch(/<li/);
@@ -57,7 +65,13 @@ describe("首頁（seed 模式）", async () => {
   });
 
   it("有憑證時不標沒有憑證", () => {
-    const withCred = renderToStaticMarkup(<Home info={{ ...info, has_credential: true }} tasks={tasks} />);
+    const withCred = renderToStaticMarkup(
+      <TestShell>
+        <Shell info={{ ...info, has_credential: true }}>
+          <Home tasks={tasks} />
+        </Shell>
+      </TestShell>,
+    );
     expect(withCred).not.toContain("沒有憑證");
   });
 
