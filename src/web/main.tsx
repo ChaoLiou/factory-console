@@ -11,6 +11,7 @@ import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
 import { Trial } from "./Trial.tsx";
+import { useAnchorScroll } from "./useAnchorScroll.ts";
 
 // 讀失敗就把原因顯示出來，不畫成空的首頁。
 type Loaded = { info: Console; tasks: Task[] } | { error: string };
@@ -39,6 +40,7 @@ function App(): ReactNode {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  useAnchorScroll(state === null || "error" in state ? { page: "specs" } : route);
   if (state === null) return <p>讀取中</p>;
   if ("error" in state) return <p className="error">{state.error}</p>;
   if (route.page === "home") {
