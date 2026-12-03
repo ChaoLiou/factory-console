@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { PullInfo, ReadSource } from "../source/types.ts";
+import type { IssueRef, PullInfo, ReadSource } from "../source/types.ts";
 import { createEventContext, type EventRequester } from "./context.ts";
 import * as writer from "./writer.ts";
 
@@ -38,12 +38,17 @@ function pull(over: Partial<PullInfo> = {}): PullInfo {
   };
 }
 
-function reader(p: PullInfo | undefined): ReadSource {
-  return { getPull: async () => p } as unknown as ReadSource;
+// 預設有一筆對得上 pull() 的任務（分支 task/10），審查做過了。
+function taskOf(labels: string[]): IssueRef {
+  return { number: 10, title: "t", body: "", state: "open", labels, created_at: "2026-01-01T00:00:00Z" };
 }
 
-function ctxOf(octokit: EventRequester, p: PullInfo | null = pull()) {
-  return createEventContext({ octokit, owner: "o", repo: "r", reader: reader(p ?? undefined), account: ACCOUNT });
+function reader(p: PullInfo | undefined, tasks: IssueRef[] = [taskOf(["fac-review-clean", "fac-kind-feature"])]): ReadSource {
+  return { getPull: async () => p, listTasks: async () => tasks } as unknown as ReadSource;
+}
+
+function ctxOf(octokit: EventRequester, p: PullInfo | null = pull(), tasks?: IssueRef[]) {
+  return createEventContext({ octokit, owner: "o", repo: "r", reader: reader(p ?? undefined, tasks), account: ACCOUNT });
 }
 
 const issueLabels = (names: string[]) => () => ({ labels: names.map((name) => ({ name })) });
@@ -353,6 +358,48 @@ describe("合併", () => {
       ok: false,
       status: 409,
       error: "Head branch was modified 原文",
+    });
+  });
+  describe("審查與 CI", () => {
+    const REFUSED = (error: string) => ({ ok: false, error });
+    it("任務還沒審查（fac-in-pr）：拒絕，GitHub 合併呼叫 0 次", async () => {
+      const f = fake({ [MERGE]: () => ({}) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull(), [taskOf(["fac-in-pr"])]), { pull: 5, headSha: HEAD });
+      expect(r).toEqual(REFUSED("這個 PR 的任務還沒有審查（狀態標籤要是 fac-review-clean 或 fac-review-flagged）"));
+      expect(f.calls.length).toBe(0);
+    });
+    it("找不到對應的任務：拒絕", async () => {
+      const f = fake({ [MERGE]: () => ({}) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull(), []), { pull: 5, headSha: HEAD });
+      expect(r.ok).toBe(false);
+      expect(f.calls.length).toBe(0);
+    });
+    it("CI 紅：拒絕，GitHub 合併呼叫 0 次", async () => {
+      const f = fake({ [MERGE]: () => ({}) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull({ ci: "failure" })), { pull: 5, headSha: HEAD });
+      expect(r).toEqual(REFUSED("這個 PR 的 CI 是紅的"));
+      expect(f.calls.length).toBe(0);
+    });
+    it("沒有 CI：允許，回應標出「沒有 CI」", async () => {
+      const f = fake({ [MERGE]: () => ({ merged: true }) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull({ ci: "none" })), { pull: 5, headSha: HEAD });
+      expect(r).toEqual({ ok: true, note: "沒有 CI" });
+      expect(f.calls.length).toBe(1);
+    });
+    it("fac-review-flagged 也允許", async () => {
+      const f = fake({ [MERGE]: () => ({ merged: true }) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull(), [taskOf(["fac-review-flagged"])]), { pull: 5, headSha: HEAD });
+      expect(r.ok).toBe(true);
+    });
+    it("fac-evidence（審查之後的狀態）也允許", async () => {
+      const f = fake({ [MERGE]: () => ({ merged: true }) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull(), [taskOf(["fac-evidence"])]), { pull: 5, headSha: HEAD });
+      expect(r.ok).toBe(true);
+    });
+    it("CI 在跑（pending）：不算紅，允許", async () => {
+      const f = fake({ [MERGE]: () => ({ merged: true }) });
+      const r = await writer.mergePull(ctxOf(f.octokit, pull({ ci: "pending" })), { pull: 5, headSha: HEAD });
+      expect(r.ok).toBe(true);
     });
   });
   it("認不出設定帳號時沒有證據算數", async () => {

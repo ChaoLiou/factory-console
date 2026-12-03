@@ -153,7 +153,7 @@ export function StationPanel({
       {/* 審查站有按鈕時，風險說明已經在上面的審查區，不再畫第二份。 */}
       {task && station.station === "審查" ? null : <Notes station={station.station} pulls={pulls} />}
 
-      {task && station.station === "驗證" ? openPulls.map((p) => <Merge key={p.number} pull={p} {...done} />) : null}
+      {task && station.station === "驗證" ? openPulls.map((p) => <Merge key={p.number} task={task} pull={p} {...done} />) : null}
       {task && station.station === "分辨" ? <Triage task={task} {...done} /> : null}
       {task ? <StepBack task={task} {...done} /> : null}
     </section>

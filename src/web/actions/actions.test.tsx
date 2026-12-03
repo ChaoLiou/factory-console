@@ -8,6 +8,7 @@ import { dispatchStatePath, readDispatchState } from "../../server/local/dispatc
 import { createSeedSource } from "../../server/source/seed.ts";
 import { LineView } from "../line/LineView.tsx";
 import { Home } from "../Home.tsx";
+import { Merge, mergeBlockers } from "./Merge.tsx";
 import { NewTask } from "./NewTask.tsx";
 import { Review, riskCell } from "./Review.tsx";
 import { stepBackOf } from "./StepBack.tsx";
@@ -112,7 +113,39 @@ describe("7.2 審查與驗證", () => {
   it("證據 commit 過期的 PR（任務 108）畫面上沒有合併按鈕", () => {
     const html = panel(108, "驗證");
     expect(html).toContain("不算數");
-    expect(html).not.toContain("合併");
+    expect(buttons(html).some((b) => b.includes("合併"))).toBe(false);
+  });
+
+  describe("合併按鈕的條件", () => {
+    const base = task(110);
+    const pull = base.pulls[0]!;
+    const withStatus = (status: string[]): Task => ({ ...base, status_labels: status });
+    const withCi = (ci: "success" | "failure" | "pending" | "none") => ({ ...pull, ci });
+
+    it("審查做過、CI 綠、證據算數：沒有任何擋的理由", () => {
+      expect(mergeBlockers(withStatus(["fac-review-clean"]), pull)).toEqual([]);
+      expect(mergeBlockers(withStatus(["fac-review-flagged"]), pull)).toEqual([]);
+    });
+    it("任務還沒審查：寫出這一件，沒有按鈕", () => {
+      const t = withStatus(["fac-in-pr"]);
+      expect(mergeBlockers(t, pull)).toEqual(["任務還沒有審查"]);
+      const html = renderToStaticMarkup(<Merge task={t} pull={pull} />);
+      expect(html).toContain("任務還沒有審查");
+      expect(html).not.toContain("<button");
+    });
+    it("CI 紅：寫出這一件，沒有按鈕", () => {
+      const html = renderToStaticMarkup(<Merge task={withStatus(["fac-review-clean"])} pull={withCi("failure")} />);
+      expect(html).toContain("CI 是紅的");
+      expect(html).not.toContain("<button");
+    });
+    it("沒有 CI：有按鈕，而且標出「沒有 CI」", () => {
+      const html = renderToStaticMarkup(<Merge task={withStatus(["fac-review-clean"])} pull={withCi("none")} />);
+      expect(html).toContain("沒有 CI");
+      expect(html).toContain("<button");
+    });
+    it("兩件都不成立時兩件都寫", () => {
+      expect(mergeBlockers(withStatus(["fac-in-pr"]), withCi("failure"))).toEqual(["任務還沒有審查", "CI 是紅的"]);
+    });
   });
 
   it("證據算數的 PR（任務 110）有合併按鈕，而且證據不點就展開", () => {
