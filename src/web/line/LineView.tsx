@@ -12,6 +12,8 @@ import {
 import { useMemo, useState, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { graph, type BoxLook, type EdgeLook, type Side } from "./graph.ts";
+import { Children } from "../relations/Children.tsx";
+import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
 import type { RelationView } from "../relations/useRelations.ts";
 import { StationBox, StopBox } from "./StationBox.tsx";
@@ -113,10 +115,12 @@ export function LineView({
   task,
   initialSelected = null,
   relation,
+  tasks = [],
 }: {
   task: Task;
   initialSelected?: string | null;
   relation?: RelationView;
+  tasks?: Task[];
 }): ReactNode {
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const scheme = useComputedColorScheme("light");
@@ -202,6 +206,12 @@ export function LineView({
       {relation === undefined ? null : (
         <Box className="relations" data-relations={relation.status}>
           <RelationNotice relation={relation} />
+          {relation.status === "ok" ? (
+            <>
+              <ParentLink parent={relation.parent} />
+              <Children children={relation.children} tasks={tasks} />
+            </>
+          ) : null}
         </Box>
       )}
 
