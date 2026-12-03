@@ -1,3 +1,4 @@
+import { Box, List, Text as MText, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Task } from "../shared/model.ts";
 
@@ -5,22 +6,24 @@ import type { Task } from "../shared/model.ts";
 export function Waiting({ tasks }: { tasks: Task[] }): ReactNode {
   const waiting = tasks.filter((t) => t.line.waiting.length > 0);
   return (
-    <section id="waiting" className="waiting" aria-label="等廠主">
-      <h2>等廠主</h2>
+    <Box component="section" id="waiting" className="waiting" aria-label="等廠主">
+      <Title order={2} size="h3" mb="sm">
+        等廠主
+      </Title>
       {waiting.length === 0 ? (
-        <p>沒有任務在等廠主</p>
+        <MText>沒有任務在等廠主</MText>
       ) : (
-        <ul>
+        <List listStyleType="none" spacing="xs">
           {waiting.map((t) => (
-            <li key={t.number}>
+            <List.Item key={t.number}>
               <a href={`#task-${t.number}`}>
                 #{t.number}　{t.title}
               </a>
               　<span className="waiting-for">{t.line.waiting.join("；")}</span>
-            </li>
+            </List.Item>
           ))}
-        </ul>
+        </List>
       )}
-    </section>
+    </Box>
   );
 }

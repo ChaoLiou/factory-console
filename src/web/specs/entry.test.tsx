@@ -26,7 +26,9 @@ describe("規格頁的入口", () => {
 
   it("列表每個功能連到它的規格頁，並寫來源任務", () => {
     const html = renderToStaticMarkup(
-      <SpecList specs={[{ name: "console-ui", issue: 20, phase: "design-generated" }, { name: "x y", issue: null, phase: null }]} />,
+      <TestShell>
+        <SpecList specs={[{ name: "console-ui", issue: 20, phase: "design-generated" }, { name: "x y", issue: null, phase: null }]} />
+      </TestShell>,
     );
     expect(html).toContain('href="#/specs/console-ui"');
     expect(html).toContain('href="#/specs/x%20y"');

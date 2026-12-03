@@ -1,3 +1,4 @@
+import { Badge, Box, Card, Group, Text as MText, Title } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import { STATIONS, type PathEdge, type Task } from "../../shared/model.ts";
 import { StationPanel } from "./StationPanel.tsx";
@@ -83,27 +84,33 @@ export function LineView({ task, initialSelected = null }: { task: Task; initial
     !visited ? "unvisited" : line.anomaly ? "anomaly" : current ? "current" : "visited";
 
   return (
-    <article id={`task-${task.number}`} className={`task${line.anomaly ? " anomaly" : ""}`} data-task={task.number}>
-      <header>
-        <h2>
+    <Card
+      component="article"
+      withBorder
+      id={`task-${task.number}`}
+      className={`task${line.anomaly ? " anomaly" : ""}`}
+      data-task={task.number}
+    >
+      <Box component="header">
+        <Title order={2} size="h4">
           #{task.number}　{task.title}
-        </h2>
-        <p className="labels">
+        </Title>
+        <Group gap="xs" my="xs" className="labels">
           {task.status_labels.map((l) => (
-            <span key={l} className="label status">{l}</span>
+            <Badge key={l} className="label status" variant="light" color="blue" tt="none">{l}</Badge>
           ))}
           {task.kind_labels.map((l) => (
-            <span key={l} className="label kind">{l}</span>
+            <Badge key={l} className="label kind" variant="outline" color="grape" tt="none">{l}</Badge>
           ))}
-          {task.state === "closed" ? <span className="label closed">已關掉</span> : null}
-          {line.anomaly ? <span className="label anomaly-flag">異常</span> : null}
+          {task.state === "closed" ? <Badge className="label closed" variant="default" tt="none">已關掉</Badge> : null}
+          {line.anomaly ? <Badge className="label anomaly-flag" variant="filled" color="red" tt="none">異常</Badge> : null}
           {line.unknown_labels.map((l) => (
-            <span key={l} className="label unknown">表外的標籤：{l}</span>
+            <Badge key={l} className="label unknown" variant="dot" color="orange" tt="none">表外的標籤：{l}</Badge>
           ))}
-        </p>
-        {line.anomaly ? <p className="anomaly-reasons">{line.anomaly_reasons.join("；")}</p> : null}
-        {line.waiting.length > 0 ? <p className="waiting-note">等廠主：{line.waiting.join("；")}</p> : null}
-      </header>
+        </Group>
+        {line.anomaly ? <MText className="anomaly-reasons">{line.anomaly_reasons.join("；")}</MText> : null}
+        {line.waiting.length > 0 ? <MText className="waiting-note">等廠主：{line.waiting.join("；")}</MText> : null}
+      </Box>
 
       <svg viewBox={`0 0 ${width} 250`} role="img" aria-label={`#${task.number} 的產品產線`} width="100%">
         <defs>
@@ -155,6 +162,6 @@ export function LineView({ task, initialSelected = null }: { task: Task; initial
       </svg>
 
       {chosen ? <StationPanel station={chosen} pulls={task.pulls} task={task} /> : null}
-    </article>
+    </Card>
   );
 }

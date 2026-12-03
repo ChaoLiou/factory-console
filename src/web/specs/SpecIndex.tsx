@@ -1,3 +1,4 @@
+import { List } from "@mantine/core";
 import { useEffect, useState, type ReactNode } from "react";
 
 export interface SpecItem {
@@ -9,15 +10,15 @@ export interface SpecItem {
 export function SpecList({ specs }: { specs: SpecItem[] }): ReactNode {
   if (specs.length === 0) return <p>沒有規格</p>;
   return (
-    <ul>
+    <List>
       {specs.map((s) => (
-        <li key={s.name}>
+        <List.Item key={s.name}>
           <a href={`#/specs/${encodeURIComponent(s.name)}`}>{s.name}</a>
           {s.issue === null ? null : <span>　#{s.issue}</span>}
           {s.phase === null ? null : <span>　{s.phase}</span>}
-        </li>
+        </List.Item>
       ))}
-    </ul>
+    </List>
   );
 }
 
