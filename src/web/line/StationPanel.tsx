@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import type { PullRequest, StationView } from "../../shared/model.ts";
+import type { PullRequest, StationView, Task } from "../../shared/model.ts";
+import { Merge } from "../actions/Merge.tsx";
+import { ReviewPanel } from "../actions/Review.tsx";
+import { StepBack } from "../actions/StepBack.tsx";
+import { Triage } from "../actions/Triage.tsx";
 import { Text } from "../Text.tsx";
 import { formatTime } from "../time.ts";
 
@@ -65,12 +69,29 @@ function Notes({ station, pulls }: { station: string; pulls: PullRequest[] }): R
   );
 }
 
-export function StationPanel({ station, pulls }: { station: StationView; pulls: PullRequest[] }): ReactNode {
+// task 有給的時候，這一站才有按鈕。按鈕只在本來屬於廠主的動作上：
+// 分辨（回答、改判）、審查（送評論）、驗證（合併）；每一站都有退回上一個標籤。
+// 實作、上線、監控三站只有退回那一顆。
+export function StationPanel({
+  station,
+  pulls,
+  task,
+  onDone,
+}: {
+  station: StationView;
+  pulls: PullRequest[];
+  task?: Task;
+  onDone?: () => void;
+}): ReactNode {
+  const done = onDone ? { onDone } : {};
+  const openPulls = pulls.filter((p) => p.state === "open");
   return (
     <section className="station-panel" aria-label={`${station.station}站的資訊`}>
       <h3>
         {station.station}站{station.current ? "（現在）" : station.visited ? "（走過）" : "（沒走過）"}
       </h3>
+
+      {task && station.station === "審查" ? openPulls.map((p) => <ReviewPanel key={p.number} pull={p} {...done} />) : null}
 
       {!station.visited && station.not_visited_note ? <p className="not-visited">{station.not_visited_note}</p> : null}
 
@@ -129,7 +150,12 @@ export function StationPanel({ station, pulls }: { station: StationView; pulls: 
         <pre>{typeof station.trace === "string" ? station.trace : JSON.stringify(station.trace, null, 2)}</pre>
       )}
 
-      <Notes station={station.station} pulls={pulls} />
+      {/* 審查站有按鈕時，風險說明已經在上面的審查區，不再畫第二份。 */}
+      {task && station.station === "審查" ? null : <Notes station={station.station} pulls={pulls} />}
+
+      {task && station.station === "驗證" ? openPulls.map((p) => <Merge key={p.number} pull={p} {...done} />) : null}
+      {task && station.station === "分辨" ? <Triage task={task} {...done} /> : null}
+      {task ? <StepBack task={task} {...done} /> : null}
     </section>
   );
 }

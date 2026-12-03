@@ -2,7 +2,9 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import type { Source } from "./config.ts";
+import type { EventContext } from "./events/context.ts";
 import { guard, securityHeaders } from "./guard.ts";
+import { B7_ROUTES, registerActionRoutes } from "./routes/actions.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { ReadSource } from "./source/types.ts";
 
@@ -17,6 +19,8 @@ export interface AppOptions {
   reader?: ReadSource;
   // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
   line?: LineContext;
+  // 送 GitHub 事件用的環境。由 main.ts 注入；沒給就沒有東西可送。
+  events?: EventContext;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
@@ -65,8 +69,16 @@ export function createApp(opts: AppOptions): Hono {
   );
 
   registerReadRoutes(app, opts.reader, opts.line);
+  registerActionRoutes(app, {
+    events: opts.events,
+    reader: opts.reader,
+    line: opts.line,
+    hasCredential: opts.hasCredential,
+    noCredential: NO_CREDENTIAL,
+  });
 
-  for (const path of POST_ROUTES) {
+  // B7 的路由上面已經接好。其餘（B6、B8）還是骨架。
+  for (const path of POST_ROUTES.filter((p) => !B7_ROUTES.includes(p))) {
     app.post(path, (c) => {
       if (!opts.hasCredential()) {
         return c.json({ ok: false, error: NO_CREDENTIAL });

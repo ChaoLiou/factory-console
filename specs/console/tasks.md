@@ -166,8 +166,12 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10_
   - _Boundary: B6 規格檔案與三道核准_
 
-- [ ] 7. B7 關卡與分辨的按鈕
-- [ ] 7.1 入口與分辨
+- [x] 7. B7 關卡與分辨的按鈕
+- [x] 7.1 入口與分辨
+  - _偏離原計畫：新增 `src/server/routes/actions.ts`（design 5.2 本來就列它給 B4、B6、B7）放 B7 的七條 POST，另有 `src/web/actions/common.tsx`（送出 hook）。`app.ts` 的 `AppOptions` 多了 `events`，`main.ts` 在 github 模式建它。`routes/read.ts` 多匯出 `loadTask`，server 送出前用它重算任務。_
+  - _偏離原計畫：請求多帶「畫面上的狀態標籤」（`seen`），server 重讀任務、跟它不同就回「畫面上的狀態已經舊了」，再交給 B4 重讀一次 GitHub。`fac-needs-decision` 的任務在畫面上只出現兩顆決定按鈕，沒有五選一的改判。_
+  - _偏離原計畫：`seed/pulls.json` 兩則風險說明原本是 `## 風險說明 — 左下：…` 的假格式，B3 認不得（真格式是 `## 風險說明 — <commit>` 加「落在哪一格：…」那一行），所以審查頁在 seed 模式讀不到風險說明。改成 `fac-review` 第 5 節的真格式。_
+  - _偏離原計畫：前端的點擊與送出沒有測試鎖住（沒有 jsdom，見 5.1 的偏離）。測試鎖住的是畫面長什麼樣子（`react-dom/server`）與 server 端每一條規則。_
   - 新增 `src/web/actions/NewTask.tsx`、`Triage.tsx`；新增 `POST /api/tasks`、`/answer`、`/status`、`/kind`
   - 開任務不貼任何 `fac-` 標籤
   - 回答：一則留言加一次 `fac-needs-info` 換 `fac-triage`
@@ -176,14 +180,14 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - 可觀察完成狀態：開任務時假 Octokit 收到的 labels 是空的；`/status` 送 `fac-in-pr` 回失敗、寫入次數是 0；`/kind` 送 `fac-kind-x` 回失敗；`fac-needs-decision` 的任務送 `fac-ready` 回失敗；回答之後留言一則、換標籤一次
   - _Requirements: 9.1, 9.2, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 15.3_
   - _Boundary: B7 關卡與分辨的按鈕_
-- [ ] 7.2 審查與驗證
+- [x] 7.2 審查與驗證
   - 新增 `src/web/actions/Review.tsx`、`Merge.tsx`；新增 `POST /api/pulls/:number/review`、`/merge`
   - 審查：風險說明的第一行置頂，下面 diff，再下面只送評論的表單
   - 驗證：證據預設展開；B3 判定有算數的證據才顯示合併按鈕
   - 可觀察完成狀態：在 `seed` 模式打開「證據 commit 過期」的那個 PR，畫面上沒有合併按鈕；打開「證據算數」的那個，有合併按鈕而且證據不點就展開；審查頁最上面一行是風險說明的「落在哪一格」；review 表單沒有「核准」與「要求修改」選項
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 13.1, 13.2, 13.3_
   - _Boundary: B7 關卡與分辨的按鈕_
-- [ ] 7.3 退回上一個標籤
+- [x] 7.3 退回上一個標籤
   - 新增 `src/web/actions/StepBack.tsx`；新增 `POST /api/tasks/:number/step-back`
   - 按鈕寫「從 X 退回 Y」；server 送出前重算上一個狀態，跟按鈕上的不同就不送
   - 沒有上一個、或任務異常，就不顯示

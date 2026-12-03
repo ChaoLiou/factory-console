@@ -1,0 +1,327 @@
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { createEventContext, type EventRequester } from "./events/context.ts";
+import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
+import { loadDispatchTable } from "./line/table.ts";
+import { createSeedSource } from "./source/seed.ts";
+
+const ROOT = resolve(import.meta.dirname, "..", "..");
+const PORT = 4870;
+const HOST = `127.0.0.1:${PORT}`;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const seedDir = join(ROOT, "seed");
+const table = loadDispatchTable(ROOT);
+
+// 假 Octokit 讀到的標籤。照 seed/issues.json。
+const LABELS: Record<number, string[]> = {
+  101: ["fac-triage", "fac-kind-feature"],
+  102: ["fac-ready", "fac-kind-copy"],
+  104: ["fac-needs-info", "fac-kind-bug"],
+  105: ["fac-needs-decision", "fac-kind-chore"],
+  110: ["fac-evidence", "fac-kind-copy"],
+  111: ["fac-ready", "fac-in-pr", "fac-kind-bug"],
+  112: ["fac-ready", "fac-kind-feature"],
+  113: [],
+};
+
+function make(opts: { failRoutes?: string[] } = {}) {
+  const calls: { route: string; params: Record<string, unknown> }[] = [];
+  const octokit: EventRequester = {
+    request: async (route, params = {}) => {
+      calls.push({ route, params });
+      if (opts.failRoutes?.includes(route)) throw Object.assign(new Error("GitHub 說不行"), { status: 422 });
+      if (route === "GET /repos/{owner}/{repo}/issues/{issue_number}") {
+        return { data: { labels: (LABELS[params.issue_number as number] ?? []).map((name) => ({ name })) } };
+      }
+      return { data: { html_url: "https://example.test/x" } };
+    },
+  };
+  const reader = createSeedSource(seedDir);
+  const events = createEventContext({ octokit, owner: "o", repo: "r", reader, account: "seed-owner" });
+  const app = createApp({
+    port: PORT,
+    repo: "o/r",
+    source: "seed",
+    hasCredential: () => true,
+    webRoot: "/nonexistent",
+    reader,
+    events,
+    line: {
+      table,
+      account: "seed-owner",
+      dispatchRecords: () => readDispatchState(dispatchStatePath({ source: "seed", local_path: ROOT, seedDir })),
+    },
+  });
+  const writes = () => calls.filter((c) => !c.route.startsWith("GET "));
+  const post = async (path: string, body: unknown) => {
+    const res = await app.request(path, {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+      headers: { Host: HOST, Origin: ORIGIN, "Content-Type": "application/json" },
+    });
+    return { status: res.status, json: (await res.json()) as { ok: boolean; error?: string } };
+  };
+  return { post, calls, writes };
+}
+
+const LABELS_ROUTE = "POST /repos/{owner}/{repo}/issues/{issue_number}/labels";
+const REMOVE_ROUTE = "DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}";
+const COMMENT_ROUTE = "POST /repos/{owner}/{repo}/issues/{issue_number}/comments";
+
+describe("POST /api/tasks（開任務）", () => {
+  it("開任務時假 Octokit 收到的 labels 是空的", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks", { title: "一句話", body: "內文" });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes()).toHaveLength(1);
+    expect(t.writes()[0]!.route).toBe("POST /repos/{owner}/{repo}/issues");
+    expect(t.writes()[0]!.params.labels).toBeUndefined();
+  });
+
+  it("請求帶 labels 也不會送出去", async () => {
+    const t = make();
+    await t.post("/api/tasks", { title: "a", body: "b", labels: ["fac-ready"] });
+    expect(t.writes()[0]!.params.labels).toBeUndefined();
+  });
+
+  it("標題空白回失敗、寫入次數是 0", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks", { title: "  ", body: "b" })).json.ok).toBe(false);
+    expect((await t.post("/api/tasks", { body: "b" })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("請求不是 JSON 回失敗", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks", "不是 json")).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("POST /api/tasks/:number/answer", () => {
+  it("回答之後留言一則、換標籤一次（fac-needs-info 換 fac-triage）", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/104/answer", { body: "每週一的報表", seen: ["fac-needs-info"] });
+    expect(r.json.ok).toBe(true);
+    const w = t.writes();
+    expect(w.map((c) => c.route)).toEqual([COMMENT_ROUTE, LABELS_ROUTE, REMOVE_ROUTE]);
+    expect(w[0]!.params.body).toBe("每週一的報表");
+    expect(w[1]!.params.labels).toEqual(["fac-triage"]);
+    expect(w[2]!.params.name).toBe("fac-needs-info");
+  });
+
+  it("任務不是 fac-needs-info 時不送", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/102/answer", { body: "x", seen: ["fac-ready"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("回答空白不送", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/104/answer", { body: "   ", seen: ["fac-needs-info"] })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("留言失敗就不換標籤", async () => {
+    const t = make({ failRoutes: [COMMENT_ROUTE] });
+    const r = await t.post("/api/tasks/104/answer", { body: "x", seen: ["fac-needs-info"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes().map((c) => c.route)).toEqual([COMMENT_ROUTE]);
+  });
+
+  it("畫面的狀態標籤跟現在的不同時不送", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/104/answer", { body: "x", seen: ["fac-triage"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("POST /api/tasks/:number/status", () => {
+  it("送 fac-in-pr 回失敗、寫入次數是 0", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/102/status", { to: "fac-in-pr", seen: ["fac-ready"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("改判只認五個：fac-triage 也不行（不是 fac-needs-decision 的任務）", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/102/status", { to: "fac-triage", seen: ["fac-ready"] })).json.ok).toBe(false);
+    expect((await t.post("/api/tasks/102/status", { to: "fac-evidence", seen: ["fac-ready"] })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("五個都可以：先貼新、再撕舊", async () => {
+    for (const to of ["fac-needs-spec", "fac-needs-info", "fac-needs-decision", "fac-wont-do"]) {
+      const t = make();
+      const r = await t.post("/api/tasks/102/status", { to, seen: ["fac-ready"] });
+      expect(r.json.ok, to).toBe(true);
+      expect(t.writes().map((c) => c.route)).toEqual([LABELS_ROUTE, REMOVE_ROUTE]);
+      expect(t.writes()[0]!.params.labels).toEqual([to]);
+      expect(t.writes()[1]!.params.name).toBe("fac-ready");
+    }
+    const t = make();
+    expect((await t.post("/api/tasks/101/status", { to: "fac-ready", seen: ["fac-triage"] })).json.ok).toBe(true);
+  });
+
+  it("fac-needs-decision 的任務送 fac-ready 回失敗", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/105/status", { to: "fac-ready", seen: ["fac-needs-decision"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("fac-needs-decision 的任務可以送 fac-triage 與 fac-wont-do", async () => {
+    for (const to of ["fac-triage", "fac-wont-do"]) {
+      const t = make();
+      const r = await t.post("/api/tasks/105/status", { to, seen: ["fac-needs-decision"] });
+      expect(r.json.ok, to).toBe(true);
+      expect(t.writes()[0]!.params.labels).toEqual([to]);
+    }
+  });
+
+  it("帶兩個狀態標籤的任務不改判", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/111/status", { to: "fac-wont-do", seen: ["fac-ready", "fac-in-pr"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("畫面的狀態標籤跟現在的不同時不送", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/102/status", { to: "fac-wont-do", seen: ["fac-triage"] })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("POST /api/tasks/:number/kind", () => {
+  it("送 fac-kind-x 回失敗、寫入次數是 0", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/102/kind", { to: "fac-kind-x", seen: ["fac-kind-copy"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("送狀態標籤也不行", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/102/kind", { to: "fac-ready", seen: ["fac-kind-copy"] })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("改判類型：貼新的、撕舊的", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/102/kind", { to: "fac-kind-bug", seen: ["fac-kind-copy"] });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes().map((c) => c.route)).toEqual([LABELS_ROUTE, REMOVE_ROUTE]);
+    expect(t.writes()[0]!.params.labels).toEqual(["fac-kind-bug"]);
+    expect(t.writes()[1]!.params.name).toBe("fac-kind-copy");
+  });
+});
+
+describe("POST /api/tasks/:number/step-back", () => {
+  it("退回：貼上一個狀態、撕現在的", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/112/step-back", { from: "fac-ready", to: "fac-review-flagged" });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes().map((c) => c.route)).toEqual([LABELS_ROUTE, REMOVE_ROUTE]);
+    expect(t.writes()[0]!.params.labels).toEqual(["fac-review-flagged"]);
+    expect(t.writes()[1]!.params.name).toBe("fac-ready");
+  });
+
+  it("請求帶的 Y 跟 server 重算的不同時寫入次數是 0", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/112/step-back", { from: "fac-ready", to: "fac-triage" });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("請求帶的 X 不是現在的狀態標籤時寫入次數是 0", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/112/step-back", { from: "fac-in-pr", to: "fac-review-flagged" });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("帶兩個狀態標籤的任務不退回", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/111/step-back", { from: "fac-ready", to: "fac-triage" });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("沒有上一個狀態的任務不退回", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/101/step-back", { from: "fac-triage", to: "fac-ready" });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("關掉的任務不退回", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/113/step-back", { from: "fac-ready", to: "fac-triage" })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("找不到的任務回失敗", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/9999/step-back", { from: "a", to: "b" })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("POST /api/pulls/:number/review", () => {
+  it("送出的 review 是評論型", async () => {
+    const t = make();
+    const r = await t.post("/api/pulls/203/review", { body: "第三行再看一下" });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes()).toHaveLength(1);
+    expect(t.writes()[0]!.params.event).toBe("COMMENT");
+    expect(t.writes()[0]!.params.pull_number).toBe(203);
+  });
+
+  it("請求帶 event 也被忽略", async () => {
+    const t = make();
+    await t.post("/api/pulls/203/review", { body: "x", event: "APPROVE" });
+    expect(t.writes()[0]!.params.event).toBe("COMMENT");
+  });
+
+  it("內容空白不送", async () => {
+    const t = make();
+    expect((await t.post("/api/pulls/203/review", { body: " " })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("POST /api/pulls/:number/merge", () => {
+  it("證據算數、head sha 對得上就合併", async () => {
+    const t = make();
+    const r = await t.post("/api/pulls/203/merge", { headSha: "3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f" });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes()[0]!.route).toBe("PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge");
+  });
+
+  it("證據 commit 過期的 PR 不合併", async () => {
+    const t = make();
+    const r = await t.post("/api/pulls/202/merge", { headSha: "2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e" });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("沒給 head sha 不送", async () => {
+    const t = make();
+    expect((await t.post("/api/pulls/203/merge", {})).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("路徑上的編號", () => {
+  it("編號不是數字不送", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/abc/kind", { to: "fac-kind-bug", seen: [] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});

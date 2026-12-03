@@ -6,6 +6,7 @@ import { resolveAccount } from "./account.ts";
 import { createApp, type AppOptions } from "./app.ts";
 import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
+import { createEventContext } from "./events/context.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
 import { loadDispatchTable } from "./line/table.ts";
 import type { LineContext } from "./routes/read.ts";
@@ -59,9 +60,13 @@ async function main(): Promise<void> {
         : undefined;
 
   const line = createLineContext(config, root);
+  // 只有 github 模式、有憑證、有讀取來源才送得出事件。
+  const events =
+    octokit && reader ? createEventContext({ octokit, owner, repo: name, reader, account: line.account }) : undefined;
 
   const { address } = await startServer({
     ...(reader ? { reader } : {}),
+    ...(events ? { events } : {}),
     line,
     port: config.port,
     repo: config.repo,

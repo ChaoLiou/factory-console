@@ -1,0 +1,179 @@
+// B7 的 POST：入口、分辨、審查、驗證、退回上一個標籤。
+// 每一個只作用在一筆任務或一個 PR，一律走 events/writer.ts，不另開寫入路徑。
+// 規格的核准與退回（B6）、跑派工（B8）不在這裡。
+import type { Context, Hono } from "hono";
+import type { EventResult, Task } from "../../shared/model.ts";
+import type { EventContext } from "../events/context.ts";
+import { KIND_LABELS, STALE } from "../events/labels.ts";
+import * as writer from "../events/writer.ts";
+import type { ReadSource } from "../source/types.ts";
+import { loadTask, type LineContext } from "./read.ts";
+
+// 分辨站貼得出的五個狀態標籤。改判只認這五個。
+export const RETRIAGE_LABELS: readonly string[] = [
+  "fac-ready",
+  "fac-needs-spec",
+  "fac-needs-info",
+  "fac-needs-decision",
+  "fac-wont-do",
+];
+// fac-needs-decision 的任務只給這兩個。照 fac-triage 第 4 節的狀態轉換表。
+export const DECISION_LABELS: readonly string[] = ["fac-triage", "fac-wont-do"];
+
+export const B7_ROUTES = [
+  "/api/tasks",
+  "/api/tasks/:number/answer",
+  "/api/tasks/:number/status",
+  "/api/tasks/:number/kind",
+  "/api/tasks/:number/step-back",
+  "/api/pulls/:number/review",
+  "/api/pulls/:number/merge",
+];
+
+export interface ActionDeps {
+  events: EventContext | undefined;
+  reader: ReadSource | undefined;
+  line: LineContext | undefined;
+  hasCredential: () => boolean;
+  noCredential: string;
+}
+
+const fail = (error: string): EventResult => ({ ok: false, error });
+
+const str = (x: unknown): string | null => (typeof x === "string" ? x : null);
+const strList = (x: unknown): string[] | null =>
+  Array.isArray(x) && x.every((v) => typeof v === "string") ? (x as string[]) : null;
+const sameSet = (a: readonly string[], b: readonly string[]): boolean => [...a].sort().join("\n") === [...b].sort().join("\n");
+const isNumber = (s: string): boolean => /^\d+$/.test(s);
+
+async function readBody(c: Context): Promise<Record<string, unknown> | null> {
+  try {
+    const b: unknown = await c.req.json();
+    return typeof b === "object" && b !== null && !Array.isArray(b) ? (b as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
+  // 先檢查憑證，再讀請求。沒有憑證時一律不碰 GitHub。
+  const route = (path: string, run: (c: Context, body: Record<string, unknown>, events: EventContext) => Promise<EventResult>) =>
+    app.post(path, async (c) => {
+      if (!deps.hasCredential()) return c.json(fail(deps.noCredential));
+      if (!deps.events) return c.json(fail("這個模式沒有事件送出層"), 501);
+      const body = await readBody(c);
+      if (!body) return c.json(fail("請求內容不是 JSON 物件"), 400);
+      try {
+        return c.json(await run(c, body, deps.events));
+      } catch (e) {
+        return c.json(fail(`送出失敗：${e instanceof Error ? e.message : String(e)}`), 502);
+      }
+    });
+
+  // 重讀任務並取出路徑上的編號。畫面的狀態標籤（seen）跟現在的不同就不送。
+  async function freshTask(c: Context, seenStatus: string[] | null): Promise<Task | EventResult> {
+    const raw = c.req.param("number") ?? "";
+    if (!isNumber(raw)) return fail("任務編號不合法");
+    if (!deps.reader || !deps.line) return fail("讀不到任務");
+    const task = await loadTask(deps.reader, deps.line, Number(raw));
+    if (!task) return fail(`找不到任務 #${raw}`);
+    if (task.state !== "open") return fail(`任務 #${raw} 已經關掉`);
+    if (seenStatus !== null && !sameSet(seenStatus, task.status_labels)) return fail(STALE);
+    return task;
+  }
+  const isTask = (x: Task | EventResult): x is Task => "number" in x;
+
+  // 1. 入口：標題與內文。不收 labels，不貼任何 fac- 標籤。
+  route("/api/tasks", async (_c, body, events) => {
+    const title = str(body.title)?.trim();
+    const text = str(body.body);
+    if (!title) return fail("標題不能空白");
+    return writer.createTask(events, { title, body: text ?? "" });
+  });
+
+  // 2. 回答分辨站的提問：一則留言加一次 fac-needs-info 換 fac-triage。
+  route("/api/tasks/:number/answer", async (c, body, events) => {
+    const answer = str(body.body)?.trim();
+    const seen = strList(body.seen);
+    if (!answer) return fail("回答不能空白");
+    if (!seen) return fail("缺少畫面上的狀態標籤");
+    const task = await freshTask(c, seen);
+    if (!isTask(task)) return task;
+    if (!sameSet(task.status_labels, ["fac-needs-info"])) return fail("這筆任務現在不是 fac-needs-info，不能回答");
+    // 先留言。留言失敗就不換標籤。
+    const commented = await writer.postComment(events, { issue: task.number, body: answer });
+    if (!commented.ok) return commented;
+    return writer.swapStatusLabel(events, {
+      issue: task.number,
+      seen: ["fac-needs-info"],
+      add: "fac-triage",
+      remove: "fac-needs-info",
+    });
+  });
+
+  // 3. 改判狀態，或對 fac-needs-decision 做決定。
+  route("/api/tasks/:number/status", async (c, body, events) => {
+    const to = str(body.to);
+    const seen = strList(body.seen);
+    if (!to) return fail("缺少要改成的標籤");
+    if (!seen) return fail("缺少畫面上的狀態標籤");
+    const task = await freshTask(c, seen);
+    if (!isTask(task)) return task;
+    if (task.status_labels.length !== 1) return fail("這筆任務沒有剛好一個狀態標籤，不能改判");
+    const current = task.status_labels[0] as string;
+    const allowed = current === "fac-needs-decision" ? DECISION_LABELS : RETRIAGE_LABELS;
+    if (!allowed.includes(to)) return fail(`不能把 ${current} 改成 ${to}`);
+    if (to === current) return fail("跟現在的狀態標籤一樣");
+    return writer.swapStatusLabel(events, { issue: task.number, seen: [current], add: to, remove: current });
+  });
+
+  // 4. 改判類型。
+  route("/api/tasks/:number/kind", async (c, body, events) => {
+    const to = str(body.to);
+    const seenKinds = strList(body.seen);
+    if (!to) return fail("缺少要改成的標籤");
+    if (!seenKinds) return fail("缺少畫面上的類型標籤");
+    if (!KIND_LABELS.includes(to)) return fail(`不認得的類型標籤：${to}`);
+    const task = await freshTask(c, null);
+    if (!isTask(task)) return task;
+    if (!sameSet(seenKinds, task.kind_labels)) return fail(STALE);
+    if (task.kind_labels.length > 1) return fail("這筆任務帶兩個以上的類型標籤，不能改判");
+    const current = task.kind_labels[0] ?? null;
+    if (to === current) return fail("跟現在的類型標籤一樣");
+    return writer.swapKindLabel(events, { issue: task.number, seen: task.kind_labels, add: to, remove: current });
+  });
+
+  // 5. 退回上一個標籤。上一個狀態由 server 重算，跟請求帶的不同就不送。
+  route("/api/tasks/:number/step-back", async (c, body, events) => {
+    const from = str(body.from);
+    const to = str(body.to);
+    if (!from || !to) return fail("缺少從哪個標籤退回哪個標籤");
+    const task = await freshTask(c, null);
+    if (!isTask(task)) return task;
+    if (task.line.anomaly) return fail("這筆任務異常，不能退回");
+    if (task.status_labels.length !== 1) return fail("這筆任務沒有剛好一個狀態標籤，不能退回");
+    const current = task.status_labels[0] as string;
+    const previous = task.line.previous_state;
+    if (previous === null) return fail("這筆任務沒有上一個狀態標籤");
+    if (from !== current || to !== previous) return fail(STALE);
+    return writer.swapStatusLabel(events, { issue: task.number, seen: [current], add: previous, remove: current });
+  });
+
+  // 6. 送 PR review。只送評論，event 是 writer 固定的，請求帶什麼都不看。
+  route("/api/pulls/:number/review", async (c, body, events) => {
+    const raw = c.req.param("number") ?? "";
+    const text = str(body.body)?.trim();
+    if (!isNumber(raw)) return fail("PR 編號不合法");
+    if (!text) return fail("review 內容不能空白");
+    return writer.submitReview(events, { pull: Number(raw), body: text });
+  });
+
+  // 7. 合併。證據與 head sha 由 writer 重算。
+  route("/api/pulls/:number/merge", async (c, body, events) => {
+    const raw = c.req.param("number") ?? "";
+    const headSha = str(body.headSha);
+    if (!isNumber(raw)) return fail("PR 編號不合法");
+    if (!headSha) return fail("缺少畫面上的 head sha");
+    return writer.mergePull(events, { pull: Number(raw), headSha });
+  });
+}
