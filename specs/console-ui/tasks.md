@@ -122,11 +122,12 @@
   - _Boundary: U6 按鈕與表單換裝_
 
 - [ ] 7. U7 規格頁換裝
-- [ ] 7.1 規格頁換 Mantine
+- [x] 7.1 規格頁換 Mantine
   - `SpecPage`、`ApprovalBar`、`SpecEditor` 三道核准表換 Mantine 表格，核准列與編輯框換 Mantine 控件
   - 核准與退回按鈕旁仍顯示那一道文件的全文；`spec.json` 唯讀
   - 不新增路由、不新增按鈕、不改送出的事件
   - 可觀察完成狀態：既有 `specs` 測試只改外殼、斷言不改，照樣通過；核准列旁可看到全文；`main.tsx` 沒有新增路由
+  - _偏離原計畫：Mantine 的按鈕裡面有子元素，`specs.test.ts` 找按鈕的正規式從 `[^<]*` 改成 `.*?`，斷言不動。另加一條測試斷言三道核准表、按鈕、編輯框是 Mantine 元件_
   - _Requirements: 1.3, 1.4, 4.2, 6.7_
   - _Boundary: U7 規格頁換裝_
 

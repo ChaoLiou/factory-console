@@ -1,3 +1,4 @@
+import { Button, Code, Group, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useState } from "react";
 import { DOC_STALE, type EventResult, type SpecFeature } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
@@ -54,10 +55,10 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
   const doc = feature.files[`${gate}.md`];
   if (!doc) {
     return (
-      <section>
-        <h3>{gate}</h3>
-        <p role="alert">全文載入失敗，所以不顯示核准與退回</p>
-      </section>
+      <Stack component="section" gap="xs">
+        <Title order={3}>{gate}</Title>
+        <Text role="alert">全文載入失敗，所以不顯示核准與退回</Text>
+      </Stack>
     );
   }
 
@@ -75,26 +76,23 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
   };
 
   return (
-    <section>
-      <h3>{gate}：等廠主判斷</h3>
+    <Stack component="section" gap="xs">
+      <Title order={3}>{gate}：等廠主判斷</Title>
       {/* 純文字。不開 HTML。 */}
-      <pre>{doc.content}</pre>
-      {feature.issue !== null && (
-        <label>
-          退回原因
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
-      )}
-      <button type="button" disabled={pending} onClick={() => void send("approve")}>
-        核准
-      </button>
-      {feature.issue !== null && (
-        <button type="button" disabled={pending || reason.trim() === ""} onClick={() => void send("return")}>
-          退回
-        </button>
-      )}
-      {pending && <p>送出中</p>}
-      {error !== null && <p role="alert">{error}</p>}
-    </section>
+      <Code block>{doc.content}</Code>
+      {feature.issue !== null && <Textarea label="退回原因" value={reason} onChange={(e) => setReason(e.target.value)} />}
+      <Group gap="xs">
+        <Button type="button" disabled={pending} onClick={() => void send("approve")}>
+          核准
+        </Button>
+        {feature.issue !== null && (
+          <Button type="button" disabled={pending || reason.trim() === ""} onClick={() => void send("return")}>
+            退回
+          </Button>
+        )}
+      </Group>
+      {pending && <Text>送出中</Text>}
+      {error !== null && <Text role="alert">{error}</Text>}
+    </Stack>
   );
 }
