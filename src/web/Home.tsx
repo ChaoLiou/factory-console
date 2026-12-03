@@ -27,6 +27,9 @@ export function Home({ info, tasks }: { info: Console; tasks: Task[] }): ReactNo
   return (
     <main>
       <Top info={info} />
+      <nav aria-label="規格">
+        <a href="#/specs">規格</a>
+      </nav>
       <NewTask />
       <DispatchButton />
       <Waiting tasks={tasks} />

@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Console, Task } from "../shared/model.ts";
-import { Home } from "./Home.tsx";
+import { Home, Top } from "./Home.tsx";
+import { parseRoute, type Route } from "./route.ts";
+import { SpecIndex } from "./specs/SpecIndex.tsx";
+import { SpecPage } from "./specs/SpecPage.tsx";
 
 // 讀失敗就把原因顯示出來，不畫成空的首頁。
 type Loaded = { info: Console; tasks: Task[] } | { error: string };
@@ -21,12 +24,28 @@ async function load(): Promise<Loaded> {
 
 function App(): ReactNode {
   const [state, setState] = useState<Loaded | null>(null);
+  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
   useEffect(() => {
     void load().then(setState);
   }, []);
+  useEffect(() => {
+    const onHash = (): void => setRoute(parseRoute(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   if (state === null) return <p>讀取中</p>;
   if ("error" in state) return <p className="error">{state.error}</p>;
-  return <Home info={state.info} tasks={state.tasks} />;
+  if (route.page === "home") return <Home info={state.info} tasks={state.tasks} />;
+  return (
+    <main>
+      <Top info={state.info} />
+      <nav>
+        <a href="#/">首頁</a>
+        {route.page === "spec" ? <a href="#/specs">　規格列表</a> : null}
+      </nav>
+      {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
+    </main>
+  );
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
