@@ -40,7 +40,7 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 15 }, (_, i) => 101 + i));
+    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 23 }, (_, i) => 101 + i));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
   });
 

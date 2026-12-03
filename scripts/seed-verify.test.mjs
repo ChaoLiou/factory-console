@@ -105,6 +105,50 @@ describe("seed-verify", () => {
     }
   });
 
+  // 關係的五種情況：拿掉一種，要失敗並指出缺哪一種。
+  const relationCases = [
+    ["有子任務的父任務", (i) => (i.relations?.sub_issues ?? []).length > 0],
+    ["被還開著的任務擋住", (i, all) => (i.relations?.blocked_by ?? []).some((n) => all.find((x) => x.number === n)?.state === "open")],
+    ["擋住者全部已關掉", (i, all) => {
+      const b = i.relations?.blocked_by ?? [];
+      return b.length > 0 && b.every((n) => all.find((x) => x.number === n)?.state === "closed");
+    }],
+    ["被別的任務提到", (i) => (i.relations?.mentioned_by ?? []).length > 0],
+  ];
+  for (const [name, has] of relationCases) {
+    it(`缺「${name}」就失敗並指出`, () => {
+      const dir = copySeed();
+      try {
+        edit(dir, "issues.json", (d) => {
+          for (const i of d.issues) if (has(i, d.issues)) delete i.relations;
+          return d;
+        });
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(name);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+  }
+
+  it("缺「沒有任何關係」就失敗並指出", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", (d) => {
+        d.issues.forEach((i, k) => {
+          i.relations = { ...(i.relations ?? {}), mentioned_by: [...(i.relations?.mentioned_by ?? []), d.issues[(k + 1) % d.issues.length].number] };
+        });
+        return d;
+      });
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("沒有任何關係");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it("只有一種派工簽名格式就失敗", () => {
     const dir = copySeed();
     try {
