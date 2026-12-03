@@ -117,7 +117,11 @@ describe("首頁（seed 模式）", async () => {
   });
 
   it("時間是絕對時間", () => {
-    const panel = renderToStaticMarkup(<LineView task={tasks.find((t) => t.number === 104)!} initialSelected="分辨" />);
+    const panel = renderToStaticMarkup(
+      <TestShell>
+        <LineView task={tasks.find((t) => t.number === 104)!} initialSelected="分辨" />
+      </TestShell>,
+    );
     expect(panel).toContain("2026-01-06 10:31 UTC");
   });
 });
@@ -127,7 +131,11 @@ describe("一站的資訊（seed 模式）", async () => {
   const task = (n: number): Task => tasks.find((t) => t.number === n)!;
   const panel = (n: number, station: string): string => {
     const t = task(n);
-    return renderToStaticMarkup(<StationPanel station={t.line.stations.find((s) => s.station === station)!} pulls={t.pulls} />);
+    return renderToStaticMarkup(
+      <TestShell>
+        <StationPanel station={t.line.stations.find((s) => s.station === station)!} pulls={t.pulls} />
+      </TestShell>,
+    );
   };
 
   it("沒走過的站：看得到說明", () => {
@@ -167,7 +175,11 @@ describe("任務內文不執行", () => {
     const t = structuredClone(tasks.find((x) => x.number === 104)!);
     const view = t.line.stations.find((s) => s.station === "分辨")!;
     view.comments[0]!.body = '<script>alert(1)</script>\n\n<img src="https://evil.example/a.png">\n\n![x](https://evil.example/b.png)';
-    const html = renderToStaticMarkup(<StationPanel station={view} pulls={[]} />);
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <StationPanel station={view} pulls={[]} />
+      </TestShell>,
+    );
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/<img/i);
     // 原始 HTML 只會變成跳脫過的文字，不會變成有 src 的元素。

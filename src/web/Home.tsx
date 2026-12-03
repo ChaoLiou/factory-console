@@ -1,3 +1,4 @@
+import { Box, Divider, Stack, Text as MText, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
@@ -10,12 +11,16 @@ export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 // 頂端：現在看的 repo，與沒有憑證的標記。每一頁都要有，由 Shell 放在內容區頂端。
 export function Top({ info }: { info: Console }): ReactNode {
   return (
-    <header className="top">
-      <p>
+    <Box component="header" className="top">
+      <MText>
         <span className="repo">{info.repo}</span>
-        {info.has_credential ? null : <span className="no-credential">　{NO_CREDENTIAL}</span>}
-      </p>
-    </header>
+        {info.has_credential ? null : (
+          <MText span c="red" className="no-credential">
+            　{NO_CREDENTIAL}
+          </MText>
+        )}
+      </MText>
+    </Box>
   );
 }
 
@@ -24,21 +29,27 @@ export function Home({ tasks }: { tasks: Task[] }): ReactNode {
   const open = tasks.filter((t) => t.state === "open");
   const closed = tasks.filter((t) => t.state === "closed");
   return (
-    <div>
+    <Stack gap="md">
       <nav aria-label="規格">
         <a href="#/specs">規格</a>
       </nav>
       <NewTask />
       <DispatchButton />
       <Waiting tasks={tasks} />
-      <section id="open" className="open" aria-label="開著的">
-        <h2>開著的</h2>
-        {open.length === 0 ? <p>沒有開著的任務</p> : open.map((t) => <LineView key={t.number} task={t} />)}
-      </section>
-      <section id="closed" className="closed" aria-label="關掉的">
-        <h2>關掉的</h2>
-        {closed.length === 0 ? <p>沒有關掉的任務</p> : closed.map((t) => <LineView key={t.number} task={t} />)}
-      </section>
-    </div>
+      <Divider />
+      <Box component="section" id="open" className="open" aria-label="開著的">
+        <Title order={2} size="h3" mb="sm">
+          開著的
+        </Title>
+        {open.length === 0 ? <MText>沒有開著的任務</MText> : <Stack gap="md">{open.map((t) => <LineView key={t.number} task={t} />)}</Stack>}
+      </Box>
+      <Divider />
+      <Box component="section" id="closed" className="closed" aria-label="關掉的">
+        <Title order={2} size="h3" mb="sm">
+          關掉的
+        </Title>
+        {closed.length === 0 ? <MText>沒有關掉的任務</MText> : <Stack gap="md">{closed.map((t) => <LineView key={t.number} task={t} />)}</Stack>}
+      </Box>
+    </Stack>
   );
 }
