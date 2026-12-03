@@ -126,7 +126,7 @@
   - _Requirements: 1.3, 4.3, 4.4_
   - _Boundary: U6 按鈕與表單換裝_
 
-- [ ] 7. U7 規格頁換裝
+- [x] 7. U7 規格頁換裝
 - [x] 7.1 規格頁換 Mantine
   - `SpecPage`、`ApprovalBar`、`SpecEditor` 三道核准表換 Mantine 表格，核准列與編輯框換 Mantine 控件
   - 核准與退回按鈕旁仍顯示那一道文件的全文；`spec.json` 唯讀
@@ -136,17 +136,18 @@
   - _Requirements: 1.3, 1.4, 4.2, 6.7_
   - _Boundary: U7 規格頁換裝_
 
-- [ ] 8. U8 預覽與證據
+- [x] 8. U8 預覽與證據
 - [x] 8.1 初始資料涵蓋新畫面
   - `seed/` 補到有走過、沒走過、現在、異常、表外的路各一筆
   - 可觀察完成狀態：`npm run seed:verify` 通過；`CONSOLE_SOURCE=seed` 下首頁的圖同時出現走過與沒走過的站、現在、異常、表外的路
   - _偏離原計畫：走過、沒走過、現在、異常四種原本就有，只缺表外的路，所以只加 #115（審查中轉去 `fac-needs-info` 再回審查）。`seed-verify.mjs` 加一條檢查，`routes.tasks.test.ts` 的任務數從 14 改 15 並加一條斷言四種都出現。`PENDING_OTHER_TASKS` 在 U6 合併時已拿掉，不需要再清_
   - _Requirements: 5.1, 5.2_
   - _Boundary: U8 預覽與證據_
-- [ ] 8.2 證據與總檢查
+- [x] 8.2 證據與總檢查
   - 驗證站在預覽裡錄亮與暗兩輪，含主控台訊息；證據只產出，不判定
   - `.factory/contract.json` 的 `allowance` 維持空的；有區域會變就列進去並寫理由
   - 規格頁沒有入口，預覽錄不到，在 PR 寫明（見 design 第 11 節第 1 題，另開任務處理）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets` 全部通過；證據含亮與暗各一份截圖與錄影；`allowance` 為空，或每一條都有理由
+  - _偏離原計畫：驗證關卡照廠主決定跳過，worker 的 container 沒有瀏覽器。亮暗兩輪的截圖、錄影與主控台訊息由 Claude 以 Playwright 在 seed 模式的 main（3437ed7）上錄，結果見 #20 留言_
   - _Requirements: 4.8, 5.1, 5.2, 5.3_
   - _Boundary: U8 預覽與證據_
