@@ -4,6 +4,7 @@ import type { Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
 import { DispatchButton } from "./dispatch/DispatchButton.tsx";
 import { LineView } from "./line/LineView.tsx";
+import { BlockedGraph } from "./relations/BlockedGraph.tsx";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { Waiting } from "./Waiting.tsx";
 
@@ -29,6 +30,7 @@ export function Top({ info }: { info: Console }): ReactNode {
 // relations 沒給就不畫關係區。
 export function Home({ tasks, relations }: { tasks: Task[]; relations?: RelationsState }): ReactNode {
   const viewOf = (n: number) => (relations === undefined ? undefined : relationOf(relations, n));
+  const blocked = relations === undefined ? undefined : Object.fromEntries(tasks.map((t) => [t.number, relationOf(relations, t.number)]));
   const open = tasks.filter((t) => t.state === "open");
   const closed = tasks.filter((t) => t.state === "closed");
   return (
@@ -39,6 +41,7 @@ export function Home({ tasks, relations }: { tasks: Task[]; relations?: Relation
       <NewTask />
       <DispatchButton />
       <Waiting tasks={tasks} />
+      {blocked === undefined ? null : <BlockedGraph tasks={tasks} relations={blocked} />}
       <Divider />
       <Box component="section" id="open" className="open" aria-label="開著的">
         <Title order={2} size="h3" mb="sm">
