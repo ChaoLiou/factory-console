@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveAccount } from "./account.ts";
 import { createApp, type AppOptions } from "./app.ts";
 import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
@@ -29,8 +30,9 @@ export function startServer(
 
 // 派工表啟動時讀一次，讀不到就丟錯，讓啟動失敗。派工紀錄每一次請求重讀。
 export function createLineContext(
-  config: { source: "github" | "seed"; local_path: string },
+  config: { source: "github" | "seed"; local_path: string; account?: string },
   root: string,
+  account: string | null = resolveAccount(config),
 ): LineContext {
   const table = loadDispatchTable(config.local_path);
   const statePath = dispatchStatePath({
@@ -38,7 +40,7 @@ export function createLineContext(
     local_path: config.local_path,
     seedDir: join(root, "seed"),
   });
-  return { table, dispatchRecords: () => readDispatchState(statePath) };
+  return { table, account, dispatchRecords: () => readDispatchState(statePath) };
 }
 
 async function main(): Promise<void> {

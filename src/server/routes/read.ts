@@ -11,6 +11,8 @@ import type { IssueRef, PullInfo, ReadSource, SpecFile } from "../source/types.t
 export interface LineContext {
   table: DispatchTable;
   dispatchRecords: () => Record<number, DispatchRecord>;
+  // 工廠的工人留言用的帳號。只有這個帳號寫的證據與風險說明算數。
+  account: string | null;
 }
 
 function toTask(
@@ -36,8 +38,9 @@ function toTask(
       table: line.table,
       dispatch: line.dispatchRecords()[issue.number],
       waiting: computeWaiting(issue, statusLabels, specs),
+      account: line.account,
     }),
-    pulls: matched.map(toPullRequest),
+    pulls: matched.map((p) => toPullRequest(p, line.account)),
   };
 }
 

@@ -1,7 +1,11 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { attributeComments } from "./comments.ts";
+import { attributeComments as attribute } from "./comments.ts";
 import { loadDispatchTable } from "./table.ts";
+
+type A = Parameters<typeof attribute>;
+const attributeComments = (c: Omit<A[0][number], "actor">[], s: A[1], t: A[2]) =>
+  attribute(c.map((x) => ({ ...x, actor: "o" })), s, t, "o");
 
 const table = loadDispatchTable(resolve(import.meta.dirname, "..", "..", ".."));
 
@@ -80,6 +84,32 @@ describe("留言歸屬", () => {
     );
     expect(a?.station).toBe("分辨");
     expect(b?.station).toBeNull();
+  });
+
+  it("帳號不對的留言，第一行長得一樣也不歸審查或驗證，而且標成冒充", () => {
+    const out = attribute(
+      [
+        { body: "## 風險說明 — abc1234", at: "2026-03-01T10:30:00Z", source: "pull", actor: "stranger" },
+        { body: "## 證據 — abc1234", at: "2026-03-01T10:30:00Z", source: "pull", actor: "stranger" },
+        { body: "## 證據 — abc1234", at: "2026-03-01T10:30:00Z", source: "pull", actor: "o" },
+      ],
+      states,
+      table,
+      "o",
+    );
+    expect(out[0]).toMatchObject({ station: "實作", presumed: true, impersonated: true });
+    expect(out[1]).toMatchObject({ station: "實作", presumed: true, impersonated: true });
+    expect(out[2]).toMatchObject({ station: "驗證", presumed: false, impersonated: false });
+  });
+
+  it("認不出設定帳號（null）就沒有人算數", () => {
+    const [c] = attribute(
+      [{ body: "## 證據 — abc1234", at: "2026-03-01T10:30:00Z", source: "pull", actor: "o" }],
+      states,
+      table,
+      null,
+    );
+    expect(c).toMatchObject({ presumed: true, impersonated: true });
   });
 
   it("留言全文與時間原樣保留", () => {

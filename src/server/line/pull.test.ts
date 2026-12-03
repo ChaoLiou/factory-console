@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PullInfo } from "../source/types.ts";
-import { matchPulls, toPullRequest } from "./pull.ts";
+import { matchPulls, toPullRequest as toPR } from "./pull.ts";
+
+const toPullRequest = (p: PullInfo) => toPR(p, "o");
 
 function pull(over: Partial<PullInfo>): PullInfo {
   return {
@@ -97,6 +99,53 @@ describe("證據算不算數", () => {
     );
     expect(pr.risk_note?.commit).toBe("1111111");
     expect(pr.risk_note?.body).toContain("第一點");
+  });
+
+  it("帳號不對：同樣的第一行不算證據、不算風險說明，而且被標出來", () => {
+    const pr = toPR(
+      pull({
+        head_sha: head,
+        comments: [
+          { body: "## 證據 — abcdef1", at: "2026-03-01T10:00:00Z", actor: "stranger" },
+          { body: "## 風險說明 — abcdef1", at: "2026-03-01T10:01:00Z", actor: "stranger" },
+        ],
+      }),
+      "o",
+    );
+    expect(pr.evidence).toBeNull();
+    expect(pr.evidence_valid).toBe(false);
+    expect(pr.risk_note).toBeNull();
+    expect(pr.impersonated_notes.map((n) => [n.kind, n.actor])).toEqual([
+      ["證據", "stranger"],
+      ["風險說明", "stranger"],
+    ]);
+  });
+
+  it("帳號對 → 算，而且沒有冒充", () => {
+    const pr = toPR(pull({ head_sha: head, comments: [{ body: "## 證據 — abcdef1", at: "t", actor: "o" }] }), "o");
+    expect(pr.evidence_valid).toBe(true);
+    expect(pr.impersonated_notes).toEqual([]);
+  });
+
+  it("冒充的在後面也蓋不掉真的", () => {
+    const pr = toPR(
+      pull({
+        head_sha: head,
+        comments: [
+          { body: "## 證據 — abcdef1\n真", at: "2026-03-01T10:00:00Z", actor: "o" },
+          { body: "## 證據 — abcdef1\n假", at: "2026-03-01T11:00:00Z", actor: "x" },
+        ],
+      }),
+      "o",
+    );
+    expect(pr.evidence?.body).toContain("真");
+    expect(pr.impersonated_notes).toHaveLength(1);
+  });
+
+  it("認不出設定帳號（null）就沒有人算數", () => {
+    const pr = toPR(pull({ head_sha: head, comments: [{ body: "## 證據 — abcdef1", at: "t", actor: "o" }] }), null);
+    expect(pr.evidence).toBeNull();
+    expect(pr.impersonated_notes).toHaveLength(1);
   });
 
   it("其他欄位原樣帶", () => {

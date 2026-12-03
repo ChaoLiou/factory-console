@@ -26,6 +26,8 @@ export interface Comment {
   station: Station | null;
   // 歸屬是照時間推的就是 true。第一行是標題的留言不是推定。
   presumed: boolean;
+  // 第一行長得像風險說明或證據，但不是設定的帳號寫的。不算數，畫面要標出來。
+  impersonated: boolean;
 }
 
 export interface PathEdge {
@@ -75,6 +77,14 @@ export interface PullNote {
   commit: string;
 }
 
+// 冒充的證據或風險說明：標題對，但寫的人不是設定的帳號。
+export interface ImpersonatedNote {
+  kind: "證據" | "風險說明";
+  actor: string;
+  at: string;
+  body: string;
+}
+
 export interface PullRequest {
   number: number;
   branch: string;
@@ -84,6 +94,7 @@ export interface PullRequest {
   risk_note: PullNote | null;
   evidence: PullNote | null;
   evidence_valid: boolean;
+  impersonated_notes: ImpersonatedNote[];
 }
 
 export interface Task {

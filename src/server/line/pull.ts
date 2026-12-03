@@ -1,5 +1,6 @@
-import type { PullNote, PullRequest } from "../../shared/model.ts";
+import type { ImpersonatedNote, PullNote, PullRequest } from "../../shared/model.ts";
 import type { PullInfo } from "../source/types.ts";
+import { EVIDENCE_TITLE, RISK_TITLE } from "./comments.ts";
 
 const CLOSING_RE = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)(?!\d)/gi;
 
@@ -15,10 +16,12 @@ export function matchPulls(taskNumber: number, pulls: PullInfo[]): PullInfo[] {
   });
 }
 
-function notesOf(pull: PullInfo, title: string): PullNote[] {
+// 只認設定帳號寫的留言。認不出設定帳號（null）就沒有人算數。
+function notesOf(pull: PullInfo, title: string, account: string | null): PullNote[] {
   const re = new RegExp(`^${title} — ([0-9a-f]{7,40})(?![0-9a-f])`, "i");
   const out: { note: PullNote; time: number; index: number }[] = [];
   pull.comments.forEach((c, index) => {
+    if (account === null || c.actor !== account) return;
     const first = c.body.split(/\r?\n/, 1)[0] ?? "";
     const m = re.exec(first);
     if (m) out.push({ note: { body: c.body, at: c.at, commit: m[1] as string }, time: Date.parse(c.at), index });
@@ -32,9 +35,21 @@ function matchesHead(note: PullNote, head: string): boolean {
   return head.toLowerCase().startsWith(note.commit.toLowerCase());
 }
 
-export function toPullRequest(pull: PullInfo): PullRequest {
-  const evidenceNotes = notesOf(pull, "## 證據");
-  const riskNotes = notesOf(pull, "## 風險說明");
+// 標題對、但不是設定帳號寫的：標出來，不算數。
+function impersonatedOf(pull: PullInfo, account: string | null): ImpersonatedNote[] {
+  const out: ImpersonatedNote[] = [];
+  for (const c of pull.comments) {
+    if (account !== null && c.actor === account) continue;
+    const first = c.body.split(/\r?\n/, 1)[0] ?? "";
+    const kind = first.startsWith(EVIDENCE_TITLE) ? "證據" : first.startsWith(RISK_TITLE) ? "風險說明" : null;
+    if (kind) out.push({ kind, actor: c.actor, at: c.at, body: c.body });
+  }
+  return out;
+}
+
+export function toPullRequest(pull: PullInfo, account: string | null): PullRequest {
+  const evidenceNotes = notesOf(pull, "## 證據", account);
+  const riskNotes = notesOf(pull, "## 風險說明", account);
   // 有對得上 head 的就用它，不然給最新的一則，讓畫面標舊的。
   const valid = evidenceNotes.filter((n) => matchesHead(n, pull.head_sha));
   const evidence = valid.at(-1) ?? evidenceNotes.at(-1) ?? null;
@@ -47,5 +62,6 @@ export function toPullRequest(pull: PullInfo): PullRequest {
     risk_note: riskNotes.at(-1) ?? null,
     evidence,
     evidence_valid: valid.length > 0,
+    impersonated_notes: impersonatedOf(pull, account),
   };
 }

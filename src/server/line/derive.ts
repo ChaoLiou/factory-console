@@ -13,6 +13,8 @@ export interface LineInput {
   table: DispatchTable;
   dispatch: DispatchRecord | undefined;
   waiting: string[];
+  // 工廠的工人留言用的帳號。認不出來就是 null，沒有人的留言算證據。
+  account: string | null;
 }
 
 type LabelTimelineEvent = Extract<TimelineEvent, { type: "labeled" | "unlabeled" }>;
@@ -125,10 +127,10 @@ export function deriveLine(input: LineInput): Line {
   const previous = chain.length >= 2 ? (chain.at(-2) as StateEntry).label : null;
 
   const raw: RawComment[] = [
-    ...timeline.flatMap((e) => (e.type === "commented" ? [{ body: e.body, at: e.at, source: "issue" as const }] : [])),
-    ...pulls.flatMap((p) => p.comments.map((c) => ({ body: c.body, at: c.at, source: "pull" as const }))),
+    ...timeline.flatMap((e) => (e.type === "commented" ? [{ body: e.body, at: e.at, source: "issue" as const, actor: e.actor }] : [])),
+    ...pulls.flatMap((p) => p.comments.map((c) => ({ body: c.body, at: c.at, source: "pull" as const, actor: c.actor }))),
   ];
-  const comments = attributeComments(raw, chain, table);
+  const comments = attributeComments(raw, chain, table, input.account);
 
   const dispatchStation = dispatch?.label ? labelStation(table, dispatch.label) : null;
 

@@ -27,6 +27,7 @@ function make(over: { reader?: ReadSource; withLine?: boolean } = {}) {
       : {
           line: {
             table,
+            account: "seed-owner",
             dispatchRecords: () => readDispatchState(dispatchStatePath({ source: "seed", local_path: ROOT, seedDir })),
           },
         }),
