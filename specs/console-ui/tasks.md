@@ -4,7 +4,7 @@
 
 **U1 不過就整筆停下來回報。** 不放寬 CSP，不加 nonce，不換元件庫。
 
-- [ ] 1. U1 依賴與 CSP 試跑
+- [x] 1. U1 依賴與 CSP 試跑
 - [x] 1.1 裝依賴並讓建置出靜態 CSS
   - 在 `package.json` 加 `@mantine/core`、`@mantine/hooks`、`@xyflow/react`，`package-lock.json` 一起變動
   - 不用 `--force` 或 `--legacy-peer-deps`
@@ -23,7 +23,7 @@
   - _偏離原計畫：試跑頁掛在 `#trial`（廠主授權的第一輪後決定），`main.tsx` 看到它就畫 `Trial`，其他照舊畫 `Home`_
   - _Requirements: 2.1, 2.3, 6.11_
   - _Boundary: U1 依賴與 CSP 試跑_
-- [ ] 1.3 瀏覽器實測與回報
+- [x] 1.3 瀏覽器實測與回報
   - `npm run build`、`npm start`，在瀏覽器開首頁，把主控台訊息放進 PR
   - PR 附 `npm audit` 與 `npm run check:secrets` 的結果，不改掃描規則
   - 在 `docs/tech-spec.md` 前端那一列補上 Mantine 與 React Flow
