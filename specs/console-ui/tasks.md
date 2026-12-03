@@ -1,0 +1,139 @@
+# 實作任務 — console-ui
+
+來源任務：#20。需求與設計都已核准。每個 Boundary 拆成一筆子任務派工，順序照 design 第 10 節：U1 → U2 → U3 → U4、U5、U6、U7 → U8。
+
+**U1 不過就整筆停下來回報。** 不放寬 CSP，不加 nonce，不換元件庫。
+
+- [ ] 1. U1 依賴與 CSP 試跑
+- [ ] 1.1 裝依賴並讓建置出靜態 CSS
+  - 在 `package.json` 加 `@mantine/core`、`@mantine/hooks`、`@xyflow/react`，`package-lock.json` 一起變動
+  - 不用 `--force` 或 `--legacy-peer-deps`
+  - `src/web/main.tsx` 匯入 Mantine 與 React Flow 的 CSS
+  - `MantineProvider` 關掉會在執行時插 `<style>` 的設定（#20 留言列的四處），變數改由 `src/web/styles.css` 提供
+  - 版本號寫進 PR 內文
+  - 可觀察完成狀態：`npm install` 沒帶強制旗標就成功；`npm run build` 之後 `dist/web/assets/` 底下有 CSS 檔，`dist/web/index.html` 用 `<link>` 引用它，而且沒有 inline `<style>` 或 inline `<script>`
+  - _Requirements: 2.2, 6.12_
+  - _Boundary: U1 依賴與 CSP 試跑_
+- [ ] 1.2 最小試跑頁與 `style` 元素測試
+  - 一頁用到 Mantine 與 React Flow 各一個元件的最小畫面
+  - 測試：在 jsdom 畫出 App，斷言 `document` 裡沒有任何 `<style>` 元素，亮、暗各一次
+  - `src/server/guard.ts` 不改
+  - 可觀察完成狀態：`npm test` 裡有亮、暗兩個「沒有 `<style>` 元素」的測試且通過；`git diff` 顯示 `src/server/guard.ts` 沒有變動；`guard` 既有測試照樣通過
+  - _Requirements: 2.1, 2.3, 6.11_
+  - _Boundary: U1 依賴與 CSP 試跑_
+- [ ] 1.3 瀏覽器實測與回報
+  - `npm run build`、`npm start`，在瀏覽器開首頁，把主控台訊息放進 PR
+  - PR 附 `npm audit` 與 `npm run check:secrets` 的結果，不改掃描規則
+  - 在 `docs/tech-spec.md` 前端那一列補上 Mantine 與 React Flow
+  - 試跑不過就停下來，在 #20 留言照實回報，不往下做 U2
+  - 可觀察完成狀態：PR 內文有主控台訊息，其中沒有 CSP 違規；`docs/tech-spec.md` 前端那一列出現兩個套件名；`SPEC.md` 與 `.claude/skills/fac-*` 沒有變動
+  - _Requirements: 2.4, 2.5_
+  - _Boundary: U1 依賴與 CSP 試跑_
+
+- [ ] 2. U2 主題與色彩偏好
+- [ ] 2.1 主題物件與測試共用外殼
+  - 新增 `src/web/theme.ts`：一份主題，元件不各自寫顏色
+  - 主題裡關掉 Mantine 的轉場動畫
+  - 新增 `src/web/testing.tsx`：測試共用外殼
+  - `src/web/main.tsx` 包上外殼
+  - 可觀察完成狀態：`src/web/` 底下只有 `theme.ts` 建立主題物件；主題裡轉場為關；`testing.tsx` 匯出的外殼可以包住任一頁元件
+  - _Requirements: 1.1_
+  - _Boundary: U2 主題與色彩偏好_
+- [ ] 2.2 色彩偏好的讀寫
+  - 新增 `src/web/colorScheme.ts` 與 `colorScheme.test.ts`
+  - 三種值：`light`、`dark`、`auto`；沒有記住的值或不合法的值一律 `auto`
+  - 切換才寫 `localStorage`，一個固定 key，值只能是三種之一
+  - `localStorage` 丟例外時照選擇套用、不記住、不報錯
+  - 不加 inline script；切換不呼叫 server，不送 GitHub 事件
+  - 可觀察完成狀態：`colorScheme.test.ts` 通過，且斷言：預設 `auto`、不合法的值當沒有、切換立刻改根元素屬性、整個 `localStorage` 只有一個 key 且值是三種之一、`localStorage` 丟例外時不報錯、切換期間 `fetch` 零次呼叫；`dist/web/index.html` 沒有 inline `<script>`
+  - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.6, 6.11, 6.12, 6.13_
+  - _Boundary: U2 主題與色彩偏好_
+
+- [ ] 3. U3 版面與側欄
+- [ ] 3.1 側欄加內容區
+  - 新增 `src/web/Shell.tsx`：左側欄、右內容區，每一頁同一個版面
+  - 側欄放標題、三個頁內錨點連結（等廠主、開著的、關掉的）、色彩切換（亮、暗、跟著系統）
+  - 內容區頂端放 repo 與「沒有憑證，按鈕不會送出」的標記
+  - 連結只跳同一頁的錨點，不新增路由，不送事件
+  - 可觀察完成狀態：畫出 App 之後，側欄裡有標題、三個錨點連結、三選一的切換；沒有憑證時內容區頂端出現「沒有憑證，按鈕不會送出」；`main.tsx` 仍只畫 `Home`；沒有新增路由
+  - _Requirements: 1.2, 4.7, 6.1_
+  - _Boundary: U3 版面與側欄_
+
+- [ ] 4. U4 產品產線圖
+- [ ] 4.1 `Line` 轉成圖的純函式
+  - 新增 `src/web/line/graph.ts` 與 `graph.test.ts`，不碰 DOM
+  - 八站八個框、停靠點與表外標籤的框；`Line` 的每個 `PathEdge` 一個箭頭，不省略
+  - 框的四種樣子（走過、現在、沒走、異常）判定與改版前相同
+  - 箭頭：走過幾次大於零就是走過，否則沒走；表外的路標「表外的路」；兩次以上標次數
+  - `src/shared/` 的 `Line` 型別一個欄位都不改
+  - 可觀察完成狀態：`graph.test.ts` 通過，涵蓋：八站、箭頭數等於 `PathEdge` 數、沒走過的站與箭頭樣子是「沒走」、走過的不是、現在那一站與其他不同、異常、表外的路、次數標示；`src/shared/` 沒有變動
+  - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
+  - _Boundary: U4 產品產線圖_
+- [ ] 4.2 站的框與靜態顏色
+  - 新增 `src/web/line/StationBox.tsx`：可聚焦的按鈕，保留 `data-station` 屬性，異常加虛線外框，現在加粗外框
+  - 新增 `src/web/styles.css`：走過、現在、沒走（灰）、異常、走過的箭頭、沒走過的箭頭，亮暗各一組變數
+  - 色碼在亮、暗兩種模式下都量過對比，結果寫進 PR
+  - 可觀察完成狀態：`styles.css` 對六個變數各有亮與暗兩組值；PR 內有量測表，顯示沒走過的灰與走過的綠、現在的藍、異常的紅在兩種模式下都分得出；現在與異常不只靠顏色分
+  - _Requirements: 3.4, 3.5, 3.6, 3.7, 6.8, 6.9, 6.10_
+  - _Boundary: U4 產品產線圖_
+- [ ] 4.3 React Flow 唯讀圖與點擊展開
+  - `src/web/line/LineView.tsx` 的 SVG 換成 React Flow，外層給固定高度，視窗固定、框全部可見
+  - 關掉：拖動框、拉連線、平移縮放；滾輪放行給頁面；不放小地圖與縮放按鈕；不用動畫箭頭
+  - 色彩模式跟 Mantine 算出的亮或暗同步
+  - 點框（滑鼠、Enter、空白鍵）展開 `StationPanel`，再點收起；點擊由框自己處理，不靠 React Flow 的選取
+  - 可觀察完成狀態：測試斷言圖的拖動、連線、縮放設定都是關的；模擬拖動後框位置不變；模擬點擊與鍵盤後展開內容與改版前的 `StationPanel` 一樣；一頁多筆任務時每筆一張圖、狀態互不影響
+  - _Requirements: 3.1, 3.8, 3.9_
+  - _Boundary: U4 產品產線圖_
+
+- [ ] 5. U5 首頁與任務卡換裝
+- [ ] 5.1 首頁、等廠主、任務卡
+  - `Top`、`Home`、`Waiting`、`LineView` 的標題與標籤列、`Text` 換 Mantine 元件（卡片、徽章、表格、清單、分隔）
+  - 標籤種類（狀態、類型、已關掉、異常、表外）用不同徽章樣式
+  - 內容、順序、文字都不變；「沒有憑證，按鈕不會送出」文字在 `Top`
+  - 可觀察完成狀態：既有 `Home` 與 `line` 測試只改外殼（包上 `testing.tsx`）、斷言不改，照樣通過；畫面文字與改版前逐字相同
+  - _Requirements: 1.3, 1.4, 4.7, 6.7_
+  - _Boundary: U5 首頁與任務卡換裝_
+- [ ] 5.2 一站的資訊
+  - `StationPanel` 換元件，內容與順序不變
+  - 證據維持原生 `<details open>`，包在卡片裡，一打開就展開
+  - 可觀察完成狀態：畫出有證據的 PR，`<details>` 帶 `open` 屬性；`StationPanel` 既有測試斷言不改、照樣通過
+  - _Requirements: 4.1, 3.8_
+  - _Boundary: U5 首頁與任務卡換裝_
+
+- [ ] 6. U6 按鈕與表單換裝
+- [ ] 6.1 控件換 Mantine
+  - `NewTask`、`Triage`、`Review`、`Merge`、`StepBack`、`DispatchButton`、`SendStatus` 換 Mantine 的按鈕、輸入框、文字區、下拉
+  - `useSend` 不動；送出的路徑與內容不動
+  - 「送出中」「送出失敗」「現在不能按」「沒有 CI」文字不動；不新增任何按鈕
+  - 可觀察完成狀態：既有 `actions` 測試只改外殼、斷言不改，照樣通過；`useSend` 與送出的路徑與內容在 diff 裡沒有變動；按鈕數量與改版前相同
+  - _Requirements: 1.3, 4.4, 4.5, 4.6, 6.7_
+  - _Boundary: U6 按鈕與表單換裝_
+- [ ] 6.2 合併按鈕條件與沒有預設控件的掃描
+  - `Merge` 的出現條件不動：PR 上沒有證據就不顯示
+  - 新增原始碼掃描測試：`src/web/` 不准直接寫 `<button>`、`<input>`、`<textarea>`、`<select>`、`<table>`、`<ul>`、`<ol>`；例外只有 `Text` 輸出的 Markdown 內文與 `<details>`
+  - 可觀察完成狀態：沒有證據的 PR 畫出來沒有合併按鈕；掃描測試通過；故意加一個 `<button>` 時測試會失敗
+  - _Requirements: 1.3, 4.3, 4.4_
+  - _Boundary: U6 按鈕與表單換裝_
+
+- [ ] 7. U7 規格頁換裝
+- [ ] 7.1 規格頁換 Mantine
+  - `SpecPage`、`ApprovalBar`、`SpecEditor` 三道核准表換 Mantine 表格，核准列與編輯框換 Mantine 控件
+  - 核准與退回按鈕旁仍顯示那一道文件的全文；`spec.json` 唯讀
+  - 不新增路由、不新增按鈕、不改送出的事件
+  - 可觀察完成狀態：既有 `specs` 測試只改外殼、斷言不改，照樣通過；核准列旁可看到全文；`main.tsx` 沒有新增路由
+  - _Requirements: 1.3, 1.4, 4.2, 6.7_
+  - _Boundary: U7 規格頁換裝_
+
+- [ ] 8. U8 預覽與證據
+- [ ] 8.1 初始資料涵蓋新畫面
+  - `seed/` 補到有走過、沒走過、現在、異常、表外的路各一筆
+  - 可觀察完成狀態：`npm run seed:verify` 通過；`CONSOLE_SOURCE=seed` 下首頁的圖同時出現走過與沒走過的站、現在、異常、表外的路
+  - _Requirements: 5.1, 5.2_
+  - _Boundary: U8 預覽與證據_
+- [ ] 8.2 證據與總檢查
+  - 驗證站在預覽裡錄亮與暗兩輪，含主控台訊息；證據只產出，不判定
+  - `.factory/contract.json` 的 `allowance` 維持空的；有區域會變就列進去並寫理由
+  - 規格頁沒有入口，預覽錄不到，在 PR 寫明（見 design 第 11 節第 1 題，另開任務處理）
+  - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets` 全部通過；證據含亮與暗各一份截圖與錄影；`allowance` 為空，或每一條都有理由
+  - _Requirements: 4.8, 5.1, 5.2, 5.3_
+  - _Boundary: U8 預覽與證據_
