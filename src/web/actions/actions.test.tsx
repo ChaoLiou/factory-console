@@ -77,7 +77,7 @@ describe("7.1 入口與分辨", () => {
     expect(html).toContain("開任務");
     expect(html).not.toContain("fac-");
     const home = renderToStaticMarkup(
-      <Home info={{ repo: "a/b", has_credential: false, source: "seed" }} tasks={tasks} />,
+      <Home tasks={tasks} />,
     );
     expect(home).toContain("開新任務");
   });

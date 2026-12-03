@@ -1,4 +1,28 @@
 /* 這個產品自己的靜態 CSS。Mantine 的變數與 class 來自 @mantine/core/styles.css。 */
+/* 版面：左側欄、右內容區。顏色用 Mantine 的變數，亮暗自動跟。 */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+.shell-side {
+  flex: 0 0 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--mantine-color-body);
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+.shell-side nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.shell-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem;
+}
 .trial-flow {
   height: 240px;
 }

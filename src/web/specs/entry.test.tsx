@@ -1,15 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Console } from "../../shared/model.ts";
 import { Home } from "../Home.tsx";
 import { parseRoute } from "../route.ts";
 import { SpecList } from "./SpecIndex.tsx";
 
-const info: Console = { repo: "seed/example", source: "seed", has_credential: false } as Console;
-
 describe("規格頁的入口", () => {
   it("首頁有連到規格列表的連結", () => {
-    const html = renderToStaticMarkup(<Home info={info} tasks={[]} />);
+    const html = renderToStaticMarkup(<Home tasks={[]} />);
     expect(html).toContain('href="#/specs"');
   });
 

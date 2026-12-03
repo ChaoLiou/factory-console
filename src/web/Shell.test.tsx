@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Console } from "../shared/model.ts";
+import { Home } from "./Home.tsx";
+import { Providers } from "./Providers.tsx";
+import { Shell } from "./Shell.tsx";
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  document.head.innerHTML = "";
+  window.localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+const info: Console = { repo: "seed/example", has_credential: false } as Console;
+
+async function render(i: Console, scheme?: "light" | "dark"): Promise<void> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createRoot(host).render(
+      <Providers forceColorScheme={scheme}>
+        <Shell info={i}>
+          <Home tasks={[]} />
+        </Shell>
+      </Providers>,
+    );
+  });
+}
+
+describe("版面與側欄（R1.2、R4.7、R6.1）", () => {
+  it("側欄有標題、三個頁內錨點連結，目標都在頁面上", async () => {
+    await render(info);
+    const side = document.querySelector("aside")!;
+    expect(side.textContent).toContain("工廠控制台");
+    const links = [...side.querySelectorAll("a")];
+    expect(links.map((a) => a.textContent)).toEqual(["等廠主", "開著的", "關掉的"]);
+    for (const a of links) {
+      const href = a.getAttribute("href")!;
+      expect(href.startsWith("#")).toBe(true);
+      expect(document.getElementById(href.slice(1)), href).not.toBeNull();
+    }
+  });
+
+  it("側欄有三選一的色彩切換：亮、暗、跟著系統", async () => {
+    await render(info);
+    const radios = [...document.querySelectorAll<HTMLInputElement>("aside input[type=radio]")];
+    expect(radios.map((r) => r.value)).toEqual(["light", "dark", "auto"]);
+    expect(radios.filter((r) => r.checked)).toHaveLength(1);
+  });
+
+  it("選「暗」立刻改根元素屬性，不呼叫 fetch", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    await render(info);
+    f.mockClear(); // 首頁的派工按鈕掛載時自己會讀一次狀態，只量切換期間。
+    const dark = document.querySelector<HTMLInputElement>('aside input[value="dark"]')!;
+    await act(async () => {
+      dark.click();
+    });
+    expect(document.documentElement.getAttribute("data-mantine-color-scheme")).toBe("dark");
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("沒有憑證時，內容區頂端有 repo 與「沒有憑證，按鈕不會送出」，而且不在側欄", async () => {
+    await render(info);
+    const main = document.querySelector("main")!;
+    expect(main.textContent).toContain("seed/example");
+    expect(main.textContent).toContain("沒有憑證，按鈕不會送出");
+    expect(document.querySelector("aside")!.textContent).not.toContain("沒有憑證");
+  });
+
+  it("有憑證時不標沒有憑證", async () => {
+    await render({ ...info, has_credential: true });
+    expect(document.body.textContent).not.toContain("沒有憑證");
+  });
+
+  it("執行時不插 <style>", async () => {
+    await render(info, "light");
+    expect(document.querySelectorAll("style")).toHaveLength(0);
+  });
+});
