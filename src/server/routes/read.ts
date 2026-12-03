@@ -98,8 +98,8 @@ export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, li
 
   // 每一次請求重讀。每一筆各自成敗：一筆失敗只標那一筆。
   app.get("/api/relations", async (c) => {
-    // 沒有 reader 就沒有任務可以列，每一筆 no-credential 的「每一筆」是空的。
-    if (!reader) return c.json({ relations: {} });
+    // 沒有 reader 就沒有任務可以列。最上層 status 讓畫面說「沒有憑證」，不會看起來像「沒有關係」。
+    if (!reader) return c.json({ status: "no-credential", relations: {} });
     let issues: IssueRef[];
     try {
       issues = await reader.listTasks();
@@ -116,7 +116,7 @@ export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, li
         }
       }),
     );
-    return c.json({ relations: relate(issues, results) });
+    return c.json({ status: "ok", relations: relate(issues, results) });
   });
 
   app.get("/api/tasks/:number", async (c) => {

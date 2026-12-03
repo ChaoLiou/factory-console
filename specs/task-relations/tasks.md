@@ -39,7 +39,7 @@
   - _Requirements: 2.3, 3.4, 4.5_
   - _Boundary: T2 關係推導與 API_
 - [x] 2.2 `GET /api/relations` 與技術規格
-  _偏離原計畫：沒有 `reader` 時沒有任務可列，所以回 200 與空的 `relations`，不是「每一筆 `no-credential`」。`no-credential` 這個 `status` 型別保留，路由沒有走到它。_
+  _偏離原計畫：沒有 `reader` 時沒有任務可列，「每一筆 `no-credential`」沒有對象。改成回應最上層一定有 `status`：沒有 `reader` 回 `{ status: 'no-credential', relations: {} }`，有 `reader` 回 `{ status: 'ok', relations: {...} }`。T3 照最上層 `status` 畫「沒有憑證，讀不到關係」。Claude 依廠主授權決定，見 #28。_
   - `src/server/routes/read.ts` 加路由，只有 GET，經過 `guard`
   - 回應：成功 200；某一筆失敗 200 且那一筆 `unreadable` 帶原文；沒有 `reader` 時 200 且每一筆 `no-credential`，不是 404；列任務失敗 502 帶原文
   - 每一次請求重讀，不快取

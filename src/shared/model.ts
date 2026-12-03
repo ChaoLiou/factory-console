@@ -131,6 +131,8 @@ export interface Relations {
 }
 
 export interface RelationsResponse {
+  // 最上層。no-credential 時 relations 是空的，畫面照它畫「沒有憑證，讀不到關係」。
+  status: "ok" | "no-credential";
   relations: Record<number, Relations>;
 }
 

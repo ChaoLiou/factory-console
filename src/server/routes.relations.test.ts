@@ -76,10 +76,16 @@ describe("GET /api/relations", () => {
     expect(relations[3]).toMatchObject({ status: "ok", blocked_by: [2] });
   });
 
-  it("沒有 reader：200，沒有任務可列所以是空的，不是 404", async () => {
+  it("沒有 reader：200，最上層 status 是 no-credential，relations 是空的，不是 404", async () => {
     const res = await get(make(undefined));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ relations: {} });
+    expect(await res.json()).toEqual({ status: "no-credential", relations: {} });
+  });
+
+  it("有 reader：最上層 status 是 ok", async () => {
+    const res = await get(make(fakeReader({ 1: none, 2: none, 3: none })));
+    const body = (await res.json()) as RelationsResponse;
+    expect(body.status).toBe("ok");
   });
 
   it("列任務失敗：502 帶原文", async () => {
