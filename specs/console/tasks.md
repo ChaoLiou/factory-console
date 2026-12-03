@@ -142,8 +142,12 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 13.1_
   - _Boundary: B5 產品產線畫面_
 
-- [ ] 6. B6 規格檔案與三道核准
-- [ ] 6.1 讀規格與改檔案
+- [x] 6. B6 規格檔案與三道核准
+- [x] 6.1 讀規格與改檔案
+  - _偏離原計畫：新增 `src/server/routes/actions.ts`（design 5.2 本來就列，B6 才第一次用到）放三條規格的 POST；`app.ts` 的 `AppOptions` 多了 `events`，`main.ts` 在 github 模式有憑證時建 `EventContext` 交進去。沒給 `events` 時那三條仍回 501。`NO_CREDENTIAL` 搬到 `actions.ts`，`app.ts` 匯入。_
+  - _偏離原計畫：`GET /api/specs/:feature` 對沒有 `spec.json` 的功能回 404（`SpecFeature` 的 `spec_json` 不是可空的）。`GET /api/specs` 照樣列出它，`issue`、`phase`、`approvals` 是 null。_
+  - _偏離原計畫：sha 對不上之後，編輯框保留打開時的 sha，不自動換成最新的，廠主要重新整理才能再送。這樣沒有「看了差異就一鍵蓋掉別人的修改」的路。_
+  - _偏離原計畫：vitest 沒有 DOM 環境（`vitest.config.ts` 是 B1 的，沒動），前端元件用 `renderToStaticMarkup` 驗第一次畫出來的樣子；按鈕按下去之後的互動（送出中、失敗訊息）沒有測試，邏輯在 server 端與 `api.ts` 已各自驗過。_
   - 新增 `src/server/specs/specs.ts` 的「讀」與「改檔案」兩個動作；新增 `GET /api/specs`、`GET /api/specs/:feature`、`POST /api/specs/:feature/files/:file`
   - 檔名只認 `requirements.md`、`design.md`、`tasks.md`
   - 帶 sha 直接 commit 到預設分支。commit 訊息照 design B6
@@ -152,7 +156,8 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - 可觀察完成狀態：`POST .../files/spec.json` 回失敗而且假 Octokit 寫入次數是 0；sha 舊了時寫入次數是 0、回應含最新內容；commit 訊息是 `#2 控制台改 specs/console/design.md`；`spec.json` 沒有 `issue` 時畫面標「找不到來源任務」
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9_
   - _Boundary: B6 規格檔案與三道核准_
-- [ ] 6.2 核准與退回
+- [x] 6.2 核准與退回
+  - _偏離原計畫：server 端沒有來源任務的功能，退回直接拒絕（寫入次數 0），不只是畫面不顯示按鈕。因為退回要留言，沒有地方留就會變成只改了 `spec.json` 而原因沒留成。_
   - `specs.ts` 的「核准」與「退回」兩個動作；新增 `POST /api/specs/:feature/approve`、`POST /api/specs/:feature/return`
   - server 重查：這一道 `generated` true、`approved` false，前一道 `approved` true，sha 對得上
   - 核准：一個 commit，只改那一道的 `approved` 與 `updated_at`
