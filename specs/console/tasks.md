@@ -197,8 +197,11 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 15.1, 15.2_
   - _Boundary: B7 關卡與分辨的按鈕_
 
-- [ ] 8. B8 跑派工
-- [ ] 8.1 跑一輪派工
+- [x] 8. B8 跑派工
+- [x] 8.1 跑一輪派工
+  - _偏離原計畫：`src/shared/model.ts` 的 `DispatchRun` 多一個 `others`（派工印出、不是「派了誰」的行，原樣），畫面才不用自己再拆一次。`GET /api/dispatch` 與 `POST /api/dispatch/run` 放在 `src/server/routes/dispatch.ts`，`app.ts` 的 `AppOptions` 多了 `dispatch`，沒注入時 POST 照舊走 B1 的 501。_
+  - _偏離原計畫：`seed` 模式的 POST 先回「預覽不跑派工」，不先查憑證，因為 `seed` 本來就沒有憑證，先查會永遠回「沒有憑證」。`github` 模式沒有憑證仍照 B1 回「沒有憑證，按鈕不會送出」。_
+  - _偏離原計畫：按鈕的點擊 `onClick` 與每三秒重讀沒有測試鎖住（沒有 jsdom，見 5.1）；`DispatchView` 的「正在跑時按鈕關掉」用 `react-dom/server` 測。_
   - 新增 `src/server/dispatch/run.ts`：在 `local_path` 底下起 `python3 .factory/dispatch.py run`，不帶任務編號；環境變數照 server 自己的，不加憑證
   - 記憶體裡一個「正在跑」旗標；正在跑時 `POST /api/dispatch/run` 回失敗
   - 跑完把 `#<編號> <標籤> → <skill>` 解析成派工清單，其他行與錯誤輸出原樣保留
