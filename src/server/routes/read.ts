@@ -45,6 +45,14 @@ function toTask(
   };
 }
 
+// 重讀一筆任務現在的樣子。送出動作前 server 用它重算，不信畫面。
+export async function loadTask(reader: ReadSource, line: LineContext, number: number): Promise<Task | undefined> {
+  const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
+  const issue = issues.find((i) => i.number === number);
+  if (!issue) return undefined;
+  return toTask(issue, await reader.getTimeline(number), pulls, specs, line);
+}
+
 // 證據型別：只認 png、jpeg、webm、mp4、md、txt，其他一律當純文字送。
 const EVIDENCE_MIME: Record<string, string> = {
   ".png": "image/png",

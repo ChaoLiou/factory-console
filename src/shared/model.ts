@@ -118,7 +118,7 @@ export interface SpecFeature {
   files: Record<string, { content: string; sha: string }>;
 }
 
-export type EventResult = { ok: true; url?: string } | { ok: false; status?: number; error: string };
+export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };
 
 export interface DispatchRun {
   running: boolean;

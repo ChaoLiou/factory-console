@@ -6,7 +6,7 @@ import type { DispatchRunner } from "./dispatch/run.ts";
 import { guard, securityHeaders } from "./guard.ts";
 import type { EventContext } from "./events/context.ts";
 import { registerDispatchRoutes } from "./routes/dispatch.ts";
-import { NO_CREDENTIAL, registerActionRoutes } from "./routes/actions.ts";
+import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/actions.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { ReadSource } from "./source/types.ts";
 
@@ -71,8 +71,13 @@ export function createApp(opts: AppOptions): Hono {
   );
 
   registerReadRoutes(app, opts.reader, opts.line);
-  // 已經有真的實作的 POST 先註冊；下面的迴圈接住其餘的。
-  if (opts.events) registerActionRoutes(app, opts.events, opts.hasCredential);
+  registerActionRoutes(app, {
+    events: opts.events,
+    reader: opts.reader,
+    line: opts.line,
+    hasCredential: opts.hasCredential,
+    noCredential: NO_CREDENTIAL,
+  });
 
   if (opts.dispatch) {
     const runner = opts.dispatch;
@@ -86,7 +91,8 @@ export function createApp(opts: AppOptions): Hono {
     registerDispatchRoutes(app, runner);
   }
 
-  for (const path of POST_ROUTES) {
+  // 已經有真的實作的路由上面接好了。其餘還是骨架。
+  for (const path of POST_ROUTES.filter((p) => !ACTION_ROUTES.includes(p))) {
     app.post(path, (c) => {
       if (!opts.hasCredential()) {
         return c.json({ ok: false, error: NO_CREDENTIAL });

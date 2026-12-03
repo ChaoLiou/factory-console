@@ -1,7 +1,7 @@
 // 送得出去的 GitHub 事件，全部在這裡，一共七個。表外的不送。
 // 沒有一個收陣列。簽名裡沒有 repo，repo 綁在 EventContext 裡。
 import type { EventResult } from "../../shared/model.ts";
-import { toPullRequest } from "../line/pull.ts";
+import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { EventContext } from "./context.ts";
 import { failure, KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
 
@@ -89,7 +89,10 @@ export async function submitReview(ctx: EventContext, a: { pull: number; body: s
   }
 }
 
-// 7. 合併 PR：重讀、重算證據、帶 head sha。
+const REVIEWED: readonly string[] = ["fac-review-clean", "fac-review-flagged", "fac-evidence"];
+const NO_CI = "沒有 CI";
+
+// 7. 合併 PR：重讀、重算證據、查審查與 CI、帶 head sha。
 export async function mergePull(ctx: EventContext, a: { pull: number; headSha: string }): Promise<EventResult> {
   try {
     const pull = await ctx.reader.getPull(a.pull);
@@ -97,11 +100,20 @@ export async function mergePull(ctx: EventContext, a: { pull: number; headSha: s
     if (pull.head_sha !== a.headSha) return { ok: false, error: STALE };
     // 證據算不算數用 B3 的規則，不重寫一份。
     if (!toPullRequest(pull, ctx.account).evidence_valid) return { ok: false, error: "這個 PR 現在沒有算數的證據" };
+    // 審查做過了：對應任務的狀態標籤。fac-evidence 是審查之後的狀態，也算。
+    const tasks = (await ctx.reader.listTasks()).filter((t) => matchPulls(t.number, [pull]).length > 0);
+    if (tasks.length !== 1) return { ok: false, error: `找不到這個 PR 對應的任務（對到 ${tasks.length} 筆）` };
+    const status = (tasks[0] as { labels: string[] }).labels.filter((l) => STATUS_LABELS.includes(l));
+    if (!status.some((l) => REVIEWED.includes(l))) {
+      return { ok: false, error: "這個 PR 的任務還沒有審查（狀態標籤要是 fac-review-clean 或 fac-review-flagged）" };
+    }
+    if (pull.ci === "failure") return { ok: false, error: "這個 PR 的 CI 是紅的" };
     const { data } = await ctx.request("PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge", {
       pull_number: a.pull,
       sha: a.headSha,
     });
-    return urlOf(data, () => undefined);
+    const done = urlOf(data, () => undefined);
+    return pull.ci === "none" && done.ok ? { ...done, note: NO_CI } : done;
   } catch (e) {
     return failure(e);
   }

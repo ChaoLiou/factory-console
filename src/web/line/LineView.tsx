@@ -154,7 +154,7 @@ export function LineView({ task, initialSelected = null }: { task: Task; initial
         })}
       </svg>
 
-      {chosen ? <StationPanel station={chosen} pulls={task.pulls} /> : null}
+      {chosen ? <StationPanel station={chosen} pulls={task.pulls} task={task} /> : null}
     </article>
   );
 }
