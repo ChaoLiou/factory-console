@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { createApp, type AppOptions } from "./app.ts";
 import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
+import { createGithubSource, createOctokitFromCredential } from "./source/github.ts";
+import { createSeedSource } from "./source/seed.ts";
 
 // 寫死。不從設定讀。
 export const BIND_HOSTNAME = "127.0.0.1";
@@ -28,7 +30,17 @@ async function main(): Promise<void> {
   const config = loadConfig({ root, env: process.env, raw: readConfigFile(root) });
   initCredential(config.source);
 
+  const [owner, name] = config.repo.split("/") as [string, string];
+  const octokit = config.source === "github" ? createOctokitFromCredential() : undefined;
+  const reader =
+    config.source === "seed"
+      ? createSeedSource(join(root, "seed"))
+      : octokit
+        ? createGithubSource({ octokit, owner, repo: name })
+        : undefined;
+
   const { address } = await startServer({
+    ...(reader ? { reader } : {}),
     port: config.port,
     repo: config.repo,
     source: config.source,

@@ -1,0 +1,250 @@
+import { Octokit } from "octokit";
+import { getCredential } from "../credential.ts";
+import type {
+  CiState,
+  EvidenceBlob,
+  EvidenceFile,
+  IssueRef,
+  PullInfo,
+  ReadSource,
+  SpecFile,
+  TimelineEvent,
+} from "./types.ts";
+
+// 只用 request()。真的 Octokit 與測試的假物件都滿足它。
+export interface OctokitLike {
+  request(route: string, params?: Record<string, unknown>): Promise<{ data: unknown }>;
+}
+
+export interface GithubSourceOptions {
+  octokit: OctokitLike;
+  owner: string;
+  repo: string;
+}
+
+const PER_PAGE = 100;
+const MAX_PAGES = 50;
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function isNotFound(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { status?: number }).status === 404;
+}
+
+// 用憑證做一個真的 Octokit。憑證只在這裡被拿出來，沒有憑證就不做。
+export function createOctokitFromCredential(): OctokitLike | undefined {
+  const token = getCredential();
+  return token ? new Octokit({ auth: token }) : undefined;
+}
+
+// 這個檔案沒有模組層級的快取。每一次呼叫都重打 GitHub。
+export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions): ReadSource {
+  const base = { owner, repo };
+
+  async function get(route: string, params: Record<string, unknown> = {}): Promise<unknown> {
+    return (await octokit.request(route, { ...base, ...params })).data;
+  }
+
+  async function getPaged(route: string, params: Record<string, unknown> = {}): Promise<Json[]> {
+    const all: Json[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const data = (await get(route, { ...params, per_page: PER_PAGE, page })) as Json[];
+      all.push(...data);
+      if (data.length < PER_PAGE) break;
+    }
+    return all;
+  }
+
+  async function defaultBranch(): Promise<string> {
+    const r = (await get("GET /repos/{owner}/{repo}")) as Json;
+    return String(r.default_branch);
+  }
+
+  async function ciState(sha: string): Promise<CiState> {
+    const runs = ((await get("GET /repos/{owner}/{repo}/commits/{ref}/check-runs", { ref: sha })) as Json)
+      .check_runs as Json[];
+    const status = (await get("GET /repos/{owner}/{repo}/commits/{ref}/status", { ref: sha })) as Json;
+    const states: CiState[] = runs.map((r) =>
+      r.status !== "completed"
+        ? "pending"
+        : ["success", "neutral", "skipped"].includes(r.conclusion)
+          ? "success"
+          : "failure",
+    );
+    for (const s of (status.statuses ?? []) as Json[]) {
+      states.push(s.state === "success" ? "success" : s.state === "pending" ? "pending" : "failure");
+    }
+    if (states.length === 0) return "none";
+    if (states.includes("failure")) return "failure";
+    if (states.includes("pending")) return "pending";
+    return "success";
+  }
+
+  async function toPull(p: Json): Promise<PullInfo> {
+    const number = p.number as number;
+    const sha = String(p.head.sha);
+    const [reviews, comments, ci] = await Promise.all([
+      getPaged("GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews", { pull_number: number }),
+      getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/comments", { issue_number: number }),
+      ciState(sha),
+    ]);
+    return {
+      number,
+      title: String(p.title ?? ""),
+      body: p.body ?? "",
+      branch: String(p.head.ref),
+      state: p.merged_at ? "merged" : p.state === "open" ? "open" : "closed",
+      head_sha: sha,
+      ci,
+      reviews: reviews.map((r) => ({
+        state: String(r.state),
+        body: r.body ?? "",
+        at: String(r.submitted_at ?? ""),
+        actor: String(r.user?.login ?? ""),
+      })),
+      comments: comments.map((c) => ({
+        body: c.body ?? "",
+        at: String(c.created_at),
+        actor: String(c.user?.login ?? ""),
+      })),
+    };
+  }
+
+  async function getPullRaw(number: number): Promise<Json | undefined> {
+    try {
+      return (await get("GET /repos/{owner}/{repo}/pulls/{pull_number}", { pull_number: number })) as Json;
+    } catch (e) {
+      if (isNotFound(e)) return undefined;
+      throw e;
+    }
+  }
+
+  async function listDir(path: string, ref: string): Promise<Json[] | undefined> {
+    try {
+      const data = await get("GET /repos/{owner}/{repo}/contents/{path}", { path, ref });
+      return Array.isArray(data) ? (data as Json[]) : undefined;
+    } catch (e) {
+      if (isNotFound(e)) return undefined;
+      throw e;
+    }
+  }
+
+  async function readSpecTree(dir: string, ref: string, out: SpecFile[]): Promise<void> {
+    const entries = (await listDir(dir, ref)) ?? [];
+    for (const e of entries) {
+      if (e.type === "dir") {
+        await readSpecTree(String(e.path), ref, out);
+      } else if (e.type === "file") {
+        const f = (await get("GET /repos/{owner}/{repo}/contents/{path}", { path: e.path, ref })) as Json;
+        out.push({
+          path: String(e.path),
+          content: Buffer.from(String(f.content ?? ""), "base64").toString("utf8"),
+          sha: String(e.sha),
+        });
+      }
+    }
+  }
+
+  function evidenceDir(number: number): string {
+    return `.factory/evidence/pr-${number}`;
+  }
+
+  return {
+    async listTasks(): Promise<IssueRef[]> {
+      const issues = await getPaged("GET /repos/{owner}/{repo}/issues", { state: "all" });
+      return issues
+        .filter((i) => i.pull_request === undefined)
+        .map((i) => ({
+          number: i.number as number,
+          title: String(i.title ?? ""),
+          body: i.body ?? "",
+          state: i.state === "open" ? "open" : "closed",
+          labels: ((i.labels ?? []) as (string | Json)[]).map((l) => (typeof l === "string" ? l : String(l.name))),
+          created_at: String(i.created_at),
+          ...(i.closed_at ? { closed_at: String(i.closed_at) } : {}),
+        }));
+    },
+
+    async getTimeline(number: number): Promise<TimelineEvent[]> {
+      const events = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline", {
+        issue_number: number,
+      });
+      const out: TimelineEvent[] = [];
+      for (const e of events) {
+        const at = String(e.created_at);
+        switch (e.event) {
+          case "labeled":
+          case "unlabeled":
+            out.push({ type: e.event, label: String(e.label?.name), at, actor: String(e.actor?.login ?? "") });
+            break;
+          case "commented":
+            out.push({ type: "commented", body: e.body ?? "", at, actor: String(e.user?.login ?? e.actor?.login ?? "") });
+            break;
+          case "cross-referenced":
+            if (e.source?.issue?.pull_request !== undefined) {
+              out.push({ type: "cross-referenced", pull_number: e.source.issue.number as number, at });
+            }
+            break;
+          case "closed":
+          case "reopened":
+            out.push({ type: e.event, at, actor: String(e.actor?.login ?? "") });
+            break;
+        }
+      }
+      return out;
+    },
+
+    async listPulls(): Promise<PullInfo[]> {
+      const pulls = await getPaged("GET /repos/{owner}/{repo}/pulls", { state: "all" });
+      return Promise.all(pulls.map(toPull));
+    },
+
+    async getPull(number: number): Promise<PullInfo | undefined> {
+      const p = await getPullRaw(number);
+      return p ? toPull(p) : undefined;
+    },
+
+    async getDiff(number: number): Promise<string | undefined> {
+      try {
+        const data = await get("GET /repos/{owner}/{repo}/pulls/{pull_number}", {
+          pull_number: number,
+          headers: { accept: "application/vnd.github.diff" },
+        });
+        return String(data);
+      } catch (e) {
+        if (isNotFound(e)) return undefined;
+        throw e;
+      }
+    },
+
+    async listSpecFiles(): Promise<SpecFile[]> {
+      const ref = await defaultBranch();
+      const out: SpecFile[] = [];
+      await readSpecTree("specs", ref, out);
+      return out;
+    },
+
+    async listEvidence(number: number): Promise<EvidenceFile[]> {
+      const p = await getPullRaw(number);
+      if (!p) return [];
+      const entries = (await listDir(evidenceDir(number), String(p.head.sha))) ?? [];
+      return entries.filter((e) => e.type === "file").map((e) => ({ name: String(e.name), size: Number(e.size ?? 0) }));
+    },
+
+    async readEvidence(number: number, path: string): Promise<EvidenceBlob | undefined> {
+      const segments = path.split("/");
+      if (segments.some((s) => s === "" || s === "." || s === ".." || s.includes("\\"))) return undefined;
+      const p = await getPullRaw(number);
+      if (!p) return undefined;
+      const name = segments[segments.length - 1] as string;
+      const parent = [evidenceDir(number), ...segments.slice(0, -1)].join("/");
+      const entry = ((await listDir(parent, String(p.head.sha))) ?? []).find(
+        (e) => e.type === "file" && e.name === name,
+      );
+      if (!entry) return undefined;
+      // 用 blob 讀，超過 1 MB 的錄影也讀得到。
+      const blob = (await get("GET /repos/{owner}/{repo}/git/blobs/{file_sha}", { file_sha: entry.sha })) as Json;
+      return { name, data: new Uint8Array(Buffer.from(String(blob.content ?? ""), "base64")) };
+    },
+  };
+}
