@@ -12,6 +12,7 @@ import {
 import { useMemo, useState, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { graph, type BoxLook, type EdgeLook, type Side } from "./graph.ts";
+import { Blocked } from "../relations/Blocked.tsx";
 import { Children } from "../relations/Children.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
@@ -209,6 +210,7 @@ export function LineView({
           {relation.status === "ok" ? (
             <>
               <ParentLink parent={relation.parent} />
+              <Blocked blockedBy={relation.blocked_by} tasks={tasks} />
               <Children children={relation.children} tasks={tasks} />
             </>
           ) : null}
