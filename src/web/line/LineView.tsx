@@ -14,6 +14,7 @@ import type { Task } from "../../shared/model.ts";
 import { graph, type BoxLook, type EdgeLook, type Side } from "./graph.ts";
 import { Blocked } from "../relations/Blocked.tsx";
 import { Children } from "../relations/Children.tsx";
+import { MentionedBy } from "../relations/MentionedBy.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
 import type { RelationView } from "../relations/useRelations.ts";
@@ -212,6 +213,7 @@ export function LineView({
               <ParentLink parent={relation.parent} />
               <Blocked blockedBy={relation.blocked_by} tasks={tasks} />
               <Children children={relation.children} tasks={tasks} />
+              <MentionedBy mentionedBy={relation.mentioned_by} />
             </>
           ) : null}
         </Box>
