@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DOC_STALE, type SpecFeature } from "../../shared/model.ts";
+import { TestShell } from "../testing.tsx";
 import { ApprovalBar, approvableGate, gateRequest, isDocStale } from "./ApprovalBar.tsx";
 import { SpecEditor, lineDiff } from "./SpecEditor.tsx";
 import { SpecView } from "./SpecPage.tsx";
@@ -31,7 +32,7 @@ function feature(opts: { issue?: number | null; approvals?: Approvals; files?: S
   };
 }
 
-const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
+const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(createElement(TestShell, null, el));
 
 describe("approvableGate", () => {
   it("generated true、approved false，而且前一道 approved 的那一道", () => {
@@ -108,7 +109,7 @@ describe("ApprovalBar", () => {
 
   it("退回原因是空的時，退回按鈕是關的；核准按鈕不受影響", () => {
     const out = html(createElement(ApprovalBar, { feature: feature(), onDone: () => {} }));
-    const buttons = out.match(/<button[^>]*>[^<]*<\/button>/g) ?? [];
+    const buttons = out.match(/<button[^>]*>.*?<\/button>/g) ?? [];
     const ret = buttons.find((b) => b.includes("退回"));
     const app = buttons.find((b) => b.includes("核准"));
     expect(ret).toContain("disabled");
@@ -196,6 +197,13 @@ describe("SpecView", () => {
   it("spec.json 沒有 issue 時標「找不到來源任務」", () => {
     const out = html(createElement(SpecView, { feature: feature({ issue: null }), reload: () => {} }));
     expect(out).toContain("找不到來源任務");
+  });
+
+  it("三道核准表、按鈕、編輯框都是 Mantine 的元件", () => {
+    const out = html(createElement(SpecView, { feature: feature(), reload: () => {} }));
+    expect(out).toContain("mantine-Table-table");
+    expect(out).toContain("mantine-Button-root");
+    expect(out).toContain("mantine-Textarea-input");
   });
 
   it("有 issue 時不標", () => {

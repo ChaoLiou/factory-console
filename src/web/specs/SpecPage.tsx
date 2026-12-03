@@ -1,3 +1,4 @@
+import { Code, Stack, Table, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import type { SpecFeature } from "../../shared/model.ts";
 import { ApprovalBar, GATES, gateStates } from "./ApprovalBar.tsx";
@@ -9,43 +10,43 @@ const DOCS: EditableFile[] = ["requirements.md", "design.md", "tasks.md"];
 export function SpecView({ feature, reload }: { feature: SpecFeature; reload: () => void }) {
   const states = gateStates(feature);
   return (
-    <article>
-      <h2>{feature.name}</h2>
-      {feature.issue === null ? <p role="alert">找不到來源任務</p> : <p>來源任務 #{feature.issue}</p>}
+    <Stack component="article" gap="md">
+      <Title order={2}>{feature.name}</Title>
+      {feature.issue === null ? <Text role="alert">找不到來源任務</Text> : <Text>來源任務 #{feature.issue}</Text>}
 
-      <table>
-        <thead>
-          <tr>
-            <th>道</th>
-            <th>generated</th>
-            <th>approved</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>道</Table.Th>
+            <Table.Th>generated</Table.Th>
+            <Table.Th>approved</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {GATES.map((g) => (
-            <tr key={g}>
-              <td>{g}</td>
-              <td>{states ? String(states[g].generated) : "讀不懂"}</td>
-              <td>{states ? String(states[g].approved) : "讀不懂"}</td>
-            </tr>
+            <Table.Tr key={g}>
+              <Table.Td>{g}</Table.Td>
+              <Table.Td>{states ? String(states[g].generated) : "讀不懂"}</Table.Td>
+              <Table.Td>{states ? String(states[g].approved) : "讀不懂"}</Table.Td>
+            </Table.Tr>
           ))}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
 
       <ApprovalBar feature={feature} onDone={reload} />
 
       {DOCS.map((f) => (
-        <section key={f}>
-          <h3>{f}</h3>
+        <Stack component="section" key={f} gap="xs">
+          <Title order={3}>{f}</Title>
           <SpecEditor feature={feature} file={f} onSaved={reload} />
-        </section>
+        </Stack>
       ))}
 
-      <section>
-        <h3>spec.json（唯讀）</h3>
-        <pre>{feature.spec_json.content}</pre>
-      </section>
-    </article>
+      <Stack component="section" gap="xs">
+        <Title order={3}>spec.json（唯讀）</Title>
+        <Code block>{feature.spec_json.content}</Code>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -69,7 +70,7 @@ export function SpecPage({ name }: { name: string }) {
     void load();
   }, [load]);
 
-  if (error !== null) return <p role="alert">{error}</p>;
-  if (!feature) return <p>讀取中</p>;
+  if (error !== null) return <Text role="alert">{error}</Text>;
+  if (!feature) return <Text>讀取中</Text>;
   return <SpecView feature={feature} reload={() => void load()} />;
 }
