@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import type { Relations, RelationsResponse } from "../../shared/model.ts";
+
+// loading：請求還沒回來。loaded：回來了，status 是最上層的。
+// failed：整個請求失敗（網路、502、回應讀不懂），每一筆都當 unreadable。
+export type RelationsState =
+  | { phase: "loading" }
+  | { phase: "loaded"; status: RelationsResponse["status"]; relations: Record<number, Relations> }
+  | { phase: "failed"; reason: string };
+
+// 畫面上一筆任務的關係：讀取中，或一份 Relations。
+export type RelationView = { status: "loading" } | Relations;
+
+// 失敗時其他欄位一律是空的，與 server 的 Relations 一致。
+function empty(status: "unreadable" | "no-credential", reason?: string): Relations {
+  return { status, parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...(reason === undefined ? {} : { reason }) };
+}
+
+function isResponse(x: unknown): x is RelationsResponse {
+  if (typeof x !== "object" || x === null) return false;
+  const r = x as Record<string, unknown>;
+  return (r.status === "ok" || r.status === "no-credential") && typeof r.relations === "object" && r.relations !== null;
+}
+
+export async function loadRelations(doFetch: typeof fetch = fetch): Promise<RelationsState> {
+  try {
+    const res = await doFetch("/api/relations");
+    const text = await res.text();
+    if (!res.ok) return { phase: "failed", reason: `${res.status} ${text.slice(0, 500)}` };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { phase: "failed", reason: `回應不是 JSON：${text.slice(0, 500)}` };
+    }
+    if (!isResponse(parsed)) return { phase: "failed", reason: `回應讀不懂：${text.slice(0, 500)}` };
+    return { phase: "loaded", status: parsed.status, relations: parsed.relations };
+  } catch (e) {
+    return { phase: "failed", reason: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// 任務載入之後才要，不跟任務放在同一個 Promise.all。enabled 為 false 時不發請求。
+export function useRelations(enabled: boolean): RelationsState {
+  const [state, setState] = useState<RelationsState>({ phase: "loading" });
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void loadRelations().then((s) => {
+      if (alive) setState(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return state;
+}
+
+// 取某一筆任務的關係。整個請求失敗，或最上層 ok 卻沒有這一筆，都是 unreadable。
+export function relationOf(state: RelationsState, number: number): RelationView {
+  if (state.phase === "loading") return { status: "loading" };
+  if (state.phase === "failed") return empty("unreadable", state.reason);
+  if (state.status === "no-credential") return empty("no-credential");
+  return state.relations[number] ?? empty("unreadable", "回應裡沒有這一筆");
+}

@@ -7,6 +7,7 @@ import type { Console, Task } from "../shared/model.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
 import { parseRoute, type Route } from "./route.ts";
+import { useRelations } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
@@ -40,13 +41,15 @@ function App(): ReactNode {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  // 任務載入之後才要關係，關係慢或壞都不拖住任務。
+  const relations = useRelations(state !== null && !("error" in state));
   useAnchorScroll(state === null || "error" in state ? { page: "specs" } : route);
   if (state === null) return <p>讀取中</p>;
   if ("error" in state) return <p className="error">{state.error}</p>;
   if (route.page === "home") {
     return (
       <Shell info={state.info}>
-        <Home tasks={state.tasks} />
+        <Home tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }

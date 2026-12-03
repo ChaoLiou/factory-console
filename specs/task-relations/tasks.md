@@ -48,8 +48,9 @@
   - _Requirements: 4.3, 4.4, 4.5, 4.6_
   - _Boundary: T2 關係推導與 API_
 
-- [ ] 3. T3 前端載入與失敗標記
-- [ ] 3.1 載入關係與失敗標記
+- [x] 3. T3 前端載入與失敗標記
+- [x] 3.1 載入關係與失敗標記
+  _偏離原計畫：`Home` 的 `relations` 做成選填，沒給就不畫關係區。這樣既有 `actions` 等測試不用改。_
   - `src/web/relations/useRelations.ts`：任務載入之後才要 `/api/relations`，不放進 `Promise.all`
   - 載入中顯示「讀取關係中」；整個請求失敗就把每一筆當 `unreadable`
   - `src/web/relations/RelationNotice.tsx`：依 `status` 畫「關係讀不到」或「沒有憑證，讀不到關係」
