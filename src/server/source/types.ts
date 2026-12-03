@@ -59,8 +59,18 @@ export interface EvidenceBlob {
   data: Uint8Array;
 }
 
+// 一筆任務的原始關係，只有編號。標題與狀態 /api/tasks 已經有。
+export interface RawRelations {
+  parent?: number;
+  sub_issues: number[];
+  blocked_by: number[];
+  mentioned_by: number[];
+}
+
 export interface ReadSource {
   listTasks(): Promise<IssueRef[]>;
+  // 其中一次讀取失敗就丟例外，不回一半。沒有關係是空陣列，父任務沒有就不帶 parent。
+  getRelations(number: number): Promise<RawRelations>;
   getTimeline(number: number): Promise<TimelineEvent[]>;
   listPulls(): Promise<PullInfo[]>;
   getPull(number: number): Promise<PullInfo | undefined>;

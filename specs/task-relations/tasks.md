@@ -6,15 +6,15 @@
 
 **T1 對 GitHub 的端點已有實測結果。** 廠主任務 #22 的留言「design 第 11 節的 API 已在真的 repo 上打過」列了路徑與回應形狀：沒有關係是空陣列，404 只在任務不存在時出現；`issues/<編號>` 本身帶 `parent_issue_url`。T1 照那則留言做，測試的假資料用同樣的形狀。對不上就停下來回報，不猜。
 
-- [ ] 1. T1 讀取關係
-- [ ] 1.1 型別與 seed 的讀取
+- [x] 1. T1 讀取關係
+- [x] 1.1 型別與 seed 的讀取
   - `src/server/source/types.ts` 加 `RawRelations` 與 `ReadSource.getRelations`，只回編號
   - `src/server/source/seed.ts` 從 `issues.json` 每一筆的 `relations` 欄位讀，每一次呼叫重讀，不丟「讀不到」的例外
   - `seed.test.ts` 補測試
   - 可觀察完成狀態：`ReadSource` 型別有 `getRelations`，回傳型別只含 `parent`、`sub_issues`、`blocked_by`、`mentioned_by` 四個欄位且全是編號；`seed.test.ts` 有測試，沒有 `relations` 欄位的任務回「沒有」而不是丟例外；`tsc` 通過
   - _Requirements: 4.3, 4.4_
   - _Boundary: T1 讀取關係_
-- [ ] 1.2 GitHub 的實作：拆分與先後
+- [x] 1.2 GitHub 的實作：拆分與先後
   - `src/server/source/github.ts` 實作 `getRelations` 的父任務、子任務、擋住它的三項，用 `createGithubSource` 已拿到的 Octokit，不碰 `credential.ts`
   - 子任務與擋住它的要分頁，照 `getPaged`
   - 沒有關係是空陣列；其中任何一次讀取失敗，整筆丟例外，不回一半
@@ -22,7 +22,7 @@
   - 可觀察完成狀態：`github.test.ts` 有測試：假 Octokit 回的任務內文寫了「blocked by #99」「sub-issue of #98」，結果裡沒有 99、98；假 Octokit 記下每一次呼叫，斷言沒有非 GET；第三次呼叫丟錯時 `getRelations` 丟例外而不是回一半；空陣列回「沒有」
   - _Requirements: 1.1, 2.1, 4.2, 4.3_
   - _Boundary: T1 讀取關係_
-- [ ] 1.3 GitHub 的實作：提到它的
+- [x] 1.3 GitHub 的實作：提到它的
   - 自己再讀一次 timeline，取 `cross-referenced` 事件，不改 `getTimeline` 與 `TimelineEvent`
   - 只留來源是任務、同一個 repo 的；來源是 PR、別的 repo、自己提自己的丟掉；同一個來源提到多次只算一次
   - 可觀察完成狀態：`github.test.ts` 有四個測試，各自斷言：來源是 PR 不算、別的 repo 不算、自己提自己不算、重複只算一次；`getTimeline` 的既有測試不改照樣通過；`git diff` 顯示 `getTimeline` 沒有變動

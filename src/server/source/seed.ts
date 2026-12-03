@@ -6,6 +6,7 @@ import type {
   EvidenceFile,
   IssueRef,
   PullInfo,
+  RawRelations,
   ReadSource,
   SpecFile,
   TimelineEvent,
@@ -13,6 +14,7 @@ import type {
 
 interface SeedIssue extends IssueRef {
   timeline: TimelineEvent[];
+  relations?: Partial<RawRelations>;
 }
 interface SeedPull extends PullInfo {
   diff: string;
@@ -45,7 +47,17 @@ export function createSeedSource(seedDir: string): ReadSource {
 
   return {
     async listTasks() {
-      return issues().map(({ timeline: _t, ...issue }) => issue);
+      return issues().map(({ timeline: _t, relations: _r, ...issue }) => issue);
+    },
+    async getRelations(number): Promise<RawRelations> {
+      const r = issues().find((i) => i.number === number)?.relations;
+      const nums = (v: unknown): number[] => (Array.isArray(v) ? v.filter((n): n is number => typeof n === "number") : []);
+      return {
+        ...(typeof r?.parent === "number" ? { parent: r.parent } : {}),
+        sub_issues: nums(r?.sub_issues),
+        blocked_by: nums(r?.blocked_by),
+        mentioned_by: nums(r?.mentioned_by),
+      };
     },
     async getTimeline(number) {
       return issues().find((i) => i.number === number)?.timeline ?? [];

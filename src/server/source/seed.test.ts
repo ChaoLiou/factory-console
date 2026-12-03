@@ -1,3 +1,5 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -55,6 +57,43 @@ describe("seed 來源：跟 github 一樣的形狀", () => {
     expect(blob?.data.length).toBe(first.size);
     expect(await src.readEvidence(p.number, "../../issues.json")).toBeUndefined();
     expect(await src.readEvidence(p.number, "nope.png")).toBeUndefined();
+  });
+});
+
+describe("seed 來源：關係", () => {
+  const dir = mkdtempSync(join(tmpdir(), "seed-rel-"));
+  const write = (issues: unknown[]) => writeFileSync(join(dir, "issues.json"), JSON.stringify({ issues }));
+  const base = { title: "範例：", body: "", state: "open", labels: [], created_at: "a", timeline: [] };
+
+  it("沒有 relations 欄位回「沒有」，不丟例外", async () => {
+    write([{ ...base, number: 1 }]);
+    expect(await createSeedSource(dir).getRelations(1)).toEqual({ sub_issues: [], blocked_by: [], mentioned_by: [] });
+  });
+
+  it("不在檔案裡的任務也回「沒有」", async () => {
+    write([{ ...base, number: 1 }]);
+    expect(await createSeedSource(dir).getRelations(5)).toEqual({ sub_issues: [], blocked_by: [], mentioned_by: [] });
+  });
+
+  it("只回四個欄位，全是編號；缺的欄位補空", async () => {
+    write([{ ...base, number: 1, relations: { parent: 2, blocked_by: [3], extra: "x" } }]);
+    const r = await createSeedSource(dir).getRelations(1);
+    expect(r).toEqual({ parent: 2, sub_issues: [], blocked_by: [3], mentioned_by: [] });
+  });
+
+  it("每一次呼叫重讀", async () => {
+    const s = createSeedSource(dir);
+    write([{ ...base, number: 1, relations: { sub_issues: [2] } }]);
+    expect((await s.getRelations(1)).sub_issues).toEqual([2]);
+    write([{ ...base, number: 1, relations: { sub_issues: [3] } }]);
+    expect((await s.getRelations(1)).sub_issues).toEqual([3]);
+  });
+
+  it("現有的 seed 照樣讀得到", async () => {
+    for (const t of await src.listTasks()) {
+      const r = await src.getRelations(t.number);
+      expect(Array.isArray(r.sub_issues)).toBe(true);
+    }
   });
 });
 
