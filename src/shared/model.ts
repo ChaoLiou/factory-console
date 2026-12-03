@@ -4,6 +4,9 @@
 export const STATIONS = ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
 export type Station = (typeof STATIONS)[number];
 
+// 核准或退回時，畫面上那一道文件已經被改過。畫面收到就重新載入那一道文件。
+export const DOC_STALE = "文件已經改過，請重新看";
+
 // 路的端點：八站之一，或一個停靠點（用標籤名稱）。
 export type PathNode = string;
 
