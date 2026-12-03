@@ -1,13 +1,16 @@
-// B7 的 POST：入口、分辨、審查、驗證、退回上一個標籤。
-// 每一個只作用在一筆任務或一個 PR，一律走 events/writer.ts，不另開寫入路徑。
-// 規格的核准與退回（B6）、跑派工（B8）不在這裡。
+// B6 的規格三條與 B7 的 POST：入口、分辨、審查、驗證、退回上一個標籤。
+// 每一個只作用在一筆任務、一個 PR 或一份規格，一律走 events/writer.ts 或 specs.ts，不另開寫入路徑。
+// 跑派工（B8）不在這裡。
 import type { Context, Hono } from "hono";
 import type { EventResult, Task } from "../../shared/model.ts";
 import type { EventContext } from "../events/context.ts";
 import { KIND_LABELS, STALE } from "../events/labels.ts";
 import * as writer from "../events/writer.ts";
+import { approveGate, editSpecFile, returnGate } from "../specs/specs.ts";
 import type { ReadSource } from "../source/types.ts";
 import { loadTask, type LineContext } from "./read.ts";
+
+export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 
 // 分辨站貼得出的五個狀態標籤。改判只認這五個。
 export const RETRIAGE_LABELS: readonly string[] = [
@@ -20,7 +23,10 @@ export const RETRIAGE_LABELS: readonly string[] = [
 // fac-needs-decision 的任務只給這兩個。照 fac-triage 第 4 節的狀態轉換表。
 export const DECISION_LABELS: readonly string[] = ["fac-triage", "fac-wont-do"];
 
-export const B7_ROUTES = [
+export const ACTION_ROUTES = [
+  "/api/specs/:feature/files/:file",
+  "/api/specs/:feature/approve",
+  "/api/specs/:feature/return",
   "/api/tasks",
   "/api/tasks/:number/answer",
   "/api/tasks/:number/status",
@@ -176,4 +182,53 @@ export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
     if (!headSha) return fail("缺少畫面上的 head sha");
     return writer.mergePull(events, { pull: Number(raw), headSha });
   });
+
+  // 規格的三條（B6）。每一條的路徑上只有一個目標；請求內容不收 repo。
+  const bad = (c: Context, error: string) => c.json({ ok: false, error }, 400);
+  const guarded = (handle: (c: Context, body: Record<string, unknown>, events: EventContext) => Promise<Response>) => async (c: Context) => {
+    if (!deps.hasCredential()) return c.json({ ok: false, error: deps.noCredential });
+    if (!deps.events) return c.json(fail("這個模式沒有事件送出層"), 501);
+    const body = await readBody(c);
+    if (!body) return bad(c, "請求內容要是一個 JSON 物件");
+    try {
+      return await handle(c, body, deps.events);
+    } catch (e) {
+      return c.json({ ok: false, error: `送出失敗：${e instanceof Error ? e.message : String(e)}` });
+    }
+  };
+
+  app.post(
+    "/api/specs/:feature/files/:file",
+    guarded(async (c, b, events) => {
+      if (typeof b.content !== "string" || typeof b.sha !== "string") return bad(c, "要有字串的 content 與 sha");
+      return c.json(await editSpecFile(events, c.req.param("feature") ?? "", c.req.param("file") ?? "", { content: b.content, sha: b.sha }));
+    }),
+  );
+
+  app.post(
+    "/api/specs/:feature/approve",
+    guarded(async (c, b, events) => {
+      if (typeof b.gate !== "string" || typeof b.sha !== "string" || typeof b.doc_sha !== "string") {
+        return bad(c, "要有字串的 gate、sha 與 doc_sha");
+      }
+      return c.json(await approveGate(events, c.req.param("feature") ?? "", { gate: b.gate, sha: b.sha, doc_sha: b.doc_sha }));
+    }),
+  );
+
+  app.post(
+    "/api/specs/:feature/return",
+    guarded(async (c, b, events) => {
+      if (
+        typeof b.gate !== "string" ||
+        typeof b.sha !== "string" ||
+        typeof b.doc_sha !== "string" ||
+        typeof b.reason !== "string"
+      ) {
+        return bad(c, "要有字串的 gate、sha、doc_sha 與 reason");
+      }
+      return c.json(
+        await returnGate(events, c.req.param("feature") ?? "", { gate: b.gate, sha: b.sha, doc_sha: b.doc_sha, reason: b.reason }),
+      );
+    }),
+  );
 }

@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { Source } from "./config.ts";
 import type { EventContext } from "./events/context.ts";
 import { guard, securityHeaders } from "./guard.ts";
-import { B7_ROUTES, registerActionRoutes } from "./routes/actions.ts";
+import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/actions.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { ReadSource } from "./source/types.ts";
 
@@ -19,13 +19,11 @@ export interface AppOptions {
   reader?: ReadSource;
   // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
   line?: LineContext;
-  // 送 GitHub 事件用的環境。由 main.ts 注入；沒給就沒有東西可送。
+  // 送 GitHub 事件用的環境。由 main.ts 注入；沒給就是送不出去。
   events?: EventContext;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
-
-const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 
 // design B1「路由」那張表裡全部的 POST。表外的路徑回 404。
 const POST_ROUTES = [
@@ -77,8 +75,8 @@ export function createApp(opts: AppOptions): Hono {
     noCredential: NO_CREDENTIAL,
   });
 
-  // B7 的路由上面已經接好。其餘（B6、B8）還是骨架。
-  for (const path of POST_ROUTES.filter((p) => !B7_ROUTES.includes(p))) {
+  // 已經有真的實作的路由上面接好了。其餘（B8）還是骨架。
+  for (const path of POST_ROUTES.filter((p) => !ACTION_ROUTES.includes(p))) {
     app.post(path, (c) => {
       if (!opts.hasCredential()) {
         return c.json({ ok: false, error: NO_CREDENTIAL });

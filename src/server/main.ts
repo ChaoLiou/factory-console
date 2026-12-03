@@ -60,7 +60,7 @@ async function main(): Promise<void> {
         : undefined;
 
   const line = createLineContext(config, root);
-  // 只有 github 模式、有憑證、有讀取來源才送得出事件。
+  // 送 GitHub 事件的環境。只有讀得到又有憑證時才有。repo 在這裡綁死。
   const events =
     octokit && reader ? createEventContext({ octokit, owner, repo: name, reader, account: line.account }) : undefined;
 
