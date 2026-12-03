@@ -1,0 +1,6 @@
+{
+  "repo": "owner/name",
+  "local_path": "/path/to/the/factory",
+  "port": 4870,
+  "source": "github"
+}

@@ -8,8 +8,9 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
 
 ---
 
-- [ ] 1. B1 server 骨架與設定
-- [ ] 1.1 專案骨架與 Node 版本規則
+- [x] 1. B1 server 骨架與設定
+- [x] 1.1 專案骨架與 Node 版本規則
+  - _偏離原計畫：新增了 `tsconfig.server.json`（不在 design 5.1 的清單上），因為 design 第 9 節要求 server 建到 `dist/server`，而 `tsconfig.json` 只做型別檢查。_
   - 新增 `package.json`，`engines` 寫 `>=26.13.1 <27`，scripts 照 design 第 9 節的七個
   - 依賴只加 design 5.1 列的那幾個
   - 新增 `package-lock.json`、`.nvmrc`、`tsconfig.json`（strict）、`vitest.config.ts`
@@ -18,14 +19,17 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - 可觀察完成狀態：`.nvmrc` 內容是 `26.13.1`；`package.json` 的依賴清單跟 design 5.1 逐項相同，沒有多一個；在 Node 26.13.0 跑 `npm run check:node` 失敗；只改 `package-lock.json` 時 `npm run check:lockfile` 失敗
   - _Requirements: 1.1_
   - _Boundary: B1 server 骨架與設定_
-- [ ] 1.2 設定與憑證
+- [x] 1.2 設定與憑證
+  - _偏離原計畫：完成狀態寫 `grep` 只有 `source/github.ts` 與 `events/writer.ts` 匯入 `credential`，但 `main.ts` 要在啟動時呼叫 `initCredential`、並把 `hasCredential` 交給 `app.ts`。所以現在匯入它的是 `main.ts`（B2、B4 以後再加那兩個）。`app.ts` 不匯入它，只拿到注入的函式，`main.ts` 與 `app.ts` 都不呼叫 `getCredential`，測試鎖住這一點。_
   - 新增 `src/server/config.ts`：讀 `console.config.json`，照 design B1「設定」那張表補預設值；`CONSOLE_SOURCE=seed` 蓋過 `source`
   - 新增 `console.config.example.json`
   - 新增 `src/server/credential.ts`：啟動時跑一次 `gh auth token`，留在模組內的變數；`source` 是 `seed` 時不跑
   - 可觀察完成狀態：測試裡設定沒給 `repo` 時，`repo` 從 `local_path` 的 `origin` 推出；推不出就啟動失敗；`credential.ts` 執行後 `process.env` 沒有多出任何鍵；`grep -rn "credential" src/server` 只有 `source/github.ts` 與 `events/writer.ts` 匯入它
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 3.1, 3.2_
   - _Boundary: B1 server 骨架與設定_
-- [ ] 1.3 綁定、擋外來請求、安全標頭
+- [x] 1.3 綁定、擋外來請求、安全標頭
+  - _偏離原計畫：`/api/pulls/1/evidence/../x` 在 URL 解析時就被正規化成 `/api/pulls/1/x`，到不了 handler，回 404 而不是 400，也不會碰到檔案系統。能到 handler 的是斜線編碼的形式（`..%2fx`、`%2e%2e%2fx`、反斜線），那些回 400，測試照那些寫。字面形式另有一條測試鎖住「回 404、不送檔案」。_
+  - _偏離原計畫：B2 以前沒有證據可送，所以合法的證據路徑現在回 404。每一個 POST 有憑證時回 501「尚未實作」，因為事件送出層是 B4。_
   - 新增 `src/server/guard.ts`：Host、Origin、內容型別三道檢查，與 design B1 列的三個安全標頭
   - 新增 `src/server/app.ts`：組 design B1「路由」那張表的全部路由，表外回 404；送 `dist/web`
   - 新增 `src/server/main.ts`：`hostname` 寫死 `127.0.0.1`，埠號沒給用 `4870`，綁不上就結束程序
@@ -35,7 +39,9 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - 可觀察完成狀態：用 `app.request()` 打，`Host: evil.example` 回 403；POST 沒有 `Origin` 回 403；POST 的 `Content-Type` 是 `text/plain` 回 415；任何回應都沒有 `Access-Control-Allow-*`；每一個回應都帶 CSP、`nosniff`、`no-referrer`；沒有憑證時 POST 的假 Octokit 呼叫次數是 0；`/api/pulls/1/evidence/../x` 回 400
   - _Requirements: 1.1, 1.2, 2.5, 2.6, 3.3, 6.11_
   - _Boundary: B1 server 骨架與設定_
-- [ ] 1.4 工廠宣告與 CI
+- [x] 1.4 工廠宣告與 CI
+  - _偏離原計畫：`.factory/contract.json` 與 `.factory/checks.json` 廠主已在 main 填好（見 #4 的廠主補充），實作站沒有改 `.factory/`。_
+  - _偏離原計畫：`checks.json` 的 CI 欄位跑 `npm run build && npm run check:secrets`，但 `vite.config.ts` 與 `src/web/index.html` 屬於 B5，這一塊還沒有。所以 `npm run build` 現在會在 `vite build` 那步失敗，要等 B5。`check:secrets` 的行為已用測試驗證，也在 `tsc -p tsconfig.server.json` 的輸出上手動跑過。_
   - 新增 `scripts/check-secrets.mjs`，擋 design 第 9 節列的六種憑證前綴
   - `.factory/contract.json` 填 design 第 10 節那張表的 `preview`、`seed`、`allowance`
   - `.factory/checks.json` 填 design 第 9 節那張表；row level security 寫 `applicable: false` 與理由

@@ -17,6 +17,19 @@
 | 測試 | Vitest |
 | 資料庫 | 不用。控制台不存狀態 |
 
+### 指令
+
+```
+npm ci                  # 裝依賴
+npm test                # vitest run
+npm run build           # tsc 檢查型別，vite build 前端到 dist/web，server 建到 dist/server
+npm start               # node dist/server/main.js
+npm run seed:verify     # 檢查 seed/ 涵蓋每一種情況
+npm run check:secrets   # 掃 dist/ 有沒有像憑證的字串
+npm run check:node      # Node 版本低於最低修補版本就失敗
+npm run check:lockfile  # package-lock.json 單獨變動就失敗
+```
+
 ### Node 的版本規則
 
 Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版本線不夠：
@@ -58,8 +71,8 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 
 | | |
 |---|---|
-| 生產部署 | {{PRODUCTION_TARGET}} |
-| 怎麼觸發 | {{PRODUCTION_TRIGGER}} |
+| 生產部署 | 廠主的筆電。沒有部署平台，合併就是上線 |
+| 怎麼觸發 | 廠主自己 `npm run build && npm start` |
 
 換的時候守一條：**生產的密鑰由生產部署那一邊注入，工人讀不到。**
 
@@ -69,11 +82,13 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 
 | | 預覽 | 生產 |
 |---|---|---|
-| 位置 | 預覽自己的容器裡 | {{PRODUCTION_DB}} |
-| email + password | 開（給工人） | **關** |
-| 第三方 OAuth | 關 | {{PRODUCTION_OAUTH}} |
+| 位置 | 不用資料庫。預覽讀 `seed/` | 不用資料庫。讀 GitHub |
+| email + password | 不適用。沒有登入 | 不適用 |
+| 第三方 OAuth | 不適用 | 不適用。憑證是 server 端跑 `gh auth token` 拿的 |
 
-初始資料在 `{{SEED_PATH}}`。重置指令是 `{{RESET_COMMAND}}`。
+初始資料在 `seed/`。重置指令是 `npm run seed:verify`。`seed` 模式只讀不寫，所以重置就是確認初始資料完整。
+
+`CONSOLE_SOURCE=seed` 環境變數蓋過設定檔的 `source`，只認 `seed`。`seed` 模式不跑 `gh auth token`，一律當沒有憑證。
 
 **每個預覽有自己的一份資料，在它自己的容器裡。** 託管的資料庫或認證，預覽要在容器裡有替身。
 
@@ -81,10 +96,46 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 
 ## 資料模型
 
-{{DATA_MODELS}}
+控制台不存資料。下面是 server 算好交給前端的形狀，每一次請求重算。型別寫在 `src/shared/model.ts`，server 與前端共用。
+
+| 模型 | 欄位 |
+|---|---|
+| `Console` | 看的 `repo`、`has_credential`、`source` |
+| `Task` | 編號、標題、內文、開或關、狀態標籤、類型標籤、`Line`、對應的 `PullRequest` |
+| `Line` | 八個 `StationView`、全部 `PathEdge`、現在所在的站、上一個狀態、是否異常、等廠主做什麼 |
+| `StationView` | 站名、走過沒、是不是現在、skill 名稱、標籤事件、留言、派工紀錄、動作紀錄、沒走過時的說明 |
+| `LabelEvent` | 標籤、貼或撕、時間、誰 |
+| `Comment` | 全文、時間、歸到哪一站、是不是推定 |
+| `PathEdge` | 從、到、走過幾次、在不在一定畫的路上 |
+| `DispatchRecord` | 原始簽名、拆出來的標籤、`phase`、三道記號 |
+| `PullRequest` | 編號、分支、狀態、CI 狀態、head commit、風險說明、風險說明看的 commit、證據、證據算不算數 |
+| `SpecFeature` | 功能名稱、來源任務、`spec.json` 內容與 sha、三份文件各自的內容與 sha |
+| `EventResult` | 成功與連結，或失敗與 GitHub 的狀態碼與原文 |
+| `DispatchRun` | 正在跑沒、上一輪的派工清單、上一輪的原始輸出與錯誤輸出 |
+
+完整定義見 `specs/console/design.md` 第 7 節。
 
 ---
 
 ## 目錄結構
 
-{{FILE_STRUCTURE}}
+測試檔放在被測檔旁邊，檔名加 `.test`。
+
+| 路徑 | 做什麼 |
+|---|---|
+| `src/server/` | server。`main.ts` 起點、`config.ts` 設定、`credential.ts` 憑證、`guard.ts` 擋外來請求與安全標頭、`app.ts` 路由 |
+| `src/server/routes/` | 全部 API 路由，分讀、動作、派工 |
+| `src/server/source/` | 讀取來源。`github.ts` 用 Octokit，`seed.ts` 讀 `seed/` |
+| `src/server/local/` | 筆電上的兩個檔案：派工紀錄與動作紀錄 |
+| `src/server/line/` | 產品產線推導 |
+| `src/server/events/` | 送 GitHub 事件 |
+| `src/server/specs/` | 讀與改規格檔案、三道核准 |
+| `src/server/dispatch/` | 跑派工的子程序 |
+| `src/shared/` | server 與前端共用的型別 |
+| `src/web/` | 前端，React + Vite，輸出到 `dist/web` |
+| `seed/` | 初始資料。合成的，不從真實任務複製 |
+| `scripts/` | 檢查腳本：`check-secrets`、`check-node`、`check-lockfile`、`seed-verify` |
+| `specs/` | 功能規格 |
+| `dist/` | 建置輸出。不進版本控制 |
+
+每一個檔案屬於哪一塊，見 `specs/console/design.md` 第 5 節。
