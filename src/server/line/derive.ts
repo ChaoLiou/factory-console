@@ -1,0 +1,167 @@
+import { STATIONS, type DispatchRecord, type Line, type LabelEvent, type PathNode, type Station, type StationView } from "../../shared/model.ts";
+import { getTrace } from "../local/traces.ts";
+import type { IssueRef, PullInfo, TimelineEvent } from "../source/types.ts";
+import { attributeComments, type RawComment, type StateEntry } from "./comments.ts";
+import { buildEdges } from "./paths.ts";
+import { labelStation, STATION_SKILL, type DispatchTable } from "./table.ts";
+
+export interface LineInput {
+  task: IssueRef;
+  timeline: TimelineEvent[];
+  // 已經對好這筆任務的 PR（見 pull.ts 的 matchPulls）。
+  pulls: PullInfo[];
+  table: DispatchTable;
+  dispatch: DispatchRecord | undefined;
+  waiting: string[];
+  // 工廠的工人留言用的帳號。認不出來就是 null，沒有人的留言算證據。
+  account: string | null;
+}
+
+type LabelTimelineEvent = Extract<TimelineEvent, { type: "labeled" | "unlabeled" }>;
+
+function labelEvents(timeline: TimelineEvent[], table: DispatchTable): LabelTimelineEvent[] {
+  const events = timeline.filter(
+    (e): e is LabelTimelineEvent => (e.type === "labeled" || e.type === "unlabeled") && table.statusLabels.has(e.label),
+  );
+  // Array.prototype.sort 是穩定的：同一秒的事件保留輸入順序。
+  return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+// 步驟 1：把狀態標籤的貼與撕壓成一串狀態。
+// 只在貼撕之後剛好剩一個狀態標籤時才記一個狀態。B4 先貼後撕，兩步之間的兩個標籤因此不算。
+export function stateChain(timeline: TimelineEvent[], table: DispatchTable): StateEntry[] {
+  const held = new Set<string>();
+  const chain: StateEntry[] = [];
+  for (const e of labelEvents(timeline, table)) {
+    if (e.type === "labeled") held.add(e.label);
+    else held.delete(e.label);
+    if (held.size !== 1) continue;
+    const [label] = [...held] as [string];
+    if (chain.at(-1)?.label === label) continue;
+    chain.push({ label, at: e.at });
+  }
+  return chain;
+}
+
+const STATION_DOES: Record<Station, string> = {
+  入口: "把廠主說的話變成任務",
+  分辨: "判斷類型、該不該做、簡單還是複雜",
+  規格: "複雜的任務先寫規格，三道核准各是一個關卡",
+  實作: "寫 code，開一個 PR",
+  審查: "讀 PR 的 diff，產出風險說明",
+  驗證: "讓電腦操作預覽，產出證據",
+  上線: "PR 合併之後觸發部署",
+  監控: "盯產品有沒有壞、有沒有被用",
+};
+
+function notVisitedNote(
+  station: Station,
+  visited: Set<Station>,
+  current: PathNode | null,
+  anomaly: boolean,
+  closed: boolean,
+): string {
+  const index = STATIONS.indexOf(station);
+  const laterVisited = STATIONS.some((s, i) => i > index && visited.has(s));
+  let why: string;
+  if (laterVisited) {
+    why = station === "規格" ? "這筆任務是簡單任務，跳過了規格關卡" : "這筆任務跳過了這一站";
+  } else if (closed) {
+    why = "這筆任務已經關掉，沒有走到這一站";
+  } else if (anomaly) {
+    why = "這筆任務的狀態標籤異常，還沒走到這一站";
+  } else {
+    why = `這筆任務現在在 ${current ?? "（沒有）"}，還沒走到這一站`;
+  }
+  return `${station}站：${STATION_DOES[station]}。${why}。`;
+}
+
+export function deriveLine(input: LineInput): Line {
+  const { task, timeline, pulls, table, dispatch, waiting } = input;
+  const chain = stateChain(timeline, table);
+
+  // 步驟 2、3：走過的節點依序排好，轉換就是路，同一條走兩次就計次。
+  const walk: PathNode[] = ["入口"];
+  const unknown: string[] = [];
+  for (const s of chain) {
+    const node = table.nodeOf(s.label);
+    if (node.kind === "station") walk.push(node.station);
+    else {
+      walk.push(node.label);
+      if (!node.in_table && !unknown.includes(node.label)) unknown.push(node.label);
+    }
+  }
+  const merged = pulls.some((p) => p.state === "merged");
+  if (merged) walk.push("上線");
+  const edges = buildEdges(walk);
+
+  // 步驟 4：走過的站。
+  const visited = new Set<Station>(["入口"]);
+  for (const s of chain) {
+    const st = table.nodeOf(s.label);
+    if (st.kind === "station") visited.add(st.station);
+  }
+  if (merged) visited.add("上線");
+
+  // 步驟 6：現在同時帶兩個以上狀態標籤就是異常。
+  const nowLabels = task.labels.filter((l) => table.statusLabels.has(l));
+  const reasons: string[] = [];
+  if (nowLabels.length >= 2) reasons.push(`同時帶兩個以上的狀態標籤：${nowLabels.join("、")}`);
+  if (pulls.length >= 2) reasons.push(`對到 ${pulls.length} 個 PR：${pulls.map((p) => `#${p.number}`).join("、")}`);
+  const labelAnomaly = nowLabels.length >= 2;
+
+  // 步驟 5：現在所在的站。
+  let current: PathNode | null;
+  if (labelAnomaly) current = null;
+  else if (task.state === "closed") current = merged ? "上線" : null;
+  else {
+    const last = chain.at(-1);
+    if (!last) current = "入口";
+    else {
+      const node = table.nodeOf(last.label);
+      current = node.kind === "station" ? node.station : node.label;
+    }
+  }
+
+  // 步驟 7：上一個狀態。
+  const previous = chain.length >= 2 ? (chain.at(-2) as StateEntry).label : null;
+
+  const raw: RawComment[] = [
+    ...timeline.flatMap((e) => (e.type === "commented" ? [{ body: e.body, at: e.at, source: "issue" as const, actor: e.actor }] : [])),
+    ...pulls.flatMap((p) => p.comments.map((c) => ({ body: c.body, at: c.at, source: "pull" as const, actor: c.actor }))),
+  ];
+  const comments = attributeComments(raw, chain, table, input.account);
+
+  const dispatchStation = dispatch?.label ? labelStation(table, dispatch.label) : null;
+
+  const stations: StationView[] = STATIONS.map((station) => {
+    const events: LabelEvent[] = labelEvents(timeline, table)
+      .filter((e) => labelStation(table, e.label) === station)
+      .map((e) => ({ label: e.label, action: e.type, at: e.at, actor: e.actor }));
+    const view: StationView = {
+      station,
+      visited: visited.has(station),
+      current: current === station,
+      skill: STATION_SKILL[station],
+      label_events: events,
+      comments: comments.filter((c) => c.station === station),
+      dispatch: dispatch && dispatchStation === station ? dispatch : null,
+      trace: getTrace(task.number, station),
+    };
+    if (!view.visited) {
+      view.not_visited_note = notVisitedNote(station, visited, current, labelAnomaly, task.state === "closed");
+    }
+    return view;
+  });
+
+  return {
+    stations,
+    edges,
+    current,
+    previous_state: previous,
+    anomaly: reasons.length > 0,
+    anomaly_reasons: reasons,
+    unknown_labels: unknown,
+    waiting,
+  };
+}

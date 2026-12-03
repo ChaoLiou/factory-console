@@ -9,9 +9,12 @@ export interface Config {
   local_path: string;
   port: number;
   source: Source;
+  // 工廠的工人留言用的帳號。沒寫就問 gh。
+  account?: string;
 }
 
 export interface RawConfig {
+  account?: string;
   repo?: string;
   local_path?: string;
   port?: number;
@@ -65,7 +68,13 @@ export function loadConfig(opts: {
   }
   if (!REPO_RE.test(repo)) throw new Error(`設定的 repo 必須是 <owner>/<name>，拿到 ${repo}`);
 
-  return { repo, local_path: localPath, port: raw.port ?? 4870, source };
+  return {
+    repo,
+    local_path: localPath,
+    port: raw.port ?? 4870,
+    source,
+    ...(raw.account ? { account: raw.account } : {}),
+  };
 }
 
 export function readConfigFile(root: string): RawConfig {

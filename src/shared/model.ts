@@ -1,0 +1,125 @@
+// design 第 7 節的十二個模型。server 與前端共用。
+// 控制台不存資料，這些是 server 每一次請求重算的形狀。
+
+export const STATIONS = ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
+export type Station = (typeof STATIONS)[number];
+
+// 路的端點：八站之一，或一個停靠點（用標籤名稱）。
+export type PathNode = string;
+
+export interface Console {
+  repo: string;
+  has_credential: boolean;
+  source: "github" | "seed";
+}
+
+export interface LabelEvent {
+  label: string;
+  action: "labeled" | "unlabeled";
+  at: string;
+  actor: string;
+}
+
+export interface Comment {
+  body: string;
+  at: string;
+  station: Station | null;
+  // 歸屬是照時間推的就是 true。第一行是標題的留言不是推定。
+  presumed: boolean;
+  // 第一行長得像風險說明或證據，但不是設定的帳號寫的。不算數，畫面要標出來。
+  impersonated: boolean;
+}
+
+export interface PathEdge {
+  from: PathNode;
+  to: PathNode;
+  count: number;
+  // 在一定畫的路上。false 就是「表外的路」。
+  required: boolean;
+}
+
+export interface DispatchRecord {
+  raw: string;
+  label?: string;
+  phase?: string;
+  marks?: string;
+}
+
+export interface StationView {
+  station: Station;
+  visited: boolean;
+  current: boolean;
+  skill: string;
+  label_events: LabelEvent[];
+  comments: Comment[];
+  dispatch: DispatchRecord | null;
+  trace: unknown | null;
+  not_visited_note?: string;
+}
+
+export interface Line {
+  stations: StationView[];
+  edges: PathEdge[];
+  // 現在所在的站。停在停靠點時是那個標籤。異常或沒有就是 null。
+  current: PathNode | null;
+  previous_state: string | null;
+  anomaly: boolean;
+  anomaly_reasons: string[];
+  // 狀態串裡出現、但派工表沒有的標籤。畫面標「表外的標籤」。
+  unknown_labels: string[];
+  waiting: string[];
+}
+
+export interface PullNote {
+  body: string;
+  at: string;
+  // 標題裡的 commit 碼（七碼或更長）。
+  commit: string;
+}
+
+// 冒充的證據或風險說明：標題對，但寫的人不是設定的帳號。
+export interface ImpersonatedNote {
+  kind: "證據" | "風險說明";
+  actor: string;
+  at: string;
+  body: string;
+}
+
+export interface PullRequest {
+  number: number;
+  branch: string;
+  state: "open" | "closed" | "merged";
+  ci: "success" | "failure" | "pending" | "none";
+  head_sha: string;
+  risk_note: PullNote | null;
+  evidence: PullNote | null;
+  evidence_valid: boolean;
+  impersonated_notes: ImpersonatedNote[];
+}
+
+export interface Task {
+  number: number;
+  title: string;
+  body: string;
+  state: "open" | "closed";
+  status_labels: string[];
+  kind_labels: string[];
+  line: Line;
+  pulls: PullRequest[];
+}
+
+export interface SpecFeature {
+  name: string;
+  issue: number | null;
+  spec_json: { content: string; sha: string };
+  files: Record<string, { content: string; sha: string }>;
+}
+
+export type EventResult = { ok: true; url?: string } | { ok: false; status?: number; error: string };
+
+export interface DispatchRun {
+  running: boolean;
+  jobs: { issue: number; label: string; skill: string }[];
+  stdout: string;
+  stderr: string;
+}
