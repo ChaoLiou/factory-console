@@ -44,6 +44,21 @@ describe("seed-verify", () => {
     }
   });
 
+  it("沒有走過表外的路的任務就失敗", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", (d) => {
+        d.issues = d.issues.filter((i) => i.number !== 115);
+        return d;
+      });
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("表外的路");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it("缺一個狀態標籤就失敗", () => {
     const dir = copySeed();
     try {

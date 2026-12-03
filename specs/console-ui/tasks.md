@@ -137,9 +137,10 @@
   - _Boundary: U7 規格頁換裝_
 
 - [ ] 8. U8 預覽與證據
-- [ ] 8.1 初始資料涵蓋新畫面
+- [x] 8.1 初始資料涵蓋新畫面
   - `seed/` 補到有走過、沒走過、現在、異常、表外的路各一筆
   - 可觀察完成狀態：`npm run seed:verify` 通過；`CONSOLE_SOURCE=seed` 下首頁的圖同時出現走過與沒走過的站、現在、異常、表外的路
+  - _偏離原計畫：走過、沒走過、現在、異常四種原本就有，只缺表外的路，所以只加 #115（審查中轉去 `fac-needs-info` 再回審查）。`seed-verify.mjs` 加一條檢查，`routes.tasks.test.ts` 的任務數從 14 改 15 並加一條斷言四種都出現。`PENDING_OTHER_TASKS` 在 U6 合併時已拿掉，不需要再清_
   - _Requirements: 5.1, 5.2_
   - _Boundary: U8 預覽與證據_
 - [ ] 8.2 證據與總檢查

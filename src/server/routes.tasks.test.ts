@@ -40,8 +40,18 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 14 }, (_, i) => 101 + i));
+    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 15 }, (_, i) => 101 + i));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
+  });
+
+  it("首頁的圖同時有走過與沒走過的站、現在、異常、表外的路", async () => {
+    const res = await get(make(), "/api/tasks");
+    const { tasks } = (await res.json()) as { tasks: Task[] };
+    const lines = tasks.map((t) => t.line);
+    expect(lines.some((l) => l.stations.some((s) => s.visited) && l.stations.some((s) => !s.visited))).toBe(true);
+    expect(lines.some((l) => l.current !== null)).toBe(true);
+    expect(lines.some((l) => l.anomaly)).toBe(true);
+    expect(lines.some((l) => l.edges.some((e) => !e.required && e.count > 0))).toBe(true);
   });
 
   it("帶兩個狀態標籤的那筆異常、現在的站是空的", async () => {
