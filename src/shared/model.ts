@@ -120,6 +120,8 @@ export type EventResult = { ok: true; url?: string } | { ok: false; status?: num
 export interface DispatchRun {
   running: boolean;
   jobs: { issue: number; label: string; skill: string }[];
+  // 派工印出、但不是「派了誰」的那些行（不派工、已經派過、排程），原樣。
+  others: string[];
   stdout: string;
   stderr: string;
 }

@@ -2,7 +2,9 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import type { Source } from "./config.ts";
+import type { DispatchRunner } from "./dispatch/run.ts";
 import { guard, securityHeaders } from "./guard.ts";
+import { registerDispatchRoutes } from "./routes/dispatch.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { ReadSource } from "./source/types.ts";
 
@@ -17,6 +19,8 @@ export interface AppOptions {
   reader?: ReadSource;
   // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
   line?: LineContext;
+  // 跑派工。由 main.ts 注入；沒給就沒有 /api/dispatch。
+  dispatch?: DispatchRunner;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
@@ -65,6 +69,18 @@ export function createApp(opts: AppOptions): Hono {
   );
 
   registerReadRoutes(app, opts.reader, opts.line);
+
+  if (opts.dispatch) {
+    const runner = opts.dispatch;
+    // 預覽不跑派工，不管有沒有憑證；其他情況照 B1 的規則，沒有憑證不送。
+    app.post("/api/dispatch/run", async (c, next) => {
+      if (opts.source !== "seed" && !opts.hasCredential()) {
+        return c.json({ ok: false, error: NO_CREDENTIAL });
+      }
+      await next();
+    });
+    registerDispatchRoutes(app, runner);
+  }
 
   for (const path of POST_ROUTES) {
     app.post(path, (c) => {
