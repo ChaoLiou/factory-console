@@ -118,6 +118,24 @@ export interface SpecFeature {
   files: Record<string, { content: string; sha: string }>;
 }
 
+// 一筆任務的關係。status 不是 ok 時其他欄位一律是空的，畫面不准讀它們。
+export interface Relations {
+  status: "ok" | "unreadable" | "no-credential";
+  parent: number | null;
+  children: number[];
+  blocked_by: number[];
+  blocks: number[];
+  mentioned_by: number[];
+  // 失敗時的原文
+  reason?: string;
+}
+
+export interface RelationsResponse {
+  // 最上層。no-credential 時 relations 是空的，畫面照它畫「沒有憑證，讀不到關係」。
+  status: "ok" | "no-credential";
+  relations: Record<number, Relations>;
+}
+
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };
 
 export interface DispatchRun {

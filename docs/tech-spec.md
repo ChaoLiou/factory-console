@@ -110,6 +110,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `DispatchRecord` | 原始簽名、拆出來的標籤、`phase`、三道記號 |
 | `PullRequest` | 編號、分支、狀態、CI 狀態、head commit、風險說明、風險說明看的 commit、證據、證據算不算數 |
 | `SpecFeature` | 功能名稱、來源任務、`spec.json` 內容與 sha、三份文件各自的內容與 sha |
+| `Relations` | `status`（`ok`、`unreadable`、`no-credential`）、父任務、子任務、擋住它的、它擋住的、提到它的、失敗時的原文。`status` 不是 `ok` 時其他欄位全空 |
 | `EventResult` | 成功與連結，或失敗與 GitHub 的狀態碼與原文 |
 | `DispatchRun` | 正在跑沒、上一輪的派工清單、上一輪的原始輸出與錯誤輸出 |
 
