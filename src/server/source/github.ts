@@ -6,6 +6,7 @@ import type {
   EvidenceFile,
   IssueRef,
   PullInfo,
+  RawRelations,
   ReadSource,
   SpecFile,
   TimelineEvent,
@@ -145,6 +146,13 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
     }
   }
 
+  // 控制台只看一個 repo。別的 repo 的關係丟掉。
+  function sameRepo(url: unknown): boolean {
+    return typeof url === "string" && url.endsWith(`/repos/${owner}/${repo}`);
+  }
+
+  const sortedUnique = (nums: number[]): number[] => [...new Set(nums)].sort((a, b) => a - b);
+
   function evidenceDir(number: number): string {
     return `.factory/evidence/pr-${number}`;
   }
@@ -163,6 +171,42 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
           created_at: String(i.created_at),
           ...(i.closed_at ? { closed_at: String(i.closed_at) } : {}),
         }));
+    },
+
+    // 四次讀取，依序，全是 GET。任何一次失敗就整筆丟例外。只取 GitHub 的欄位，不看內文。
+    async getRelations(number: number): Promise<RawRelations> {
+      const issue = (await get("GET /repos/{owner}/{repo}/issues/{issue_number}", { issue_number: number })) as Json;
+      const subs = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues", {
+        issue_number: number,
+      });
+      const blockers = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by", {
+        issue_number: number,
+      });
+      const timeline = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline", {
+        issue_number: number,
+      });
+
+      const parentUrl = issue.parent_issue_url;
+      const parent =
+        typeof parentUrl === "string" && sameRepo(parentUrl.replace(/\/issues\/\d+$/, ""))
+          ? Number(/\/issues\/(\d+)$/.exec(parentUrl)?.[1])
+          : undefined;
+
+      const mentioned: number[] = [];
+      for (const e of timeline) {
+        if (e.event !== "cross-referenced") continue;
+        const src = e.source?.issue;
+        if (!src || src.pull_request !== undefined || !sameRepo(src.repository_url)) continue;
+        if (src.number === number) continue;
+        mentioned.push(src.number as number);
+      }
+
+      return {
+        ...(parent !== undefined && Number.isInteger(parent) ? { parent } : {}),
+        sub_issues: sortedUnique(subs.filter((s) => sameRepo(s.repository_url)).map((s) => s.number as number)),
+        blocked_by: sortedUnique(blockers.filter((b) => sameRepo(b.repository_url)).map((b) => b.number as number)),
+        mentioned_by: sortedUnique(mentioned),
+      };
     },
 
     async getTimeline(number: number): Promise<TimelineEvent[]> {

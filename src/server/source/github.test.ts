@@ -64,6 +64,139 @@ describe("github 來源：任務", () => {
   });
 });
 
+// 形狀照 #22 留言實測：沒有關係是 []，404 只在任務不存在時出現。
+const REPO_URL = "https://api.github.com/repos/o/r";
+const OTHER_URL = "https://api.github.com/repos/o/other";
+const ISSUE = "GET /repos/{owner}/{repo}/issues/{issue_number}";
+const SUBS = "GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues";
+const BLOCKED = "GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by";
+const TIMELINE = "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline";
+
+const relHandlers = (over: Record<string, Handler> = {}): Record<string, Handler> => ({
+  [ISSUE]: () => ({ number: 6, body: "blocked by #99\nsub-issue of #98", parent_issue_url: `${REPO_URL}/issues/2` }),
+  [SUBS]: () => [{ id: 1, number: 7, state: "open", title: "t", repository_url: REPO_URL }],
+  [BLOCKED]: () => [{ id: 2, number: 4, state: "closed", title: "t", repository_url: REPO_URL }],
+  [TIMELINE]: () => [],
+  ...over,
+});
+
+const xref = (number: number, over: Record<string, unknown> = {}) => ({
+  event: "cross-referenced",
+  created_at: "t",
+  source: { issue: { number, repository_url: REPO_URL, ...over } },
+});
+
+describe("github 來源：關係（拆分與先後）", () => {
+  it("父、子、擋住它的，只取 GitHub 的欄位，不取內文", async () => {
+    const { octokit } = fake(relHandlers());
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const r = await src.getRelations(6);
+    expect(r).toEqual({ parent: 2, sub_issues: [7], blocked_by: [4], mentioned_by: [] });
+    for (const n of [98, 99]) {
+      expect(JSON.stringify(r)).not.toContain(String(n));
+    }
+  });
+
+  it("沒有關係：空陣列，父任務是沒有", async () => {
+    const { octokit } = fake(
+      relHandlers({ [ISSUE]: () => ({ number: 4, body: "" }), [SUBS]: () => [], [BLOCKED]: () => [] }),
+    );
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    expect(await src.getRelations(4)).toEqual({ sub_issues: [], blocked_by: [], mentioned_by: [] });
+  });
+
+  it("別的 repo 的父任務、子任務、擋住者丟掉", async () => {
+    const { octokit } = fake(
+      relHandlers({
+        [ISSUE]: () => ({ number: 6, parent_issue_url: `${OTHER_URL}/issues/2` }),
+        [SUBS]: () => [{ number: 7, repository_url: OTHER_URL }],
+        [BLOCKED]: () => [{ number: 4, repository_url: OTHER_URL }],
+      }),
+    );
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    expect(await src.getRelations(6)).toEqual({ sub_issues: [], blocked_by: [], mentioned_by: [] });
+  });
+
+  it("全程只有 GET", async () => {
+    const { octokit, calls } = fake(relHandlers());
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    await src.getRelations(6);
+    expect(calls.length).toBeGreaterThanOrEqual(4);
+    expect(calls.filter((c) => !c.route.startsWith("GET "))).toEqual([]);
+  });
+
+  it("子任務與擋住它的要分頁", async () => {
+    const page = (start: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ number: start + i, repository_url: REPO_URL }));
+    const { octokit } = fake(
+      relHandlers({
+        [SUBS]: (p) => (p.page === 1 ? page(1000, 100) : page(2000, 3)),
+        [BLOCKED]: (p) => (p.page === 1 ? page(3000, 100) : page(4000, 2)),
+      }),
+    );
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const r = await src.getRelations(6);
+    expect(r.sub_issues.length).toBe(103);
+    expect(r.blocked_by.length).toBe(102);
+  });
+
+  it("第三次呼叫丟錯，整筆丟例外，不回一半", async () => {
+    let n = 0;
+    const calls: string[] = [];
+    const octokit: OctokitLike = {
+      request: async (route, params = {}) => {
+        calls.push(route);
+        n++;
+        if (n === 3) throw Object.assign(new Error("boom"), { status: 500 });
+        return { data: relHandlers()[route]!(params) };
+      },
+    };
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    await expect(src.getRelations(6)).rejects.toThrow("boom");
+  });
+
+  it("任務不存在（404）也丟例外，不當成沒有", async () => {
+    const { octokit } = fake({});
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    await expect(src.getRelations(99999)).rejects.toThrow();
+  });
+});
+
+describe("github 來源：關係（提到它的）", () => {
+  const withTimeline = (events: unknown[]) =>
+    createGithubSource({ octokit: fake(relHandlers({ [TIMELINE]: () => events })).octokit, owner: "o", repo: "r" });
+
+  it("來源是任務就算", async () => {
+    const r = await withTimeline([xref(20), xref(10)]).getRelations(6);
+    expect(r.mentioned_by).toEqual([10, 20]);
+  });
+
+  it("來源是 PR 不算", async () => {
+    const r = await withTimeline([xref(20, { pull_request: {} })]).getRelations(6);
+    expect(r.mentioned_by).toEqual([]);
+  });
+
+  it("來源在別的 repo 不算", async () => {
+    const r = await withTimeline([xref(20, { repository_url: OTHER_URL })]).getRelations(6);
+    expect(r.mentioned_by).toEqual([]);
+  });
+
+  it("自己提自己不算", async () => {
+    const r = await withTimeline([xref(6)]).getRelations(6);
+    expect(r.mentioned_by).toEqual([]);
+  });
+
+  it("同一個來源提到多次只算一次", async () => {
+    const r = await withTimeline([xref(20), xref(20)]).getRelations(6);
+    expect(r.mentioned_by).toEqual([20]);
+  });
+
+  it("getTimeline 沒有因此改變：來源是任務的 cross-reference 照樣不進 timeline", async () => {
+    const src = withTimeline([xref(20)]);
+    expect(await src.getTimeline(6)).toEqual([]);
+  });
+});
+
 describe("github 來源：PR", () => {
   const pull = {
     number: 7,
