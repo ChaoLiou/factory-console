@@ -1,6 +1,45 @@
 import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
-import type { ReadSource } from "../source/types.ts";
+import type { DispatchRecord, Task } from "../../shared/model.ts";
+import { deriveLine } from "../line/derive.ts";
+import { matchPulls, toPullRequest } from "../line/pull.ts";
+import type { DispatchTable } from "../line/table.ts";
+import { computeWaiting } from "../line/waiting.ts";
+import type { IssueRef, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
+
+// B3 要的兩樣東西：派工表（啟動時讀好）與派工紀錄（每一次請求重讀）。
+export interface LineContext {
+  table: DispatchTable;
+  dispatchRecords: () => Record<number, DispatchRecord>;
+}
+
+function toTask(
+  issue: IssueRef,
+  timeline: Awaited<ReturnType<ReadSource["getTimeline"]>>,
+  pulls: PullInfo[],
+  specs: SpecFile[],
+  line: LineContext,
+): Task {
+  const matched = matchPulls(issue.number, pulls);
+  const statusLabels = issue.labels.filter((l) => line.table.statusLabels.has(l));
+  return {
+    number: issue.number,
+    title: issue.title,
+    body: issue.body,
+    state: issue.state,
+    status_labels: statusLabels,
+    kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
+    line: deriveLine({
+      task: issue,
+      timeline,
+      pulls: matched,
+      table: line.table,
+      dispatch: line.dispatchRecords()[issue.number],
+      waiting: computeWaiting(issue, statusLabels, specs),
+    }),
+    pulls: matched.map(toPullRequest),
+  };
+}
 
 // 證據型別：只認 png、jpeg、webm、mp4、md、txt，其他一律當純文字送。
 const EVIDENCE_MIME: Record<string, string> = {
@@ -28,8 +67,36 @@ export function isSafeEvidencePath(raw: string): boolean {
   return full.startsWith(base + sep);
 }
 
-// 全部 GET 的 API。這一塊只有 B2 的兩條，B3 再加。
-export function registerReadRoutes(app: Hono, reader: ReadSource | undefined): void {
+// 全部 GET 的 API。B2 的兩條加 B3 的兩條。
+export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, line?: LineContext): void {
+  // 每一次請求從來源重讀，不快取。
+  app.get("/api/tasks", async (c) => {
+    if (!reader || !line) return c.text("找不到", 404);
+    try {
+      const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
+      const tasks = await Promise.all(
+        issues.map(async (i) => toTask(i, await reader.getTimeline(i.number), pulls, specs, line)),
+      );
+      return c.json({ tasks });
+    } catch (e) {
+      return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
+    }
+  });
+
+  app.get("/api/tasks/:number", async (c) => {
+    if (!/^\d+$/.test(c.req.param("number"))) return c.text("任務編號不合法", 400);
+    if (!reader || !line) return c.text("找不到", 404);
+    const number = Number(c.req.param("number"));
+    try {
+      const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
+      const issue = issues.find((i) => i.number === number);
+      if (!issue) return c.text("找不到", 404);
+      return c.json(toTask(issue, await reader.getTimeline(number), pulls, specs, line));
+    } catch (e) {
+      return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
+    }
+  });
+
   app.get("/api/pulls/:number/diff", async (c) => {
     if (!/^\d+$/.test(c.req.param("number"))) return c.text("PR 編號不合法", 400);
     if (!reader) return c.text("找不到", 404);

@@ -3,7 +3,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import type { Source } from "./config.ts";
 import { guard, securityHeaders } from "./guard.ts";
-import { registerReadRoutes } from "./routes/read.ts";
+import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { ReadSource } from "./source/types.ts";
 
 export interface AppOptions {
@@ -15,6 +15,8 @@ export interface AppOptions {
   webRoot: string;
   // 讀取來源。由 main.ts 注入；沒給就是沒有東西可讀。
   reader?: ReadSource;
+  // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
+  line?: LineContext;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
@@ -62,7 +64,7 @@ export function createApp(opts: AppOptions): Hono {
     c.json({ repo: opts.repo, has_credential: opts.hasCredential(), source: opts.source }),
   );
 
-  registerReadRoutes(app, opts.reader);
+  registerReadRoutes(app, opts.reader, opts.line);
 
   for (const path of POST_ROUTES) {
     app.post(path, (c) => {

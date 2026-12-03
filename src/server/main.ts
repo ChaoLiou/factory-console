@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 import { createApp, type AppOptions } from "./app.ts";
 import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
+import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
+import { loadDispatchTable } from "./line/table.ts";
+import type { LineContext } from "./routes/read.ts";
 import { createGithubSource, createOctokitFromCredential } from "./source/github.ts";
 import { createSeedSource } from "./source/seed.ts";
 
@@ -24,6 +27,20 @@ export function startServer(
   });
 }
 
+// 派工表啟動時讀一次，讀不到就丟錯，讓啟動失敗。派工紀錄每一次請求重讀。
+export function createLineContext(
+  config: { source: "github" | "seed"; local_path: string },
+  root: string,
+): LineContext {
+  const table = loadDispatchTable(config.local_path);
+  const statePath = dispatchStatePath({
+    source: config.source,
+    local_path: config.local_path,
+    seedDir: join(root, "seed"),
+  });
+  return { table, dispatchRecords: () => readDispatchState(statePath) };
+}
+
 async function main(): Promise<void> {
   // 控制台的根目錄：src/server 或 dist/server 往上兩層。
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -39,8 +56,11 @@ async function main(): Promise<void> {
         ? createGithubSource({ octokit, owner, repo: name })
         : undefined;
 
+  const line = createLineContext(config, root);
+
   const { address } = await startServer({
     ...(reader ? { reader } : {}),
+    line,
     port: config.port,
     repo: config.repo,
     source: config.source,

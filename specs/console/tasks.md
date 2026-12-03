@@ -77,22 +77,27 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - _Requirements: 2.5, 2.6_
   - _Boundary: B2 讀取層_
 
-- [ ] 3. B3 產品產線推導
-- [ ] 3.1 派工表與共用模型
+- [x] 3. B3 產品產線推導
+- [x] 3.1 派工表與共用模型
+  - _偏離原計畫：`src/server/main.ts` 多了匯出的 `createLineContext`，`app.ts` 的 `AppOptions` 多了 `line`。派工表啟動時讀一次，得有地方在啟動時呼叫它，也得有地方把它交給路由。_
+  - _偏離原計畫：`model.ts` 的 `Line` 比 design 第 7 節多兩個欄位：`anomaly_reasons`（異常的原因，畫面要寫出來）與 `unknown_labels`（「表外的標籤」要標在哪）。`waiting` 是字串陣列，空陣列就是沒有，因為標籤與規格那一道可以同時成立。`current` 是節點名稱：站，或停在停靠點時的標籤。_
   - 新增 `src/shared/model.ts`：design 第 7 節的十二個模型
   - 新增 `src/server/line/table.ts`：用 `python3 -I` 載入 `local_path` 的 `.factory/dispatch.py`，把 `DISPATCH` 印成 JSON；讀不到就啟動失敗
   - skill 對站照 design B3 那張表；表外的標籤當停靠點，標「表外的標籤」
   - 可觀察完成狀態：對這個 repo 的 `.factory/dispatch.py` 真的跑一次，讀出的標籤集合等於 `DISPATCH` 的鍵；`dispatch.py` 的 `git diff` 是空的；把 `local_path` 指到沒有 `dispatch.py` 的目錄，server 啟動失敗
   - _Requirements: 5.2_
   - _Boundary: B3 產品產線推導_
-- [ ] 3.2 狀態串、路、計次、異常
+- [x] 3.2 狀態串、路、計次、異常
+  - _偏離原計畫：design B3 步驟 1 的「60 秒」沒有寫成一個數字。狀態串只在貼撕之後剛好剩一個狀態標籤的那一刻記一個狀態，兩步之間隔幾秒都一樣，所以不需要界線。這跟「60 秒內先貼後撕不標異常」的結果相同，測試照那個寫。異常只看任務現在帶幾個狀態標籤。_
+  - _偏離原計畫：`fac-needs-decision` → 分辨（廠主決定送回分辨）不在 design 那張「一定畫的路」上，照 design 的字面標成「表外的路」。這是廠主日常會走的路，見 PR 的工廠回饋。_
+  - _偏離原計畫：停在 `fac-needs-info`、`fac-needs-decision`、`fac-wont-do` 的期間，留言與標籤事件歸分辨站（design 沒寫）；表外的標籤歸不到任何站。入口站在每一筆任務都算走過。B3 不產生「監控」走過。`GET /api/tasks` 回 `{ tasks }`。_
   - 新增 `src/server/line/derive.ts`：照 design B3「怎麼推」的七步
   - 新增 `src/server/line/paths.ts`：一定畫的七種路與計次；表外的轉換標「表外的路」
   - 新增 `GET /api/tasks` 與 `GET /api/tasks/:number`
   - 可觀察完成狀態：測試裡每一條一定畫的路至少一筆合成 timeline；60 秒內先貼後撕不標異常；同時帶兩個狀態標籤標異常而且現在的站是空的；走過回頭二兩次的那筆 `PathEdge` 次數是 2；上一個狀態等於狀態串的倒數第二個
   - _Requirements: 5.2, 5.3, 5.6, 5.9, 5.13, 14.2, 14.6, 14.7_
   - _Boundary: B3 產品產線推導_
-- [ ] 3.3 留言歸屬、PR 對應、證據、等廠主
+- [x] 3.3 留言歸屬、PR 對應、證據、等廠主
   - 新增 `src/server/line/comments.ts`、`pull.ts`、`waiting.ts`，照 design B3 對應的四張表
   - 可觀察完成狀態：第一行是 `## 風險說明 — ` 的留言歸審查而且不標推定；其他留言標「推定」；證據的七碼等於 head 前七碼才算數，head 換了就不算；同時對到兩個 PR 時標異常；規格一道 `generated` true、`approved` false 時，用 `spec.json` 的 `issue` 把那筆任務列進等廠主
   - _Requirements: 6.4, 6.5, 6.9, 6.10, 7.1, 7.2, 7.3, 13.2_

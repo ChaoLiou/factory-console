@@ -1,0 +1,89 @@
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { attributeComments } from "./comments.ts";
+import { loadDispatchTable } from "./table.ts";
+
+const table = loadDispatchTable(resolve(import.meta.dirname, "..", "..", ".."));
+
+const states = [
+  { label: "fac-triage", at: "2026-03-01T09:00:00Z" },
+  { label: "fac-ready", at: "2026-03-01T10:00:00Z" },
+  { label: "fac-in-pr", at: "2026-03-01T11:00:00Z" },
+];
+
+describe("留言歸屬", () => {
+  it("第一行是 `## 風險說明 — ` 的歸審查，不標推定（就算時間落在別的狀態）", () => {
+    const [c] = attributeComments(
+      [{ body: "## 風險說明 — abc1234\n\n內容", at: "2026-03-01T09:30:00Z", source: "pull" }],
+      states,
+      table,
+    );
+    expect(c).toMatchObject({ station: "審查", presumed: false });
+  });
+
+  it("第一行是 `## 證據 — ` 的歸驗證，不標推定", () => {
+    const [c] = attributeComments(
+      [{ body: "## 證據 — abc1234\n", at: "2026-03-01T09:30:00Z", source: "pull" }],
+      states,
+      table,
+    );
+    expect(c).toMatchObject({ station: "驗證", presumed: false });
+  });
+
+  it("標題不在第一行就不算", () => {
+    const [c] = attributeComments(
+      [{ body: "前言\n## 風險說明 — abc1234", at: "2026-03-01T10:30:00Z", source: "pull" }],
+      states,
+      table,
+    );
+    expect(c).toMatchObject({ station: "實作", presumed: true });
+  });
+
+  it("任務上的留言就算第一行是風險說明標題也不算（只有 PR 上的才算）", () => {
+    const [c] = attributeComments(
+      [{ body: "## 風險說明 — abc1234", at: "2026-03-01T10:30:00Z", source: "issue" }],
+      states,
+      table,
+    );
+    expect(c).toMatchObject({ station: "實作", presumed: true });
+  });
+
+  it("其他留言照時間落在哪個狀態的期間，標推定", () => {
+    const out = attributeComments(
+      [
+        { body: "a", at: "2026-03-01T09:30:00Z", source: "issue" },
+        { body: "b", at: "2026-03-01T10:00:00Z", source: "issue" },
+        { body: "c", at: "2026-03-01T12:00:00Z", source: "issue" },
+      ],
+      states,
+      table,
+    );
+    expect(out.map((c) => [c.station, c.presumed])).toEqual([["分辨", true], ["實作", true], ["審查", true]]);
+  });
+
+  it("第一個狀態之前的留言歸入口", () => {
+    const [c] = attributeComments([{ body: "x", at: "2026-03-01T08:00:00Z", source: "issue" }], states, table);
+    expect(c?.station).toBe("入口");
+  });
+
+  it("停在分辨站後面的停靠點，歸分辨；表外的標籤歸不到站", () => {
+    const [a, b] = attributeComments(
+      [
+        { body: "x", at: "2026-03-01T09:30:00Z", source: "issue" },
+        { body: "y", at: "2026-03-01T10:30:00Z", source: "issue" },
+      ],
+      [
+        { label: "fac-needs-info", at: "2026-03-01T09:00:00Z" },
+        { label: "fac-mystery", at: "2026-03-01T10:00:00Z" },
+      ],
+      { ...table, nodeOf: (l) => (l === "fac-mystery" ? { kind: "stop", label: l, in_table: false } : table.nodeOf(l)) },
+    );
+    expect(a?.station).toBe("分辨");
+    expect(b?.station).toBeNull();
+  });
+
+  it("留言全文與時間原樣保留", () => {
+    const [c] = attributeComments([{ body: "<script>x</script>", at: "2026-03-01T09:30:00Z", source: "issue" }], states, table);
+    expect(c).toMatchObject({ body: "<script>x</script>", at: "2026-03-01T09:30:00Z" });
+  });
+});
