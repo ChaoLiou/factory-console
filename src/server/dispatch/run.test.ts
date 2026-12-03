@@ -1,4 +1,5 @@
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -72,18 +73,69 @@ describe("createDispatchRunner", () => {
     await untilDone(r);
   });
 
-  it("子程序的環境變數照 server 自己的，不多出憑證", async () => {
+  it("子程序的環境只有 PATH、HOME、LANG 與 FAC_ 開頭的，沒有其他鍵", async () => {
     const dir = fakeFactory("import os\nfor k, v in os.environ.items():\n    print(k + '=' + v)");
-    const before = { ...process.env };
+    const saved = { ...process.env };
+    process.env.GH_TOKEN = "ghp_secret";
+    process.env.GITHUB_TOKEN = "gho_secret";
+    process.env.SOME_OTHER = "x";
+    process.env.FAC_SOMETHING = "yes";
+    try {
+      const r = createDispatchRunner({ source: "github", localPath: dir });
+      r.start();
+      await untilDone(r);
+      const keys = r
+        .state()
+        .stdout.split("\n")
+        .filter((l) => l.includes("="))
+        .map((l) => l.split("=")[0]!);
+      // python 在 C locale 下自己會補 LC_CTYPE，那不是我們傳的。
+      const unexpected = keys.filter((k) => !/^(PATH|HOME|LANG|FAC_.*|LC_CTYPE)$/.test(k));
+      expect(unexpected).toEqual([]);
+      expect(keys).toContain("FAC_SOMETHING");
+      expect(keys).toContain("PATH");
+      expect(r.state().stdout).not.toContain("secret");
+    } finally {
+      for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "SOME_OTHER", "FAC_SOMETHING"]) {
+        if (k in saved) process.env[k] = saved[k];
+        else delete process.env[k];
+      }
+    }
+  });
+
+  it("鎖檔案在而且 pid 還活著 → 拒絕，狀態是正在跑", () => {
+    const dir = fakeFactory("print('x')");
+    writeFileSync(join(dir, ".factory", "dispatch.lock"), String(process.pid));
+    const r = createDispatchRunner({ source: "github", localPath: dir });
+    expect(r.state().running).toBe(true);
+    const res = r.start();
+    expect(res.ok).toBe(false);
+    expect(existsSync(join(dir, ".factory", "dispatch.lock"))).toBe(true);
+  });
+
+  it("鎖檔案在但 pid 不在了 → 清掉並允許", async () => {
+    const dir = fakeFactory("print('x')");
+    const dead = spawnSync("true").pid!;
+    const lock = join(dir, ".factory", "dispatch.lock");
+    writeFileSync(lock, String(dead));
+    const r = createDispatchRunner({ source: "github", localPath: dir });
+    // server 啟動（建立 runner）時就清掉。
+    expect(existsSync(lock)).toBe(false);
+    expect(r.state().running).toBe(false);
+    // 按鈕時也看：啟動之後才冒出來的過期鎖檔案。
+    writeFileSync(lock, String(dead));
+    expect(r.start()).toEqual({ ok: true });
+    await untilDone(r);
+  });
+
+  it("跑的時候鎖檔案寫子程序的 pid，跑完刪掉", async () => {
+    const dir = fakeFactory("import time\ntime.sleep(0.5)");
+    const lock = join(dir, ".factory", "dispatch.lock");
     const r = createDispatchRunner({ source: "github", localPath: dir });
     r.start();
+    expect(Number(readFileSync(lock, "utf8"))).toBeGreaterThan(0);
     await untilDone(r);
-    const lines = new Set(r.state().stdout.split("\n"));
-    expect(lines.has("PATH=" + (before.PATH ?? ""))).toBe(true);
-    expect([...lines].some((l) => /ghp_|gho_|github_pat_|GH_TOKEN|GITHUB_TOKEN/.test(l) && !(l.split("=")[0]! in before))).toBe(false);
-    // 子程序看到的鍵不比 server 多（python 自己加的 LC_CTYPE 之類除外）。
-    const extra = [...lines].map((l) => l.split("=")[0]!).filter((k) => k && !(k in before) && /TOKEN|KEY|SECRET|CRED/i.test(k));
-    expect(extra).toEqual([]);
+    expect(existsSync(lock)).toBe(false);
   });
 
   it("seed 模式不起子程序，回「預覽不跑派工」", async () => {

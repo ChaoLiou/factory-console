@@ -6,6 +6,7 @@ import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
 import { computeWaiting } from "../line/waiting.ts";
 import type { IssueRef, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
+import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
 
 // B3 要的兩樣東西：派工表（啟動時讀好）與派工紀錄（每一次請求重讀）。
 export interface LineContext {
@@ -95,6 +96,26 @@ export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, li
       const issue = issues.find((i) => i.number === number);
       if (!issue) return c.text("找不到", 404);
       return c.json(toTask(issue, await reader.getTimeline(number), pulls, specs, line));
+    } catch (e) {
+      return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
+    }
+  });
+
+  app.get("/api/specs", async (c) => {
+    if (!reader) return c.text("找不到", 404);
+    try {
+      return c.json({ specs: await listSpecs(reader) });
+    } catch (e) {
+      return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
+    }
+  });
+
+  app.get("/api/specs/:feature", async (c) => {
+    if (!isValidFeature(c.req.param("feature"))) return c.text("功能名稱不合法", 400);
+    if (!reader) return c.text("找不到", 404);
+    try {
+      const feature = await readSpec(reader, c.req.param("feature"));
+      return feature ? c.json(feature) : c.text("找不到", 404);
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
