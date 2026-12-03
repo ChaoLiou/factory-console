@@ -1,4 +1,5 @@
 import { join, resolve } from "node:path";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Task } from "../../shared/model.ts";
@@ -6,8 +7,10 @@ import { createApp } from "../../server/app.ts";
 import { loadDispatchTable } from "../../server/line/table.ts";
 import { dispatchStatePath, readDispatchState } from "../../server/local/dispatch-state.ts";
 import { createSeedSource } from "../../server/source/seed.ts";
+import { DispatchView } from "../dispatch/DispatchButton.tsx";
 import { LineView } from "../line/LineView.tsx";
 import { Home } from "../Home.tsx";
+import { TestShell } from "../testing.tsx";
 import { Merge, mergeBlockers } from "./Merge.tsx";
 import { NewTask } from "./NewTask.tsx";
 import { Review, riskCell } from "./Review.tsx";
@@ -36,9 +39,25 @@ async function loadSeedTasks(): Promise<Task[]> {
 
 const tasks = await loadSeedTasks();
 const task = (n: number): Task => tasks.find((t) => t.number === n) as Task;
+const render = (el: ReactNode): string => renderToStaticMarkup(<TestShell>{el}</TestShell>);
 const panel = (n: number, station: string): string =>
-  renderToStaticMarkup(<LineView task={task(n)} initialSelected={station} />).split('class="station-panel"')[1] ?? "";
-const buttons = (html: string): string[] => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1] as string);
+  render(<LineView task={task(n)} initialSelected={station} />).split('class="station-panel"')[1] ?? "";
+// Mantine 的按鈕裡面有子元素，取文字時把標籤拿掉。
+const buttons = (html: string): string[] =>
+  [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => (m[1] as string).replace(/<[^>]*>/g, ""));
+
+describe("6.1 控件是 Mantine 的", () => {
+  it("按鈕、輸入框、文字區、下拉都帶 Mantine 的 class", () => {
+    const form = render(<NewTask />);
+    expect(form).toContain("mantine-Button-root");
+    expect(form).toContain("mantine-TextInput-input");
+    expect(form).toContain("mantine-Textarea-input");
+    expect(render(<LineView task={task(102)} initialSelected="分辨" />)).toContain("mantine-NativeSelect-input");
+    expect(render(<Review pull={task(110).pulls[0]!} diff="" />)).toContain("mantine-Textarea-input");
+    const dispatch = render(<DispatchView run={null} onRun={() => {}} />);
+    expect(dispatch).toContain("mantine-Button-root");
+  });
+});
 
 describe("7.3 退回上一個標籤", () => {
   it("剛開的任務沒有退回按鈕", () => {
@@ -73,12 +92,10 @@ describe("7.3 退回上一個標籤", () => {
 
 describe("7.1 入口與分辨", () => {
   it("首頁有開新任務的表單，表單裡沒有標籤欄位", () => {
-    const html = renderToStaticMarkup(<NewTask />);
+    const html = render(<NewTask />);
     expect(html).toContain("開任務");
     expect(html).not.toContain("fac-");
-    const home = renderToStaticMarkup(
-      <Home tasks={tasks} />,
-    );
+    const home = render(<Home tasks={tasks} />);
     expect(home).toContain("開新任務");
   });
 
@@ -99,7 +116,8 @@ describe("7.1 入口與分辨", () => {
   it("改判的狀態選項只有五個、類型選項只有四個", () => {
     const html = panel(102, "分辨");
     const select = (label: string): string[] => {
-      const m = new RegExp(`${label}\\s*<select[^>]*>([\\s\\S]*?)</select>`).exec(html);
+      // Mantine 的標籤與 <select> 之間隔著包裝元素。
+      const m = new RegExp(`${label}[\\s\\S]*?<select[^>]*>([\\s\\S]*?)</select>`).exec(html);
       return [...(m?.[1] ?? "").matchAll(/<option value="([^"]+)"/g)].map((x) => x[1] as string);
     };
     // 現在是 fac-ready，所以五個裡剩四個可選；沒有 fac-in-pr 之類的。
@@ -129,17 +147,17 @@ describe("7.2 審查與驗證", () => {
     it("任務還沒審查：寫出這一件，沒有按鈕", () => {
       const t = withStatus(["fac-in-pr"]);
       expect(mergeBlockers(t, pull)).toEqual(["任務還沒有審查"]);
-      const html = renderToStaticMarkup(<Merge task={t} pull={pull} />);
+      const html = render(<Merge task={t} pull={pull} />);
       expect(html).toContain("任務還沒有審查");
       expect(html).not.toContain("<button");
     });
     it("CI 紅：寫出這一件，沒有按鈕", () => {
-      const html = renderToStaticMarkup(<Merge task={withStatus(["fac-review-clean"])} pull={withCi("failure")} />);
+      const html = render(<Merge task={withStatus(["fac-review-clean"])} pull={withCi("failure")} />);
       expect(html).toContain("CI 是紅的");
       expect(html).not.toContain("<button");
     });
     it("沒有 CI：有按鈕，而且標出「沒有 CI」", () => {
-      const html = renderToStaticMarkup(<Merge task={withStatus(["fac-review-clean"])} pull={withCi("none")} />);
+      const html = render(<Merge task={withStatus(["fac-review-clean"])} pull={withCi("none")} />);
       expect(html).toContain("沒有 CI");
       expect(html).toContain("<button");
     });
@@ -158,7 +176,7 @@ describe("7.2 審查與驗證", () => {
   it("審查頁最上面一行是風險說明的「落在哪一格」", () => {
     const pull = task(110).pulls[0]!;
     expect(riskCell(pull)).toBe("落在哪一格：好撤銷 × 大範圍。看風險說明與證據。");
-    const html = renderToStaticMarkup(<Review pull={pull} diff={"diff --git a b"} />);
+    const html = render(<Review pull={pull} diff={"diff --git a b"} />);
     expect(html.indexOf("落在哪一格")).toBeGreaterThan(-1);
     expect(html.indexOf("落在哪一格")).toBeLessThan(html.indexOf("只動文字"));
     expect(html.indexOf("只動文字")).toBeLessThan(html.indexOf("diff --git a b"));
@@ -172,7 +190,7 @@ describe("7.2 審查與驗證", () => {
   });
 
   it("review 表單只有「送出評論」，沒有核准與要求修改", () => {
-    const html = renderToStaticMarkup(<Review pull={task(110).pulls[0]!} diff="" />);
+    const html = render(<Review pull={task(110).pulls[0]!} diff="" />);
     expect(buttons(html)).toEqual(["送出評論"]);
     expect(html).not.toMatch(/核准|要求修改|APPROVE|REQUEST_CHANGES|<select|type="radio"/);
   });

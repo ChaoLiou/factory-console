@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { SendStatus, useSend } from "./common.tsx";
@@ -16,13 +17,14 @@ export function StepBack({ task, onDone }: { task: Task; onDone?: () => void }):
   if (!target) return null;
   return (
     <div className="step-back">
-      <button
+      <Button
         type="button"
+        variant="default"
         disabled={pending}
         onClick={() => void send(`/api/tasks/${task.number}/step-back`, target)}
       >
         從 {target.from} 退回 {target.to}
-      </button>
+      </Button>
       <SendStatus pending={pending} error={error} />
     </div>
   );

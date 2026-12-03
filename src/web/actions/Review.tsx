@@ -1,3 +1,4 @@
+import { Button, Textarea } from "@mantine/core";
 import { useEffect, useState, type ReactNode } from "react";
 import type { PullRequest } from "../../shared/model.ts";
 import { Text } from "../Text.tsx";
@@ -34,8 +35,8 @@ export function Review({ pull, diff, onDone }: { pull: PullRequest; diff: string
           void send(`/api/pulls/${pull.number}/review`, { body: text });
         }}
       >
-        <textarea aria-label="評論" value={text} onChange={(e) => setText(e.target.value)} />
-        <button type="submit" disabled={pending || text.trim() === ""}>送出評論</button>
+        <Textarea aria-label="評論" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+        <Button type="submit" disabled={pending || text.trim() === ""}>送出評論</Button>
         <SendStatus pending={pending} error={error} />
       </form>
     </section>

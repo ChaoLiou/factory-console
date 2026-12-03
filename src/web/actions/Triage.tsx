@@ -1,3 +1,4 @@
+import { Button, NativeSelect, Textarea } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Text } from "../Text.tsx";
@@ -22,21 +23,15 @@ function Retriage({ task, onDone }: { task: Task; onDone: (() => void) | undefin
   const [to, setTo] = useState<string>(options[0] ?? "");
   return (
     <div className="retriage">
-      <label>
-        改判狀態
-        <select value={to} onChange={(e) => setTo(e.target.value)}>
-          {options.map((o) => (
-            <option key={o} value={o}>{o}</option>
-          ))}
-        </select>
-      </label>
-      <button
+      <NativeSelect label="改判狀態" data={[...options]} value={to} onChange={(e) => setTo(e.currentTarget.value)} />
+      <Button
         type="button"
+        variant="default"
         disabled={pending || to === ""}
         onClick={() => void send(`/api/tasks/${task.number}/status`, { to, seen: task.status_labels })}
       >
         改判狀態
-      </button>
+      </Button>
       <SendStatus pending={pending} error={error} />
     </div>
   );
@@ -48,21 +43,15 @@ function ChangeKind({ task, onDone }: { task: Task; onDone: (() => void) | undef
   const [to, setTo] = useState<string>(options[0] ?? "");
   return (
     <div className="change-kind">
-      <label>
-        改判類型
-        <select value={to} onChange={(e) => setTo(e.target.value)}>
-          {options.map((o) => (
-            <option key={o} value={o}>{o}</option>
-          ))}
-        </select>
-      </label>
-      <button
+      <NativeSelect label="改判類型" data={[...options]} value={to} onChange={(e) => setTo(e.currentTarget.value)} />
+      <Button
         type="button"
+        variant="default"
         disabled={pending || to === "" || task.kind_labels.length > 1}
         onClick={() => void send(`/api/tasks/${task.number}/kind`, { to, seen: task.kind_labels })}
       >
         改判類型
-      </button>
+      </Button>
       <SendStatus pending={pending} error={error} />
     </div>
   );
@@ -76,14 +65,14 @@ function Answer({ task, onDone }: { task: Task; onDone: (() => void) | undefined
     <div className="answer">
       <h4>分辨站的提問</h4>
       {question === null ? <p>找不到分辨站的提問</p> : <Text>{question}</Text>}
-      <textarea aria-label="回答" value={text} onChange={(e) => setText(e.target.value)} />
-      <button
+      <Textarea aria-label="回答" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+      <Button
         type="button"
         disabled={pending || text.trim() === ""}
         onClick={() => void send(`/api/tasks/${task.number}/answer`, { body: text, seen: task.status_labels })}
       >
         送出回答
-      </button>
+      </Button>
       <SendStatus pending={pending} error={error} />
     </div>
   );
@@ -95,14 +84,15 @@ function Decide({ task, onDone }: { task: Task; onDone: (() => void) | undefined
     <div className="decide">
       <h4>等你決定</h4>
       {DECISION_OPTIONS.map((o) => (
-        <button
+        <Button
           key={o}
           type="button"
+          variant="default"
           disabled={pending}
           onClick={() => void send(`/api/tasks/${task.number}/status`, { to: o, seen: task.status_labels })}
         >
           {o === "fac-triage" ? "送回分辨（fac-triage）" : "不做（fac-wont-do）"}
-        </button>
+        </Button>
       ))}
       <SendStatus pending={pending} error={error} />
     </div>

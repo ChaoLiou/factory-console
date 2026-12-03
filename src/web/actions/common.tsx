@@ -1,3 +1,4 @@
+import { Text } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import { sendAction } from "../api.ts";
 
@@ -24,8 +25,8 @@ export function useSend(onDone: () => void = reloadPage): {
 export function SendStatus({ pending, error }: { pending: boolean; error: string | null }): ReactNode {
   return (
     <>
-      {pending ? <span className="sending">送出中</span> : null}
-      {error ? <p className="send-error" role="alert">送出失敗：{error}</p> : null}
+      {pending ? <Text span className="sending">送出中</Text> : null}
+      {error ? <Text c="red" className="send-error" role="alert">送出失敗：{error}</Text> : null}
     </>
   );
 }

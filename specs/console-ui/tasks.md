@@ -106,18 +106,20 @@
   - _Requirements: 4.1, 3.8_
   - _Boundary: U5 首頁與任務卡換裝_
 
-- [ ] 6. U6 按鈕與表單換裝
-- [ ] 6.1 控件換 Mantine
+- [x] 6. U6 按鈕與表單換裝
+- [x] 6.1 控件換 Mantine
   - `NewTask`、`Triage`、`Review`、`Merge`、`StepBack`、`DispatchButton`、`SendStatus` 換 Mantine 的按鈕、輸入框、文字區、下拉
   - `useSend` 不動；送出的路徑與內容不動
   - 「送出中」「送出失敗」「現在不能按」「沒有 CI」文字不動；不新增任何按鈕
   - 可觀察完成狀態：既有 `actions` 測試只改外殼、斷言不改，照樣通過；`useSend` 與送出的路徑與內容在 diff 裡沒有變動；按鈕數量與改版前相同
+  - _偏離原計畫：下拉用 Mantine 的 `NativeSelect`（畫出來仍是 `<select>`，選項才讀得到）。Mantine 的按鈕與下拉有子元素，`actions.test` 的 `buttons` 取文字時先拿掉標籤、找下拉的正規式容許標籤與 `<select>` 之間有包裝元素，斷言不動。`Home.test`、`entry.test`、`DispatchButton.test` 只包上 `TestShell`。另加一條測試斷言這些控件帶 Mantine 的 class_
   - _Requirements: 1.3, 4.4, 4.5, 4.6, 6.7_
   - _Boundary: U6 按鈕與表單換裝_
-- [ ] 6.2 合併按鈕條件與沒有預設控件的掃描
+- [x] 6.2 合併按鈕條件與沒有預設控件的掃描
   - `Merge` 的出現條件不動：PR 上沒有證據就不顯示
   - 新增原始碼掃描測試：`src/web/` 不准直接寫 `<button>`、`<input>`、`<textarea>`、`<select>`、`<table>`、`<ul>`、`<ol>`；例外只有 `Text` 輸出的 Markdown 內文與 `<details>`
   - 可觀察完成狀態：沒有證據的 PR 畫出來沒有合併按鈕；掃描測試通過；故意加一個 `<button>` 時測試會失敗
+  - _偏離原計畫：`Waiting.tsx`、`line/StationPanel.tsx`（U5）與 `specs/SpecIndex.tsx`（U7 的 7.1 沒列到它）各還有一個 `<ul>`，不在 U6 的邊界內，所以掃描測試 `noDefaultControls.test.ts` 的 `PENDING_OTHER_TASKS` 暫時放行這三個檔案的 `<ul>`。U5 合併、`SpecIndex` 換完之後，這張表要清空（U8 之前）。故意加 `<button>` 失敗的測試用合成輸入，不依賴現況_
   - _Requirements: 1.3, 4.3, 4.4_
   - _Boundary: U6 按鈕與表單換裝_
 

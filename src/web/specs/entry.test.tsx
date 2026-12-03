@@ -2,11 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Home } from "../Home.tsx";
 import { parseRoute } from "../route.ts";
+import { TestShell } from "../testing.tsx";
 import { SpecList } from "./SpecIndex.tsx";
 
 describe("規格頁的入口", () => {
   it("首頁有連到規格列表的連結", () => {
-    const html = renderToStaticMarkup(<Home tasks={[]} />);
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <Home tasks={[]} />
+      </TestShell>,
+    );
     expect(html).toContain('href="#/specs"');
   });
 
