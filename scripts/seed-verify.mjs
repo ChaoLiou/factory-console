@@ -119,6 +119,28 @@ const sigs = Object.values(readJson("dispatch-state.json"));
 need(sigs.some((s) => !s.includes("|")), "派工簽名沒有只有標籤的那種格式");
 need(sigs.some((s) => s.split("|").length === 3), "派工簽名沒有 <標籤>|<phase>|<記號> 那種格式");
 
+// 關係的五種情況：各至少一筆
+const byNumber = new Map(issues.map((i) => [i.number, i]));
+const rel = (i) => i.relations ?? {};
+const list = (v) => (Array.isArray(v) ? v : []);
+const isOpen = (n) => byNumber.get(n)?.state === "open";
+const isClosed = (n) => byNumber.get(n)?.state === "closed";
+const referenced = new Set(issues.flatMap((i) => [rel(i).parent, ...list(rel(i).sub_issues), ...list(rel(i).blocked_by), ...list(rel(i).mentioned_by)]));
+need(issues.some((i) => list(rel(i).sub_issues).length > 0), "沒有「有子任務的父任務」");
+need(issues.some((i) => list(rel(i).blocked_by).some(isOpen)), "沒有「被還開著的任務擋住」的任務");
+need(
+  issues.some((i) => list(rel(i).blocked_by).length > 0 && list(rel(i).blocked_by).every(isClosed)),
+  "沒有「擋住者全部已關掉」的任務",
+);
+need(issues.some((i) => list(rel(i).mentioned_by).length > 0), "沒有「被別的任務提到」的任務");
+need(
+  issues.some((i) => {
+    const r = rel(i);
+    return r.parent === undefined && list(r.sub_issues).length + list(r.blocked_by).length + list(r.mentioned_by).length === 0 && !referenced.has(i.number);
+  }),
+  "沒有「沒有任何關係」的任務",
+);
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...issues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);
