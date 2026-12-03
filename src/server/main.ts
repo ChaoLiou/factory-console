@@ -6,6 +6,7 @@ import { resolveAccount } from "./account.ts";
 import { createApp, type AppOptions } from "./app.ts";
 import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
+import { createDispatchRunner } from "./dispatch/run.ts";
 import { createEventContext } from "./events/context.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
 import { loadDispatchTable } from "./line/table.ts";
@@ -68,6 +69,7 @@ async function main(): Promise<void> {
     ...(reader ? { reader } : {}),
     ...(events ? { events } : {}),
     line,
+    dispatch: createDispatchRunner({ source: config.source, localPath: config.local_path }),
     port: config.port,
     repo: config.repo,
     source: config.source,

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
+import { DispatchButton } from "./dispatch/DispatchButton.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { Waiting } from "./Waiting.tsx";
 
@@ -27,6 +28,7 @@ export function Home({ info, tasks }: { info: Console; tasks: Task[] }): ReactNo
     <main>
       <Top info={info} />
       <NewTask />
+      <DispatchButton />
       <Waiting tasks={tasks} />
       <section className="open" aria-label="開著的">
         <h2>開著的</h2>
