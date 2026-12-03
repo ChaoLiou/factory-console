@@ -1,0 +1,4 @@
+/* 這個產品自己的靜態 CSS。Mantine 的變數與 class 來自 @mantine/core/styles.css。 */
+.trial-flow {
+  height: 240px;
+}

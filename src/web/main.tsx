@@ -1,10 +1,15 @@
+import "@mantine/core/styles.css";
+import "@xyflow/react/dist/style.css";
+import "./styles.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Console, Task } from "../shared/model.ts";
 import { Home, Top } from "./Home.tsx";
+import { Providers } from "./Providers.tsx";
 import { parseRoute, type Route } from "./route.ts";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
+import { Trial } from "./Trial.tsx";
 
 // 讀失敗就把原因顯示出來，不畫成空的首頁。
 type Loaded = { info: Console; tasks: Task[] } | { error: string };
@@ -48,4 +53,9 @@ function App(): ReactNode {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+// #trial 是 U1 試跑用的暫時入口，U3 換版面時拿掉。
+const trial = window.location.hash === "#trial";
+
+createRoot(document.getElementById("root")!).render(
+  <Providers>{trial ? <Trial /> : <App />}</Providers>,
+);

@@ -5,20 +5,22 @@
 **U1 不過就整筆停下來回報。** 不放寬 CSP，不加 nonce，不換元件庫。
 
 - [ ] 1. U1 依賴與 CSP 試跑
-- [ ] 1.1 裝依賴並讓建置出靜態 CSS
+- [x] 1.1 裝依賴並讓建置出靜態 CSS
   - 在 `package.json` 加 `@mantine/core`、`@mantine/hooks`、`@xyflow/react`，`package-lock.json` 一起變動
   - 不用 `--force` 或 `--legacy-peer-deps`
   - `src/web/main.tsx` 匯入 Mantine 與 React Flow 的 CSS
   - `MantineProvider` 關掉會在執行時插 `<style>` 的設定（#20 留言列的四處），變數改由 `src/web/styles.css` 提供
   - 版本號寫進 PR 內文
   - 可觀察完成狀態：`npm install` 沒帶強制旗標就成功；`npm run build` 之後 `dist/web/assets/` 底下有 CSS 檔，`dist/web/index.html` 用 `<link>` 引用它，而且沒有 inline `<style>` 或 inline `<script>`
+  - _偏離原計畫：Mantine 自己的 `styles.css` 已含預設變數，所以 `src/web/styles.css` 這一塊只放試跑頁的高度，產品的色彩變數留給 U4。測試要用 jsdom，加了 devDependency `jsdom`_
   - _Requirements: 2.2, 6.12_
   - _Boundary: U1 依賴與 CSP 試跑_
-- [ ] 1.2 最小試跑頁與 `style` 元素測試
+- [x] 1.2 最小試跑頁與 `style` 元素測試
   - 一頁用到 Mantine 與 React Flow 各一個元件的最小畫面
   - 測試：在 jsdom 畫出 App，斷言 `document` 裡沒有任何 `<style>` 元素，亮、暗各一次
   - `src/server/guard.ts` 不改
   - 可觀察完成狀態：`npm test` 裡有亮、暗兩個「沒有 `<style>` 元素」的測試且通過；`git diff` 顯示 `src/server/guard.ts` 沒有變動；`guard` 既有測試照樣通過
+  - _偏離原計畫：試跑頁掛在 `#trial`（廠主授權的第一輪後決定），`main.tsx` 看到它就畫 `Trial`，其他照舊畫 `Home`_
   - _Requirements: 2.1, 2.3, 6.11_
   - _Boundary: U1 依賴與 CSP 試跑_
 - [ ] 1.3 瀏覽器實測與回報
@@ -26,6 +28,7 @@
   - PR 附 `npm audit` 與 `npm run check:secrets` 的結果，不改掃描規則
   - 在 `docs/tech-spec.md` 前端那一列補上 Mantine 與 React Flow
   - 試跑不過就停下來，在 #20 留言照實回報，不往下做 U2
+  - _偏離原計畫：瀏覽器實測由 Claude 以 Playwright 實測，見 PR 留言。`docs/tech-spec.md`、`npm audit`、`check:secrets` 已在這個 PR 做完_
   - 可觀察完成狀態：PR 內文有主控台訊息，其中沒有 CSP 違規；`docs/tech-spec.md` 前端那一列出現兩個套件名；`SPEC.md` 與 `.claude/skills/fac-*` 沒有變動
   - _Requirements: 2.4, 2.5_
   - _Boundary: U1 依賴與 CSP 試跑_
