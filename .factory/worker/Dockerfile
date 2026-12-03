@@ -17,5 +17,6 @@ ARG CLAUDE_VERSION
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_VERSION}" && npm cache clean --force
 
 COPY entrypoint.sh /usr/local/bin/fac-entrypoint
+COPY stream-view.py /usr/local/bin/fac-stream-view
 USER node
 ENTRYPOINT ["/usr/local/bin/fac-entrypoint"]
