@@ -33,11 +33,23 @@ beforeAll(() => {
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  globalThis.ResizeObserver ??= class {
-    observe(): void {}
+  // jsdom 沒有版面。React Flow 靠 ResizeObserver 與量測才會畫箭頭，所以在測試裡補假的：
+  // 一觀察就回報一次，每個元素量出固定大小。產品程式碼不動。
+  globalThis.ResizeObserver = class {
+    constructor(private readonly cb: ResizeObserverCallback) {}
+    observe(target: Element): void {
+      queueMicrotask(() => this.cb([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver));
+    }
     unobserve(): void {}
     disconnect(): void {}
   };
+  Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 104 });
+  Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 40 });
+  // React Flow 用它讀縮放。沒有縮放，所以是單位矩陣。
+  (window as unknown as { DOMMatrixReadOnly: unknown }).DOMMatrixReadOnly = class {
+    m22 = 1;
+  };
+  Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 104, 40);
 });
 
 afterEach(() => {
@@ -142,6 +154,73 @@ describe("LineView：唯讀圖（R3.1）", () => {
     await mount([task(2)], "light");
     expect(seen.at(-1)!.forceColorMode).toBe("light");
   });
+});
+
+const withEdges = (n: number): Task => {
+  const t = task(n);
+  t.line.edges = [
+    { from: "入口", to: "分辨", count: 1, required: true },
+    { from: "分辨", to: "規格", count: 2, required: true },
+    { from: "規格", to: "實作", count: 0, required: true },
+  ];
+  return t;
+};
+const edge = (host: ParentNode, from: string, to: string): Element | null =>
+  host.querySelector(`.edge[data-from="${from}"][data-to="${to}"]`);
+
+describe("LineView：箭頭與灰色（R3.4、R3.5、R3.6）", () => {
+  it("每個 PathEdge 畫出一條箭頭，帶線與箭頭頭", async () => {
+    const host = await mount([withEdges(1)]);
+    for (const [a, b] of [["入口", "分辨"], ["分辨", "規格"], ["規格", "實作"]] as const) {
+      const e = edge(host, a, b);
+      expect(e, `${a}->${b}`).not.toBeNull();
+      expect(e!.querySelector("path.edge-line")!.getAttribute("d")).toMatch(/^M/);
+      expect(e!.querySelector("path.edge-head")).not.toBeNull();
+    }
+  });
+
+  it("走過兩次的路看得到次數「2」，走一次與沒走的不標", async () => {
+    const host = await mount([withEdges(1)]);
+    expect(edge(host, "分辨", "規格")!.querySelector(".edge-count")!.textContent).toBe("2");
+    expect(edge(host, "入口", "分辨")!.querySelector(".edge-count")).toBeNull();
+    expect(edge(host, "規格", "實作")!.querySelector(".edge-count")).toBeNull();
+  });
+
+  it("沒走的路與站是灰的：路帶 unwalked，站帶 unvisited", async () => {
+    const host = await mount([withEdges(1)]);
+    expect(edge(host, "規格", "實作")!.classList.contains("unwalked")).toBe(true);
+    expect(edge(host, "規格", "實作")!.classList.contains("walked")).toBe(false);
+    expect(edge(host, "分辨", "規格")!.classList.contains("walked")).toBe(true);
+    // 預設走到第四站（實作）：前四站走過，後四站沒走。
+    const done = STATIONS.slice(0, 4);
+    for (const s of STATIONS.slice(4)) expect(box(host, 1, s).classList.contains("unvisited"), s).toBe(true);
+    for (const s of done) expect(box(host, 1, s).classList.contains("unvisited"), s).toBe(false);
+  });
+});
+
+describe("LineView：鍵盤展開（R3.8）", () => {
+  for (const key of ["Enter", " "]) {
+    it(`在框上按 ${key === " " ? "空白鍵" : key} 展開 StationPanel，再按一次收起`, async () => {
+      const host = await mount([task(1)]);
+      const b = box(host, 1, "分辨");
+      b.focus();
+      expect(document.activeElement).toBe(b);
+      expect(panels(host, 1)).toHaveLength(0);
+      // 按鈕的鍵盤啟動由瀏覽器轉成 click；jsdom 不會，所以照瀏覽器的行為送 keydown 後再送 click。
+      const press = async (): Promise<void> => {
+        await act(async () => {
+          b.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+          b.click();
+        });
+      };
+      await press();
+      expect(panels(host, 1)).toHaveLength(1);
+      expect(b.getAttribute("aria-pressed")).toBe("true");
+      await press();
+      expect(panels(host, 1)).toHaveLength(0);
+      expect(b.getAttribute("aria-pressed")).toBe("false");
+    });
+  }
 });
 
 describe("LineView：點框展開（R3.8、R3.9）", () => {

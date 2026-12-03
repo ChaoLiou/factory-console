@@ -93,15 +93,16 @@
   - _Requirements: 3.1, 3.8, 3.9_
   - _Boundary: U4 產品產線圖_
 
-- [ ] 5. U5 首頁與任務卡換裝
-- [ ] 5.1 首頁、等廠主、任務卡
+- [x] 5. U5 首頁與任務卡換裝
+- [x] 5.1 首頁、等廠主、任務卡
   - `Top`、`Home`、`Waiting`、`LineView` 的標題與標籤列、`Text` 換 Mantine 元件（卡片、徽章、表格、清單、分隔）
   - 標籤種類（狀態、類型、已關掉、異常、表外）用不同徽章樣式
   - 內容、順序、文字都不變；「沒有憑證，按鈕不會送出」文字在 `Top`
   - 可觀察完成狀態：既有 `Home` 與 `line` 測試只改外殼（包上 `testing.tsx`）、斷言不改，照樣通過；畫面文字與改版前逐字相同
+  - _偏離原計畫：既有測試靠 `class="station-panel"`、`data-task`、`aria-label` 等屬性找元素，所以這些仍由原生外層或 `Box`、`Card` 的 `component` 帶出，沒有改測試斷言。`actions.test` 與 `entry.test` 也包了 `TestShell`（它們畫 `Home` 或 `LineView`）。`Top` 的標題在 U3 已移到側欄。新增 `restyle.test.tsx` 斷言換裝真的用了 Mantine 元件_
   - _Requirements: 1.3, 1.4, 4.7, 6.7_
   - _Boundary: U5 首頁與任務卡換裝_
-- [ ] 5.2 一站的資訊
+- [x] 5.2 一站的資訊
   - `StationPanel` 換元件，內容與順序不變
   - 證據維持原生 `<details open>`，包在卡片裡，一打開就展開
   - 可觀察完成狀態：畫出有證據的 PR，`<details>` 帶 `open` 屬性；`StationPanel` 既有測試斷言不改、照樣通過
@@ -124,11 +125,12 @@
   - _Boundary: U6 按鈕與表單換裝_
 
 - [ ] 7. U7 規格頁換裝
-- [ ] 7.1 規格頁換 Mantine
+- [x] 7.1 規格頁換 Mantine
   - `SpecPage`、`ApprovalBar`、`SpecEditor` 三道核准表換 Mantine 表格，核准列與編輯框換 Mantine 控件
   - 核准與退回按鈕旁仍顯示那一道文件的全文；`spec.json` 唯讀
   - 不新增路由、不新增按鈕、不改送出的事件
   - 可觀察完成狀態：既有 `specs` 測試只改外殼、斷言不改，照樣通過；核准列旁可看到全文；`main.tsx` 沒有新增路由
+  - _偏離原計畫：Mantine 的按鈕裡面有子元素，`specs.test.ts` 找按鈕的正規式從 `[^<]*` 改成 `.*?`，斷言不動。另加一條測試斷言三道核准表、按鈕、編輯框是 Mantine 元件_
   - _Requirements: 1.3, 1.4, 4.2, 6.7_
   - _Boundary: U7 規格頁換裝_
 

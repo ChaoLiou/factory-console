@@ -27,6 +27,34 @@ const MODES = {
   dark: { v: vars(':root[data-mantine-color-scheme="dark"]'), page: "#1a1b1e", onFill: "#101113", onUnvisited: "#a6a7ab" },
 } as const;
 
+// 一個樣子的底色與外框，從 styles.css 讀。變數換成值，這樣兩個變數同值也會被抓到。
+function look(name: string): { fill: string; border: string } {
+  const m = css.match(new RegExp(`\\.station\\.${name}[,\\s][^{]*\\{([^}]*)\\}`));
+  const body = m?.[1] ?? "";
+  const root = vars(":root");
+  const decl = (prop: string): string => {
+    const v = body.match(new RegExp(`(?:^|[\\s;])${prop}:\\s*([^;]+);`))?.[1]?.trim() ?? "none";
+    return v.replace(/var\(--line-([a-z-]+)\)/g, (_, k: string) => root[k] ?? "?");
+  };
+  return { fill: decl("background"), border: decl("border") };
+}
+
+describe("走過、現在、異常不只靠顏色分（R6.8）", () => {
+  const names = ["visited", "current", "anomaly"] as const;
+  for (const [a, b] of [["visited", "current"], ["visited", "anomaly"], ["current", "anomaly"]] as const) {
+    it(`${a} 與 ${b}：底色或外框至少一樣不同`, () => {
+      const x = look(a);
+      const y = look(b);
+      expect(x.fill, `${a} 讀得到底色`).not.toBe("none");
+      expect(x.fill !== y.fill || x.border !== y.border).toBe(true);
+    });
+  }
+  it("三者的外框兩兩不同（顏色之外還有線型或粗細）", () => {
+    const borders = names.map((n) => look(n).border);
+    expect(new Set(borders).size).toBe(3);
+  });
+});
+
 describe("產品產線圖的顏色（R6.8、R6.9、R6.10）", () => {
   for (const [mode, m] of Object.entries(MODES)) {
     it(`${mode}：六個變數都有值`, () => {

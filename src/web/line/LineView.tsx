@@ -1,4 +1,4 @@
-import { useComputedColorScheme } from "@mantine/core";
+import { Badge, Box, Card, Group, Text as MText, Title, useComputedColorScheme } from "@mantine/core";
 import {
   Handle,
   Position,
@@ -43,7 +43,7 @@ type PathData = {
 };
 type PathFlowEdge = Edge<PathData, "path">;
 
-function Box({ data }: NodeProps<BoxNode>): ReactNode {
+function BoxView({ data }: NodeProps<BoxNode>): ReactNode {
   return (
     <>
       {SIDES.map((s) => (
@@ -104,7 +104,7 @@ function PathEdgeView(props: EdgeProps<PathFlowEdge>): ReactNode {
 }
 
 // 定義在元件外面，React Flow 才不會每次重畫都當成新型別。
-const nodeTypes = { box: Box };
+const nodeTypes = { box: BoxView };
 const edgeTypes = { path: PathEdgeView };
 
 export function LineView({ task, initialSelected = null }: { task: Task; initialSelected?: string | null }): ReactNode {
@@ -161,27 +161,33 @@ export function LineView({ task, initialSelected = null }: { task: Task; initial
   );
 
   return (
-    <article id={`task-${task.number}`} className={`task${line.anomaly ? " anomaly" : ""}`} data-task={task.number}>
-      <header>
-        <h2>
+    <Card
+      component="article"
+      withBorder
+      id={`task-${task.number}`}
+      className={`task${line.anomaly ? " anomaly" : ""}`}
+      data-task={task.number}
+    >
+      <Box component="header">
+        <Title order={2} size="h4">
           #{task.number}　{task.title}
-        </h2>
-        <p className="labels">
+        </Title>
+        <Group gap="xs" my="xs" className="labels">
           {task.status_labels.map((l) => (
-            <span key={l} className="label status">{l}</span>
+            <Badge key={l} className="label status" variant="light" color="blue" tt="none">{l}</Badge>
           ))}
           {task.kind_labels.map((l) => (
-            <span key={l} className="label kind">{l}</span>
+            <Badge key={l} className="label kind" variant="outline" color="grape" tt="none">{l}</Badge>
           ))}
-          {task.state === "closed" ? <span className="label closed">已關掉</span> : null}
-          {line.anomaly ? <span className="label anomaly-flag">異常</span> : null}
+          {task.state === "closed" ? <Badge className="label closed" variant="default" tt="none">已關掉</Badge> : null}
+          {line.anomaly ? <Badge className="label anomaly-flag" variant="filled" color="red" tt="none">異常</Badge> : null}
           {line.unknown_labels.map((l) => (
-            <span key={l} className="label unknown">表外的標籤：{l}</span>
+            <Badge key={l} className="label unknown" variant="dot" color="orange" tt="none">表外的標籤：{l}</Badge>
           ))}
-        </p>
-        {line.anomaly ? <p className="anomaly-reasons">{line.anomaly_reasons.join("；")}</p> : null}
-        {line.waiting.length > 0 ? <p className="waiting-note">等廠主：{line.waiting.join("；")}</p> : null}
-      </header>
+        </Group>
+        {line.anomaly ? <MText className="anomaly-reasons">{line.anomaly_reasons.join("；")}</MText> : null}
+        {line.waiting.length > 0 ? <MText className="waiting-note">等廠主：{line.waiting.join("；")}</MText> : null}
+      </Box>
 
       <div className="line-flow" role="group" aria-label={`#${task.number} 的產品產線`}>
         <ReactFlow
@@ -209,6 +215,6 @@ export function LineView({ task, initialSelected = null }: { task: Task; initial
       </div>
 
       {chosen ? <StationPanel station={chosen} pulls={task.pulls} task={task} /> : null}
-    </article>
+    </Card>
   );
 }

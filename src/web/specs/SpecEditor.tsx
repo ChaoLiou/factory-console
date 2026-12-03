@@ -1,3 +1,4 @@
+import { Button, Code, Group, Stack, Text, Textarea } from "@mantine/core";
 import { useState } from "react";
 import type { SpecFeature } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
@@ -43,7 +44,7 @@ export function SpecEditor({ feature, file, onSaved }: { feature: SpecFeature; f
   const [error, setError] = useState<string | null>(null);
   const [latest, setLatest] = useState<string | null>(null);
 
-  if (!opened) return <p role="alert">{file} 讀不到，不能改</p>;
+  if (!opened) return <Text role="alert">{file} 讀不到，不能改</Text>;
 
   const save = async () => {
     setError(null);
@@ -64,23 +65,25 @@ export function SpecEditor({ feature, file, onSaved }: { feature: SpecFeature; f
   };
 
   return (
-    <div data-file={file}>
-      <textarea value={draft} onChange={(e) => setDraft(e.target.value)} />
-      <button type="button" disabled={pending || draft === opened.content} onClick={() => void save()}>
-        送出修改
-      </button>
-      {pending && <p>送出中</p>}
-      {error !== null && <p role="alert">{error}</p>}
+    <Stack data-file={file} gap="xs">
+      <Textarea aria-label={file} autosize minRows={4} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <Group gap="xs">
+        <Button type="button" disabled={pending || draft === opened.content} onClick={() => void save()}>
+          送出修改
+        </Button>
+      </Group>
+      {pending && <Text>送出中</Text>}
+      {error !== null && <Text role="alert">{error}</Text>}
       {latest !== null && (
-        <div>
-          <p>你打開之後這個檔案被改過。下面是最新版（-）與你的修改（+）的差異，你的修改還在編輯框裡，沒有送出。</p>
-          <pre>
+        <Stack gap="xs">
+          <Text>你打開之後這個檔案被改過。下面是最新版（-）與你的修改（+）的差異，你的修改還在編輯框裡，沒有送出。</Text>
+          <Code block>
             {lineDiff(latest, draft)
               .map((l) => `${MARK[l.kind]}${l.text}`)
               .join("\n")}
-          </pre>
-        </div>
+          </Code>
+        </Stack>
       )}
-    </div>
+    </Stack>
   );
 }

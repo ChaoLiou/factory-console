@@ -1,3 +1,4 @@
+import { Box, Card, Divider, List, Table, Text as MText, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { PullRequest, StationView, Task } from "../../shared/model.ts";
 import { Merge } from "../actions/Merge.tsx";
@@ -19,16 +20,45 @@ const CI_STATE: Record<PullRequest["ci"], string> = {
 
 function PullInfo({ pull }: { pull: PullRequest }): ReactNode {
   return (
-    <dl className="pull">
-      <dt>PR</dt>
-      <dd>#{pull.number}</dd>
-      <dt>分支</dt>
-      <dd>{pull.branch}</dd>
-      <dt>狀態</dt>
-      <dd>{PR_STATE[pull.state]}</dd>
-      <dt>CI 狀態</dt>
-      <dd>{CI_STATE[pull.ci]}</dd>
-    </dl>
+    <Table className="pull" withRowBorders={false}>
+      <Table.Tbody>
+        <Table.Tr>
+          <Table.Th>PR</Table.Th>
+          <Table.Td>#{pull.number}</Table.Td>
+        </Table.Tr>
+        <Table.Tr>
+          <Table.Th>分支</Table.Th>
+          <Table.Td>{pull.branch}</Table.Td>
+        </Table.Tr>
+        <Table.Tr>
+          <Table.Th>狀態</Table.Th>
+          <Table.Td>{PR_STATE[pull.state]}</Table.Td>
+        </Table.Tr>
+        <Table.Tr>
+          <Table.Th>CI 狀態</Table.Th>
+          <Table.Td>{CI_STATE[pull.ci]}</Table.Td>
+        </Table.Tr>
+      </Table.Tbody>
+    </Table>
+  );
+}
+
+function Dispatch({ d }: { d: NonNullable<StationView["dispatch"]> }): ReactNode {
+  const rows: [string, string][] = [["簽名", d.raw]];
+  if (d.label) rows.push(["標籤", d.label]);
+  if (d.phase) rows.push(["phase", d.phase]);
+  if (d.marks) rows.push(["三道記號", d.marks]);
+  return (
+    <Table className="dispatch" withRowBorders={false}>
+      <Table.Tbody>
+        {rows.map(([k, v]) => (
+          <Table.Tr key={k}>
+            <Table.Th>{k}</Table.Th>
+            <Table.Td>{v}</Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
   );
 }
 
@@ -43,25 +73,27 @@ function Notes({ station, pulls }: { station: string; pulls: PullRequest[] }): R
         const impersonated = p.impersonated_notes.filter((n) => n.kind === title);
         return (
           <section key={p.number} className={station === "驗證" ? "evidence" : "risk-note"}>
-            <details open>
-              <summary>
-                PR #{p.number} 的{title}
-                {station === "驗證" ? (p.evidence_valid ? "（算數）" : "（不算數）") : ""}
-              </summary>
-              {note ? (
-                <>
-                  <p className="meta">{formatTime(note.at)}，commit {note.commit}</p>
-                  <Text pull={p.number}>{note.body}</Text>
-                </>
-              ) : (
-                <p>沒有{title}</p>
-              )}
-              {impersonated.map((n) => (
-                <p key={`${n.at}-${n.actor}`} className="impersonated">
-                  有一則標題像{title}的留言，但寫的人是 {n.actor}，不算數（{formatTime(n.at)}）
-                </p>
-              ))}
-            </details>
+            <Card withBorder>
+              <details open>
+                <summary>
+                  PR #{p.number} 的{title}
+                  {station === "驗證" ? (p.evidence_valid ? "（算數）" : "（不算數）") : ""}
+                </summary>
+                {note ? (
+                  <>
+                    <MText className="meta" size="sm" c="dimmed">{formatTime(note.at)}，commit {note.commit}</MText>
+                    <Text pull={p.number}>{note.body}</Text>
+                  </>
+                ) : (
+                  <MText>沒有{title}</MText>
+                )}
+                {impersonated.map((n) => (
+                  <MText key={`${n.at}-${n.actor}`} className="impersonated" c="red">
+                    有一則標題像{title}的留言，但寫的人是 {n.actor}，不算數（{formatTime(n.at)}）
+                  </MText>
+                ))}
+              </details>
+            </Card>
           </section>
         );
       })}
@@ -87,65 +119,60 @@ export function StationPanel({
   const openPulls = pulls.filter((p) => p.state === "open");
   return (
     <section className="station-panel" aria-label={`${station.station}站的資訊`}>
-      <h3>
+      <Card withBorder mt="sm">
+      <Title order={3} size="h4">
         {station.station}站{station.current ? "（現在）" : station.visited ? "（走過）" : "（沒走過）"}
-      </h3>
+      </Title>
 
       {task && station.station === "審查" ? openPulls.map((p) => <ReviewPanel key={p.number} pull={p} {...done} />) : null}
 
-      {!station.visited && station.not_visited_note ? <p className="not-visited">{station.not_visited_note}</p> : null}
+      {!station.visited && station.not_visited_note ? <MText className="not-visited">{station.not_visited_note}</MText> : null}
 
-      <p>skill：{station.skill}</p>
+      <MText>skill：{station.skill}</MText>
 
       {PR_STATIONS.has(station.station) && pulls.length > 0
         ? pulls.map((p) => <PullInfo key={p.number} pull={p} />)
         : null}
 
-      <h4>標籤事件</h4>
+      <Divider my="sm" />
+      <Title order={4} size="h5">標籤事件</Title>
       {station.label_events.length === 0 ? (
-        <p>沒有標籤事件</p>
+        <MText>沒有標籤事件</MText>
       ) : (
-        <ul>
+        <List listStyleType="none" spacing={2}>
           {station.label_events.map((e) => (
-            <li key={`${e.at}-${e.label}-${e.action}`}>
+            <List.Item key={`${e.at}-${e.label}-${e.action}`}>
               {formatTime(e.at)}　{e.actor}　{e.action === "labeled" ? "貼上" : "撕掉"}　{e.label}
-            </li>
+            </List.Item>
           ))}
-        </ul>
+        </List>
       )}
 
-      <h4>留言</h4>
+      <Divider my="sm" />
+      <Title order={4} size="h5">留言</Title>
       {station.comments.length === 0 ? (
-        <p>沒有留言</p>
+        <MText>沒有留言</MText>
       ) : (
         station.comments.map((c) => (
-          <article key={`${c.at}-${c.body.slice(0, 20)}`} className="comment">
-            <p className="meta">
+          <Box component="article" key={`${c.at}-${c.body.slice(0, 20)}`} className="comment" mb="xs">
+            <MText className="meta" size="sm" c="dimmed">
               {formatTime(c.at)}
               {c.presumed ? "　推定" : ""}
               {c.impersonated ? "　標題像但不是設定的帳號寫的" : ""}
-            </p>
+            </MText>
             <Text>{c.body}</Text>
-          </article>
+          </Box>
         ))
       )}
 
-      <h4>派工紀錄</h4>
-      {station.dispatch ? (
-        <dl className="dispatch">
-          <dt>簽名</dt>
-          <dd>{station.dispatch.raw}</dd>
-          {station.dispatch.label ? (<><dt>標籤</dt><dd>{station.dispatch.label}</dd></>) : null}
-          {station.dispatch.phase ? (<><dt>phase</dt><dd>{station.dispatch.phase}</dd></>) : null}
-          {station.dispatch.marks ? (<><dt>三道記號</dt><dd>{station.dispatch.marks}</dd></>) : null}
-        </dl>
-      ) : (
-        <p>沒有派工紀錄</p>
-      )}
+      <Divider my="sm" />
+      <Title order={4} size="h5">派工紀錄</Title>
+      {station.dispatch ? <Dispatch d={station.dispatch} /> : <MText>沒有派工紀錄</MText>}
 
-      <h4>動作紀錄</h4>
+      <Divider my="sm" />
+      <Title order={4} size="h5">動作紀錄</Title>
       {station.trace === null || station.trace === undefined ? (
-        <p>沒有動作紀錄</p>
+        <MText>沒有動作紀錄</MText>
       ) : (
         <pre>{typeof station.trace === "string" ? station.trace : JSON.stringify(station.trace, null, 2)}</pre>
       )}
@@ -156,6 +183,7 @@ export function StationPanel({
       {task && station.station === "驗證" ? openPulls.map((p) => <Merge key={p.number} task={task} pull={p} {...done} />) : null}
       {task && station.station === "分辨" ? <Triage task={task} {...done} /> : null}
       {task ? <StepBack task={task} {...done} /> : null}
+      </Card>
     </section>
   );
 }
