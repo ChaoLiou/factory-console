@@ -5,6 +5,7 @@ import { deriveLine } from "../line/derive.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
 import { computeWaiting } from "../line/waiting.ts";
+import { relate, type RawResult } from "../relations/relate.ts";
 import type { IssueRef, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
 import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
 
@@ -93,6 +94,29 @@ export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, li
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
+  });
+
+  // 每一次請求重讀。每一筆各自成敗：一筆失敗只標那一筆。
+  app.get("/api/relations", async (c) => {
+    // 沒有 reader 就沒有任務可以列，每一筆 no-credential 的「每一筆」是空的。
+    if (!reader) return c.json({ relations: {} });
+    let issues: IssueRef[];
+    try {
+      issues = await reader.listTasks();
+    } catch (e) {
+      return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
+    }
+    const results: Record<number, RawResult> = {};
+    await Promise.all(
+      issues.map(async (i) => {
+        try {
+          results[i.number] = { ok: true, raw: await reader.getRelations(i.number) };
+        } catch (e) {
+          results[i.number] = { ok: false, reason: e instanceof Error ? e.message : String(e) };
+        }
+      }),
+    );
+    return c.json({ relations: relate(issues, results) });
   });
 
   app.get("/api/tasks/:number", async (c) => {

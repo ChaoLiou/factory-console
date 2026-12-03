@@ -29,8 +29,8 @@
   - _Requirements: 3.1, 4.2_
   - _Boundary: T1 讀取關係_
 
-- [ ] 2. T2 關係推導與 API
-- [ ] 2.1 `Relations` 型別與 `relate`
+- [x] 2. T2 關係推導與 API
+- [x] 2.1 `Relations` 型別與 `relate`
   - `src/shared/model.ts` 只加 `Relations`，不動既有型別
   - 新增 `src/server/relations/relate.ts`：純函式，只在清單的任務之間算
   - 規則：清單外的編號丟掉；`blocks` 由 `blocked_by` 反推，只用讀成功的任務；兩筆之間已有拆分或先後就從 `mentioned_by` 拿掉；一筆失敗就是那一筆 `unreadable`，不由別筆補；清單照編號由小到大
@@ -38,7 +38,8 @@
   - 可觀察完成狀態：`relate.test.ts` 的測試涵蓋：清單外的編號被丟掉、`blocks` 反推、拆分與先後存在時提到被拿掉（兩個方向）、某筆 `unreadable` 時別筆的 `blocks` 不替它補、輸出順序固定；`git diff` 顯示 `model.ts` 只有新增行
   - _Requirements: 2.3, 3.4, 4.5_
   - _Boundary: T2 關係推導與 API_
-- [ ] 2.2 `GET /api/relations` 與技術規格
+- [x] 2.2 `GET /api/relations` 與技術規格
+  _偏離原計畫：沒有 `reader` 時沒有任務可列，所以回 200 與空的 `relations`，不是「每一筆 `no-credential`」。`no-credential` 這個 `status` 型別保留，路由沒有走到它。_
   - `src/server/routes/read.ts` 加路由，只有 GET，經過 `guard`
   - 回應：成功 200；某一筆失敗 200 且那一筆 `unreadable` 帶原文；沒有 `reader` 時 200 且每一筆 `no-credential`，不是 404；列任務失敗 502 帶原文
   - 每一次請求重讀，不快取
