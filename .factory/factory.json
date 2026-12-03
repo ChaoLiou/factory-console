@@ -8,7 +8,7 @@
     "container": {
       "image": "factory-worker:node26",
       "build": "docker build --build-arg CLAUDE_VERSION=$(claude --version | cut -d' ' -f1) -t factory-worker:node26 .factory/worker",
-      "skills": ["fac-spec", "fac-implement", "fac-review"],
+      "skills": ["fac-intake", "fac-triage", "fac-spec", "fac-implement", "fac-review"],
       "note": "列在 skills 的站跑在 container 裡，其他照舊在本機。fac-verify 要 Playwright 的瀏覽器，這個 image 還沒裝，所以先不列。"
     }
   },
