@@ -124,10 +124,26 @@ describe("POST /api/specs/:feature/files/:file", () => {
 
 describe("POST approve 與 return", () => {
   const sj = () => sha(read("beta/spec.json"));
+  const dj = () => sha(read("beta/design.md"));
+
+  it("核准沒帶 doc_sha：400，寫入次數是 0", async () => {
+    const { app, calls } = make();
+    expect((await post(app, "/api/specs/beta/approve", { gate: "design", sha: sj() })).status).toBe(400);
+    expect((await post(app, "/api/specs/beta/return", { gate: "design", sha: sj(), reason: "r" })).status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("文件的 sha 對不上：寫入次數是 0", async () => {
+    const { app, writes } = make();
+    const j = await (await post(app, "/api/specs/beta/approve", { gate: "design", sha: sj(), doc_sha: "old" })).json();
+    expect(j.ok).toBe(false);
+    expect(j.error).toContain("文件已經改過，請重新看");
+    expect(writes()).toHaveLength(0);
+  });
 
   it("核准 beta 的 design：一個 commit 只動 spec.json", async () => {
     const { app, writes } = make();
-    const j = await (await post(app, "/api/specs/beta/approve", { gate: "design", sha: sj() })).json();
+    const j = await (await post(app, "/api/specs/beta/approve", { gate: "design", sha: sj(), doc_sha: dj() })).json();
     expect(j.ok).toBe(true);
     expect(writes()).toHaveLength(1);
     expect((writes()[0] as { params: Record<string, unknown> }).params.path).toBe("specs/beta/spec.json");
@@ -135,14 +151,14 @@ describe("POST approve 與 return", () => {
 
   it("退回 beta 的 design：commit 再留言", async () => {
     const { app, writes } = make();
-    const j = await (await post(app, "/api/specs/beta/return", { gate: "design", sha: sj(), reason: "不夠" })).json();
+    const j = await (await post(app, "/api/specs/beta/return", { gate: "design", sha: sj(), doc_sha: dj(), reason: "不夠" })).json();
     expect(j.ok).toBe(true);
     expect(writes().map((w) => w.route.split(" ")[0])).toEqual(["PUT", "POST"]);
   });
 
   it("退回原因空白：寫入次數是 0", async () => {
     const { app, writes } = make();
-    const j = await (await post(app, "/api/specs/beta/return", { gate: "design", sha: sj(), reason: "  " })).json();
+    const j = await (await post(app, "/api/specs/beta/return", { gate: "design", sha: sj(), doc_sha: dj(), reason: "  " })).json();
     expect(j.ok).toBe(false);
     expect(writes()).toHaveLength(0);
   });
@@ -150,21 +166,21 @@ describe("POST approve 與 return", () => {
   it("前一道沒核准：寫入次數是 0", async () => {
     const { app, writes } = make();
     // beta 的 tasks 沒 generated
-    const j = await (await post(app, "/api/specs/beta/approve", { gate: "tasks", sha: sj() })).json();
+    const j = await (await post(app, "/api/specs/beta/approve", { gate: "tasks", sha: sj(), doc_sha: "x" })).json();
     expect(j.ok).toBe(false);
     expect(writes()).toHaveLength(0);
   });
 
   it("請求內容壞掉不送", async () => {
     const { app, calls } = make();
-    for (const b of [{}, { gate: "design" }, { gate: 1, sha: "x" }]) {
+    for (const b of [{}, { gate: "design" }, { gate: 1, sha: "x", doc_sha: "y" }, { gate: "design", sha: "x", doc_sha: 1 }]) {
       for (const path of ["approve", "return"]) {
         const res = await post(app, `/api/specs/beta/${path}`, b);
         expect(res.status, `${path} ${JSON.stringify(b)}`).toBe(400);
       }
     }
     // 退回的原因不是字串
-    expect((await post(app, "/api/specs/beta/return", { gate: "design", sha: "x", reason: 5 })).status).toBe(400);
+    expect((await post(app, "/api/specs/beta/return", { gate: "design", sha: "x", doc_sha: "y", reason: 5 })).status).toBe(400);
     expect(calls).toHaveLength(0);
   });
 });

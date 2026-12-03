@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { SpecFeature } from "../../shared/model.ts";
-import { ApprovalBar, approvableGate } from "./ApprovalBar.tsx";
+import { DOC_STALE, type SpecFeature } from "../../shared/model.ts";
+import { ApprovalBar, approvableGate, gateRequest, isDocStale } from "./ApprovalBar.tsx";
 import { SpecEditor, lineDiff } from "./SpecEditor.tsx";
 import { SpecView } from "./SpecPage.tsx";
 
@@ -66,6 +66,24 @@ describe("approvableGate", () => {
     const f = feature();
     f.spec_json.content = "{壞掉";
     expect(approvableGate(f)).toBeNull();
+  });
+});
+
+describe("核准與退回的請求", () => {
+  it("帶 spec.json 的 sha，也帶畫面上那一道文件的 sha", () => {
+    expect(gateRequest(feature(), "design", "approve", "")).toEqual({ gate: "design", sha: "sj", doc_sha: "s2" });
+    expect(gateRequest(feature(), "design", "return", "不夠")).toEqual({
+      gate: "design",
+      sha: "sj",
+      doc_sha: "s2",
+      reason: "不夠",
+    });
+  });
+
+  it("文件已經改過的失敗要重新載入，其他失敗不用", () => {
+    expect(isDocStale({ ok: false, error: DOC_STALE })).toBe(true);
+    expect(isDocStale({ ok: false, error: "別的錯" })).toBe(false);
+    expect(isDocStale({ ok: true, url: "u" })).toBe(false);
   });
 });
 

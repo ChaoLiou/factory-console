@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SpecFeature } from "../../shared/model.ts";
+import { DOC_STALE, type EventResult, type SpecFeature } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
 
 export const GATES = ["requirements", "design", "tasks"] as const;
@@ -34,6 +34,14 @@ export function approvableGate(feature: SpecFeature): Gate | null {
   return null;
 }
 
+// 核准與退回的請求：spec.json 的 sha，加上畫面上顯示的那一道文件的 sha。
+export function gateRequest(feature: SpecFeature, gate: Gate, action: "approve" | "return", reason: string) {
+  const base = { gate, sha: feature.spec_json.sha, doc_sha: feature.files[`${gate}.md`]?.sha ?? "" };
+  return action === "approve" ? base : { ...base, reason };
+}
+
+export const isDocStale = (r: EventResult): boolean => !r.ok && r.error === DOC_STALE;
+
 export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone: () => void }) {
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
@@ -55,10 +63,15 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
 
   const send = async (action: "approve" | "return") => {
     setError(null);
-    const body = action === "approve" ? { gate, sha: feature.spec_json.sha } : { gate, sha: feature.spec_json.sha, reason };
+    const body = gateRequest(feature, gate, action, reason);
     const r = await sendAction(`/api/specs/${encodeURIComponent(feature.name)}/${action}`, body, { onPending: setPending });
-    if (r.ok) onDone();
-    else setError(r.error);
+    if (r.ok) {
+      onDone();
+      return;
+    }
+    setError(r.error);
+    // 文件在畫面打開之後被改過：重新載入那一道文件，讓廠主重新看。
+    if (isDocStale(r)) onDone();
   };
 
   return (

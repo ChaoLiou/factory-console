@@ -42,18 +42,27 @@ export function registerActionRoutes(app: Hono, events: EventContext, hasCredent
   app.post(
     "/api/specs/:feature/approve",
     guarded(async (c, b) => {
-      if (typeof b.gate !== "string" || typeof b.sha !== "string") return bad(c, "要有字串的 gate 與 sha");
-      return c.json(await approveGate(events, c.req.param("feature") ?? "", { gate: b.gate, sha: b.sha }));
+      if (typeof b.gate !== "string" || typeof b.sha !== "string" || typeof b.doc_sha !== "string") {
+        return bad(c, "要有字串的 gate、sha 與 doc_sha");
+      }
+      return c.json(await approveGate(events, c.req.param("feature") ?? "", { gate: b.gate, sha: b.sha, doc_sha: b.doc_sha }));
     }),
   );
 
   app.post(
     "/api/specs/:feature/return",
     guarded(async (c, b) => {
-      if (typeof b.gate !== "string" || typeof b.sha !== "string" || typeof b.reason !== "string") {
-        return bad(c, "要有字串的 gate、sha 與 reason");
+      if (
+        typeof b.gate !== "string" ||
+        typeof b.sha !== "string" ||
+        typeof b.doc_sha !== "string" ||
+        typeof b.reason !== "string"
+      ) {
+        return bad(c, "要有字串的 gate、sha、doc_sha 與 reason");
       }
-      return c.json(await returnGate(events, c.req.param("feature") ?? "", { gate: b.gate, sha: b.sha, reason: b.reason }));
+      return c.json(
+        await returnGate(events, c.req.param("feature") ?? "", { gate: b.gate, sha: b.sha, doc_sha: b.doc_sha, reason: b.reason }),
+      );
     }),
   );
 }

@@ -1,6 +1,6 @@
 // B6：讀規格、改檔案、核准、退回。
 // 寫入一律走 B4 的 commitFile 與 postComment，這裡不自己送任何 GitHub 請求。
-import type { EventResult, SpecFeature } from "../../shared/model.ts";
+import { DOC_STALE, type EventResult, type SpecFeature } from "../../shared/model.ts";
 import type { EventContext } from "../events/context.ts";
 import { STALE } from "../events/labels.ts";
 import { commitFile, postComment } from "../events/writer.ts";
@@ -158,13 +158,24 @@ interface Loaded {
   gate: Gate;
 }
 
-// 核准與退回共用的重查：這一道 generated true、approved false，前一道 approved true，sha 對得上。
-async function recheck(ctx: EventContext, feature: string, gate: string, sha: string): Promise<Loaded | SpecResult> {
+// 核准與退回共用的重查：這一道 generated true、approved false，前一道 approved true，
+// spec.json 的 sha 與那一道文件的 sha 兩個都對得上。
+async function recheck(
+  ctx: EventContext,
+  feature: string,
+  gate: string,
+  sha: string,
+  docSha: string,
+): Promise<Loaded | SpecResult> {
   if (!FEATURE.test(feature)) return fail(`功能名稱不合法：${feature}`);
   if (!isGate(gate)) return fail(`不認得的道：${gate}`);
-  const spec = filesOf(await ctx.reader.listSpecFiles(), feature).get("spec.json");
+  const files = filesOf(await ctx.reader.listSpecFiles(), feature);
+  const spec = files.get("spec.json");
   if (!spec) return fail(`找不到 specs/${feature}/spec.json`);
   if (spec.sha !== sha) return { ok: false, error: STALE, latest: { content: spec.content, sha: spec.sha } };
+  const doc = files.get(`${gate}.md`);
+  if (!doc) return fail(`找不到 specs/${feature}/${gate}.md`);
+  if (docSha === "" || doc.sha !== docSha) return { ok: false, error: DOC_STALE, latest: { content: doc.content, sha: doc.sha } };
   const parsed = parseSpecJson(spec.content);
   if (!parsed.json || !parsed.approvals) return fail("spec.json 讀不懂，不送");
   const state = parsed.approvals[gate];
@@ -188,9 +199,9 @@ function nextSpecJson(l: Loaded, change: (g: GateState, json: Record<string, unk
 export async function approveGate(
   ctx: EventContext,
   feature: string,
-  a: { gate: string; sha: string; now?: Date },
+  a: { gate: string; sha: string; doc_sha: string; now?: Date },
 ): Promise<SpecResult> {
-  const l = await recheck(ctx, feature, a.gate, a.sha);
+  const l = await recheck(ctx, feature, a.gate, a.sha, a.doc_sha);
   if (!isLoaded(l)) return l;
   return commitFile(ctx, {
     path: `specs/${feature}/spec.json`,
@@ -205,10 +216,10 @@ export async function approveGate(
 export async function returnGate(
   ctx: EventContext,
   feature: string,
-  a: { gate: string; reason: string; sha: string; now?: Date },
+  a: { gate: string; reason: string; sha: string; doc_sha: string; now?: Date },
 ): Promise<SpecResult> {
   if (a.reason.trim() === "") return fail("退回要寫原因");
-  const l = await recheck(ctx, feature, a.gate, a.sha);
+  const l = await recheck(ctx, feature, a.gate, a.sha, a.doc_sha);
   if (!isLoaded(l)) return l;
   const issue = l.parsed.issue;
   if (issue === null) return fail("找不到來源任務，沒有地方留退回的原因，不退回");

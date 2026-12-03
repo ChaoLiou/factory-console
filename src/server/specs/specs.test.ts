@@ -171,7 +171,40 @@ describe("改檔案", () => {
 });
 
 describe("核准", () => {
-  const args = (over: Record<string, unknown> = {}) => ({ gate: "design", sha: sha(SJ), now: NOW, ...over });
+  const args = (over: Record<string, unknown> = {}) => ({
+    gate: "design",
+    sha: sha(SJ),
+    doc_sha: sha("# design\n舊\n"),
+    now: NOW,
+    ...over,
+  });
+
+  it("兩個 sha 都對：成功，一個 commit", async () => {
+    const w = world(base());
+    expect((await approveGate(w.ctx, "console", args())).ok).toBe(true);
+    expect(w.writes()).toHaveLength(1);
+  });
+
+  it("只有 spec.json 的 sha 對、文件被改過：拒絕，commit 次數是 0，寫明文件已經改過", async () => {
+    const w = world({ ...base(), "specs/console/design.md": "# design\n被改過\n" });
+    const r = await approveGate(w.ctx, "console", args());
+    expect(r.ok).toBe(false);
+    expect((r as { error: string }).error).toContain("文件已經改過，請重新看");
+    expect(w.writes()).toHaveLength(0);
+  });
+
+  it("只有文件的 sha 對、spec.json 被改過：拒絕，commit 次數是 0", async () => {
+    const w = world(base());
+    const r = await approveGate(w.ctx, "console", args({ sha: "old-spec-json" }));
+    expect(r.ok).toBe(false);
+    expect(w.writes()).toHaveLength(0);
+  });
+
+  it("沒帶文件的 sha：拒絕，commit 次數是 0", async () => {
+    const w = world(base());
+    expect((await approveGate(w.ctx, "console", args({ doc_sha: "" }))).ok).toBe(false);
+    expect(w.writes()).toHaveLength(0);
+  });
 
   it("一個 commit，只改那一道的 approved 與 updated_at", async () => {
     const w = world(base());
@@ -214,8 +247,8 @@ describe("核准", () => {
 
   it("那一道 generated 是 false 或已經 approved，寫入次數是 0", async () => {
     const w = world(base());
-    expect((await approveGate(w.ctx, "console", args({ gate: "tasks" }))).ok).toBe(false);
-    expect((await approveGate(w.ctx, "console", args({ gate: "requirements" }))).ok).toBe(false);
+    expect((await approveGate(w.ctx, "console", args({ gate: "tasks", doc_sha: sha("# tasks\n") }))).ok).toBe(false);
+    expect((await approveGate(w.ctx, "console", args({ gate: "requirements", doc_sha: sha("# req\n") }))).ok).toBe(false);
     expect(w.writes()).toHaveLength(0);
   });
 
@@ -226,7 +259,7 @@ describe("核准", () => {
       tasks: { generated: false, approved: false },
     });
     const w = world({ ...base(), "specs/console/spec.json": s });
-    expect((await approveGate(w.ctx, "console", args({ gate: "requirements", sha: sha(s) }))).ok).toBe(true);
+    expect((await approveGate(w.ctx, "console", args({ gate: "requirements", sha: sha(s), doc_sha: sha("# req\n") }))).ok).toBe(true);
   });
 
   it("sha 對不上，寫入次數是 0，回最新的 spec.json", async () => {
@@ -256,8 +289,23 @@ describe("退回", () => {
     gate: "design",
     reason: "第 5 節沒寫到檔案",
     sha: sha(SJ),
+    doc_sha: sha("# design\n舊\n"),
     now: NOW,
     ...over,
+  });
+
+  it("只有 spec.json 的 sha 對、文件被改過：拒絕，commit 與留言次數都是 0", async () => {
+    const w = world({ ...base(), "specs/console/design.md": "# design\n被改過\n" });
+    const r = await returnGate(w.ctx, "console", args());
+    expect(r.ok).toBe(false);
+    expect((r as { error: string }).error).toContain("文件已經改過，請重新看");
+    expect(w.writes()).toHaveLength(0);
+  });
+
+  it("只有文件的 sha 對、spec.json 被改過：拒絕，寫入次數是 0", async () => {
+    const w = world(base());
+    expect((await returnGate(w.ctx, "console", args({ sha: "old-spec-json" }))).ok).toBe(false);
+    expect(w.writes()).toHaveLength(0);
   });
 
   it("退回 design：phase 是 requirements-generated，只動 generated、phase、updated_at", async () => {
@@ -287,7 +335,7 @@ describe("退回", () => {
       tasks: { generated: true, approved: false },
     });
     const w = world({ ...base(), "specs/console/spec.json": s });
-    await returnGate(w.ctx, "console", args({ gate: "tasks", sha: sha(s) }));
+    await returnGate(w.ctx, "console", args({ gate: "tasks", sha: sha(s), doc_sha: sha("# tasks\n") }));
     expect(JSON.parse(w.store.get("specs/console/spec.json") as string).phase).toBe("design-generated");
   });
 
@@ -298,7 +346,7 @@ describe("退回", () => {
       tasks: { generated: false, approved: false },
     });
     const w = world({ ...base(), "specs/console/spec.json": s });
-    await returnGate(w.ctx, "console", args({ gate: "requirements", sha: sha(s) }));
+    await returnGate(w.ctx, "console", args({ gate: "requirements", sha: sha(s), doc_sha: sha("# req\n") }));
     expect(JSON.parse(w.store.get("specs/console/spec.json") as string).phase).toBe("initialized");
   });
 
