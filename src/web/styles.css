@@ -26,3 +26,132 @@
 .trial-flow {
   height: 240px;
 }
+
+/* 產品產線圖的顏色。六個變數，亮暗各一組。
+   亮是預設，暗在 Mantine 設在根元素上的屬性底下。 */
+:root {
+  --line-visited: #267a35;
+  --line-current: #1971c2;
+  --line-unvisited: #e9ecef;
+  --line-anomaly: #c92a2a;
+  --line-edge-walked: #343a40;
+  --line-edge-unwalked: #ced4da;
+}
+:root[data-mantine-color-scheme="dark"] {
+  --line-visited: #51cf66;
+  --line-current: #4dabf7;
+  --line-unvisited: #2c2e33;
+  --line-anomaly: #ff8787;
+  --line-edge-walked: #dee2e6;
+  --line-edge-unwalked: #373a40;
+}
+
+/* 站的框。外框的形狀不靠顏色：現在加粗，異常虛線。 */
+.station,
+.stop {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font-size: 15px;
+  user-select: none;
+}
+.stop {
+  font-size: 11px;
+}
+.station {
+  cursor: pointer;
+  /* React Flow 在節點全不可互動時把節點設成 pointer-events: none，按鈕要拿回來。 */
+  pointer-events: all;
+  font-family: inherit;
+}
+.station:focus-visible {
+  outline: 3px solid var(--mantine-color-blue-filled);
+  outline-offset: 2px;
+}
+.station[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--mantine-color-text);
+}
+.station.visited,
+.stop.visited {
+  background: var(--line-visited);
+  color: #ffffff;
+}
+.station.current,
+.stop.current {
+  background: var(--line-current);
+  color: #ffffff;
+  border: 5px solid var(--mantine-color-text);
+}
+.station.anomaly {
+  background: var(--line-anomaly);
+  color: #ffffff;
+  border: 3px dashed var(--mantine-color-text);
+}
+.station.unvisited,
+.stop.unvisited {
+  background: var(--line-unvisited);
+  color: #495057;
+  border-color: var(--line-edge-unwalked);
+}
+:root[data-mantine-color-scheme="dark"] .station.visited,
+:root[data-mantine-color-scheme="dark"] .stop.visited,
+:root[data-mantine-color-scheme="dark"] .station.current,
+:root[data-mantine-color-scheme="dark"] .stop.current,
+:root[data-mantine-color-scheme="dark"] .station.anomaly {
+  color: #101113;
+}
+:root[data-mantine-color-scheme="dark"] .station.unvisited,
+:root[data-mantine-color-scheme="dark"] .stop.unvisited {
+  color: #a6a7ab;
+}
+
+/* 箭頭。走過的深而粗，沒走過的淺而細。 */
+.edge path.edge-line {
+  fill: none;
+}
+.edge.walked path.edge-line {
+  stroke: var(--line-edge-walked);
+  stroke-width: 2.5px;
+}
+.edge.unwalked path.edge-line {
+  stroke: var(--line-edge-unwalked);
+  stroke-width: 1.5px;
+}
+.edge.off-table path.edge-line {
+  stroke-dasharray: 4 3;
+}
+.edge.walked .edge-head {
+  fill: var(--line-edge-walked);
+}
+.edge.unwalked .edge-head {
+  fill: var(--line-edge-unwalked);
+}
+.edge .edge-count {
+  font-size: 13px;
+  font-weight: bold;
+  fill: var(--line-edge-walked);
+}
+.edge .edge-off-table {
+  font-size: 11px;
+  fill: var(--line-anomaly);
+}
+
+/* 圖：外層固定高度，React Flow 要求。 */
+.line-flow {
+  height: 280px;
+  width: 100%;
+}
+.line-flow .react-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  opacity: 0;
+  border: 0;
+  pointer-events: none;
+}
