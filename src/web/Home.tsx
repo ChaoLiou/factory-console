@@ -44,14 +44,14 @@ export function Home({ tasks, relations }: { tasks: Task[]; relations?: Relation
         <Title order={2} size="h3" mb="sm">
           開著的
         </Title>
-        {open.length === 0 ? <MText>沒有開著的任務</MText> : <Stack gap="md">{open.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} />)}</Stack>}
+        {open.length === 0 ? <MText>沒有開著的任務</MText> : <Stack gap="md">{open.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} tasks={tasks} />)}</Stack>}
       </Box>
       <Divider />
       <Box component="section" id="closed" className="closed" aria-label="關掉的">
         <Title order={2} size="h3" mb="sm">
           關掉的
         </Title>
-        {closed.length === 0 ? <MText>沒有關掉的任務</MText> : <Stack gap="md">{closed.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} />)}</Stack>}
+        {closed.length === 0 ? <MText>沒有關掉的任務</MText> : <Stack gap="md">{closed.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} tasks={tasks} />)}</Stack>}
       </Box>
     </Stack>
   );
