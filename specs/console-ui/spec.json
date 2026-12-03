@@ -3,12 +3,12 @@
   "issue": 20,
   "language": "zh-TW",
   "created_at": "2026-12-03T05:40:00Z",
-  "updated_at": "2026-12-03T05:45:00Z",
+  "updated_at": "2026-12-03T05:40:30Z",
   "phase": "requirements-generated",
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "design": {
       "generated": false,
