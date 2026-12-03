@@ -60,6 +60,31 @@ need(
   "沒有走過回頭二兩次的任務",
 );
 
+// 走過表外的路：狀態串裡有一個轉換不在 src/server/line/paths.ts 的 REQUIRED_EDGES 裡。
+const NODE = {
+  "fac-triage": "分辨",
+  "fac-needs-spec": "規格",
+  "fac-ready": "實作",
+  "fac-in-pr": "審查",
+  "fac-review-clean": "驗證",
+  "fac-review-flagged": "驗證",
+  "fac-evidence": "驗證",
+};
+const REQUIRED = new Set(
+  [
+    "入口>分辨", "分辨>規格", "規格>實作", "實作>審查", "審查>驗證", "驗證>上線", "上線>監控",
+    "分辨>實作", "分辨>fac-needs-info", "分辨>fac-needs-decision", "分辨>fac-wont-do",
+    "fac-needs-info>分辨", "審查>實作", "驗證>實作", "監控>入口",
+  ],
+);
+need(
+  issues.some((i) => {
+    const nodes = ["入口", ...path(i).map((l) => NODE[l] ?? l)];
+    return nodes.some((n, k) => k > 0 && n !== nodes[k - 1] && !REQUIRED.has(`${nodes[k - 1]}>${n}`));
+  }),
+  "沒有走過表外的路的任務",
+);
+
 need(issues.some((i) => i.labels.filter(isStatus).length >= 2), "沒有帶兩個狀態標籤的任務");
 need(issues.some((i) => i.state === "closed"), "沒有關掉的任務");
 
