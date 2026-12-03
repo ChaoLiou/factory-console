@@ -53,8 +53,10 @@ worker=(claude -p "載入 $skill 這份 skill，然後用它處理任務 #$task�
 
 # 每一輪的動作存一份。不進版本控制。正式格式等任務 #3。
 root=$(cd -- "$here/.." && pwd)
-mkdir -p "$root/.factory/runs"
-run_log="$root/.factory/runs/$(date +%Y%m%d-%H%M%S)-${skill}-${task}.jsonl"
+# worktree 的 .git 指回主 repo 的 .git。紀錄要寫在主 repo，因為 worktree 跑完就被派工移除。
+main_root=$(cd -- "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
+mkdir -p "$main_root/.factory/runs"
+run_log="$main_root/.factory/runs/$(date +%Y%m%d-%H%M%S)-${skill}-${task}.jsonl"
 
 # 哪幾站跑在 container 裡，看 factory.json 的 worker.container.skills。
 # 不在清單上的照舊在本機跑。
@@ -89,8 +91,7 @@ else
   gh_token=$(gh auth token)
 fi
 
-# worktree 的 .git 指回主 repo 的 .git，所以主 repo 一定要用同一個絕對路徑掛進去。
-main_root=$(cd -- "$(git -C "$root" rev-parse --git-common-dir)/.." && pwd)
+# 主 repo 一定要用同一個絕對路徑掛進去，worktree 的 .git 才指得回去。
 mounts=(-v "$main_root:$main_root")
 [[ $root == "$main_root" ]] || mounts+=(-v "$root:$root")
 
