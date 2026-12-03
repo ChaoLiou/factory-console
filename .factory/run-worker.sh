@@ -47,7 +47,14 @@ worker=(claude -p "載入 $skill 這份 skill，然後用它處理任務 #$task�
 照那份 skill 的硬規則做。它沒寫的事不要做。
 做不到的時候停下來回報，不要找替代寫法繞過去。
 
-要送多行文字上 GitHub 時，先寫進 .factory/tmp/ 底下的檔案，再用 --body-file。" \
+要送多行文字上 GitHub 時，先寫進 .factory/tmp/ 底下的檔案，再用 --body-file。
+
+這是無人看守的執行環境。沒列在允許清單上的指令，以及檢查不了的 shell 寫法，都會直接被拒。照下面寫，省下撞牆的那幾輪：
+- 一次 Bash 只跑一條簡單指令。不要用管線、&&、;、heredoc、\$( )、{ }、變數。
+- 讀檔用 Read。找檔案用 Glob，找內容用 Grep（有給的話）。不要用 cat、sed -n、awk、head、grep 拼。
+- 建檔用 Write，它會自己建目錄，不要 mkdir。改檔用 Edit，不要 sed -i、mv、python 改檔。
+- gh 的 JSON 輸出用 --jq 篩，不要接 python。
+- 被擋一次就換成上面的寫法。換了還是被擋，就停下來回報，不要找別的路繞過去。" \
   --allowedTools "${allowed[@]}" \
   --output-format stream-json --verbose)
 
