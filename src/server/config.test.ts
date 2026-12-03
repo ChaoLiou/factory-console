@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadConfig } from "./config.ts";
+
+const dirs: string[] = [];
+function tmp(): string {
+  const d = mkdtempSync(join(tmpdir(), "cfg-"));
+  dirs.push(d);
+  return d;
+}
+afterEach(() => {
+  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
+});
+
+function factoryWithOrigin(origin: string | null): string {
+  const root = tmp();
+  mkdirSync(join(root, ".factory"));
+  writeFileSync(join(root, ".factory", "manifest.json"), "{}");
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  if (origin) execFileSync("git", ["remote", "add", "origin", origin], { cwd: root });
+  return root;
+}
+
+describe("loadConfig", () => {
+  it("沒給 repo 時，從 local_path 的 origin 推出", () => {
+    const root = factoryWithOrigin("https://github.com/acme/widget.git");
+    const cfg = loadConfig({ root: tmp(), env: {}, raw: { local_path: root } });
+    expect(cfg.repo).toBe("acme/widget");
+  });
+
+  it("ssh 形式的 origin 也推得出", () => {
+    const root = factoryWithOrigin("git@github.com:acme/widget.git");
+    const cfg = loadConfig({ root: tmp(), env: {}, raw: { local_path: root } });
+    expect(cfg.repo).toBe("acme/widget");
+  });
+
+  it("推不出 repo 時啟動失敗", () => {
+    const root = factoryWithOrigin(null);
+    expect(() => loadConfig({ root: tmp(), env: {}, raw: { local_path: root } })).toThrow(/repo/);
+  });
+
+  it("有給 repo 就用它，不去問 git", () => {
+    const cfg = loadConfig({ root: tmp(), env: {}, raw: { repo: "a/b", local_path: "/nonexistent" } });
+    expect(cfg.repo).toBe("a/b");
+  });
+
+  it("預設值：port 4870、source github", () => {
+    const cfg = loadConfig({ root: tmp(), env: {}, raw: { repo: "a/b", local_path: "/x" } });
+    expect(cfg.port).toBe(4870);
+    expect(cfg.source).toBe("github");
+  });
+
+  it("CONSOLE_SOURCE=seed 蓋過 source", () => {
+    const cfg = loadConfig({ root: tmp(), env: { CONSOLE_SOURCE: "seed" }, raw: { repo: "a/b", local_path: "/x", source: "github" } });
+    expect(cfg.source).toBe("seed");
+  });
+
+  it("CONSOLE_SOURCE 只認 seed，其他值不蓋過", () => {
+    const cfg = loadConfig({ root: tmp(), env: { CONSOLE_SOURCE: "github" }, raw: { repo: "a/b", local_path: "/x", source: "seed" } });
+    expect(cfg.source).toBe("seed");
+  });
+
+  it("local_path 沒給時，從 root 往上找第一個有 .factory/manifest.json 的目錄", () => {
+    const factory = factoryWithOrigin("https://github.com/acme/widget.git");
+    const root = join(factory, ".factory", "console");
+    mkdirSync(root, { recursive: true });
+    const cfg = loadConfig({ root, env: {}, raw: {} });
+    expect(cfg.local_path).toBe(factory);
+    expect(cfg.repo).toBe("acme/widget");
+  });
+
+  it("repo 格式不是 owner/name 時失敗", () => {
+    expect(() => loadConfig({ root: tmp(), env: {}, raw: { repo: "nope", local_path: "/x" } })).toThrow(/repo/);
+  });
+
+  it("source 不是 github 或 seed 時失敗", () => {
+    expect(() => loadConfig({ root: tmp(), env: {}, raw: { repo: "a/b", local_path: "/x", source: "x" } })).toThrow(/source/);
+  });
+});

@@ -1,0 +1,75 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+export type Source = "github" | "seed";
+
+export interface Config {
+  repo: string;
+  local_path: string;
+  port: number;
+  source: Source;
+}
+
+export interface RawConfig {
+  repo?: string;
+  local_path?: string;
+  port?: number;
+  source?: string;
+}
+
+const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+function findFactoryRoot(from: string): string | undefined {
+  let dir = resolve(from);
+  for (;;) {
+    if (existsSync(join(dir, ".factory", "manifest.json"))) return dir;
+    const up = dirname(dir);
+    if (up === dir) return undefined;
+    dir = up;
+  }
+}
+
+function repoFromOrigin(localPath: string): string | undefined {
+  let url: string;
+  try {
+    url = execFileSync("git", ["-C", localPath, "remote", "get-url", "origin"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return undefined;
+  }
+  const m = /github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/.exec(url);
+  return m ? `${m[1]}/${m[2]}` : undefined;
+}
+
+export function loadConfig(opts: {
+  root: string;
+  env: Record<string, string | undefined>;
+  raw: RawConfig;
+}): Config {
+  const { root, env, raw } = opts;
+
+  let source: Source;
+  if (raw.source === undefined) source = "github";
+  else if (raw.source === "github" || raw.source === "seed") source = raw.source;
+  else throw new Error(`設定的 source 只能是 github 或 seed，拿到 ${String(raw.source)}`);
+  if (env.CONSOLE_SOURCE === "seed") source = "seed";
+
+  const localPath = raw.local_path ?? findFactoryRoot(root) ?? root;
+
+  const repo = raw.repo ?? repoFromOrigin(localPath);
+  if (!repo) {
+    throw new Error(`設定沒有 repo，而且從 ${localPath} 的 origin 推不出來。不猜，請在 console.config.json 寫 repo。`);
+  }
+  if (!REPO_RE.test(repo)) throw new Error(`設定的 repo 必須是 <owner>/<name>，拿到 ${repo}`);
+
+  return { repo, local_path: localPath, port: raw.port ?? 4870, source };
+}
+
+export function readConfigFile(root: string): RawConfig {
+  const path = join(root, "console.config.json");
+  if (!existsSync(path)) return {};
+  return JSON.parse(readFileSync(path, "utf8")) as RawConfig;
+}
