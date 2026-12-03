@@ -1,0 +1,61 @@
+import { describe, expect, it, vi } from "vitest";
+import { sendAction } from "./api.ts";
+
+function run(fetchImpl: typeof fetch) {
+  const states: boolean[] = [];
+  const p = sendAction("/api/tasks", { a: 1 }, { fetch: fetchImpl, onPending: (b) => states.push(b) });
+  return { p, states };
+}
+
+describe("web/api.ts", () => {
+  it("同源、JSON；送出中先亮後滅；成功回成功", async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true, url: "u" }), { status: 200 }));
+    const { p, states } = run(f as unknown as typeof fetch);
+    expect(await p).toEqual({ ok: true, url: "u" });
+    expect(states).toEqual([true, false]);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/tasks");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+    expect(init.body).toBe('{"a":1}');
+  });
+  it("不是同源的路徑不送", async () => {
+    const f = vi.fn();
+    for (const url of ["https://evil.example/x", "//evil.example/x", "api/tasks"]) {
+      const r = await sendAction(url, {}, { fetch: f as never });
+      expect(r.ok).toBe(false);
+    }
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("HTTP 500 回失敗，帶狀態碼與原文", async () => {
+    const { p, states } = run((async () => new Response("內部錯誤", { status: 500 })) as typeof fetch);
+    const r = await p;
+    expect(r).toMatchObject({ ok: false, status: 500 });
+    expect(r.ok === false && r.error).toContain("內部錯誤");
+    expect(states).toEqual([true, false]);
+  });
+  it("HTTP 不是 2xx 卻說成功：當失敗", async () => {
+    const { p } = run((async () => new Response(JSON.stringify({ ok: true }), { status: 502 })) as typeof fetch);
+    expect(await p).toMatchObject({ ok: false, status: 502 });
+  });
+  it("伺服器回 ok:false 原樣交出", async () => {
+    const body = JSON.stringify({ ok: false, status: 422, error: "原文" });
+    const { p } = run((async () => new Response(body, { status: 200 })) as typeof fetch);
+    expect(await p).toEqual({ ok: false, status: 422, error: "原文" });
+  });
+  it("網路斷掉回失敗，送出中會熄掉", async () => {
+    const { p, states } = run((async () => {
+      throw new TypeError("Failed to fetch");
+    }) as typeof fetch);
+    expect((await p).ok).toBe(false);
+    expect(states).toEqual([true, false]);
+  });
+  it("回應不是 JSON 回失敗，即使狀態是 200", async () => {
+    const { p } = run((async () => new Response("<html>", { status: 200 })) as typeof fetch);
+    expect((await p).ok).toBe(false);
+  });
+  it("回應是 JSON 但不是結果的形狀也回失敗", async () => {
+    const { p } = run((async () => new Response("{}", { status: 200 })) as typeof fetch);
+    expect((await p).ok).toBe(false);
+  });
+});

@@ -1,0 +1,98 @@
+// 送得出去的 GitHub 事件，全部在這裡，一共七個。表外的不送。
+// 沒有一個收陣列。簽名裡沒有 repo，repo 綁在 EventContext 裡。
+import type { EventResult } from "../../shared/model.ts";
+import { toPullRequest } from "../line/pull.ts";
+import type { EventContext } from "./context.ts";
+import { failure, KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
+
+type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const urlOf = (data: unknown, path: (d: Data) => unknown): EventResult => {
+  const u = path((data ?? {}) as Data);
+  return typeof u === "string" ? { ok: true, url: u } : { ok: true };
+};
+
+// 1. 開任務：建 issue，不帶標籤。
+export async function createTask(ctx: EventContext, a: { title: string; body: string }): Promise<EventResult> {
+  try {
+    const { data } = await ctx.request("POST /repos/{owner}/{repo}/issues", { title: a.title, body: a.body });
+    return urlOf(data, (d) => d.html_url);
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 2. 換狀態標籤
+export function swapStatusLabel(ctx: EventContext, a: SwapArgs & { remove: string }): Promise<EventResult> {
+  return swapLabel(ctx, STATUS_LABELS, a);
+}
+
+// 3. 換類型標籤
+export function swapKindLabel(ctx: EventContext, a: SwapArgs): Promise<EventResult> {
+  return swapLabel(ctx, KIND_LABELS, a);
+}
+
+// 4. 留言
+export async function postComment(ctx: EventContext, a: { issue: number; body: string }): Promise<EventResult> {
+  try {
+    const { data } = await ctx.request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", {
+      issue_number: a.issue,
+      body: a.body,
+    });
+    return urlOf(data, (d) => d.html_url);
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 5. commit 一個檔案：帶 sha。送出前重讀，sha 變了就不送。
+export async function commitFile(
+  ctx: EventContext,
+  a: { path: string; content: string; sha: string; message: string },
+): Promise<EventResult> {
+  try {
+    const now = (await ctx.request("GET /repos/{owner}/{repo}/contents/{path}", { path: a.path })).data as Data;
+    if (now.sha !== a.sha) return { ok: false, error: STALE };
+    const { data } = await ctx.request("PUT /repos/{owner}/{repo}/contents/{path}", {
+      path: a.path,
+      message: a.message,
+      content: Buffer.from(a.content, "utf8").toString("base64"),
+      sha: a.sha,
+    });
+    return urlOf(data, (d) => d.commit?.html_url);
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 6. 送 PR review：event 固定是 COMMENT。
+export async function submitReview(ctx: EventContext, a: { pull: number; body: string }): Promise<EventResult> {
+  try {
+    const { data } = await ctx.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+      pull_number: a.pull,
+      body: a.body,
+      event: "COMMENT",
+    });
+    return urlOf(data, (d) => d.html_url);
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 7. 合併 PR：重讀、重算證據、帶 head sha。
+export async function mergePull(ctx: EventContext, a: { pull: number; headSha: string }): Promise<EventResult> {
+  try {
+    const pull = await ctx.reader.getPull(a.pull);
+    if (!pull) return { ok: false, error: `找不到 PR #${a.pull}` };
+    if (pull.head_sha !== a.headSha) return { ok: false, error: STALE };
+    // 證據算不算數用 B3 的規則，不重寫一份。
+    if (!toPullRequest(pull, ctx.account).evidence_valid) return { ok: false, error: "這個 PR 現在沒有算數的證據" };
+    const { data } = await ctx.request("PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge", {
+      pull_number: a.pull,
+      sha: a.headSha,
+    });
+    return urlOf(data, () => undefined);
+  } catch (e) {
+    return failure(e);
+  }
+}

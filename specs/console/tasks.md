@@ -103,8 +103,10 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - _Requirements: 6.4, 6.5, 6.9, 6.10, 7.1, 7.2, 7.3, 13.2_
   - _Boundary: B3 產品產線推導_
 
-- [ ] 4. B4 GitHub 事件送出層
-- [ ] 4.1 七種 GitHub 事件
+- [x] 4. B4 GitHub 事件送出層
+- [x] 4.1 七種 GitHub 事件
+  - _偏離原計畫：新增 `src/server/events/context.ts`（不在 design 5.2 的清單上）。`writer.ts` 要正好匯出七個函式、簽名裡又沒有 repo，所以 repo 綁在 `EventContext` 裡，七個函式第一個參數收它。`EventContext` 也帶讀取來源與設定帳號，合併前重算證據用。_
+  - _偏離原計畫：B4 只提供七個函式，沒有接到 `app.ts` 的 POST 路由。那些路由是 B6、B7 建的，現在仍回 501。_
   - 新增 `src/server/events/writer.ts`：只匯出 design B4 表上的七個函式，沒有一個收陣列，簽名裡沒有 repo 參數
   - 新增 `src/server/events/labels.ts`：先貼新、再撕舊；兩步各自失敗照 design B4 那張表回報
   - 送出前重讀目標，跟畫面的狀態不同就不送
@@ -113,7 +115,8 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - 可觀察完成狀態：`writer.ts` 的匯出正好七個；每一個測試裡假 Octokit 收到的 owner/repo 都是設定的那一個；第二步失敗時回應含「任務現在帶兩個狀態標籤，派工會停下來」；畫面帶的狀態標籤跟 GitHub 上的不同時假 Octokit 寫入次數是 0；review 的 event 不是 `COMMENT` 的測試找不到入口
   - _Requirements: 2.4, 3.4, 4.4, 4.6, 15.3, 15.4_
   - _Boundary: B4 GitHub 事件送出層_
-- [ ] 4.2 合併與前端的失敗處理
+- [x] 4.2 合併與前端的失敗處理
+  - _偏離原計畫：合併是 `writer.ts` 的 `mergePull`，跟 4.1 同一個檔案；`POST /api/pulls/:number/merge` 路由是 7.2 的事，這一塊沒有做。_
   - 合併照 design B4「合併」那三步：重讀、重算證據、帶 head sha merge
   - 新增 `src/web/api.ts`：一律同源、一律 JSON；送出後顯示「送出中」；失敗原樣交給畫面，畫面維持送出前的樣子
   - 可觀察完成狀態：證據不算數時 merge 沒被呼叫，回「這個 PR 現在沒有算數的證據」；head sha 跟畫面不同時不送；`api.ts` 遇到 HTTP 500、網路斷掉、回應不是 JSON 三種，都回失敗而不是成功

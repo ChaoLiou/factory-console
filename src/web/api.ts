@@ -1,0 +1,45 @@
+import type { EventResult } from "../shared/model.ts";
+
+export interface SendOptions {
+  fetch?: typeof fetch;
+  // 送出中的開關。送出前 true，結束後 false。
+  onPending?: (pending: boolean) => void;
+}
+
+function isResult(x: unknown): x is EventResult {
+  if (typeof x !== "object" || x === null) return false;
+  const r = x as Record<string, unknown>;
+  return r.ok === true || (r.ok === false && typeof r.error === "string");
+}
+
+// 一律同源、一律 JSON。失敗原樣交給畫面，畫面維持送出前的樣子。
+// HTTP 錯誤、網路斷掉、回應讀不出來，一律當失敗。
+export async function sendAction(path: string, body: unknown, opts: SendOptions = {}): Promise<EventResult> {
+  if (!path.startsWith("/") || path.startsWith("//")) return { ok: false, error: "只能送給同一個來源" };
+  const doFetch = opts.fetch ?? fetch;
+  opts.onPending?.(true);
+  try {
+    const res = await doFetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { ok: false, status: res.status, error: `回應不是 JSON：${text.slice(0, 500)}` };
+    }
+    if (isResult(parsed)) {
+      // HTTP 不是 2xx 卻說成功，不信。
+      if (parsed.ok && !res.ok) return { ok: false, status: res.status, error: text.slice(0, 500) };
+      return parsed;
+    }
+    return { ok: false, status: res.status, error: `回應讀不懂：${text.slice(0, 500)}` };
+  } catch (e) {
+    return { ok: false, error: `送不出去：${e instanceof Error ? e.message : String(e)}` };
+  } finally {
+    opts.onPending?.(false);
+  }
+}
