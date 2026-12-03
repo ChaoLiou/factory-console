@@ -8,6 +8,7 @@ import { dispatchStatePath, readDispatchState } from "../../server/local/dispatc
 import { createSeedSource } from "../../server/source/seed.ts";
 import { LineView } from "../line/LineView.tsx";
 import { Home } from "../Home.tsx";
+import { TestShell } from "../testing.tsx";
 import { Merge, mergeBlockers } from "./Merge.tsx";
 import { NewTask } from "./NewTask.tsx";
 import { Review, riskCell } from "./Review.tsx";
@@ -37,7 +38,11 @@ async function loadSeedTasks(): Promise<Task[]> {
 const tasks = await loadSeedTasks();
 const task = (n: number): Task => tasks.find((t) => t.number === n) as Task;
 const panel = (n: number, station: string): string =>
-  renderToStaticMarkup(<LineView task={task(n)} initialSelected={station} />).split('class="station-panel"')[1] ?? "";
+  renderToStaticMarkup(
+    <TestShell>
+      <LineView task={task(n)} initialSelected={station} />
+    </TestShell>,
+  ).split('class="station-panel"')[1] ?? "";
 const buttons = (html: string): string[] => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1] as string);
 
 describe("7.3 退回上一個標籤", () => {
@@ -77,7 +82,9 @@ describe("7.1 入口與分辨", () => {
     expect(html).toContain("開任務");
     expect(html).not.toContain("fac-");
     const home = renderToStaticMarkup(
-      <Home tasks={tasks} />,
+      <TestShell>
+        <Home tasks={tasks} />
+      </TestShell>,
     );
     expect(home).toContain("開新任務");
   });

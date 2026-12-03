@@ -85,7 +85,7 @@ describe("首頁（seed 模式）", async () => {
     const m = /<article[^>]*data-task="111"[\s\S]*?<\/article>/.exec(html);
     expect(m?.[0]).toContain("anomaly");
     expect(m?.[0]).toContain("異常");
-    expect(m?.[0]).toContain("station anomaly");
+    expect(m?.[0]).toMatch(/\bstation anomaly\b/);
   });
 
   it("沒異常的任務沒有異常標記", () => {
@@ -93,12 +93,12 @@ describe("首頁（seed 模式）", async () => {
     expect(m?.[0]).not.toContain("異常");
   });
 
-  it("走過兩次的路上寫 2，沒走的路與站是灰色", () => {
+  it("沒走的站帶「沒走」的 class，走過的不帶", () => {
     const m = /<article[^>]*data-task="112"[\s\S]*?<\/article>/.exec(html)?.[0] ?? "";
-    const walkedTwice = /<g class="edge walked"[^>]*data-count="[2-9]"[\s\S]*?<\/g>/.exec(m)?.[0] ?? "";
-    expect(walkedTwice).toMatch(/>2<\/text>/);
-    expect(m).toContain('class="edge unwalked"');
-    expect(m).toContain('fill="#c8c8c8"');
+    // 顏色改由 styles.css 的變數給，框只帶 class。
+    // 箭頭與次數：React Flow 在 server 端量不到停靠點，不畫箭頭，由 graph.test.ts 涵蓋。
+    expect(m).toMatch(/class="[^"]*\bstation unvisited\b[^"]*"/);
+    expect(m).toMatch(/class="[^"]*\bstation visited\b[^"]*"/);
   });
 
   it("每一筆任務八站橫排，標題、狀態標籤、類型標籤都在", () => {
@@ -117,7 +117,11 @@ describe("首頁（seed 模式）", async () => {
   });
 
   it("時間是絕對時間", () => {
-    const panel = renderToStaticMarkup(<LineView task={tasks.find((t) => t.number === 104)!} initialSelected="分辨" />);
+    const panel = renderToStaticMarkup(
+      <TestShell>
+        <LineView task={tasks.find((t) => t.number === 104)!} initialSelected="分辨" />
+      </TestShell>,
+    );
     expect(panel).toContain("2026-01-06 10:31 UTC");
   });
 });

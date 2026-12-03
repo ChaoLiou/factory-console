@@ -65,8 +65,8 @@
   - _Requirements: 1.2, 4.7, 6.1_
   - _Boundary: U3 版面與側欄_
 
-- [ ] 4. U4 產品產線圖
-- [ ] 4.1 `Line` 轉成圖的純函式
+- [x] 4. U4 產品產線圖
+- [x] 4.1 `Line` 轉成圖的純函式
   - 新增 `src/web/line/graph.ts` 與 `graph.test.ts`，不碰 DOM
   - 八站八個框、停靠點與表外標籤的框；`Line` 的每個 `PathEdge` 一個箭頭，不省略
   - 框的四種樣子（走過、現在、沒走、異常）判定與改版前相同
@@ -75,19 +75,21 @@
   - 可觀察完成狀態：`graph.test.ts` 通過，涵蓋：八站、箭頭數等於 `PathEdge` 數、沒走過的站與箭頭樣子是「沒走」、走過的不是、現在那一站與其他不同、異常、表外的路、次數標示；`src/shared/` 沒有變動
   - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: U4 產品產線圖_
-- [ ] 4.2 站的框與靜態顏色
+- [x] 4.2 站的框與靜態顏色
   - 新增 `src/web/line/StationBox.tsx`：可聚焦的按鈕，保留 `data-station` 屬性，異常加虛線外框，現在加粗外框
   - 新增 `src/web/styles.css`：走過、現在、沒走（灰）、異常、走過的箭頭、沒走過的箭頭，亮暗各一組變數
   - 色碼在亮、暗兩種模式下都量過對比，結果寫進 PR
   - 可觀察完成狀態：`styles.css` 對六個變數各有亮與暗兩組值；PR 內有量測表，顯示沒走過的灰與走過的綠、現在的藍、異常的紅在兩種模式下都分得出；現在與異常不只靠顏色分
+  - _偏離原計畫：量對比用 `contrast.test.ts` 讀 `styles.css` 算，留成測試。亮色的走過綠從 `#2b8a3e` 改 `#267a35`（白字對比 4.37 不到 4.5）。框用 Mantine 的 `UnstyledButton`，不直接寫 `<button>`，免得 U6 的掃描要開例外。停靠點的框是 `StopBox`，也放在 `StationBox.tsx`_
   - _Requirements: 3.4, 3.5, 3.6, 3.7, 6.8, 6.9, 6.10_
   - _Boundary: U4 產品產線圖_
-- [ ] 4.3 React Flow 唯讀圖與點擊展開
+- [x] 4.3 React Flow 唯讀圖與點擊展開
   - `src/web/line/LineView.tsx` 的 SVG 換成 React Flow，外層給固定高度，視窗固定、框全部可見
   - 關掉：拖動框、拉連線、平移縮放；滾輪放行給頁面；不放小地圖與縮放按鈕；不用動畫箭頭
   - 色彩模式跟 Mantine 算出的亮或暗同步
   - 點框（滑鼠、Enter、空白鍵）展開 `StationPanel`，再點收起；點擊由框自己處理，不靠 React Flow 的選取
   - 可觀察完成狀態：測試斷言圖的拖動、連線、縮放設定都是關的；模擬拖動後框位置不變；模擬點擊與鍵盤後展開內容與改版前的 `StationPanel` 一樣；一頁多筆任務時每筆一張圖、狀態互不影響
+  - _偏離原計畫：已裝的 `@xyflow/react` 是 13.0.3，色彩模式的屬性叫 `forceColorMode`。`LineView` 要在 `MantineProvider` 底下才畫得出來（用 `useComputedColorScheme`），`Home.test`、`actions.test` 因此多包 `TestShell`。React Flow 在 server 端量不到框的停靠點，不畫箭頭，所以 `Home.test` 原本斷言 SVG 箭頭的那條改成斷言框的 class，箭頭與次數由 `graph.test.ts` 涵蓋。框的外層節點被 React Flow 設成 `pointer-events: none`，`.station` 設回 `all`。鍵盤 Enter、空白鍵由原生按鈕處理，jsdom 不會把按鍵轉成點擊，測試只斷言它是可聚焦的按鈕並測點擊_
   - _Requirements: 3.1, 3.8, 3.9_
   - _Boundary: U4 產品產線圖_
 
