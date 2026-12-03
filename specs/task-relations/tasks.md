@@ -108,7 +108,7 @@
   - _Requirements: 3.2, 3.3, 3.5, 3.6, 4.1_
   - _Boundary: T6 提到呈現_
 
-- [ ] 7. T7 預覽與證據
+- [x] 7. T7 預覽與證據
 - [x] 7.1 初始資料涵蓋五種情況
   _偏離原計畫：新增八筆任務（#116–#123）而不是改既有的，所以 `routes.tasks.test.ts` 寫死的任務數 15 改成 23。_
   - `seed/issues.json` 加合成的 `relations`：有子任務的父任務、被還開著的任務擋住的、擋住者全部已關掉的、被別的任務提到的、沒有任何關係的，各至少一筆
@@ -117,10 +117,11 @@
   - 可觀察完成狀態：`npm run seed:verify` 通過；把其中一種的資料拿掉再跑，它失敗並指出缺哪一種；所有新增標題都以「範例：」開頭
   - _Requirements: 5.2, 5.3, 4.7_
   - _Boundary: T7 預覽與證據_
-- [ ] 7.2 預覽畫出三種關係
+- [x] 7.2 預覽畫出三種關係
   - `CONSOLE_SOURCE=seed` 的預覽首頁畫出拆分、先後、提到三種
   - 容許清單維持空的；有一個區域會變就列進去並寫理由
   - 驗證站錄首頁與依賴圖，亮暗各一份
   - 可觀察完成狀態：`CONSOLE_SOURCE=seed npm start` 開首頁，看得到父任務的進度合計、「在等」標記、依賴圖、「提到它的」；`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 全部通過；容許清單檔案沒有新增條目，或每一條有理由
+  - _偏離原計畫：驗證關卡照廠主決定跳過，worker 的 container 沒有瀏覽器。首頁與依賴圖亮暗各一份由 Claude 以 Playwright 在 seed 模式的 main（8a1b53b）上錄，結果見 #22 留言_
   - _Requirements: 5.1, 5.4, 4.7_
   - _Boundary: T7 預覽與證據_
