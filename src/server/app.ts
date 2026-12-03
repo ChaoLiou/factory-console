@@ -3,6 +3,8 @@ import { extname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import type { Source } from "./config.ts";
 import { guard, securityHeaders } from "./guard.ts";
+import { registerReadRoutes } from "./routes/read.ts";
+import type { ReadSource } from "./source/types.ts";
 
 export interface AppOptions {
   port: number;
@@ -11,6 +13,8 @@ export interface AppOptions {
   // 由 main.ts 注入。app 不匯入 credential，拿不到憑證本身。
   hasCredential: () => boolean;
   webRoot: string;
+  // 讀取來源。由 main.ts 注入；沒給就是沒有東西可讀。
+  reader?: ReadSource;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
@@ -46,21 +50,6 @@ const MIME: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-// 證據路徑：有 ..、反斜線、空位元組、或解析後跑出基底，一律不合法。
-export function isSafeEvidencePath(raw: string): boolean {
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    return false;
-  }
-  if (decoded.includes("\0") || decoded.includes("\\")) return false;
-  if (decoded.split("/").some((seg) => seg === "..")) return false;
-  const base = resolve("/evidence-base");
-  const full = resolve(base, decoded);
-  return full === base || full.startsWith(base + sep);
-}
-
 export function createApp(opts: AppOptions): Hono {
   const app = new Hono();
 
@@ -73,15 +62,7 @@ export function createApp(opts: AppOptions): Hono {
     c.json({ repo: opts.repo, has_credential: opts.hasCredential(), source: opts.source }),
   );
 
-  // 證據：B2 才送檔。B1 只負責擋壞路徑。
-  app.get("/api/pulls/:number/evidence/*", (c) => {
-    const prefix = `/api/pulls/${c.req.param("number")}/evidence/`;
-    const rest = c.req.path.startsWith(prefix) ? c.req.path.slice(prefix.length) : "";
-    if (!/^\d+$/.test(c.req.param("number")) || !isSafeEvidencePath(rest)) {
-      return c.text("證據路徑不合法", 400);
-    }
-    return c.text("找不到", 404);
-  });
+  registerReadRoutes(app, opts.reader);
 
   for (const path of POST_ROUTES) {
     app.post(path, (c) => {

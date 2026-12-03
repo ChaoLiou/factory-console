@@ -51,23 +51,26 @@ design 第 11 節第 1 題，廠主在 c00ab30 的 commit 訊息寫「是產線�
   - _Requirements: 2.2, 2.3_
   - _Boundary: B1 server 骨架與設定_
 
-- [ ] 2. B2 讀取層
-- [ ] 2.1 讀取來源介面與 GitHub 實作
-  - 新增 `src/server/source/types.ts`：讀取來源的介面
+- [x] 2. B2 讀取層
+- [x] 2.1 讀取來源介面與 GitHub 實作
+  - _偏離原計畫：證據檔案用 git blob 讀，不用 contents API，因為 contents 超過 1 MB 不回內容，而錄影會超過。讀之前先列目錄、比對檔名，所以 `..` 之類的路徑讀不到東西。_
+  - _偏離原計畫：`isSafeEvidencePath` 從 `app.ts` 搬到 `routes/read.ts`（design 5.2 本來就把 GET 放在那裡），而且空片段（`a//b`）也算不合法。_
+  - _偏離原計畫：`main.ts` 在 `github` 模式沒有憑證時不建讀取來源，證據與 diff 路徑回 404。_  - 新增 `src/server/source/types.ts`：讀取來源的介面
   - 新增 `src/server/source/github.ts`：用 Octokit 讀 design B2 列的每一種東西
   - 新增 `GET /api/pulls/:number/diff` 與 `GET /api/pulls/:number/evidence/*`
   - 不快取
   - 可觀察完成狀態：`github.ts` 裡沒有任何模組層級的快取變數；同一個請求打兩次，假 Octokit 被呼叫兩次；`specs/` 從預設分支讀，不讀筆電的工作目錄
   - _Requirements: 4.1, 4.2, 4.3, 5.10, 5.11, 5.12, 6.3, 6.4, 6.9, 8.1, 8.2, 12.1, 12.3_
   - _Boundary: B2 讀取層_
-- [ ] 2.2 筆電上的兩個檔案
+- [x] 2.2 筆電上的兩個檔案
   - 新增 `src/server/local/dispatch-state.ts`：讀 `.factory/dispatch-state.json`，照 `dispatch.py` 的 `signature()` 拆兩種格式，拆不開就原樣保留
   - 新增 `src/server/local/traces.ts`：對每一筆任務、每一站都回「沒有」
   - 可觀察完成狀態：測試輸入 `fac-ready` 拆出標籤、沒有 `phase`；輸入 `<標籤>|<phase>|<記號>` 拆出三段；輸入亂字串時 `DispatchRecord` 只有原始簽名；`traces.ts` 對任何輸入都回「沒有」
   - _Requirements: 6.6, 6.7, 6.8_
   - _Boundary: B2 讀取層_
-- [ ] 2.3 初始資料
-  - 新增 `src/server/source/seed.ts`，回跟 `github.ts` 一樣的形狀；`seed` 模式下 `local/` 兩個檔案改讀 `seed/`
+- [x] 2.3 初始資料
+  - _偏離原計畫：`seed/evidence/` 只有 `summary.md`，沒有截圖。實作站的 shell 不能建立二進位檔，PNG 寫不出來。B5 的完成狀態「證據區不點就看得到截圖」需要截圖，要有人補 `seed/evidence/pr-203/shot.png` 並在 `seed/pulls.json` 的證據留言裡連過去。_
+  - _偏離原計畫：「沒有真實任務的標題」用「標題一律以『範例：』開頭」來檢查，`seed-verify` 不去查 GitHub。_  - 新增 `src/server/source/seed.ts`，回跟 `github.ts` 一樣的形狀；`seed` 模式下 `local/` 兩個檔案改讀 `seed/`
   - 新增 `seed/` 底下 design 5.4 列的五項，全部合成
   - 新增 `scripts/seed-verify.mjs`，檢查 design 第 9 節最後一段列的每一種情況
   - 可觀察完成狀態：`npm run seed:verify` 通過；刪掉 `seed/issues.json` 裡「帶兩個狀態標籤」那一筆之後它失敗；`seed/` 裡沒有這個 repo 真實任務的標題
