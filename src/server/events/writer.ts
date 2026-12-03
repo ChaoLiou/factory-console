@@ -45,19 +45,29 @@ export async function postComment(ctx: EventContext, a: { issue: number; body: s
   }
 }
 
-// 5. commit 一個檔案：帶 sha。送出前重讀，sha 變了就不送。
+// 只收 specs/<feature>/ 底下四種檔。<feature> 的規則同 .factory/push-spec.sh。
+const SPEC_PATH = /^specs\/[A-Za-z0-9][A-Za-z0-9._-]*\/(spec\.json|requirements\.md|design\.md|tasks\.md)$/;
+
+// 5. commit 一個檔案：路徑受限、明確指定預設分支、帶 sha。送出前重讀，sha 變了就不送。
 export async function commitFile(
   ctx: EventContext,
   a: { path: string; content: string; sha: string; message: string },
 ): Promise<EventResult> {
+  if (!SPEC_PATH.test(a.path)) {
+    return { ok: false, error: `不允許的路徑：${a.path}。只收 specs/<feature>/ 底下的 spec.json、requirements.md、design.md、tasks.md` };
+  }
   try {
-    const now = (await ctx.request("GET /repos/{owner}/{repo}/contents/{path}", { path: a.path })).data as Data;
+    const repo = (await ctx.request("GET /repos/{owner}/{repo}", {})).data as Data;
+    const branch = String(repo.default_branch ?? "");
+    if (!branch) return { ok: false, error: "讀不到這個 repo 的預設分支" };
+    const now = (await ctx.request("GET /repos/{owner}/{repo}/contents/{path}", { path: a.path, ref: branch })).data as Data;
     if (now.sha !== a.sha) return { ok: false, error: STALE };
     const { data } = await ctx.request("PUT /repos/{owner}/{repo}/contents/{path}", {
       path: a.path,
       message: a.message,
       content: Buffer.from(a.content, "utf8").toString("base64"),
       sha: a.sha,
+      branch,
     });
     return urlOf(data, (d) => d.commit?.html_url);
   } catch (e) {
