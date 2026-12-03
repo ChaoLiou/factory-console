@@ -69,7 +69,7 @@
     },
     ".factory/tools.json": {
       "mode": "file",
-      "sha256": "26fc4f9e92ef5ff26eed50c82cf6ebfcb4feaa6f4f8cc7d9044859f412565b69"
+      "sha256": "ef41f35d9efa91f675e30f8d299de8721ef2302d0c4682ede297345f6dcf750b"
     },
     "CLAUDE.md": {
       "mode": "region",

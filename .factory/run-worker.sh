@@ -49,7 +49,12 @@ worker=(claude -p "載入 $skill 這份 skill，然後用它處理任務 #$task�
 
 要送多行文字上 GitHub 時，先寫進 .factory/tmp/ 底下的檔案，再用 --body-file。" \
   --allowedTools "${allowed[@]}" \
-  --output-format text)
+  --output-format stream-json --verbose)
+
+# 每一輪的動作存一份。不進版本控制。正式格式等任務 #3。
+root=$(cd -- "$here/.." && pwd)
+mkdir -p "$root/.factory/runs"
+run_log="$root/.factory/runs/$(date +%Y%m%d-%H%M%S)-${skill}-${task}.jsonl"
 
 # 哪幾站跑在 container 裡，看 factory.json 的 worker.container.skills。
 # 不在清單上的照舊在本機跑。
@@ -61,7 +66,9 @@ print(c.get("image", "") if sys.argv[2] in c.get("skills", []) else "")
 
 if [[ -z $image ]]; then
   # < /dev/null：工人不讀 stdin。不然它會吃掉呼叫端後面的輸入。
-  exec "${worker[@]}" < /dev/null
+  echo "動作紀錄：$run_log" >&2
+  "${worker[@]}" < /dev/null | python3 "$here/worker/stream-view.py" "$run_log"
+  exit "${PIPESTATUS[1]}"
 fi
 
 # ── container ──
@@ -82,7 +89,6 @@ else
   gh_token=$(gh auth token)
 fi
 
-root=$(cd -- "$here/.." && pwd)
 # worktree 的 .git 指回主 repo 的 .git，所以主 repo 一定要用同一個絕對路徑掛進去。
 main_root=$(cd -- "$(git -C "$root" rev-parse --git-common-dir)/.." && pwd)
 mounts=(-v "$main_root:$main_root")
@@ -90,6 +96,7 @@ mounts=(-v "$main_root:$main_root")
 
 name="fac-${skill}-${task}-$(date +%H%M%S)"
 echo "container：$name（$image）。看進度：docker logs -f $name" >&2
+echo "動作紀錄：$run_log" >&2
 
 export GH_TOKEN=$gh_token
 CLAUDE_CODE_OAUTH_TOKEN=$(<"$token_dir/claude-oauth-token")
@@ -101,6 +108,6 @@ exec docker run --rm --init --name "$name" \
   --label fac.skill="$skill" --label fac.task="$task" \
   --user "$(id -u):$(id -g)" \
   "${mounts[@]}" -w "$PWD" \
-  -e GH_TOKEN -e CLAUDE_CODE_OAUTH_TOKEN \
+  -e GH_TOKEN -e CLAUDE_CODE_OAUTH_TOKEN -e FAC_RUN_LOG="$run_log" \
   -e GIT_AUTHOR_NAME -e GIT_AUTHOR_EMAIL -e GIT_COMMITTER_NAME -e GIT_COMMITTER_EMAIL \
   "$image" "${worker[@]}" < /dev/null
