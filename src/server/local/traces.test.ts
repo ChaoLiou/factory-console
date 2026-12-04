@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getTrace, NO_TRACE, readTraceIndex } from "./traces.ts";
+import { readTraceIndex } from "./traces.ts";
 
 type Attrs = Record<string, string | number | boolean | undefined>;
 
@@ -66,17 +66,6 @@ afterEach(() => {
 function put(name: string, content: unknown) {
   writeFileSync(join(dir, name), typeof content === "string" ? content : JSON.stringify(content));
 }
-
-describe("getTrace（先保留）", () => {
-  it("對任何任務、任何站都回沒有", () => {
-    for (const n of [0, 1, 6, 9999, -1, Number.NaN]) {
-      for (const s of ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控", "亂"]) {
-        expect(getTrace(n, s)).toBe(NO_TRACE);
-      }
-    }
-    expect(NO_TRACE).toBeNull();
-  });
-});
 
 describe("readTraceIndex 歸站", () => {
   it("合法檔案：一輪帶出所有欄位", () => {
