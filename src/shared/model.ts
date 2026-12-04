@@ -14,6 +14,25 @@ export interface Console {
   repo: string;
   has_credential: boolean;
   source: "github" | "seed";
+  // 現在。github 模式是處理這次請求的時間，seed 模式是 seed/now.txt 那一行。
+  // 前端算「等了多久」只用 now - since，不讀瀏覽器的時鐘。
+  now: string;
+}
+
+// 任務在產品產線圖上的哪一框。
+export type Box =
+  | "畫面分支" | "規格關卡" | "審查關卡" | "驗證關卡"
+  | "入口" | "分辨" | "規格" | "實作" | "審查" | "驗證" | "上線" | "監控"
+  | "補資訊" | "待決定" | "不做"
+  | "異常";
+
+export type TaskState = "running" | "waiting" | "queued";
+
+export interface Place {
+  box: Box;
+  state: TaskState;
+  // 開始在這個狀態的時間。找不到就是 null。
+  since: string | null;
 }
 
 export interface GlossaryEntry {
@@ -162,6 +181,8 @@ export interface Task {
   status_labels: string[];
   kind_labels: string[];
   line: Line;
+  // 關掉的任務是 null。
+  place: Place | null;
   pulls: PullRequest[];
 }
 

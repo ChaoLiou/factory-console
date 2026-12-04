@@ -3,6 +3,8 @@ import type { Hono } from "hono";
 import type { DispatchRecord, Task } from "../../shared/model.ts";
 import { readGlossary } from "../glossary/glossary.ts";
 import { deriveLine } from "../line/derive.ts";
+import { derivePlace } from "../line/place.ts";
+import type { DispatchOutcome } from "../local/dispatch-outcome.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
@@ -19,6 +21,8 @@ export interface LineContext {
   account: string | null;
   // 動作紀錄索引。每一次呼叫重掃目錄，不快取；一次請求只呼叫一次。
   traces: () => TraceIndex;
+  // 派工結果。每一次呼叫重讀；沒給就是沒有結果。
+  dispatchOutcomes?: () => Record<number, DispatchOutcome>;
 }
 
 function toTask(
@@ -31,6 +35,17 @@ function toTask(
 ): Task {
   const matched = matchPulls(issue.number, pulls);
   const statusLabels = issue.labels.filter((l) => line.table.statusLabels.has(l));
+  const dispatch = line.dispatchRecords()[issue.number];
+  const derived = deriveLine({
+    task: issue,
+    timeline,
+    pulls: matched,
+    table: line.table,
+    dispatch,
+    waiting: computeWaiting(issue, statusLabels, specs),
+    account: line.account,
+    traces,
+  });
   return {
     number: issue.number,
     title: issue.title,
@@ -38,15 +53,16 @@ function toTask(
     state: issue.state,
     status_labels: statusLabels,
     kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
-    line: deriveLine({
+    line: derived,
+    place: derivePlace({
       task: issue,
+      statusLabels,
+      line: derived,
       timeline,
-      pulls: matched,
+      specs,
       table: line.table,
-      dispatch: line.dispatchRecords()[issue.number],
-      waiting: computeWaiting(issue, statusLabels, specs),
-      account: line.account,
-      traces,
+      dispatch,
+      outcome: line.dispatchOutcomes?.()[issue.number],
     }),
     pulls: matched.map((p) => toPullRequest(p, line.account)),
   };

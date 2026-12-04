@@ -17,6 +17,8 @@ export interface AppOptions {
   // 由 main.ts 注入。app 不匯入 credential，拿不到憑證本身。
   hasCredential: () => boolean;
   webRoot: string;
+  // 「現在」。seed 模式由 main.ts 注入固定的時間；沒給就是處理請求的時間。
+  now?: () => string;
   // 讀取來源。由 main.ts 注入；沒給就是沒有東西可讀。
   reader?: ReadSource;
   // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
@@ -69,7 +71,12 @@ export function createApp(opts: AppOptions): Hono {
   app.get("/api/health", (c) => c.text("ok"));
 
   app.get("/api/console", (c) =>
-    c.json({ repo: opts.repo, has_credential: opts.hasCredential(), source: opts.source }),
+    c.json({
+      repo: opts.repo,
+      has_credential: opts.hasCredential(),
+      source: opts.source,
+      now: opts.now ? opts.now() : new Date().toISOString(),
+    }),
   );
 
   registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir);
