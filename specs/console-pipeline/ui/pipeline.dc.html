@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>第 3 輪 A：照誰手上分排、照卡多久分大小</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F4F6}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family: 'Noto Sans TC', system-ui, sans-serif; color: #16181D; min-height: 100vh; background: #F3F4F6">
+<sc-if value="{{onTask}}" hint-placeholder-val="{{ false }}">
+<dc-import name="detail" task-n="{{taskN}}" on-back="{{back}}" hint-size="100%,1300px"></dc-import>
+</sc-if>
+<sc-if value="{{onMap}}" hint-placeholder-val="{{ true }}">
+<div style="box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 24px">產品產線</h1>
+<p style="margin: 0; font-size: 14px; color: #4B5563">ChaoLiou/factory-console · {{openCount}} 筆開著</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<sc-for list="{{stats}}" as="st" hint-placeholder-count="3">
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: {{st.bg}}; color: {{st.ink}}; font-size: 14px">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: {{st.color}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="{{st.fill}}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{st.icon}}"></path></svg></span>
+<strong style="font-size: 18px">{{st.count}}</strong>{{st.word}}
+</span>
+</sc-for>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #D1D5DB; background: #fff; font-size: 14px; cursor: pointer">開新任務</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 0; background: #16181D; color: #fff; font-size: 14px; cursor: pointer">跑一輪派工</button>
+</div>
+</header>
+
+<section aria-label="產線圖" style="background: #fff; border-radius: 12px; border: 1px solid #E5E7EB; overflow-x: auto">
+<div style="position: relative; width: 1400px; height: 970px; margin: 0 auto">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
+<div style="position: absolute; left: 0; top: {{b.y}}px; width: 1400px; height: {{b.h}}px; background: {{b.bg}}"></div>
+<span style="position: absolute; left: 20px; top: {{b.ty}}px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: {{b.ink}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>{{b.name}}<span style="font-weight: 400; color: #4B5563">{{b.sub}}</span></span>
+</sc-for>
+<svg aria-hidden="true" width="1400" height="970" style="position: absolute; left: 0; top: 0">
+<defs><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#9CA3AF"></path></marker></defs>
+<g stroke="#9CA3AF" stroke-width="2" fill="none" marker-end="url(#ah4)">
+<path d="M110 400H132"></path><path d="M244 400H266"></path><path d="M488 400H510"></path><path d="M752 400H774"></path><path d="M946 400H968"></path><path d="M1140 400H1162"></path><path d="M1264 400H1286"></path>
+<path d="M360 366V304"></path><path d="M396 304V364"></path>
+<path d="M843 366V304"></path><path d="M879 304V364"></path>
+<path d="M1037 366V304"></path><path d="M1073 304V364"></path>
+<path d="M189 366V304"></path><path d="M244 250C290 260 300 320 300 364"></path>
+<path d="M170 486V724"></path><path d="M224 486C224 640 330 640 330 724"></path>
+<path d="M234 366C300 322 600 322 632 364"></path>
+</g>
+</svg>
+<span style="position: absolute; left: 440px; top: 316px; font-size: 12px; color: #4B5563; background: #fff; padding: 0 4px">簡單：跳過規格</span>
+
+<sc-for list="{{blocks}}" as="bk" hint-placeholder-count="15">
+<div style="position: absolute; left: {{bk.x}}px; top: {{bk.y}}px; width: {{bk.w}}px; height: {{bk.h}}px; box-sizing: border-box; border-radius: 10px; border: {{bk.border}}; background: {{bk.bg}}; padding: 8px; display: flex; flex-direction: column; gap: 5px; overflow: hidden">
+<button type="button" onClick="{{bk.pick}}" aria-label="{{bk.name}}：{{bk.count}} 筆" style="display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; min-height: 30px; cursor: pointer; text-align: left; color: #16181D">
+<span style="flex: none; width: 26px; height: 26px; border-radius: 6px; background: {{bk.iconBg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{bk.iconInk}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{bk.icon}}"></path></svg></span>
+<span style="font-size: 14px; font-weight: 700; white-space: nowrap">{{bk.name}}</span>
+<span style="margin-left: auto; font-size: 13px; font-weight: 700; color: {{bk.countInk}}">{{bk.countText}}</span>
+</button>
+<sc-for list="{{bk.items}}" as="it" hint-placeholder-count="2">
+<button type="button" onClick="{{it.open}}" style="display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 3px 6px 3px 3px; border-radius: 6px; border: 1px solid {{it.line}}; background: #fff; cursor: pointer; text-align: left; font-size: 12px; color: #16181D">
+<span style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: {{it.color}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="{{it.fill}}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.icon}}"></path></svg></span>
+<span style="flex: none; color: #4B5563">#{{it.n}}</span>
+<sc-if value="{{bk.wide}}" hint-placeholder-val="{{ true }}"><span style="flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{it.t}}</span></sc-if>
+<sc-if value="{{it.showAge}}" hint-placeholder-val="{{ true }}"><span style="flex: none; padding: 1px 6px; border-radius: 999px; font-size: 11px; background: {{it.ageBg}}; color: {{it.ageInk}}">{{it.ageText}}</span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{bk.hasMore}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{bk.pick}}" style="min-height: 28px; border-radius: 6px; border: 1px dashed #9CA3AF; background: #F9FAFB; cursor: pointer; font-size: 12px; color: #374151">＋{{bk.more}} 筆</button>
+</sc-if>
+<sc-if value="{{bk.hasNote}}" hint-placeholder-val="{{ false }}">
+<span style="margin-top: auto; font-size: 11px; color: #4B5563">{{bk.note}}</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; padding: 12px 16px; border-top: 1px solid #E5E7EB; font-size: 12px; color: #374151; align-items: center">
+<sc-for list="{{legend}}" as="lg" hint-placeholder-count="4">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: {{lg.radius}}; background: {{lg.color}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="{{lg.fill}}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{lg.icon}}"></path></svg></span>{{lg.word}}</span>
+</sc-for>
+<span>框的大小：照這座工廠的紀錄，卡越久的站框越大</span>
+</div>
+</section>
+
+<sc-if value="{{hasNode}}" hint-placeholder-val="{{ true }}">
+<section aria-label="這一站" style="background: #fff; border-radius: 12px; border: 1px solid #E5E7EB; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-size: 18px">{{nodeName}}</h2>
+<p style="margin: 0; font-size: 14px; color: #4B5563">{{nodeCount}} 筆 · 點一筆打開整頁</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px">
+<sc-for list="{{nodeItems}}" as="it" hint-placeholder-count="6">
+<button type="button" onClick="{{it.open}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #E5E7EB; background: #fff; cursor: pointer; text-align: left; font-size: 14px; color: #16181D">
+<span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: {{it.color}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="{{it.fill}}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.icon}}"></path></svg></span>
+<span style="flex: 1 1 auto">#{{it.n}} {{it.t}}</span>
+<span style="font-size: 12px; padding: 1px 8px; border-radius: 999px; background: {{it.ageBg}}; color: {{it.ageInk}}">{{it.ageText}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1460,"height":1300}}'>
+// 分布照 factory-console 32 筆任務的真實紀錄：待決定、規格關卡、排隊等實作卡最久，其他多半幾分鐘就過。
+const TASKS = [
+  { n: 3, t: '動作紀錄：每一輪留下 span', node: '待決定', s: 'wait', age: 382, label: 'fac-needs-decision', path: '入口 → 分辨 → 待決定', now: '要不要做，等你決定。已經 16 天。', action: '決定' },
+  { n: 61, t: '加深色模式', node: '待決定', s: 'wait', age: 75, label: 'fac-needs-decision', path: '入口 → 分辨 → 待決定', now: '要不要做，等你決定。', action: '決定' },
+  { n: 62, t: '任務內文像指令：請確認', node: '待決定', s: 'wait', age: 38, label: 'fac-needs-decision', path: '入口 → 待決定', now: '入口站看到疑似指令，照實引用，等你看。', action: '決定' },
+  { n: 63, t: '通知廠主', node: '待決定', s: 'wait', age: 5, label: 'fac-needs-decision', path: '入口 → 分辨 → 待決定', now: '要不要做，等你決定。', action: '決定' },
+  { n: 64, t: '手機上也能看', node: '待決定', s: 'wait', age: 1, label: 'fac-needs-decision', path: '入口 → 分辨 → 待決定', now: '要不要做，等你決定。', action: '決定' },
+  { n: 53, t: '匯出工廠帳本', node: '補資訊', s: 'wait', age: 3, label: 'fac-needs-info', path: '入口 → 分辨 → 補資訊', now: '分辨站問了 2 個問題，等你回答。', action: '回答問題' },
+  { n: 58, t: '控制台畫面改版', node: '畫面分支', s: 'wait', age: 2, label: 'ui-branch', path: '入口 → 畫面分支', now: '第 3 輪方案等你看。', action: '看方案' },
+  { n: 41, t: '規格頁加搜尋', node: 'G規格', s: 'wait', age: 21, label: 'fac-needs-spec', path: '入口 → 分辨 → 規格', now: 'design.md 等你核准。全文在下面。', action: '核准 design.md' },
+  { n: 42, t: '帳本頁的四個指標', node: 'G規格', s: 'wait', age: 6, label: 'fac-needs-spec', path: '入口 → 分辨 → 規格', now: 'requirements.md 等你核准。全文在下面。', action: '核准 requirements.md' },
+  { n: 43, t: '關卡頁的鍵盤操作', node: 'G規格', s: 'wait', age: 3, label: 'fac-needs-spec', path: '入口 → 分辨 → 規格', now: 'tasks.md 等你核准。全文在下面。', action: '核准 tasks.md' },
+  { n: 65, t: '派工排程', node: 'G規格', s: 'wait', age: 1, label: 'fac-needs-spec', path: '入口 → 分辨 → 規格', now: 'requirements.md 等你核准。全文在下面。', action: '核准 requirements.md' },
+  { n: 66, t: '帳本頁分頁', node: '規格', s: 'run', age: 0.2, label: 'fac-needs-spec', path: '入口 → 分辨 → 規格', now: '規格站的工人正在寫 requirements.md。' },
+  { n: 52, t: '關掉的任務要能收合', node: '分辨', s: 'run', age: 0.05, label: 'fac-triage', path: '入口 → 分辨', now: '分辨站的工人正在判類型與大小。' },
+  { n: 44, t: '派工紀錄頁', node: '實作', s: 'run', age: 0.2, label: 'fac-ready', path: '入口 → 分辨 → 實作', now: '實作站的工人正在寫 code。容器跑了 12 分鐘。' },
+  { n: 49, t: 'guard.ts 改 Origin 判斷', node: 'G審查', s: 'wait', age: 14, label: 'fac-review-flagged', path: '入口 → 分辨 → 實作 → 審查', now: '風險說明標了 2 點。難撤銷、大範圍：要逐行讀 diff。', action: '讀完 diff，送出 review' },
+  { n: 67, t: '退回時寫原因', node: 'G審查', s: 'wait', age: 1, label: 'fac-review-flagged', path: '入口 → 分辨 → 實作 → 審查', now: '風險說明標了 1 點。', action: '看風險說明' },
+  { n: 47, t: '退回按鈕加確認', node: '審查', s: 'run', age: 0.02, label: 'fac-in-pr', path: '入口 → 分辨 → 規格 → 實作 → 審查', now: '審查站的工人正在寫風險說明。' },
+  { n: 48, t: '頂端文案', node: '驗證', s: 'run', age: 0.1, label: 'fac-review-clean', path: '入口 → 分辨 → 實作 → 審查 → 驗證', now: '驗證站的工人正在錄證據。' },
+  { n: 50, t: '關聯圖可以縮放', node: 'G驗證', s: 'wait', age: 2, label: 'fac-evidence', path: '入口 → 分辨 → 規格 → 實作 → 審查 → 實作 → 審查 → 驗證', now: '證據貼上了，展開在下面。看完可以合併。', action: '合併 PR #51' }
+].concat(['證據圖片載不出來', '規格頁的目錄排序', '派工按鈕加冷卻', '關係圖的箭頭重疊', '頂端顯示 CI 狀態', '時間改成相對時間', '空狀態的文案', '搜尋任務編號', '錯誤訊息照實顯示']
+  .map((t, i) => ({ n: 70 + i, t, node: '實作', s: 'queue', age: 9 - i, label: 'fac-ready', path: '入口 → 分辨 → 實作', now: '排隊中。parallel 是 1，前面還有 ' + (i + 1) + ' 筆。' })));
+const PLACE = { G規格: '規格關卡', G審查: '審查關卡', G驗證: '驗證關卡' };
+const COLOR = { run: '#2563EB', wait: '#EA580C', queue: '#6B7280' };
+const WORD = { run: '工人跑中', wait: '等你', queue: '排隊' };
+const ageText = (h) => h >= 24 ? Math.round(h / 24) + ' 天' : (h >= 1 ? Math.round(h) + ' 小時' : Math.max(1, Math.round(h * 60)) + ' 分');
+const IC = {
+  入口: 'M3 12h5l2 3h4l2-3h5M5 5h14l2 7v7H3v-7z', 分辨: 'M6 3v5a6 6 0 0 0 6 6M18 3v5a6 6 0 0 1-6 6v7',
+  規格: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 實作: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14',
+  審查: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM16 16l5 5', 驗證: 'M3 7h12v10H3zM15 10l6-3v10l-6-3',
+  上線: 'M12 16V4M6 10l6-6 6 6M4 20h16', 監控: 'M3 12h4l3-7 4 14 3-7h4',
+  補資訊: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5',
+  待決定: 'M12 3v18M12 6h7l2 2.5-2 2.5h-7M12 13H5l-2 2.5L5 18h7', 不做: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM6 6l12 12',
+  畫面分支: 'M3 4h18v16H3zM3 9h18M9 9v11', gate: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  run: 'M8 5l11 7-11 7z', wait: 'M12 4a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 20a7 7 0 0 1 14 0', queue: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',
+  hand: 'M12 4a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM5 20a7 7 0 0 1 14 0', line: 'M3 12h18M15 6l6 6-6 6', pause: 'M9 5v14M15 5v14', old: 'M12 3l10 18H2zM12 10v5M12 18v.5',
+  tag: 'M3 12V3h9l9 9-9 9zM7.5 7.5h.01', term: 'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5', chat: 'M4 5h16v11H9l-5 4z',
+  pr: 'M6 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM6 7v10M6 17a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM18 17a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM18 17V9a3 3 0 0 0-3-3h-4M13 4l-2 2 2 2',
+  link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', back: 'M15 6l-6 6 6 6', path: 'M5 6a2 2 0 1 0 0 .1M19 18a2 2 0 1 0 0 .1M5 8v3a3 3 0 0 0 3 3h8a3 3 0 0 1 3 3'
+};
+IC.G規格 = IC.gate; IC.G審查 = IC.gate; IC.G驗證 = IC.gate;
+
+// 框：照誰手上分三排；大小照真實紀錄卡多久。cap 是框裡最多放幾筆。
+const BLOCKS = [
+  { key: '畫面分支', name: '畫面分支', x: 20, y: 170, w: 224, h: 130, cap: 2, owner: true, icon: IC.畫面分支 },
+  { key: 'G規格', name: '規格關卡', x: 268, y: 50, w: 220, h: 250, cap: 5, owner: true, icon: IC.gate },
+  { key: 'G審查', name: '審查關卡', x: 776, y: 130, w: 170, h: 170, cap: 3, owner: true, icon: IC.gate, note: '↩ 可退回實作' },
+  { key: 'G驗證', name: '驗證關卡', x: 970, y: 170, w: 170, h: 130, cap: 2, owner: true, icon: IC.gate, note: '↩ 可退回實作' },
+  { key: '入口', name: '入口', x: 20, y: 366, w: 90, h: 110, cap: 1, icon: IC.入口 },
+  { key: '分辨', name: '分辨', x: 134, y: 366, w: 110, h: 120, cap: 2, icon: IC.分辨 },
+  { key: '規格', name: '規格', x: 268, y: 366, w: 220, h: 120, cap: 2, icon: IC.規格 },
+  { key: '實作', name: '實作', x: 512, y: 366, w: 240, h: 300, cap: 6, icon: IC.實作 },
+  { key: '審查', name: '審查', x: 776, y: 366, w: 170, h: 120, cap: 2, icon: IC.審查 },
+  { key: '驗證', name: '驗證', x: 970, y: 366, w: 170, h: 120, cap: 2, icon: IC.驗證 },
+  { key: '上線', name: '上線', x: 1164, y: 366, w: 100, h: 110, cap: 1, icon: IC.上線 },
+  { key: '監控', name: '監控', x: 1288, y: 366, w: 90, h: 110, cap: 1, icon: IC.監控, note: '↩ 開新任務' },
+  { key: '補資訊', name: '補資訊', x: 20, y: 726, w: 224, h: 130, cap: 2, owner: true, icon: IC.補資訊 },
+  { key: '待決定', name: '待決定', x: 268, y: 726, w: 484, h: 226, cap: 5, owner: true, icon: IC.待決定 },
+  { key: '不做', name: '不做', x: 776, y: 726, w: 170, h: 70, cap: 0, icon: IC.不做, fixed: '6 筆', note: '任務留著' }
+];
+const RANK = { run: 0, wait: 1, queue: 2 };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: 'map', task: null, node: '待決定' }; }
+  renderVals() {
+    const mk = (t) => {
+      const old = t.s === 'wait' && t.age >= 24, mid = t.s === 'wait' && t.age >= 4;
+      return { ...t, color: COLOR[t.s], icon: IC[t.s], fill: t.s === 'run' ? '#fff' : 'none', ageText: ageText(t.age),
+        showAge: t.s === 'wait', ageBg: old ? '#9A3412' : (mid ? '#FED7AA' : '#F3F4F6'), ageInk: old ? '#fff' : '#16181D',
+        line: old ? '#9A3412' : (t.s === 'wait' ? '#FDBA74' : '#E5E7EB'), open: () => this.setState({ view: 'task', task: t.n }) };
+    };
+    const sorted = (key) => TASKS.filter((t) => t.node === key).sort((a, b) => RANK[a.s] - RANK[b.s] || (a.s === 'wait' ? b.age - a.age : 0));
+    const blocks = BLOCKS.map((b) => {
+      const all = sorted(b.key);
+      const waits = all.filter((t) => t.s === 'wait').length, runs = all.filter((t) => t.s === 'run').length;
+      const sel = b.key === this.state.node;
+      const tone = waits ? 'wait' : (runs ? 'run' : 'idle');
+      return { ...b, items: all.slice(0, b.cap).map(mk), more: Math.max(0, all.length - b.cap), hasMore: all.length > b.cap,
+        wide: b.w >= 170, count: all.length, countText: b.fixed || (all.length ? all.length : '—'), hasNote: !!b.note,
+        countInk: tone === 'wait' ? '#C2410C' : (tone === 'run' ? '#1D4ED8' : '#6B7280'),
+        bg: tone === 'wait' ? '#FFF7ED' : '#fff',
+        iconBg: tone === 'wait' ? '#EA580C' : (tone === 'run' ? '#2563EB' : '#E5E7EB'), iconInk: tone === 'idle' ? '#4B5563' : '#fff',
+        border: sel ? '2px solid #16181D' : (tone === 'wait' ? '1px solid #FDBA74' : (tone === 'run' ? '1px solid #93C5FD' : (b.owner ? '1px dashed #D1D5DB' : '1px solid #E5E7EB'))),
+        pick: () => this.setState({ node: b.key }) };
+    });
+    const count = (s) => TASKS.filter((t) => t.s === s).length;
+    const oldest = Math.max(...TASKS.filter((t) => t.s === 'wait').map((t) => t.age));
+    const nodeItems = this.state.node ? sorted(this.state.node).map(mk) : [];
+    const nb = BLOCKS.find((b) => b.key === this.state.node);
+    return { onTask: this.state.view === 'task', onMap: this.state.view === 'map', taskN: this.state.task,
+      back: () => this.setState({ view: 'map' }), openCount: TASKS.length, blocks, nodeItems, nodeCount: nodeItems.length, hasNode: !!nb, nodeName: nb ? nb.name : '',
+      bands: [
+        { y: 0, h: 312, ty: 10, name: '等你決定', sub: '關卡', icon: IC.hand, bg: '#FFFBF5', ink: '#9A3412' },
+        { y: 312, h: 372, ty: 330, name: '產線', sub: '工人在做', icon: IC.line, bg: '#fff', ink: '#1E3A8A' },
+        { y: 684, h: 286, ty: 698, name: '停下來', sub: '等你補話或決定', icon: IC.pause, bg: '#FFFBF5', ink: '#9A3412' }
+      ],
+      stats: [
+        { count: count('wait'), word: '等你 · 最久 ' + ageText(oldest), color: '#EA580C', bg: '#FFEDD5', ink: '#7C2D12', icon: IC.wait, fill: 'none' },
+        { count: count('run'), word: '跑中', color: '#2563EB', bg: '#DBEAFE', ink: '#1E3A8A', icon: IC.run, fill: '#fff' },
+        { count: count('queue'), word: '排隊', color: '#6B7280', bg: '#E5E7EB', ink: '#1F2937', icon: IC.queue, fill: 'none' }
+      ],
+      legend: [
+        { word: '工人跑中', color: '#2563EB', icon: IC.run, fill: '#fff', radius: '50%' },
+        { word: '等你', color: '#EA580C', icon: IC.wait, fill: 'none', radius: '50%' },
+        { word: '排隊', color: '#6B7280', icon: IC.queue, fill: 'none', radius: '50%' },
+        { word: '等超過一天（深色標籤）', color: '#9A3412', icon: IC.old, fill: 'none', radius: '4px' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>
