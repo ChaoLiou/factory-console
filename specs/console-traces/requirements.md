@@ -52,7 +52,7 @@
 
 **方案：** `ui/traces-hybrid.html` —— 兩個方案混合：卡的上半是一站的總計（輪數、失敗、token、費用、被擋、模型），下半是一輪一列，點開看工具呼叫。失敗多次與偏高在總計與列上標出來。
 
-`ui/traces-timeline.html` 與 `ui/traces-summary.html` 是上一輪的兩個方案，廠主已選混合，兩個都不再是方案，只留作紀錄。
+上一輪的兩個方案（`traces-timeline.html`、`traces-summary.html`）廠主選了混合，已從 `ui/` 移除，留在 git 歷史（commit 1047e9f）。
 
 **依據：**
 
