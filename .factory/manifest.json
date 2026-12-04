@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "9dc1f98",
-    "commit": "9dc1f989fbde663de39fd6f6b54e070787e59000"
+    "version": "e50cec3",
+    "commit": "e50cec3ed59b2740c590979b8a58b5743e37e789"
   },
   "tier": "L3",
   "console": {
@@ -33,7 +33,7 @@
     },
     ".claude/skills/fac-monitor/SKILL.md": {
       "mode": "file",
-      "sha256": "69628bd316b2a63b493f5d432cc31e4031d2db7ebb4beadd1e5f82b033d74407"
+      "sha256": "6e5153550d620ea6a0ac8d1663838d354907915f7722c1d88a123dc3513eb84c"
     },
     ".claude/skills/fac-review/SKILL.md": {
       "mode": "file",
@@ -45,7 +45,7 @@
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
-      "sha256": "7f9197c290c247dcefdcb09c2ba2d178daecb92a2e3bffc573b8dfe313f0278b"
+      "sha256": "f463ffd59fee06a4d77b979d450f870b36e1b3059ce691dc0c5f318fc03e8351"
     },
     ".claude/skills/fac-triage/SKILL.md": {
       "mode": "file",
@@ -55,6 +55,10 @@
       "mode": "file",
       "sha256": "b7a0bced07cb099356ba44fa17e2a8b2b0ae9be822966e057f9176d440000574"
     },
+    ".factory/approve-spec.sh": {
+      "mode": "file",
+      "sha256": "389555d149ffa0330b26e7ecf4026a8c46b1dba85a3520d539a702575ccb1da8"
+    },
     ".factory/ci.py": {
       "mode": "file",
       "sha256": "469f586d5f2e274ef3a4a9b3ec307f406e5f75ea16b50f123cc490d9574c6f0b"
@@ -63,21 +67,29 @@
       "mode": "file",
       "sha256": "ff16024af9ab49546bc6267c2a16b3530d6394a7aa5baf1d72ad85ea88367d01"
     },
+    ".factory/gh-events.py": {
+      "mode": "file",
+      "sha256": "dcb9e9aaac8eba2e5d2d9fb7270699ca5480e03ced420b07fe214f62d3605ed9"
+    },
     ".factory/preview.sh": {
       "mode": "file",
       "sha256": "1ec770014270632be4b0eb8ab8735760cd5bd6428d7751284e239f80c8cb2104"
     },
     ".factory/push-spec.sh": {
       "mode": "file",
-      "sha256": "763c8733df51a4fcc6087deba4b8312dbc0b82b0c0f9d2076e6decb39e531ca1"
+      "sha256": "1ed56fdde40a045056bbf78b8a4c31dfc7738024d5d9446f481fd53f475a25cb"
     },
     ".factory/security.md": {
       "mode": "file",
       "sha256": "6465e622ec46c9f5283fe80f116262479f04feb8ccdda8e3077bb835e822eefb"
     },
+    ".factory/spec-git.sh": {
+      "mode": "file",
+      "sha256": "0aac42ad2e71e4ff8d503c89316796c4d01b2d0fd665c3f8215469da4c3b3fc4"
+    },
     ".factory/tools.json": {
       "mode": "file",
-      "sha256": "7e2afe6039d2648513cab1247651d5e88aa58b5259f403397543954951d4648a"
+      "sha256": "2331242490520ece3343787232787ca0a7fd1a624097960e8530415455cc68af"
     },
     ".factory/trace.py": {
       "mode": "file",
@@ -89,11 +101,11 @@
     },
     "CLAUDE.md": {
       "mode": "region",
-      "sha256": "adbf226373db2a265d5905f8b731067c8eec1ade7287d2640a2d8c7765bdbbc0"
+      "sha256": "1412093a1307c105a232c5e67ec9f911474c10e449076c455ee72062202feec2"
     },
     "CONTEXT.md": {
       "mode": "region",
-      "sha256": "d8763619f466243ac6ce0d40f6a95ff41398035ab4e0f09b9341b30b51e9ab42"
+      "sha256": "54894a50db5e5ba0225fd3ed0ac06e7cc377ba58d7acdcedcd06539f646b3671"
     }
   }
 }
