@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "5887c34",
-    "commit": "5887c347f288b8c584e9e239c4ea5422d17cd117"
+    "version": "d2938bd",
+    "commit": "d2938bdb5d126960a82987364b7f6ff30c9a344b"
   },
   "tier": "L3",
   "console": {
@@ -61,7 +61,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "ae0b97a29a3194a40cf70728a10f96c08f16156c63f8d7fa6686647573ea1efc"
+      "sha256": "6d8f7a03ea8e284b8e541becce55cc94e8d9fd24445a99d7912e2b3570103c2a"
     },
     ".factory/push-spec.sh": {
       "mode": "file",
