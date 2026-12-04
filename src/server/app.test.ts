@@ -131,7 +131,12 @@ describe("路由", () => {
   it("GET /api/console 回 Console，含 has_credential，且不含憑證", async () => {
     const { app } = make(true);
     const res = await get(app, "/api/console");
-    expect(await res.json()).toEqual({ repo: "a/b", has_credential: true, source: "github" });
+    expect(await res.json()).toEqual({
+      repo: "a/b",
+      has_credential: true,
+      source: "github",
+      now: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    });
     const { app: app2 } = make(false);
     expect((await (await get(app2, "/api/console")).json()).has_credential).toBe(false);
   });

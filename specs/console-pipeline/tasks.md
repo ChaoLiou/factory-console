@@ -6,24 +6,26 @@
 
 截圖與錄影不是實作站的完成狀態。每一塊要的畫面證據寫在「驗證站的證據」，由驗證站在預覽裡錄。
 
-- [ ] 1. B1 位置推導
-- [ ] 1.1 `Place` 型別與 `Console.now`
+- [x] 1. B1 位置推導
+- [x] 1.1 `Place` 型別與 `Console.now`
   - `src/shared/model.ts` 加 `Box`、`TaskState`、`Place`；`Task` 加 `place: Place | null`；`Console` 加 `now: string`
   - seed 模式的 `now` 讀 `seed/now.txt`，讀不到或不是 ISO 8601 就啟動失敗。這一塊同時新增 `seed/now.txt`，B3 不再新增
   - github 模式的 `now` 是處理請求的時間
   - 可觀察完成狀態：`CONSOLE_SOURCE=seed` 下 `GET /api/console` 回的 `now` 等於 `seed/now.txt` 那一行；把那一行改成 `abc` 時 server 起不來，錯誤訊息寫出檔名。兩種情況各有一條測試
   - _Requirements: 3.5, 11.4_
   - _Boundary: B1 位置推導_
-- [ ] 1.2 讀派工結果與組簽名
+- [x] 1.2 讀派工結果與組簽名
   - 新增 `src/server/local/dispatch-outcome.ts`：讀 `.factory/dispatch-outcome.json`，seed 模式讀 `seed/dispatch-outcome.json`。檔案不在或壞掉回空的，不丟錯
   - 加一支組簽名的函式，規則照 `dispatch.py` 的 `signature()`
   - 可觀察完成狀態：測試裡同一組資料，組出來的簽名丟進 `parseSignature` 拆回原本的標籤、phase、三道記號；`dispatch-outcome.json` 不存在時讀出空物件的測試通過
   - _Requirements: 3.1_
   - _Boundary: B1 位置推導_
-- [ ] 1.3 `place.ts`：框、狀態、等多久的起點
+- [x] 1.3 `place.ts`：框、狀態、等多久的起點
   - 照 design B1 的框決定表（11 列）、狀態表（3 列）、跑中規則、`since` 表寫
   - `routes/read.ts` 的 `toTask` 在 `deriveLine` 之後填 `place`；關掉的任務填 null
   - 可觀察完成狀態：`place.test.ts` 對框決定表每一列各有一筆通過，另有四條邊界條件（兩個狀態標籤、`ui-branch` 加 `fac-needs-spec`、派工檔讀不到、`spec.json` 壞掉）各一筆；跑中規則四種情況各一筆；`GET /api/tasks` 回的每一筆開著的任務都有 `place`
+  - _偏離原計畫：框決定表第 11 列對到的標籤不在派工表的站裡（表外的標籤）時，design 沒寫放哪。放「異常」，因為 `Box` 沒有別的格子可放且不能猜。沒有對應的測試列，因為 design 沒有這一種情況_
+  - _偏離原計畫：`LineContext` 的 `dispatchOutcomes` 是選填，既有測試不用改；`AppOptions` 加選填的 `now`，seed 模式由 `main.ts` 讀 `seed/now.txt` 注入_
   - _Requirements: 1.6, 1.7, 3.1, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: B1 位置推導_
 
