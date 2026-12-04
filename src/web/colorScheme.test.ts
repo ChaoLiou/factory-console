@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useMantineColorScheme } from "@mantine/core";
 import { act, createElement, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLOR_SCHEME_KEY } from "./colorScheme.ts";
 import { theme } from "./theme.ts";
@@ -10,6 +10,11 @@ import { TestShell } from "./testing.tsx";
 type Scheme = "light" | "dark" | "auto";
 let setScheme: (s: Scheme) => void = () => {};
 let systemDark = false;
+let roots: Root[] = [];
+// 記下還沒觸發也沒清掉的計時器。測試環境拆掉之後才觸發的計時器會碰到不存在的 document（#55）。
+const pending = new Set<number>();
+const realSetTimeout = window.setTimeout;
+const realClearTimeout = window.clearTimeout;
 
 function Probe(): ReactNode {
   const { setColorScheme } = useMantineColorScheme();
@@ -23,6 +28,19 @@ beforeAll(() => {
 
 beforeEach(() => {
   systemDark = false;
+  pending.clear();
+  window.setTimeout = ((fn: () => void, ms?: number) => {
+    const id = realSetTimeout(() => {
+      pending.delete(id);
+      fn();
+    }, ms);
+    pending.add(id);
+    return id;
+  }) as typeof window.setTimeout;
+  window.clearTimeout = ((id?: number) => {
+    if (id !== undefined) pending.delete(id);
+    realClearTimeout(id);
+  }) as typeof window.clearTimeout;
   window.matchMedia = ((query: string) => ({
     matches: systemDark,
     media: query,
@@ -38,7 +56,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => {
+    for (const r of roots) r.unmount();
+  });
+  roots = [];
   document.body.innerHTML = "";
+  window.setTimeout = realSetTimeout;
+  window.clearTimeout = realClearTimeout;
+  expect(pending.size, "測試結束時還有沒清掉的計時器").toBe(0);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -50,7 +75,9 @@ async function mount(): Promise<void> {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createRoot(host).render(createElement(TestShell, null, createElement(Probe)));
+    const root = createRoot(host);
+    roots.push(root);
+    root.render(createElement(TestShell, null, createElement(Probe)));
   });
 }
 
