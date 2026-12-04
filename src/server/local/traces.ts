@@ -1,7 +1,255 @@
-// 動作紀錄的位置。第一版對每一筆任務、每一站都回「沒有」。
-// #3 定了格式之後只改這一個檔案。
+import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { join, sep } from "node:path";
+import type { Station } from "../../shared/model.ts";
+import { STATION_SKILL } from "../line/table.ts";
+
+// 動作紀錄的位置。控制台只讀，不寫。格式由 .factory/trace.py 寫出（OTLP JSON）。
+
+// 單檔上限。超過就略過，避免一個壞檔拖垮每一次請求。
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+// 工具呼叫輸入的上限，以 Unicode 字元計。
+export const INPUT_MAX_CHARS = 300;
+
+export type RoundResult = "success" | "failure" | "other";
+
+export interface ToolCallRead {
+  name: string;
+  input: string;
+  input_truncated: boolean;
+  started_at: string | null;
+  denied: boolean;
+  failed: boolean;
+}
+
+// 讀出來的一輪。缺的欄位是 null，不是 0。偏高的標示由 T2 算。
+export interface RoundRead {
+  id: string;
+  started_at: string;
+  result: RoundResult;
+  turns: number | null;
+  model: string | null;
+  tokens: number | null;
+  cost: number | null;
+  blocked: number | null;
+  tools: ToolCallRead[];
+}
+
+export interface TraceIndex {
+  // 查不到回空陣列，不是 undefined。
+  get(task: number, station: string): RoundRead[];
+}
+
+type Json = Record<string, unknown>;
+
+function isObj(v: unknown): v is Json {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+type AttrValue = string | number | boolean;
+
+// OTLP 的 attributes 是 [{key, value: {stringValue|intValue|doubleValue|boolValue}}]。
+function readAttrs(span: Json): Map<string, AttrValue> {
+  const out = new Map<string, AttrValue>();
+  if (!Array.isArray(span.attributes)) return out;
+  for (const a of span.attributes) {
+    if (!isObj(a) || typeof a.key !== "string" || !isObj(a.value)) continue;
+    const v = a.value;
+    if (out.has(a.key)) continue;
+    if (typeof v.stringValue === "string") out.set(a.key, v.stringValue);
+    else if (typeof v.boolValue === "boolean") out.set(a.key, v.boolValue);
+    else if (typeof v.intValue === "string" && /^-?\d+$/.test(v.intValue)) out.set(a.key, Number(v.intValue));
+    else if (typeof v.intValue === "number" && Number.isFinite(v.intValue)) out.set(a.key, v.intValue);
+    else if (typeof v.doubleValue === "number" && Number.isFinite(v.doubleValue)) out.set(a.key, v.doubleValue);
+  }
+  return out;
+}
+
+function str(m: Map<string, AttrValue>, key: string): string | null {
+  const v = m.get(key);
+  return typeof v === "string" && v !== "" ? v : null;
+}
+
+function num(m: Map<string, AttrValue>, key: string): number | null {
+  const v = m.get(key);
+  return typeof v === "number" ? v : null;
+}
+
+// fac.task：trace.py 寫成 intValue。字串形式的整數也認，其他丟掉。
+function taskOf(m: Map<string, AttrValue>): number | null {
+  const v = m.get("fac.task");
+  if (typeof v === "number") return Number.isSafeInteger(v) ? v : null;
+  if (typeof v === "string" && /^\d+$/.test(v)) {
+    const n = Number(v);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  return null;
+}
+
+// startTimeUnixNano → ISO 8601（UTC）。缺或不是數字回 null。
+function isoOf(span: Json): string | null {
+  const raw = span.startTimeUnixNano;
+  let ms: number;
+  if (typeof raw === "string" && /^\d+$/.test(raw)) {
+    ms = Number(BigInt(raw) / 1_000_000n);
+  } else if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
+    ms = Math.floor(raw / 1_000_000);
+  } else {
+    return null;
+  }
+  const d = new Date(ms);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function resultOf(m: Map<string, AttrValue>): RoundResult {
+  const r = m.get("fac.result");
+  const exit = num(m, "fac.exit_code");
+  if (r === "success") return exit === null || exit === 0 ? "success" : "failure";
+  if (r === "error") return "failure";
+  return "other";
+}
+
+function toolOf(span: Json): ToolCallRead | null {
+  const m = readAttrs(span);
+  const name = str(m, "tool.name") ?? (typeof span.name === "string" && span.name !== "" ? span.name : null);
+  if (name === null) return null;
+  // 以 Unicode 字元計，不是位元組也不是 UTF-16 單元。
+  const chars = Array.from(str(m, "input.value") ?? "");
+  const truncated = chars.length > INPUT_MAX_CHARS;
+  return {
+    name,
+    input: truncated ? chars.slice(0, INPUT_MAX_CHARS).join("") : chars.join(""),
+    input_truncated: truncated,
+    started_at: isoOf(span),
+    denied: m.get("fac.tool.denied") === true,
+    failed: isObj(span.status) && span.status.code === 2,
+  };
+}
+
+function roundOf(root: Json, children: Json[]): { task: number; station: Station; round: RoundRead } | null {
+  const m = readAttrs(root);
+  const task = taskOf(m);
+  if (task === null) return null;
+  const skill = str(m, "fac.skill");
+  const station = (Object.keys(STATION_SKILL) as Station[]).find((s) => STATION_SKILL[s] === skill);
+  if (station === undefined) return null;
+  const started_at = isoOf(root);
+  if (started_at === null || typeof root.spanId !== "string") return null;
+  const tools: ToolCallRead[] = [];
+  for (const c of children) {
+    const t = toolOf(c);
+    if (t) tools.push(t);
+  }
+  return {
+    task,
+    station,
+    round: {
+      id: root.spanId,
+      started_at,
+      result: resultOf(m),
+      turns: num(m, "fac.num_turns"),
+      model: str(m, "llm.model_name"),
+      tokens: num(m, "llm.token_count.total"),
+      cost: num(m, "llm.cost.total"),
+      blocked: num(m, "fac.blocked"),
+      tools,
+    },
+  };
+}
+
+function spansOf(doc: unknown): Json[] | null {
+  if (!isObj(doc) || !Array.isArray(doc.resourceSpans)) return null;
+  const out: Json[] = [];
+  for (const rs of doc.resourceSpans) {
+    if (!isObj(rs) || !Array.isArray(rs.scopeSpans)) continue;
+    for (const ss of rs.scopeSpans) {
+      if (!isObj(ss) || !Array.isArray(ss.spans)) continue;
+      for (const s of ss.spans) if (isObj(s)) out.push(s);
+    }
+  }
+  return out;
+}
+
+// 只收一般檔案。符號連結要解到目錄裡面才算，指到外面的不跟。
+function readableFile(dir: string, realDir: string, name: string): string | null {
+  const path = join(dir, name);
+  const l = lstatSync(path);
+  let target = path;
+  if (l.isSymbolicLink()) {
+    target = realpathSync(path);
+    if (!target.startsWith(realDir + sep)) return null;
+  }
+  const s = l.isSymbolicLink() ? statSync(target) : l;
+  if (!s.isFile() || s.size > MAX_FILE_BYTES) return null;
+  return target;
+}
+
+const EMPTY: TraceIndex = { get: () => [] };
+
+// 每一次呼叫重掃目錄，不快取。目錄讀不到、檔案壞掉都不丟錯。
+export function readTraceIndex(dir: string): TraceIndex {
+  let names: string[];
+  let realDir: string;
+  try {
+    realDir = realpathSync(dir);
+    if (!statSync(realDir).isDirectory()) return EMPTY;
+    names = readdirSync(realDir).filter((n) => n.endsWith(".json")).sort();
+  } catch {
+    return EMPTY;
+  }
+
+  const index = new Map<number, Map<Station, RoundRead[]>>();
+  const seen = new Set<string>();
+
+  for (const name of names) {
+    let spans: Json[] | null;
+    try {
+      const file = readableFile(realDir, realDir, name);
+      if (file === null) continue;
+      spans = spansOf(JSON.parse(readFileSync(file, "utf8")));
+    } catch {
+      continue;
+    }
+    if (spans === null) continue;
+
+    // 同一個 spanId 取先讀到的。檔案依檔名排序，所以結果每次一樣。
+    const fresh = spans.filter((s) => {
+      if (typeof s.spanId !== "string") return false;
+      if (seen.has(s.spanId)) return false;
+      seen.add(s.spanId);
+      return true;
+    });
+    const childrenOf = new Map<string, Json[]>();
+    for (const s of fresh) {
+      if (typeof s.parentSpanId === "string" && s.parentSpanId !== "") {
+        const list = childrenOf.get(s.parentSpanId) ?? [];
+        list.push(s);
+        childrenOf.set(s.parentSpanId, list);
+      }
+    }
+    for (const s of fresh) {
+      if (s.parentSpanId !== undefined && s.parentSpanId !== null && s.parentSpanId !== "") continue;
+      let hit: ReturnType<typeof roundOf>;
+      try {
+        hit = roundOf(s, childrenOf.get(s.spanId as string) ?? []);
+      } catch {
+        continue;
+      }
+      if (hit === null) continue;
+      const byStation = index.get(hit.task) ?? new Map<Station, RoundRead[]>();
+      const rounds = byStation.get(hit.station) ?? [];
+      rounds.push(hit.round);
+      byStation.set(hit.station, rounds);
+      index.set(hit.task, byStation);
+    }
+  }
+
+  return { get: (task, station) => index.get(task)?.get(station as Station) ?? [] };
+}
+
+// 先保留。T3 換成吃索引。
 export const NO_TRACE = null;
 
-export function getTrace(_task: number, _station: string): typeof NO_TRACE {
+export function getTrace(task: number, station: string): typeof NO_TRACE {
+  void EMPTY.get(task, station);
   return NO_TRACE;
 }

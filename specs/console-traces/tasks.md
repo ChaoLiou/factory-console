@@ -6,8 +6,8 @@
 
 T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `src/web/line/StationPanel.tsx`。廠主已定「等，掛 blocked-by」（`design.md` 第 11 節第 4 題）。開子任務時 #58 的子任務若還不存在，T4 先只掛 T3，並在 T4 內文寫明「等 #58 動 `StationPanel.tsx` 的那一塊」，不要自己猜編號。
 
-- [ ] 1. 讀 span 與歸站
-- [ ] 1.1 `readTraceIndex` 讀目錄並歸站
+- [x] 1. 讀 span 與歸站
+- [x] 1.1 `readTraceIndex` 讀目錄並歸站
   - 改寫 `src/server/local/traces.ts`：`readTraceIndex(dir)` 取代空殼，回「任務編號 → 站名 → 輪的陣列」
   - 根 span 取沒有 `parentSpanId` 的；`fac.task` 轉整數，轉不出來丟那個根 span；`fac.skill` 對照 `STATION_SKILL`，對不上就丟
   - 子 span 取 `parentSpanId` 等於根 span 的 `spanId`
@@ -18,6 +18,7 @@ T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `sr
   - 可觀察完成狀態：`npm test` 的 `traces.test.ts` 涵蓋並通過這些情況：合法檔案、壞 JSON、缺 `resourceSpans`、`fac.task` 不是數字、不屬於八站的 skill（含 `fac-improve-*`）被丟、屬於別筆任務的 span 只出現在那一筆下面、缺各個欄位時是 `null`、工具呼叫缺名稱、輸入剛好 300 與 301 個字元（含非 ASCII 字元）、目錄不存在回空索引、單檔超過 5 MB 被略過、符號連結不被跟。兩個檔案有同一個 `spanId` 時取檔名排在前面的
   - 可觀察完成狀態：測試在讀完之後比對目錄的檔案清單與內容，兩者與讀之前相同；測試在目錄旁放一個 `.jsonl`，它的內容不出現在任何輸出
   - 可觀察完成狀態：一筆任務在索引裡沒有任何輪時，查詢回空陣列，不是 `undefined`
+  - _偏離原計畫：`TraceRound`、`TraceToolCall` 在 T3 才進 `model.ts`，T1 先在 `traces.ts` 自己匯出 `RoundRead`、`ToolCallRead`（沒有 `tokens_high`、`cost_high`）。`TraceIndex` 的查詢是 `get(task, station)`。T3 再對到 `model.ts` 的型別_
   - _Requirements: R1 第 1 到 9 條、R2 第 4、5、8 條、R4 第 3、4、5、6 條、R6 第 7 條_
   - _Boundary: T1 讀 span 與歸站_
 
