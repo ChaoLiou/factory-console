@@ -1,6 +1,7 @@
 import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
 import type { DispatchRecord, Task } from "../../shared/model.ts";
+import { readGlossary } from "../glossary/glossary.ts";
 import { deriveLine } from "../line/derive.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
@@ -86,7 +87,18 @@ export function isSafeEvidencePath(raw: string): boolean {
 }
 
 // 全部 GET 的 API。B2 的兩條加 B3 的兩條。
-export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, line?: LineContext): void {
+export function registerReadRoutes(
+  app: Hono,
+  reader: ReadSource | undefined,
+  line?: LineContext,
+  glossaryDir?: string,
+): void {
+  // 名詞定義：每一次請求重讀，不快取。檔名固定，不收請求帶來的路徑。
+  app.get("/api/glossary", async (c) => {
+    if (!glossaryDir) return c.text("找不到", 404);
+    return c.json(await readGlossary(glossaryDir));
+  });
+
   // 每一次請求從來源重讀，不快取。
   app.get("/api/tasks", async (c) => {
     if (!reader || !line) return c.text("找不到", 404);

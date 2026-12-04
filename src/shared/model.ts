@@ -16,6 +16,17 @@ export interface Console {
   source: "github" | "seed";
 }
 
+export interface GlossaryEntry {
+  term: string;
+  definition: string;
+  source: "CONTEXT.md" | "CLAUDE.md";
+}
+
+// missing：讀不到的那一份檔名。
+export type GlossaryResponse =
+  | { status: "ok"; entries: GlossaryEntry[]; missing: string[] }
+  | { status: "unreadable"; reason: string };
+
 export interface LabelEvent {
   label: string;
   action: "labeled" | "unlabeled";

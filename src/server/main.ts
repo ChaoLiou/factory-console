@@ -78,6 +78,8 @@ async function main(): Promise<void> {
     ...(reader ? { reader } : {}),
     ...(events ? { events } : {}),
     line,
+    // github 讀 local_path，seed 讀控制台自己的 repo 根目錄。
+    glossaryDir: config.source === "seed" ? root : config.local_path,
     dispatch: createDispatchRunner({ source: config.source, localPath: config.local_path }),
     port: config.port,
     repo: config.repo,

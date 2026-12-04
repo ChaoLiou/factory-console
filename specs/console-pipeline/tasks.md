@@ -27,14 +27,14 @@
   - _Requirements: 1.6, 1.7, 3.1, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: B1 位置推導_
 
-- [ ] 2. B2 名詞定義
-- [ ] 2.1 解析 `CONTEXT.md` 與 `CLAUDE.md`
+- [x] 2. B2 名詞定義
+- [x] 2.1 解析 `CONTEXT.md` 與 `CLAUDE.md`
   - 新增 `src/server/glossary/glossary.ts`，照 design B2 的解析規則
   - 來源路徑只用設定的 `local_path`（github）或控制台自己的 repo 根目錄（seed），固定檔名，不接受請求帶來的路徑
   - 可觀察完成狀態：測試用寫在測試裡的片段，驗到 `### 站 (station)` 解析成「站」與「station」兩個詞、同一條定義；`_避免_` 那一行不在定義裡；`` `fac-review-clean` ／ `fac-review-flagged` `` 拆成兩個詞；同一個詞兩份都有時 `source` 是 `CONTEXT.md`
   - _Requirements: 9.4_
   - _Boundary: B2 名詞定義_
-- [ ] 2.2 `GET /api/glossary`
+- [x] 2.2 `GET /api/glossary`
   - 每一次請求重讀，不快取
   - 可觀察完成狀態：路由測試三條 —— 兩份都在回 `status: ok` 且 `missing` 是空的；拿掉 `CLAUDE.md` 回 `ok` 且 `missing` 是 `["CLAUDE.md"]`；兩份都拿掉回 `status: unreadable` 加原因。CSP 標頭在這支路由上照樣是 `default-src 'self'`
   - _Requirements: 9.4, 9.6, 10.4_

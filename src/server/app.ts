@@ -21,6 +21,8 @@ export interface AppOptions {
   reader?: ReadSource;
   // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
   line?: LineContext;
+  // CONTEXT.md 與 CLAUDE.md 所在的目錄。由 main.ts 注入；沒給就沒有 /api/glossary。
+  glossaryDir?: string;
   // 跑派工。由 main.ts 注入；沒給就沒有 /api/dispatch。
   dispatch?: DispatchRunner;
   // 送 GitHub 事件用的環境。由 main.ts 注入；沒給就是送不出去。
@@ -70,7 +72,7 @@ export function createApp(opts: AppOptions): Hono {
     c.json({ repo: opts.repo, has_credential: opts.hasCredential(), source: opts.source }),
   );
 
-  registerReadRoutes(app, opts.reader, opts.line);
+  registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir);
   registerActionRoutes(app, {
     events: opts.events,
     reader: opts.reader,
