@@ -42,14 +42,16 @@
   - _Requirements: 9.4, 9.6, 10.4_
   - _Boundary: B2 名詞定義_
 
-- [ ] 3. B3 初始資料
-- [ ] 3.1 補 `seed/` 到 Requirement 11 的涵蓋
+- [x] 3. B3 初始資料
+- [x] 3.1 補 `seed/` 到 Requirement 11 的涵蓋
   - 照 design B3 加合成的任務、PR、規格、派工紀錄、派工結果。不從真實任務複製
   - 實作框的任務數要多過 design B6 寫死的那一框的筆數上限（照 `ui/pipeline.dc.html`：6）
   - 可觀察完成狀態：`npm run seed:verify` 通過；`CONSOLE_SOURCE=seed` 下 `GET /api/tasks` 裡，三排各至少一筆、`place.box` 是「實作」的至少 7 筆、`running` 與 `queued` 各至少一筆、`now - since` 超過一天與介於 4 小時到一天的 waiting 各至少一筆、規格關卡、審查關卡、驗證關卡、補資訊、畫面分支各至少一筆 waiting —— 這些由 3.2 的檢查涵蓋
+  - _偏離原計畫：現有 seed 已有 9 筆實作框的任務、跑中與排隊，缺的只有畫面分支與等 4 小時到一天的 waiting，所以只新增 #124（`ui-branch`，`now` 之前 9 小時）與 `dispatch-outcome.json` 兩筆（讓 #103、#114 的那一輪結束，不被當成跑中）。其餘照舊_
+  - _偏離原計畫：`seed-verify.mjs` 是純 JS，不能引 `place.ts`，所以那裡放簡化版的推導；另在 `routes.place.test.ts` 加一條用真的路由對同一組條件，兩邊不一致時會有一邊紅_
   - _Requirements: 11.1, 11.2, 11.3_
   - _Boundary: B3 初始資料_
-- [ ] 3.2 `seed-verify` 加 Requirement 11 的檢查
+- [x] 3.2 `seed-verify` 加 Requirement 11 的檢查
   - 上一條列的每一項，`scripts/seed-verify.mjs` 各一條檢查
   - 可觀察完成狀態：`seed-verify.test.mjs` 對每一項各有一個「拿掉那一筆就失敗、訊息寫出缺哪一項」的測試
   - _Requirements: 11.2, 11.3_

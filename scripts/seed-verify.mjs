@@ -119,6 +119,87 @@ const sigs = Object.values(readJson("dispatch-state.json"));
 need(sigs.some((s) => !s.includes("|")), "派工簽名沒有只有標籤的那種格式");
 need(sigs.some((s) => s.split("|").length === 3), "派工簽名沒有 <標籤>|<phase>|<記號> 那種格式");
 
+// Requirement 11：預覽的初始資料涵蓋。位置的推導照 src/server/line/place.ts 的簡化版，
+// 這裡只要分得出框、跑中、等廠主、等多久，邊界條件（兩個狀態標籤、spec.json 壞掉）不在這裡。
+const nowText = existsSync(join(seed, "now.txt")) ? readFileSync(join(seed, "now.txt"), "utf8").trim() : "";
+const nowOk = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(nowText) && !Number.isNaN(Date.parse(nowText));
+need(nowOk, `seed/now.txt 讀不到或不是 ISO 8601：${JSON.stringify(nowText)}`);
+const now = Date.parse(nowText);
+
+const specByIssue = new Map();
+if (existsSync(specsDir)) {
+  for (const f of readdirSync(specsDir).sort()) {
+    const p = join(specsDir, f, "spec.json");
+    if (!existsSync(p)) continue;
+    const s = JSON.parse(readFileSync(p, "utf8"));
+    if (!specByIssue.has(s.issue)) specByIssue.set(s.issue, s);
+  }
+}
+const GATE_NAMES = ["requirements", "design", "tasks"];
+const openGate = (s) => GATE_NAMES.some((g) => s?.approvals?.[g]?.generated === true && s.approvals[g].approved !== true);
+const WAITING_LABELS = ["fac-needs-info", "fac-needs-decision", "fac-evidence", "fac-wont-do"];
+const readOptional = (rel) => (existsSync(join(seed, rel)) ? readJson(rel) : {});
+const sigState = readOptional("dispatch-state.json");
+const outcomes = readOptional("dispatch-outcome.json");
+const lastLabeled = (i, label) =>
+  i.timeline.filter((e) => e.type === "labeled" && e.label === label).map((e) => Date.parse(e.at)).sort((a, b) => b - a)[0] ?? null;
+
+const placed = issues
+  .filter((i) => i.state === "open")
+  .map((i) => {
+    const sl = i.labels.filter(isStatus);
+    const label = sl.length === 1 ? sl[0] : undefined;
+    const spec = specByIssue.get(i.number);
+    let box;
+    if (sl.length > 1) box = "異常";
+    else if (i.labels.includes("ui-branch")) box = "畫面分支";
+    else if (label === undefined) box = "入口";
+    else if (label === "fac-needs-spec" && openGate(spec)) box = "規格關卡";
+    else if (label === "fac-review-flagged") box = "審查關卡";
+    else if (label === "fac-evidence") box = "驗證關卡";
+    else if (label === "fac-needs-info") box = "補資訊";
+    else if (label === "fac-needs-decision") box = "待決定";
+    else if (label === "fac-wont-do") box = "不做";
+    else box = { "fac-triage": "分辨", "fac-needs-spec": "規格", "fac-ready": "實作", "fac-in-pr": "審查", "fac-review-clean": "驗證" }[label] ?? "異常";
+    const marks = GATE_NAMES.map((g) => (spec?.approvals?.[g]?.generated ? "g" : "-") + (spec?.approvals?.[g]?.approved ? "a" : "-")).join("");
+    const sig = label === "fac-needs-spec" && spec ? `${label}|${spec.phase}|${marks}` : (label ?? "（沒有）");
+    const gateBox = ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"].includes(box);
+    const waits = sl.some((l) => WAITING_LABELS.includes(l)) || openGate(spec);
+    let state = "queued";
+    if (sl.length <= 1 && sigState[i.number] === sig && outcomes[i.number]?.signature !== sig) state = "running";
+    else if (waits || gateBox) state = "waiting";
+    let since = label !== undefined ? lastLabeled(i, label) : lastLabeled(i, "ui-branch");
+    if (state === "waiting" && box === "規格關卡" && spec?.updated_at && !Number.isNaN(Date.parse(spec.updated_at))) {
+      since = Math.max(since ?? -Infinity, Date.parse(spec.updated_at));
+    }
+    return { number: i.number, box, state, since };
+  });
+
+const ROWS = {
+  上排: ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"],
+  中排: ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"],
+  下排: ["補資訊", "待決定", "不做"],
+};
+const ROW_NOTE = { 上排: "上排（關卡）", 中排: "中排（站）", 下排: "下排（等廠主補話或決定）" };
+for (const [row, boxes] of Object.entries(ROWS)) {
+  need(placed.some((p) => boxes.includes(p.box)), `${ROW_NOTE[row]}沒有任務`);
+}
+// design B6 寫死實作框放 6 筆，要多過它才會出現「＋N 筆」。
+const IMPLEMENT_LIMIT = 6;
+const implementCount = placed.filter((p) => p.box === "實作").length;
+need(implementCount > IMPLEMENT_LIMIT, `實作框的任務不到 ${IMPLEMENT_LIMIT + 1} 筆（現在 ${implementCount} 筆），不會出現「＋N 筆」`);
+need(placed.some((p) => p.state === "running"), "沒有跑中的任務");
+// 異常框的任務不算排隊：它是兩個狀態標籤貼壞了，不是在等工人。
+need(placed.some((p) => p.state === "queued" && p.box !== "異常"), "沒有排隊的任務");
+const HOUR = 3600 * 1000;
+const age = (p) => (p.since === null ? null : now - p.since);
+const waiting = placed.filter((p) => p.state === "waiting");
+need(waiting.some((p) => age(p) !== null && age(p) > 24 * HOUR), "沒有等超過一天的 waiting");
+need(waiting.some((p) => age(p) !== null && age(p) > 4 * HOUR && age(p) <= 24 * HOUR), "沒有等 4 小時到一天的 waiting");
+for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "審查關卡"], ["驗證關卡", "驗證關卡"], ["補資訊", "補資訊"], ["畫面分支", "畫面分支"]]) {
+  need(waiting.some((p) => p.box === box), `沒有${name}等廠主的任務`);
+}
+
 // 關係的五種情況：各至少一筆
 const byNumber = new Map(issues.map((i) => [i.number, i]));
 const rel = (i) => i.relations ?? {};
