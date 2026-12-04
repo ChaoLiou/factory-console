@@ -22,14 +22,15 @@ T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `sr
   - _Requirements: R1 第 1 到 9 條、R2 第 4、5、8 條、R4 第 3、4、5、6 條、R6 第 7 條_
   - _Boundary: T1 讀 span 與歸站_
 
-- [ ] 2. 總計與標示
-- [ ] 2.1 `trace-rules.ts` 門檻常數與規則說明
+- [x] 2. 總計與標示
+- [x] 2.1 `trace-rules.ts` 門檻常數與規則說明
   - 新增 `src/shared/trace-rules.ts`：`FAIL_REPEAT_MIN` 為 2、`HIGH_FACTOR` 為 2、`HIGH_MIN_ROUNDS` 為 3
   - 規則說明文字由三個常數組出來，不手寫數字
   - 可觀察完成狀態：測試把三個常數改成別的值之後，規則說明文字裡的數字跟著變；原始碼裡規則說明文字沒有手寫的 2 或 3
+  - _偏離原計畫：規則說明做成 `repeatedFailureRule(c?)`、`highRule(c?)` 兩個函式，可傳入別的常數值，測試才能驗「改常數、數字跟著變」（模組常數是 `const`，測試改不了）_
   - _Requirements: R6 第 5 條_
   - _Boundary: T2 總計與標示_
-- [ ] 2.2 `summarize` 算總計、失敗多次、偏高
+- [x] 2.2 `summarize` 算總計、失敗多次、偏高
   - 新增 `src/server/local/trace-stats.ts`：`summarize(rounds)` 為純函式，不讀檔、不看時間
   - `rounds` 依開始時間由舊到新，相同的依 `spanId`
   - 總計：輪數、失敗輪數、token 與費用與被擋的總和（缺的輪略過並計入 `*_missing`）、去重後依第一次出現順序的模型
@@ -38,6 +39,8 @@ T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `sr
   - 呼叫端保證至少有一輪。沒有任何一輪的站由 3.1 回 `null`，`summarize` 不處理空陣列
   - 可觀察完成狀態：`trace-stats.test.ts` 通過這些邊界：2 輪不判斷、3 輪剛好兩倍有標、兩倍少一點沒標、缺值不進中位數、中位數 0 時值大於 0 的輪有標、偶數個值、失敗 1 輪沒標與 2 輪有標、`no-result` 不計入失敗、全部缺 token 時總計是 `null` 且 `tokens_missing` 等於輪數、開始時間相同時順序固定
   - 可觀察完成狀態：測試傳入的輪陣列在呼叫前後內容相同（不改輸入）
+  - _偏離原計畫：`StationTrace` 等型別在 T3 才進 `model.ts`，T2 先在 `trace-stats.ts` 匯出 `StationTraceRead`、`TraceSummaryRead`、`RoundStat`，輸入吃 T1 的 `RoundRead`。T3 再對到 `model.ts`_
+  - _偏離原計畫：中位數 0 時，值是 0 的輪不標（多一個 `v > 0`）。字面「大於等於 0」會把沒有費用的輪也標偏高，與設計 11 第 3 題「值大於 0 的輪才標」不符。中位數大於 0 時結果不變_
   - _Requirements: R2 第 2、3、9 條、R6 第 1、2、3、6、7 條_
   - _Boundary: T2 總計與標示_
 
