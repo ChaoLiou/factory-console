@@ -8,7 +8,9 @@ import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
 import { createDispatchRunner } from "./dispatch/run.ts";
 import { createEventContext } from "./events/context.ts";
+import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
+import { readSeedNow } from "./local/now.ts";
 import { loadDispatchTable } from "./line/table.ts";
 import { readTraceIndex } from "./local/traces.ts";
 import type { LineContext } from "./routes/read.ts";
@@ -50,6 +52,10 @@ export function createLineContext(
     table,
     account,
     dispatchRecords: () => readDispatchState(statePath),
+    dispatchOutcomes: () =>
+      readDispatchOutcome(
+        dispatchOutcomePath({ source: config.source, local_path: config.local_path, seedDir: join(root, "seed") }),
+      ),
     traces: () => readTraceIndex(traceDir),
   };
 }
@@ -69,6 +75,8 @@ async function main(): Promise<void> {
         ? createGithubSource({ octokit, owner, repo: name })
         : undefined;
 
+  // seed 模式的 now 啟動時讀一次，讀不到或不是 ISO 8601 就啟動失敗。
+  const seedNow = config.source === "seed" ? readSeedNow(join(root, "seed")) : undefined;
   const line = createLineContext(config, root);
   // 送 GitHub 事件的環境。只有讀得到又有憑證時才有。repo 在這裡綁死。
   const events =
@@ -78,6 +86,7 @@ async function main(): Promise<void> {
     ...(reader ? { reader } : {}),
     ...(events ? { events } : {}),
     line,
+    ...(seedNow ? { now: () => seedNow } : {}),
     dispatch: createDispatchRunner({ source: config.source, localPath: config.local_path }),
     port: config.port,
     repo: config.repo,

@@ -9,7 +9,7 @@ import { ParentLink } from "./ParentLink.tsx";
 const line = (current: string | null, anomaly = false) =>
   ({ stations: [], edges: [], current, previous_state: null, anomaly, anomaly_reasons: [], unknown_labels: [], waiting: [] }) as Task["line"];
 const task = (number: number, title: string, state: "open" | "closed", current: string | null, anomaly = false): Task =>
-  ({ number, title, body: "", state, status_labels: [], kind_labels: [], line: line(current, anomaly), pulls: [] }) as Task;
+  ({ number, title, body: "", state, status_labels: [], kind_labels: [], line: line(current, anomaly), place: null, pulls: [] }) as Task;
 const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o });
 const render = (n: React.ReactNode): string => renderToStaticMarkup(<TestShell>{n}</TestShell>);
 
