@@ -1,31 +1,35 @@
 {
   "declaration_version": 1,
-
   "worker": {
     "command": ".factory/run-worker.sh {skill} {task}",
     "note": "起一個工人。{skill} 換成 skill 的名字，{task} 換成任務編號。那支腳本是這座工廠自己的 —— 換 harness 只改它。環境變數 FAC_WORKER_CMD 蓋過這一格。",
     "fresh_process_per_round": true,
     "container": {
       "image": "factory-worker:node26",
-      "build": "docker build --build-arg CLAUDE_VERSION=$(claude --version | cut -d' ' -f1) -t factory-worker:node26 .factory/worker",
-      "skills": ["fac-intake", "fac-triage", "fac-spec", "fac-implement", "fac-review"],
-      "note": "列在 skills 的站跑在 container 裡，其他照舊在本機。fac-verify 要 Playwright 的瀏覽器，這個 image 還沒裝，所以先不列。"
+      "build": "python3 .factory/ci.py build",
+      "skills": [
+        "fac-intake",
+        "fac-triage",
+        "fac-spec",
+        "fac-implement",
+        "fac-review"
+      ],
+      "note": "列在 skills 的站跑在 container 裡，其他照舊在本機。base_image 是 docs/tech-spec.md 的 Node 版本。CI 的合併前檢查也跑在這個映像裡。fac-verify 要 Playwright 的瀏覽器，這個映像沒有，所以不列。",
+      "base_image": "node:26-slim"
     }
   },
-
   "isolation": {
     "worktree_root": "../.worktrees",
     "remove_after": true,
     "note": "實作站跑在隔離的 worktree。派工建，跑完移除。worktree 不是記憶層。"
   },
-
   "dispatch": {
     "poll": "manual",
     "monitor_every_rounds": 1,
     "improve_every_days": 7,
-    "note": "排程不是一個服務。派工看工廠帳本的最後一列，自己算該不該跑監控與外迴圈。"
+    "note": "排程不是一個服務。派工看工廠帳本的最後一列，自己算該不該跑監控與外迴圈。parallel 是一輪最多同時起幾個實作站或審查站的工人，其他站一次一個",
+    "parallel": 1
   },
-
   "browser": {
     "tool": "playwright",
     "version_check": "npx playwright --version",
@@ -33,7 +37,6 @@
     "viewport": "1280x720",
     "note": "工廠基礎設施，不是產品依賴。它不進產品的依賴清單。沒有畫面的產品型態不用它。"
   },
-
   "monitor": {
     "sources": [
       {

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """把 claude -p 的 stream-json 翻成人看得懂的一行一句，並把動作存成檔案。
 
-**這一份是這座工廠自己的，腳手架不碰它。**
+**這一份是這座工廠自己的，腳手架不碰它。** 範本只是起始值。
 
 用法：claude -p ... --output-format stream-json --verbose | stream-view.py <紀錄檔>
 
 畫面上：每一個工具呼叫一行，被擋的標出來，最後印結果。
 紀錄檔：每一行一個事件，JSON。**推理文字丟掉，動作留著**（CLAUDE.md「動作紀錄」）。
-正式格式由任務 #3 決定，到時候從這份轉。
+轉成 OpenTelemetry 的 span 還沒接，見腳手架 docs/factory.md 9.2。
 
 結束碼：工人的結果是錯誤就非零，讓派工看得到。
+
+最後每一個被擋的動作印一行「fac-blocked: <動作>」。那是跟派工的約定
+（腳手架 docs/factory.md 5.5.5.6）：工人說沒有繞路不算數，派工看這幾行。
 """
 
 import json
@@ -43,8 +46,10 @@ def say(line):
 
 
 def main():
-    out = open(sys.argv[1], "a", encoding="utf-8") if len(sys.argv) > 1 else None
+    out = open(sys.argv[1], "a", encoding="utf-8") if len(sys.argv) > 1 and sys.argv[1] else None
     names = {}
+    calls = {}
+    blocked = []
     failed = False
 
     def keep(event):
@@ -72,6 +77,7 @@ def main():
             for block in (ev.get("message") or {}).get("content") or []:
                 if block.get("type") == "tool_use":
                     names[block.get("id")] = block.get("name")
+                    calls[block.get("id")] = describe(block.get("name"), block.get("input") or {})
                     say(describe(block.get("name"), block.get("input") or {}))
                     keep({"type": "tool_use", "t": time.time(), "id": block.get("id"),
                           "name": block.get("name"), "input": block.get("input")})
@@ -84,7 +90,12 @@ def main():
                 content = block.get("content")
                 text = content if isinstance(content, str) else " ".join(
                     c.get("text", "") for c in content or [] if isinstance(c, dict))
-                denied = "permission" in text.lower() or "requires approval" in text.lower()
+                low = text.lower()
+                # 被允許清單擋下，或叫了一個這一版沒有的工具。兩種都是撞牆。
+                denied = ("permission" in low or "requires approval" in low
+                          or "no such tool" in low)
+                if denied:
+                    blocked.append(calls.get(block.get("tool_use_id"), "?"))
                 if block.get("is_error"):
                     say(f"  {'被擋' if denied else '失敗'}：{short(text)}")
                 keep({"type": "tool_result", "t": time.time(), "id": block.get("tool_use_id"),
@@ -103,6 +114,9 @@ def main():
                   "duration_ms": ev.get("duration_ms"), "usage": usage,
                   "total_cost_usd": ev.get("total_cost_usd"), "result": ev.get("result")})
             print("\n" + (ev.get("result") or ""), flush=True)
+
+    for b in blocked:
+        print(f"fac-blocked: {b}", flush=True)
 
     sys.exit(1 if failed else 0)
 

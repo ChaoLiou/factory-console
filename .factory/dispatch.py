@@ -1,27 +1,34 @@
 #!/usr/bin/env python3
 """派工。讀標籤，決定下一個工人是誰。
 
+這支程式是派工表唯一的機器可讀副本。表本身的規格在
+腳手架的 docs/factory.md 5.5。改這裡要連那裡一起改。
+
 這一份由腳手架維護。不要改 —— 改了升級會停下來回報。
 要改走外迴圈：產出一個對腳手架的 PR。
 
 
-這支程式是派工表唯一的機器可讀副本。表本身的規格在
-腳手架的 docs/factory.md 5.5。改這裡要連那裡一起改。
-
-它預設只印出「會派什麼」，不真的起工人。要真的派工得給
-FAC_WORKER_CMD，而且加 --run。
+它預設只印出「會派什麼」，不真的起工人。要真的派工用 run。
+起工人的指令讀 .factory/factory.json 的 worker.command。
+FAC_WORKER_CMD 有給的話蓋過它，沒給不用給。
 
 用法：
     dispatch.py table                  印出派工表。不需要 GitHub
     dispatch.py plan   [<工廠目錄>]    問 GitHub，印出會派什麼
-    dispatch.py run    [<工廠目錄>]    真的派。需要 FAC_WORKER_CMD
+    dispatch.py run    [<工廠目錄>]    真的派
 """
 
+import collections
+import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 # 標籤 → 載入哪一份 skill。None 表示刻意不派工。
@@ -48,11 +55,38 @@ NOT_BY_LABEL = [
 
 KIND_LABELS = {"fac-kind-bug", "fac-kind-feature", "fac-kind-copy", "fac-kind-chore"}
 STATE_FILE = ".factory/dispatch-state.json"
+# 工人結束之後怎麼了。跟簽名分開放：控制台讀 dispatch-state.json，那一份的格式不動。
+OUTCOME_FILE = ".factory/dispatch-outcome.json"
+# 同一時間只准一輪派工。cron 與廠主手動跑撞在一起，同一筆會被派兩次。
+LOCK_FILE = ".factory/dispatch-run.lock"
+CONTRACT_FILE = ".factory/contract.json"
+CHECKS_FILE = ".factory/checks.json"
 FACTORY_FILE = ".factory/factory.json"
 LEDGER = "docs/factory-log.md"
 
 # 要在隔離的 worktree 裡跑的站。
 NEEDS_WORKTREE = {"fac-implement"}
+
+# 有 blocked-by 還開著就不派的站。分辨、規格不用等，實作要等。
+WAIT_FOR_BLOCKERS = {"fac-implement"}
+
+# 要讀合約宣告與指令宣告的站。宣告還有佔位字串就不派（#10）。
+NEEDS_DECLARATIONS = {"fac-implement", "fac-verify"}
+
+# 工人撞到用量上限的樣子。它發生在任何副作用之前，所以重派是安全的（#6）。
+LIMIT_RE = re.compile(r"hit your .{0,40}limit|usage limit|rate limit", re.I)
+
+# 可以並行的站。實作站各在自己的 worktree，審查站只讀。數量看 factory.json 的 dispatch.parallel。
+PARALLEL_OK = {"fac-implement", "fac-review"}
+
+# 並行時寫 dispatch-state.json、dispatch-outcome.json 與印輸出要排隊。
+WRITE_LOCK = threading.Lock()
+
+# 貼回任務的工人輸出，最多幾行。
+TAIL_LINES = 40
+
+# 工人被擋下的動作，run-worker.sh 一個一行印成這個樣子（5.5.5.6）。
+BLOCKED_PREFIX = "fac-blocked: "
 
 
 def die(msg):
@@ -177,8 +211,182 @@ def save_state(factory: Path, state):
     )
 
 
+def load_json(factory: Path, name: str):
+    path = factory / name
+    if path.is_file():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            return {}
+    return {}
+
+
+def save_json(factory: Path, name: str, data):
+    path = factory / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def lock(factory: Path):
+    """同一時間只准一輪。拿不到就回 None，呼叫端安靜地結束 —— cron 下一輪會再來。"""
+    path = factory / LOCK_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = open(path, "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        return None
+    f.write(str(os.getpid()))
+    f.flush()
+    return f
+
+
+def sync(factory: Path, pull: bool):
+    """派工讀工作目錄的 spec.json，而核准落在 GitHub。先跟上，不然看不到核准（#2）。
+
+    工作目錄有改動就不 pull，印出來。那些改動是廠主的，不替他處理。"""
+    if git(["fetch", "-q", "origin"], factory, check=False).returncode != 0:
+        print("同步   fetch 失敗。讀到的 spec.json 可能是舊的")
+        return
+    behind = git(["rev-list", "--count", "HEAD..@{upstream}"], factory, check=False)
+    n = int(behind.stdout.strip() or 0) if behind.returncode == 0 else 0
+    if n == 0:
+        return
+    if not pull:
+        print(f"同步   落後 GitHub {n} 個 commit。run 會先 pull")
+        return
+    if git(["status", "--porcelain", "--untracked-files=no"], factory, check=False).stdout.strip():
+        print(f"同步   落後 GitHub {n} 個 commit，但工作目錄有改動，沒有 pull。讀到的 spec.json 可能是舊的")
+        return
+    done = git(["pull", "-q", "--ff-only"], factory, check=False)
+    if done.returncode != 0:
+        print(f"同步   pull --ff-only 失敗，照舊讀本機的：{done.stderr.strip()}")
+    else:
+        print(f"同步   pull 了 {n} 個 commit")
+
+
+def placeholders(factory: Path):
+    """宣告裡還沒填的格子。建廠第 5 站該擋，沒擋到就在這裡擋（#10）。"""
+    out = []
+
+    # 不適用的格子不用填。兩種寫法：物件裡帶 "applicable": false（例如 login），
+    # 或旁邊一格 "<名字>_applicable": false（例如 ci_when_personal_data）。
+    def walk(v, path, name):
+        if isinstance(v, dict):
+            if v.get("applicable") is False:
+                return
+            for k, x in v.items():
+                if v.get(f"{k}_applicable") is False:
+                    continue
+                walk(x, f"{path}.{k}" if path else k, name)
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f"{path}[{i}]", name)
+        elif isinstance(v, str) and "{{" in v:
+            out.append(f"{name} 的 {path}")
+
+    for name in (CONTRACT_FILE, CHECKS_FILE):
+        path = factory / name
+        if not path.is_file():
+            out.append(f"{name}（整份不在）")
+            continue
+        walk(json.loads(path.read_text(encoding="utf-8")), "", Path(name).name)
+    return out
+
+
+def run_worker(argv, cwd, prefix=""):
+    """起工人，輸出照樣印出來，同時留最後幾行與被擋的動作。
+
+    派工要拿它判斷工人怎麼結束的。被擋的動作不靠工人自述（#15）。"""
+    tail = collections.deque(maxlen=TAIL_LINES)
+    blocked = []
+    try:
+        proc = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                text=True, errors="replace")
+    except OSError as e:
+        return 127, [f"起不了工人：{e}"], []
+    for line in proc.stdout:
+        with WRITE_LOCK:
+            sys.stdout.write(prefix + line)
+            sys.stdout.flush()
+        line = line.rstrip("\n")
+        if line.startswith(BLOCKED_PREFIX):
+            blocked.append(line[len(BLOCKED_PREFIX):])
+        else:
+            tail.append(line)
+    return proc.wait(), list(tail), blocked
+
+
+def current_signature(factory: Path, number: int):
+    """工人結束之後，這筆任務現在的簽名。任務關了回 None。"""
+    done = subprocess.run(
+        ["gh", "issue", "view", str(number), "--json", "state,labels"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return "讀不到"
+    d = json.loads(done.stdout)
+    if d.get("state") != "OPEN":
+        return None
+    label = status_label([l["name"] for l in d.get("labels", [])])
+    spec = spec_for(factory, number) if DISPATCH.get(label, (None,))[0] == "fac-spec" else None
+    return signature(label or "（沒有）", spec)
+
+
+def report(factory: Path, number: int, skill: str, result: str, code: int, tail, blocked):
+    """派工替工人貼一則留言。工人不需要權限，失敗也看得見（#6、#18）。
+
+    失敗或停下來一定貼；往前了而有被擋的動作也貼 —— 工人的自述說沒有繞路，
+    這一則才是事實（#15）。一個簽名只派一次，所以一個簽名最多貼一則。"""
+    head = {
+        "failed": f"派工：`{skill}` 的工人失敗了（結束碼 {code}）。任務的狀態沒有往前。",
+        "stopped": f"派工：`{skill}` 的工人結束了，但任務的狀態沒有變。它停下來了，要人看一眼。",
+        "advanced": f"派工：`{skill}` 的工人做完了，過程中被擋了 {len(blocked)} 次。",
+    }[result]
+    body = head + "\n"
+    if blocked:
+        rows = "\n".join(f"| `{b.replace('|', '¦').replace('`', 'ˋ')[:200]}` |" for b in blocked[:30])
+        body += (f"\n被擋下的動作（從動作紀錄來，不是工人自述）：\n\n| 動作 |\n|---|\n{rows}\n")
+    if result != "advanced":
+        text = "\n".join(tail)[-6000:]
+        body += (f"\n下面是它最後的輸出。派工不會再派這一筆，"
+                 f"直到它的標籤或規格變了。\n\n~~~~text\n{text}\n~~~~\n")
+    tmp = factory / ".factory" / "tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    path = tmp / f"dispatch-{number}.md"
+    path.write_text(body, encoding="utf-8")
+    done = subprocess.run(
+        ["gh", "issue", "comment", str(number), "--body-file", str(path)],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        print(f"       留言貼不上：{done.stderr.strip()}")
+
+
+def git(args, cwd, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, check=check,
+                          capture_output=True, text=True)
+
+
+def dirty(tree: Path) -> bool:
+    """worktree 裡有沒 commit 的改動。"""
+    out = git(["status", "--porcelain"], tree, check=False).stdout
+    return bool(out.strip())
+
+
 def make_worktree(factory: Path, conf, number: int) -> Path:
-    """實作站跑在隔離的 worktree。派工建，跑完移除。"""
+    """實作站跑在隔離的 worktree。派工建，跑完移除。
+
+    三種起點，照順序看：
+
+    1. 上一輪留下、沒 commit 的 worktree：接著用。成果不丟（腳手架 #21）。
+    2. PR 分支已經在 GitHub 上：從它開。這是退回的一輪，在既有 PR 上修（#16）。
+    3. 都沒有：從預設分支開新的。
+    """
     root = (conf.get("isolation") or {}).get("worktree_root") or ""
     if not root or root.startswith("{{"):
         die("factory.json 的 isolation.worktree_root 還沒填。"
@@ -186,22 +394,106 @@ def make_worktree(factory: Path, conf, number: int) -> Path:
     base = (factory / root).resolve()
     base.mkdir(parents=True, exist_ok=True)
     tree = base / f"task-{number}"
-    if tree.exists():
-        die(f"{tree} 已經在了。前一輪沒清乾淨，先看一眼再決定，不要蓋掉。")
     branch = f"task/{number}"
-    subprocess.run(
-        ["git", "worktree", "add", "-b", branch, str(tree)],
-        cwd=factory, check=True, capture_output=True, text=True,
-    )
+
+    if tree.exists():
+        head = git(["rev-parse", "--abbrev-ref", "HEAD"], tree, check=False).stdout.strip()
+        if head != branch:
+            die(f"{tree} 已經在了，但不在 {branch} 上（在 {head or '不明'}）。"
+                "先看一眼再決定，不要蓋掉。")
+        print(f"       接著用上一輪留下的 worktree" + ("（有沒 commit 的改動）" if dirty(tree) else ""))
+        return tree
+
+    remote = git(["ls-remote", "--heads", "origin", branch], factory, check=False).stdout.strip()
+    local = git(["rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], factory, check=False).returncode == 0
+    if remote:
+        git(["fetch", "-q", "origin", branch], factory)
+        upstream = f"origin/{branch}"
+        if local and git(["merge-base", "--is-ancestor", branch, upstream], factory, check=False).returncode != 0:
+            # 本機分支有 GitHub 上沒有的 commit。用本機的，不要蓋掉。
+            print(f"       本機的 {branch} 有沒推上去的 commit，從本機的開")
+            git(["worktree", "add", str(tree), branch], factory)
+        else:
+            print(f"       PR 分支已經在 GitHub 上，從 {upstream} 開。這是退回的一輪")
+            git(["worktree", "add", "-B", branch, str(tree), upstream], factory)
+    elif local:
+        print(f"       本機已有 {branch}，從它開")
+        git(["worktree", "add", str(tree), branch], factory)
+    else:
+        git(["worktree", "add", "-b", branch, str(tree)], factory)
     return tree
 
 
+def install(factory: Path, tree: Path) -> bool:
+    """在 worktree 裡裝依賴。新 worktree 沒有依賴，工人第一次跑測試就失敗（#26）。
+
+    指令讀 checks.json 的 commands.install。那是產品技術，派工不知道它是什麼。
+    它沒有副作用，重跑也一樣，所以放在記簽名之前：失敗了不記，下一輪再試。"""
+    path = factory / CHECKS_FILE
+    if not path.is_file():
+        return True
+    cmd = ((json.loads(path.read_text(encoding="utf-8")).get("commands") or {})
+           .get("install") or "")
+    if not cmd or cmd.startswith("{{"):
+        return True
+    print(f"       裝依賴：{cmd}")
+    done = subprocess.run(cmd, shell=True, cwd=tree, capture_output=True, text=True)
+    if done.returncode != 0:
+        tail = "\n".join((done.stdout + done.stderr).strip().splitlines()[-8:])
+        print(f"       裝依賴失敗，這一輪不起工人：\n{tail}")
+        return False
+    return True
+
+
 def drop_worktree(factory: Path, tree: Path):
-    subprocess.run(["git", "worktree", "remove", "--force", str(tree)],
-                   cwd=factory, check=False, capture_output=True)
+    """跑完移除。有沒 commit 的改動就留著，不用 --force（#21）。
+
+    工人停下來沒 commit，成果就在那裡。刪掉等於丟掉。下一輪派工會接著用它。"""
+    if dirty(tree):
+        print(f"       {tree} 有沒 commit 的改動，留著。下一輪接著用")
+        return
+    git(["worktree", "remove", str(tree)], factory, check=False)
+
+
+def repo_name(factory: Path) -> str:
+    return gh(["repo", "view", "--json", "nameWithOwner"], factory)["nameWithOwner"]
+
+
+def waiting_on(factory: Path, repo: str, number: int):
+    """這筆任務在等哪幾筆還開著的任務。看 GitHub 的 blocked-by，不看內文（#1）。
+
+    規格站拆出的幾塊有先後。一起貼 fac-ready 的話，派工會並行開工，
+    後面那一塊在前面那一塊還沒合併時就開始寫，只能猜介面。"""
+    done = subprocess.run(
+        ["gh", "api", f"repos/{repo}/issues/{number}/dependencies/blocked_by",
+         "--jq", '[.[] | select(.state == "open") | .number]'],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        # 讀不到就當作不知道。印出來讓人看見，不要當成沒有在等。
+        return None
+    return json.loads(done.stdout or "[]")
 
 
 SPEC_STAGES = ("requirements", "design", "tasks")
+
+
+def open_children(factory: Path, number: int):
+    """規格拆出的子任務還有哪幾筆開著。讀 GitHub 的 sub-issue，不讀內文（#20）。
+
+    回 None 表示讀不到，或一筆都沒掛 —— 兩種都不知道該不該收尾，所以不派。"""
+    done = subprocess.run(
+        ["gh", "issue", "view", str(number), "--json", "subIssues",
+         "--jq", ".subIssues"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return None
+    d = json.loads(done.stdout or "{}")
+    nodes = d.get("nodes") or []
+    if not nodes or d.get("totalCount", 0) > len(nodes):
+        return None
+    return [n["number"] for n in nodes if n.get("state") == "OPEN"]
 
 
 def spec_for(factory: Path, number: int):
@@ -242,6 +534,45 @@ def signature(label, spec):
     return f"{label}|{spec.get('phase', '')}|{marks}"
 
 
+def finish(factory: Path, conf, state, outcomes, job, prefix):
+    """起一個工人，等它結束，判斷它怎麼結束的。並行時好幾個同時跑，寫檔要上鎖。"""
+    number, skill, sig, argv, cwd, tree = job
+    key = str(number)
+    try:
+        code, tail, blocked = run_worker(argv, cwd, prefix)
+    finally:
+        if tree and (conf.get("isolation") or {}).get("remove_after", True):
+            drop_worktree(factory, tree)
+
+    # 工人怎麼結束的。看結束碼，也看任務有沒有往前（#6、#18）。
+    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if any(LIMIT_RE.search(l) for l in tail):
+        # 用量上限發生在任何副作用之前。撤掉簽名，下一輪重派。
+        result = "limit"
+        with WRITE_LOCK:
+            state.pop(key, None)
+            save_state(factory, state)
+        print(f"{prefix}       撞到用量上限。撤掉簽名，下一輪重派")
+    else:
+        now = current_signature(factory, number)
+        if code != 0:
+            result = "failed"
+        elif now == sig:
+            result = "stopped"
+        else:
+            result = "advanced"
+        if result in ("failed", "stopped"):
+            print(f"{prefix}       工人{'失敗了' if result == 'failed' else '停下來了'}。貼一則留言到 #{number}")
+            report(factory, number, skill, result, code, tail, blocked)
+        elif blocked:
+            print(f"{prefix}       工人被擋了 {len(blocked)} 次。貼一則留言到 #{number}")
+            report(factory, number, skill, result, code, tail, blocked)
+    with WRITE_LOCK:
+        outcomes[key] = {"signature": sig, "skill": skill, "result": result,
+                         "exit": code, "blocked": len(blocked), "at": at}
+        save_json(factory, OUTCOME_FILE, outcomes)
+
+
 def main(argv):
     if len(argv) < 2 or argv[1] not in {"table", "plan", "run"}:
         die(__doc__)
@@ -255,6 +586,14 @@ def main(argv):
         die(f"{factory} 不是一座工廠。找不到 .factory/manifest.json")
 
     conf = load_factory(factory)
+
+    held = None
+    if action == "run":
+        held = lock(factory)
+        if held is None:
+            print("另一輪派工正在跑。這一輪不做事。")
+            return 0
+    sync(factory, pull=(action == "run"))
     jobs = plan(factory)
 
     for line in due(factory, conf):
@@ -265,7 +604,12 @@ def main(argv):
         return 0
 
     state = load_state(factory)
+    outcomes = load_json(factory, OUTCOME_FILE)
+    gaps = None
+    repo = None
     worker = os.environ.get("FAC_WORKER_CMD") or conf["worker"]["command"]
+    parallel = max(1, int((conf.get("dispatch") or {}).get("parallel", 1) or 1))
+    later = []
 
     for number, label, skill, note in jobs:
         key = str(number)
@@ -281,9 +625,40 @@ def main(argv):
         if waiting:
             print(f"#{number:<5} {label:22} 不派工。等廠主核准 {waiting}")
             continue
+        if spec and spec.get("phase") == "implementing":
+            # 拆完了，子任務在跑。全部關了才叫規格站回來收尾（fac-spec 6.2）。
+            children = open_children(factory, number)
+            if children is None:
+                print(f"#{number:<5} {label:22} 不派工。implementing，但讀不到掛在它底下的子任務")
+                continue
+            if children:
+                ids = "、".join(f"#{n}" for n in children)
+                print(f"#{number:<5} {label:22} 不派工。在等子任務 {ids}")
+                continue
+        if skill in WAIT_FOR_BLOCKERS:
+            repo = repo or repo_name(factory)
+            blockers = waiting_on(factory, repo, number)
+            if blockers is None:
+                print(f"#{number:<5} {label:22} 不派工。讀不到 blocked-by，不知道它在不在等")
+                continue
+            if blockers:
+                ids = "、".join(f"#{n}" for n in blockers)
+                print(f"#{number:<5} {label:22} 不派工。在等 {ids}")
+                continue
+        if skill in NEEDS_DECLARATIONS:
+            gaps = placeholders(factory) if gaps is None else gaps
+            if gaps:
+                print(f"#{number:<5} {label:22} 不派工。宣告沒填完：{'、'.join(gaps[:4])}"
+                      + ("……" if len(gaps) > 4 else ""))
+                continue
         sig = signature(label, spec)
         if state.get(key) == sig:
-            print(f"#{number:<5} {label:22} 已經派過了，跳過。{skill}")
+            last = outcomes.get(key) or {}
+            if last.get("signature") == sig and last.get("result") in ("failed", "stopped"):
+                word = "失敗了" if last["result"] == "failed" else "停下來了"
+                print(f"#{number:<5} {label:22} 派過，但工人{word}（{last.get('at', '')}）。要人出手。{skill}")
+            else:
+                print(f"#{number:<5} {label:22} 已經派過了，跳過。{skill}")
             continue
         print(f"#{number:<5} {label:22} → {skill}  {note}")
         if action != "run":
@@ -295,18 +670,29 @@ def main(argv):
             tree = make_worktree(factory, conf, number)
             cwd = tree
             print(f"       worktree {tree}")
+            if not install(factory, tree):
+                drop_worktree(factory, tree)
+                continue
         # 起工人之前先記，不是之後。起到一半掛掉也不會被派第二次 ——
         # 開 PR、貼評論、部署都有副作用。見 docs/factory.md 5.5.4。
         state[key] = sig
         save_state(factory, state)
-        try:
-            subprocess.run(argv, cwd=cwd, check=False)
-        finally:
-            if tree and (conf.get("isolation") or {}).get("remove_after", True):
-                drop_worktree(factory, tree)
+        job = (number, skill, sig, argv, cwd, tree)
+        if parallel > 1 and skill in PARALLEL_OK:
+            later.append(job)
+        else:
+            finish(factory, conf, state, outcomes, job, prefix="")
+
+    if later:
+        # 實作站各在自己的 worktree，審查站只讀。這兩站並行不互相踩。
+        # 分辨與規格不並行：它們在工作目錄裡寫、規格站還要推預設分支。
+        print(f"\n並行   {len(later)} 個工人，一次最多 {parallel} 個")
+        with ThreadPoolExecutor(max_workers=parallel) as pool:
+            list(pool.map(lambda j: finish(factory, conf, state, outcomes, j,
+                                           prefix=f"#{j[0]} │ "), later))
 
     if action != "run":
-        print("\n這是 plan。要真的派工加 run，而且給 FAC_WORKER_CMD。")
+        print("\n這是 plan。要真的派工加 run。")
     return 0
 
 
