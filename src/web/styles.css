@@ -36,6 +36,13 @@
   --line-anomaly: #c92a2a;
   --line-edge-walked: #343a40;
   --line-edge-unwalked: #ced4da;
+  /* 等待標籤。深色是一天以上，淺橘是 4 小時以上，灰是其他。 */
+  --age-dark-bg: #212529;
+  --age-dark-fg: #ffffff;
+  --age-orange-bg: #ffc078;
+  --age-orange-fg: #5c2b00;
+  --age-gray-bg: #e9ecef;
+  --age-gray-fg: #495057;
 }
 :root[data-mantine-color-scheme="dark"] {
   --line-visited: #51cf66;
@@ -44,6 +51,12 @@
   --line-anomaly: #ff8787;
   --line-edge-walked: #dee2e6;
   --line-edge-unwalked: #373a40;
+  --age-dark-bg: #000000;
+  --age-dark-fg: #f1f3f5;
+  --age-orange-bg: #7f3b00;
+  --age-orange-fg: #ffe8cc;
+  --age-gray-bg: #373a40;
+  --age-gray-fg: #ced4da;
 }
 
 /* 站的框。外框的形狀不靠顏色：現在加粗，異常虛線。 */
@@ -219,4 +232,109 @@
   opacity: 0;
   border: 0;
   pointer-events: none;
+}
+
+/* B4：標題、狀態圖示、等待標籤、詳細頁。 */
+.heading-title {
+  margin: 0;
+}
+.heading-sub {
+  margin: 0;
+  opacity: 0.75;
+  font-size: 0.9em;
+}
+.state-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.state-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  color: #ffffff;
+}
+.state-icon.running .state-glyph {
+  background: var(--line-current);
+}
+.state-icon.waiting .state-glyph {
+  background: #d9480f;
+}
+.state-icon.queued .state-glyph {
+  background: #868e96;
+}
+.state-icon.large .state-glyph {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
+:root[data-mantine-color-scheme="dark"] .state-icon .state-glyph {
+  color: #101113;
+}
+:root[data-mantine-color-scheme="dark"] .state-icon.waiting .state-glyph {
+  background: #ff922b;
+}
+:root[data-mantine-color-scheme="dark"] .state-icon.queued .state-glyph {
+  background: #adb5bd;
+}
+.age-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.85em;
+}
+.age-dark {
+  background: var(--age-dark-bg);
+  color: var(--age-dark-fg);
+}
+.age-orange {
+  background: var(--age-orange-bg);
+  color: var(--age-orange-fg);
+}
+.age-gray {
+  background: var(--age-gray-bg);
+  color: var(--age-gray-fg);
+}
+.detail section {
+  margin-bottom: 16px;
+}
+.detail-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.walked {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+.walked-box {
+  padding: 6px 10px;
+  border: 2px solid var(--line-edge-walked);
+  border-radius: 6px;
+  background: var(--line-unvisited);
+}
+.walked-box.current {
+  border-width: 4px;
+  border-color: var(--line-current);
+}
+.walked-box.again {
+  border-style: dashed;
+  background: #343a40;
+  color: #ffffff;
+}
+:root[data-mantine-color-scheme="dark"] .walked-box.again {
+  background: #000000;
+  color: #f1f3f5;
+}
+.walked-arrow {
+  opacity: 0.7;
 }
