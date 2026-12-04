@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-TW"><head><meta charset="utf-8"><title>混合方案：先總計，再逐輪，離群標出來</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1c;--mut:#666;--line:#ddd;--ok:#1a7f37;--bad:#c62828;--blk:#b26a00;--hi:#7b3fa0;--card:#fafafa}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--line:#333;--ok:#56d364;--bad:#ff7b72;--blk:#e3b341;--hi:#d2a8ff;--card:#1e1e1e}}
+body{font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:24px;max-width:1000px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);margin:0 0 12px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;cursor:pointer}
+.tabs button[aria-selected=true]{font-weight:700;border-bottom:3px solid var(--fg)}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 16px;margin-top:12px}
+h2{font-size:16px;margin:0}
+.tot{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}
+.tot div{border:1px solid var(--line);border-radius:6px;padding:6px 10px}.tot b{display:block;font-size:18px}
+.alert{border:2px solid var(--bad);border-radius:6px;padding:6px 10px;margin:8px 0}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;display:grid;grid-template-columns:100px 90px 1fr;gap:8px;align-items:center}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.blk{color:var(--blk)}.hi{color:var(--hi)}
+.meta{color:var(--mut);font-size:12px}
+ul{list-style:none;margin:8px 0 0 12px;padding:0}li{display:grid;grid-template-columns:70px 70px 1fr;gap:8px;padding:2px 0}
+code{white-space:pre-wrap;word-break:break-all}
+.note{color:var(--mut);font-size:12px;margin-top:16px}
+</style></head><body>
+<h1>各站做過的事</h1><p class="sub">混合方案 · 動作紀錄卡：先總計（含模型、token、費用），再一輪一列，離群的標出來 · 假資料</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="card"><h2>動作紀錄</h2><p class="sub" id="csub"></p><div id="body"></div></div>
+<p class="note">所有資料寫死。時間是絕對時間。輸入一律當純文字。離群規則：同一站失敗 2 輪以上；或某一輪 token、費用達同站其他輪中位數的 2 倍（同站至少 3 輪才比）。</p>
+<script>
+const long='gh issue create --title "x" --body-file .factory/tmp/'+'very-long-name-'.repeat(20)+'.md --label fac-ready';
+const mk=(t,r,turn,m,tok,cost,calls,blocked)=>({t,r,turn,m,tok,cost,calls,blocked:blocked||0});
+const ST={
+'入口':[],
+'分辨':[mk('12/03 13:25','ok',3,'sonnet-5-5',41,.01,[['Bash','gh issue view 20','ok']])],
+'規格':[
+ mk('12/03 13:26','ok',9,'sonnet-5-5',210,.09,[['Skill','fac-spec','ok'],['Read','CONTEXT.md','ok'],['Bash',long,'ok']]),
+ mk('12/03 13:35','ok',5,'sonnet-5-5',98,.03,[['Bash','cat a | head','blk'],['Bash','python3 x.py','blk'],['Write','specs/x/requirements.md','ok']],2),
+ mk('12/03 13:40','bad',null,'sonnet-5-5',null,null,[]),
+ mk('12/03 13:52','bad',12,'opus-5-5',640,1.8,[['Read','SPEC.md','ok']]),
+ ...Array.from({length:10},(_,i)=>mk('12/03 20:'+String(10+i).padStart(2,'0'),i==6?'bad':'ok',4+i,'sonnet-5-5',50+i*7,.02+(i%3)/100,[['Read','SPEC.md','ok']]))],
+'實作':[mk('12/04 09:00','ok',20,'sonnet-5-5',120,.05,[['Edit','src/a.ts','ok']]),mk('12/04 09:30','ok',22,'sonnet-5-5',130,.06,[])],
+'審查':[],'驗證':[],'上線':[],'監控':[]};
+const IC={ok:'✔ 完成',bad:'✖ 失敗'};let cur='規格';
+const tabs=document.getElementById('tabs');
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+const f=(v,u)=>v==null?'沒有':v+(u||'');
+function med(a){const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2}
+function draw(){
+ tabs.innerHTML=Object.keys(ST).map(k=>`<button role="tab" aria-selected="${k==cur}" data-k="${k}">${k}</button>`).join('');
+ tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;draw()});
+ const R=ST[cur],B=document.getElementById('body');
+ if(!R.length){document.getElementById('csub').textContent='';B.innerHTML='<p class="meta">沒有動作紀錄。這一站沒有對這筆任務跑過。</p>';return}
+ const sum=k=>R.reduce((a,x)=>a+(x[k]||0),0),nb=R.filter(x=>x.r=='bad').length;
+ const models=[...new Set(R.map(x=>x.m).filter(Boolean))].join('、')||'沒有';
+ const mt=R.length>=3?med(R.map(x=>x.tok).filter(v=>v!=null)):null,mc=R.length>=3?med(R.map(x=>x.cost).filter(v=>v!=null)):null;
+ const hiT=x=>mt!=null&&x.tok!=null&&x.tok>=2*mt,hiC=x=>mc!=null&&x.cost!=null&&x.cost>=2*mc;
+ document.getElementById('csub').textContent=R.length+' 輪 · 由舊到新';
+ B.innerHTML=(nb>=2?`<div class="alert"><b class="bad">✖ 失敗多次</b>　這一站失敗 ${nb} 輪（規則：2 輪以上）。這通常是 skill 的判準寫得不清楚，不是任務難。</div>`:'')+
+ `<div class="tot"><div>輪數<b>${R.length}</b></div><div>失敗<b class="${nb?'bad':''}">${nb?'✖ ':''}${nb} 輪</b></div><div>token<b>${sum('tok')}k</b></div><div>費用<b>$${sum('cost').toFixed(2)}</b></div><div>被擋<b class="blk">${sum('blocked')?'⛔ ':''}${sum('blocked')} 次</b></div></div>
+ <p class="meta">模型：${models}</p>`+
+ R.map(x=>`<details><summary><span>${x.t}</span><b class="${x.r}">${IC[x.r]}</b><span class="meta">${f(x.turn,' 輪')} · ${x.m} · ${f(x.tok,'k')} token${hiT(x)?' <b class="hi">▲ 偏高</b>':''} · ${x.cost==null?'沒有':'$'+x.cost.toFixed(2)}${hiC(x)?' <b class="hi">▲ 偏高</b>':''}${x.blocked?' · <b class="blk">⛔ 被擋 '+x.blocked+' 次</b>':''}</span></summary>
+ ${x.calls.length?'<ul>'+x.calls.map(c=>`<li><b>${c[0]}</b><span class="${c[2]}">${c[2]=='blk'?'⛔ 被擋':'✔ 完成'}</span><code>${esc(c[1].length>120?c[1].slice(0,120)+'…（已截斷）':c[1])}</code></li>`).join('')+'</ul>':'<p class="meta">這一輪沒有工具呼叫</p>'}</details>`).join('');
+}
+draw();
+</script></body></html>
