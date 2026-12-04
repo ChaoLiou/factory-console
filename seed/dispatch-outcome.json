@@ -1,1 +1,4 @@
-{}
+{
+  "103": { "signature": "fac-needs-spec|requirements-generated|g-----", "result": "advanced" },
+  "114": { "signature": "fac-needs-spec|design-generated|gag---", "result": "advanced" }
+}
