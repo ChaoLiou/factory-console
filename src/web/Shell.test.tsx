@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 import type { Console } from "../shared/model.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
@@ -27,6 +27,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
   document.head.innerHTML = "";
   window.localStorage.clear();
@@ -39,7 +40,7 @@ async function render(i: Console, scheme?: "light" | "dark"): Promise<void> {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createRoot(host).render(
+    createTestRoot(host).render(
       <Providers forceColorScheme={scheme}>
         <Shell info={i}>
           <Home tasks={[]} />

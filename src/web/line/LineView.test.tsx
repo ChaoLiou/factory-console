@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { STATIONS, type Task } from "../../shared/model.ts";
 import { TestShell } from "../testing.tsx";
 import { LineView } from "./LineView.tsx";
@@ -53,6 +53,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
   seen.length = 0;
 });
@@ -90,7 +91,7 @@ async function mount(tasks: Task[], scheme: "light" | "dark" = "light"): Promise
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createRoot(host).render(
+    createTestRoot(host).render(
       <TestShell forceColorScheme={scheme}>
         {tasks.map((t) => (
           <LineView key={t.number} task={t} />
