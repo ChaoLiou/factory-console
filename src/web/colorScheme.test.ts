@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { useMantineColorScheme } from "@mantine/core";
 import { act, createElement, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 import { COLOR_SCHEME_KEY } from "./colorScheme.ts";
 import { theme } from "./theme.ts";
 import { TestShell } from "./testing.tsx";
@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -50,7 +51,7 @@ async function mount(): Promise<void> {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createRoot(host).render(createElement(TestShell, null, createElement(Probe)));
+    createTestRoot(host).render(createElement(TestShell, null, createElement(Probe)));
   });
 }
 

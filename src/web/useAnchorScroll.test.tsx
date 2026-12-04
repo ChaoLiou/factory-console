@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useEffect, useState, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
 import { parseRoute, type Route } from "./route.ts";
@@ -49,6 +49,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
   document.head.innerHTML = "";
   window.localStorage.clear();
@@ -61,7 +62,7 @@ async function mount(): Promise<void> {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createRoot(host).render(
+    createTestRoot(host).render(
       <Providers>
         <Harness />
       </Providers>,

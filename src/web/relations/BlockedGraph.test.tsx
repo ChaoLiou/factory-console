@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import type { Relations, Task } from "../../shared/model.ts";
 import { TestShell } from "../testing.tsx";
 import { BlockedGraph } from "./BlockedGraph.tsx";
@@ -50,6 +50,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
   seen.length = 0;
 });
@@ -66,7 +67,7 @@ async function mount(t: Task[], r: Record<number, RelationView>, scheme: "light"
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createRoot(host).render(
+    createTestRoot(host).render(
       <TestShell forceColorScheme={scheme}>
         <BlockedGraph tasks={t} relations={r} />
       </TestShell>,
