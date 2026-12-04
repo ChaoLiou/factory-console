@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "114c914",
-    "commit": "114c914f767819ef2a793b2335c034961f907502"
+    "version": "5887c34",
+    "commit": "5887c347f288b8c584e9e239c4ea5422d17cd117"
   },
   "tier": "L3",
   "console": {
@@ -77,7 +77,7 @@
     },
     ".github/workflows/factory-checks.yml": {
       "mode": "file",
-      "sha256": "a3d57a9c07875f0073102e17c3649f480925b4140a93d40b8158ad034cd52bde"
+      "sha256": "b5748b79acb0591ee5ffc83e8e7bab42417bf4b49a2963a0d374653b0d5f424f"
     },
     "CLAUDE.md": {
       "mode": "region",
