@@ -1,30 +1,6 @@
 import { FAIL_REPEAT_MIN, HIGH_FACTOR, HIGH_MIN_ROUNDS } from "../../shared/trace-rules.ts";
+import type { StationTrace, TraceRound } from "../../shared/model.ts";
 import type { RoundRead } from "./traces.ts";
-
-// T3 才把型別搬進 model.ts。這裡先自己匯出，見 tasks.md 2.2 的偏離原計畫。
-
-export interface RoundStat extends RoundRead {
-  tokens_high: boolean;
-  cost_high: boolean;
-}
-
-export interface TraceSummaryRead {
-  rounds: number;
-  failed_rounds: number;
-  tokens: number | null;
-  tokens_missing: number;
-  cost: number | null;
-  cost_missing: number;
-  blocked: number | null;
-  blocked_missing: number;
-  models: string[];
-}
-
-export interface StationTraceRead {
-  rounds: RoundStat[];
-  summary: TraceSummaryRead;
-  repeated_failure: boolean;
-}
 
 function compare(a: RoundRead, b: RoundRead): number {
   if (a.started_at !== b.started_at) return a.started_at < b.started_at ? -1 : 1;
@@ -59,11 +35,11 @@ function highFlags(values: (number | null)[]): boolean[] {
 }
 
 // 純函式：不讀檔、不看時間、不改輸入。呼叫端保證至少有一輪。
-export function summarize(rounds: readonly RoundRead[]): StationTraceRead {
+export function summarize(rounds: readonly RoundRead[]): StationTrace {
   const sorted = [...rounds].sort(compare);
   const tokensHigh = highFlags(sorted.map((r) => r.tokens));
   const costHigh = highFlags(sorted.map((r) => r.cost));
-  const stats: RoundStat[] = sorted.map((r, i) => ({
+  const stats: TraceRound[] = sorted.map((r, i) => ({
     ...r,
     tools: r.tools.map((t) => ({ ...t })),
     tokens_high: tokensHigh[i],

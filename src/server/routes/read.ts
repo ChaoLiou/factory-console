@@ -2,6 +2,7 @@ import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
 import type { DispatchRecord, Task } from "../../shared/model.ts";
 import { deriveLine } from "../line/derive.ts";
+import type { TraceIndex } from "../local/traces.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
 import { computeWaiting } from "../line/waiting.ts";
@@ -15,6 +16,8 @@ export interface LineContext {
   dispatchRecords: () => Record<number, DispatchRecord>;
   // 工廠的工人留言用的帳號。只有這個帳號寫的證據與風險說明算數。
   account: string | null;
+  // 動作紀錄索引。每一次呼叫重掃目錄，不快取；一次請求只呼叫一次。
+  traces: () => TraceIndex;
 }
 
 function toTask(
@@ -23,6 +26,7 @@ function toTask(
   pulls: PullInfo[],
   specs: SpecFile[],
   line: LineContext,
+  traces: TraceIndex,
 ): Task {
   const matched = matchPulls(issue.number, pulls);
   const statusLabels = issue.labels.filter((l) => line.table.statusLabels.has(l));
@@ -41,6 +45,7 @@ function toTask(
       dispatch: line.dispatchRecords()[issue.number],
       waiting: computeWaiting(issue, statusLabels, specs),
       account: line.account,
+      traces,
     }),
     pulls: matched.map((p) => toPullRequest(p, line.account)),
   };
@@ -51,7 +56,7 @@ export async function loadTask(reader: ReadSource, line: LineContext, number: nu
   const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
   const issue = issues.find((i) => i.number === number);
   if (!issue) return undefined;
-  return toTask(issue, await reader.getTimeline(number), pulls, specs, line);
+  return toTask(issue, await reader.getTimeline(number), pulls, specs, line, line.traces());
 }
 
 // 證據型別：只認 png、jpeg、webm、mp4、md、txt，其他一律當純文字送。
@@ -87,8 +92,9 @@ export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, li
     if (!reader || !line) return c.text("找不到", 404);
     try {
       const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
+      const traces = line.traces();
       const tasks = await Promise.all(
-        issues.map(async (i) => toTask(i, await reader.getTimeline(i.number), pulls, specs, line)),
+        issues.map(async (i) => toTask(i, await reader.getTimeline(i.number), pulls, specs, line, traces)),
       );
       return c.json({ tasks });
     } catch (e) {
@@ -127,7 +133,7 @@ export function registerReadRoutes(app: Hono, reader: ReadSource | undefined, li
       const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
       const issue = issues.find((i) => i.number === number);
       if (!issue) return c.text("找不到", 404);
-      return c.json(toTask(issue, await reader.getTimeline(number), pulls, specs, line));
+      return c.json(toTask(issue, await reader.getTimeline(number), pulls, specs, line, line.traces()));
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }

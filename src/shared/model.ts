@@ -48,6 +48,49 @@ export interface DispatchRecord {
   marks?: string;
 }
 
+export interface TraceToolCall {
+  name: string;
+  input: string;
+  input_truncated: boolean;
+  started_at: string | null;
+  denied: boolean;
+  failed: boolean;
+}
+
+// 缺的欄位是 null，不是 0。
+export interface TraceRound {
+  id: string;
+  started_at: string;
+  result: "success" | "failure" | "other";
+  turns: number | null;
+  model: string | null;
+  tokens: number | null;
+  cost: number | null;
+  blocked: number | null;
+  tokens_high: boolean;
+  cost_high: boolean;
+  tools: TraceToolCall[];
+}
+
+export interface TraceSummary {
+  rounds: number;
+  failed_rounds: number;
+  tokens: number | null;
+  tokens_missing: number;
+  cost: number | null;
+  cost_missing: number;
+  blocked: number | null;
+  blocked_missing: number;
+  models: string[];
+}
+
+// 一站至少有一輪才有。沒有任何一輪的站，StationView.trace 是 null。
+export interface StationTrace {
+  rounds: TraceRound[];
+  summary: TraceSummary;
+  repeated_failure: boolean;
+}
+
 export interface StationView {
   station: Station;
   visited: boolean;
@@ -56,7 +99,7 @@ export interface StationView {
   label_events: LabelEvent[];
   comments: Comment[];
   dispatch: DispatchRecord | null;
-  trace: unknown | null;
+  trace: StationTrace | null;
   not_visited_note?: string;
 }
 

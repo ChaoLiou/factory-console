@@ -44,8 +44,8 @@ T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `sr
   - _Requirements: R2 第 2、3、9 條、R6 第 1、2、3、6、7 條_
   - _Boundary: T2 總計與標示_
 
-- [ ] 3. 接進產品產線推導
-- [ ] 3.1 型別、`deriveLine`、每次請求取一次索引
+- [x] 3. 接進產品產線推導
+- [x] 3.1 型別、`deriveLine`、每次請求取一次索引
   - `src/shared/model.ts`：新增 `StationTrace`、`TraceRound`、`TraceToolCall`、`TraceSummary`；`StationView.trace` 改成 `StationTrace | null`
   - `LineContext` 多一個取索引的函式，依 `source` 選目錄：github 模式用 `<local_path>/.factory/traces`，seed 模式用 `<root>/seed/traces`，seed 模式不讀前者
   - `src/server/routes/read.ts` 與 `src/server/main.ts`：每一次請求取一次索引，傳給每一筆任務
@@ -55,6 +55,7 @@ T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `sr
   - 可觀察完成狀態：`derive.test.ts` 通過：沒有紀錄的站 `trace` 是 `null`、有紀錄的站有值；`CONSOLE_SOURCE=seed` 時測試在 `.factory/traces/` 放一個會被認出來的檔案，結果裡看不到它
   - 可觀察完成狀態：測試對同一個目錄先讀一次、改檔案、再讀一次，第二次的結果反映改動（沒有跨請求快取）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets` 通過；回應的 `Content-Security-Policy` 測試仍是 `default-src 'self'`；路由清單與改動前相同
+  - _偏離原計畫：`LineContext` 的函式叫 `traces`，每次呼叫回一份 `TraceIndex`；`deriveLine` 的輸入多一個 `traces` 欄位（已讀好的索引），不是函式。`RoundStat`、`TraceSummaryRead`、`StationTraceRead` 刪掉，`summarize` 直接回 `model.ts` 的 `StationTrace`；`RoundRead` 改成 `TraceRound` 去掉兩個偏高欄位。T1 留的 `getTrace`、`NO_TRACE` 與它的測試一併刪除。既有五個測試檔手組的 `LineContext` 補上 `traces`_
   - _Requirements: R1 第 1 條、R2 第 7 條、R5 第 1、4、5、6、7 條_
   - _Boundary: T3 接進產品產線推導_
 

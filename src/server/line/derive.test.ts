@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { IssueRef, PullInfo, TimelineEvent } from "../source/types.ts";
+import type { RoundRead, TraceIndex } from "../local/traces.ts";
 import { deriveLine, stateChain, type LineInput } from "./derive.ts";
 import { REQUIRED_EDGES } from "./paths.ts";
 import { loadDispatchTable } from "./table.ts";
@@ -34,8 +35,44 @@ function input(over: Partial<LineInput> & { timeline: TimelineEvent[]; labels: s
     created_at: at(0),
     ...(over.task?.closed_at ? { closed_at: over.task.closed_at } : {}),
   };
-  return { task, timeline: over.timeline, pulls: over.pulls ?? [], table, dispatch: over.dispatch, waiting: [], account: "o" };
+  return {
+    task, timeline: over.timeline, pulls: over.pulls ?? [], table, dispatch: over.dispatch, waiting: [], account: "o",
+    traces: over.traces ?? { get: () => [] },
+  };
 }
+
+function round(id: string, over: Partial<RoundRead> = {}): RoundRead {
+  return {
+    id, started_at: "2026-01-01T00:00:00.000Z", result: "success", turns: 3, model: "m",
+    tokens: 100, cost: 0.5, blocked: 0, tools: [], ...over,
+  };
+}
+
+describe("動作紀錄接進推導", () => {
+  it("沒有紀錄的站 trace 是 null，有紀錄的站有值", () => {
+    const traces: TraceIndex = { get: (_t, s) => (s === "實作" ? [round("a"), round("b", { result: "failure" })] : []) };
+    const line = deriveLine(input({ labels: ["fac-ready"], timeline: [lab("fac-ready", 0)], traces }));
+    for (const s of line.stations) {
+      if (s.station === "實作") {
+        expect(s.trace?.summary.rounds).toBe(2);
+        expect(s.trace?.summary.failed_rounds).toBe(1);
+        expect(s.trace?.rounds).toHaveLength(2);
+      } else {
+        expect(s.trace).toBeNull();
+      }
+    }
+  });
+
+  it("用這筆任務的編號與站名查索引", () => {
+    const asked: [number, string][] = [];
+    const traces: TraceIndex = { get: (t, s) => (asked.push([t, s]), []) };
+    const inp = input({ labels: [], timeline: [], traces });
+    deriveLine(inp);
+    expect(asked).toHaveLength(8);
+    expect(new Set(asked.map(([t]) => t))).toEqual(new Set([inp.task.number]));
+    expect(asked.map(([, s]) => s)).toEqual(["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"]);
+  });
+});
 
 function pull(over: Partial<PullInfo> = {}): PullInfo {
   return {

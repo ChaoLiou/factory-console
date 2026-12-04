@@ -51,6 +51,7 @@ function make(opts: { failRoutes?: string[] } = {}) {
       table,
       account: "seed-owner",
       dispatchRecords: () => readDispatchState(dispatchStatePath({ source: "seed", local_path: ROOT, seedDir })),
+      traces: () => ({ get: () => [] }),
     },
   });
   const writes = () => calls.filter((c) => !c.route.startsWith("GET "));

@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
-import type { Station } from "../../shared/model.ts";
+import type { Station, TraceRound, TraceToolCall } from "../../shared/model.ts";
 import { STATION_SKILL } from "../line/table.ts";
 
 // 動作紀錄的位置。控制台只讀，不寫。格式由 .factory/trace.py 寫出（OTLP JSON）。
@@ -10,29 +10,11 @@ export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // 工具呼叫輸入的上限，以 Unicode 字元計。
 export const INPUT_MAX_CHARS = 300;
 
-export type RoundResult = "success" | "failure" | "other";
+export type RoundResult = TraceRound["result"];
+export type ToolCallRead = TraceToolCall;
 
-export interface ToolCallRead {
-  name: string;
-  input: string;
-  input_truncated: boolean;
-  started_at: string | null;
-  denied: boolean;
-  failed: boolean;
-}
-
-// 讀出來的一輪。缺的欄位是 null，不是 0。偏高的標示由 T2 算。
-export interface RoundRead {
-  id: string;
-  started_at: string;
-  result: RoundResult;
-  turns: number | null;
-  model: string | null;
-  tokens: number | null;
-  cost: number | null;
-  blocked: number | null;
-  tools: ToolCallRead[];
-}
+// 讀出來的一輪。缺的欄位是 null，不是 0。偏高的標示由 summarize 算。
+export type RoundRead = Omit<TraceRound, "tokens_high" | "cost_high">;
 
 export interface TraceIndex {
   // 查不到回空陣列，不是 undefined。
@@ -244,12 +226,4 @@ export function readTraceIndex(dir: string): TraceIndex {
   }
 
   return { get: (task, station) => index.get(task)?.get(station as Station) ?? [] };
-}
-
-// 先保留。T3 換成吃索引。
-export const NO_TRACE = null;
-
-export function getTrace(task: number, station: string): typeof NO_TRACE {
-  void EMPTY.get(task, station);
-  return NO_TRACE;
 }

@@ -1,5 +1,6 @@
 import { STATIONS, type DispatchRecord, type Line, type LabelEvent, type PathNode, type Station, type StationView } from "../../shared/model.ts";
-import { getTrace } from "../local/traces.ts";
+import { summarize } from "../local/trace-stats.ts";
+import type { TraceIndex } from "../local/traces.ts";
 import type { IssueRef, PullInfo, TimelineEvent } from "../source/types.ts";
 import { attributeComments, type RawComment, type StateEntry } from "./comments.ts";
 import { buildEdges } from "./paths.ts";
@@ -15,6 +16,8 @@ export interface LineInput {
   waiting: string[];
   // 工廠的工人留言用的帳號。認不出來就是 null，沒有人的留言算證據。
   account: string | null;
+  // 這一次請求讀好的動作紀錄索引。同一次請求的每一筆任務共用一份。
+  traces: TraceIndex;
 }
 
 type LabelTimelineEvent = Extract<TimelineEvent, { type: "labeled" | "unlabeled" }>;
@@ -138,6 +141,7 @@ export function deriveLine(input: LineInput): Line {
     const events: LabelEvent[] = labelEvents(timeline, table)
       .filter((e) => labelStation(table, e.label) === station)
       .map((e) => ({ label: e.label, action: e.type, at: e.at, actor: e.actor }));
+    const rounds = input.traces.get(task.number, station);
     const view: StationView = {
       station,
       visited: visited.has(station),
@@ -146,7 +150,7 @@ export function deriveLine(input: LineInput): Line {
       label_events: events,
       comments: comments.filter((c) => c.station === station),
       dispatch: dispatch && dispatchStation === station ? dispatch : null,
-      trace: getTrace(task.number, station),
+      trace: rounds.length === 0 ? null : summarize(rounds),
     };
     if (!view.visited) {
       view.not_visited_note = notVisitedNote(station, visited, current, labelAnomaly, task.state === "closed");

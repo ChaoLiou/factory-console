@@ -45,7 +45,7 @@ function make(reader: ReadSource | undefined) {
     hasCredential: () => false,
     webRoot: "/nonexistent",
     reader,
-    line: { table, account: "seed-owner", dispatchRecords: () => ({}) },
+    line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
   });
 }
 const get = (app: ReturnType<typeof make>, path = "/api/relations") => app.request(path, { headers: { Host: HOST } });

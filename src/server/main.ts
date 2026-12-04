@@ -10,6 +10,7 @@ import { createDispatchRunner } from "./dispatch/run.ts";
 import { createEventContext } from "./events/context.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
 import { loadDispatchTable } from "./line/table.ts";
+import { readTraceIndex } from "./local/traces.ts";
 import type { LineContext } from "./routes/read.ts";
 import { createGithubSource, createOctokitFromCredential } from "./source/github.ts";
 import { createSeedSource } from "./source/seed.ts";
@@ -42,7 +43,15 @@ export function createLineContext(
     local_path: config.local_path,
     seedDir: join(root, "seed"),
   });
-  return { table, account, dispatchRecords: () => readDispatchState(statePath) };
+  // github 模式讀工廠的動作紀錄；seed 模式只讀 seed/traces，不碰前者。
+  const traceDir =
+    config.source === "seed" ? join(root, "seed", "traces") : join(config.local_path, ".factory", "traces");
+  return {
+    table,
+    account,
+    dispatchRecords: () => readDispatchState(statePath),
+    traces: () => readTraceIndex(traceDir),
+  };
 }
 
 async function main(): Promise<void> {

@@ -31,6 +31,7 @@ async function loadSeed(): Promise<{ info: Console; tasks: Task[] }> {
       table: loadDispatchTable(ROOT),
       account: "seed-owner",
       dispatchRecords: () => readDispatchState(dispatchStatePath({ source: "seed", local_path: ROOT, seedDir })),
+      traces: () => ({ get: () => [] }),
     },
   });
   const get = (p: string) => app.request(p, { headers: { Host: HOST } });
