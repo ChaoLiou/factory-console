@@ -6,14 +6,14 @@
 
 **實作站做不到的，不在完成狀態裡：** 往上捲不被拉回、暗色模式下圖示加文字、log 區固定高度不推開按鈕，這三項要真瀏覽器才看得到，由驗證站錄。實作站的完成狀態只寫測試看得到的那一半。
 
-- [ ] 1. C1 讀 Docker
-- [ ] 1.1 常數與型別
+- [x] 1. C1 讀 Docker
+- [x] 1.1 常數與型別
   - 新增 `src/shared/container-rules.ts`：`CONTAINER_LOG_LINES = 200`、`CONTAINER_POLL_MS = 3000`、`CONTAINER_LIST_POLL_MS = 10000`、狀態文字
   - 在 `src/shared/model.ts` 新增 `ContainersResult`、`ContainerView`、`ContainerLog`、`LogLine`，欄位照設計第 7 節；型別裡沒有容器 id、映像、Docker 原始狀態
   - 可觀察完成狀態：`npm run build` 通過；`ContainerView` 的欄位清單與設計第 7 節逐項相同，沒有 `id` 欄位
   - _Requirements: 1.4, 1.8, 3.1, 4.2_
   - _Boundary: C1 讀 Docker_
-- [ ] 1.2 `listTaskContainers` 與 `readLog`
+- [x] 1.2 `listTaskContainers` 與 `readLog`
   - 新增 `src/server/docker/docker.ts`：`listTaskContainers(task, run)`、`readLog(id, run)`、狀態對照
   - `DockerRun` 由呼叫端注入，預設用 `execFile("docker", args)`，不經 shell；逾時 5 秒、輸出上限 8 MB
   - 子指令程式裡寫死 `ps`、`inspect`、`logs`；容器 id 只用 Docker 回的值而且合 `^[0-9a-f]{64}$`；inspect 之後再驗 `fac.task` 等於請求的編號
@@ -22,6 +22,7 @@
   - 可觀察完成狀態：`src/server/docker/docker.test.ts` 通過，並涵蓋設計第 9 節 C1 那三列：狀態對照表每一列；`ps` 回空時假的 `DockerRun` 只被呼叫一次；所有被呼叫的參數裡第一個非旗標的參數只出現 `ps`、`inspect`、`logs`，id 都合格式；`ENOENT`、連不上、逾時、輸出超限、inspect 非 JSON 各自回 `unreadable` 與設計寫的原因；`--rm` 造成 inspect 少回的不列也不當錯誤；log 199、200、超過 200 行；標籤不符的丟掉；沒有輸出回 `lines: []`。`git diff` 裡 `package.json` 與 `package-lock.json` 沒有變
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.8, 2.1, 3.1, 3.2, 4.1, 4.3, 5.5, 5.6_
   - _Boundary: C1 讀 Docker_
+  - _偏離原計畫：`listTaskContainers` 多一個可選的第三參數 `now`（預設系統時間），因為 `elapsed_s` 要用 server 的 now 算，測試要能固定它。`DockerRun` 的逾時、輸出超限、指令不存在用 `DockerRunError` 丟出，非 0 結束碼放在回傳的 `code`。_
 
 - [ ] 2. C2 遮憑證
 - [ ] 2.1 `maskSecrets`
