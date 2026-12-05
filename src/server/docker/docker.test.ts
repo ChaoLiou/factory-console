@@ -432,6 +432,37 @@ describe("log", () => {
   });
 });
 
+describe("遮憑證", () => {
+  const tok = "ghp_" + "Ab1Cd2Ef3Gh4Ij5Kl6Mn7";
+
+  it("log 裡的像憑證字串在回傳值裡找不到", async () => {
+    const { r } = await one({
+      id: id(1),
+      stdout: [`${ts(1)} using ${tok}`, `${ts(2)} GH_TOKEN=hunter2`],
+      stderr: [`${ts(3)} Authorization: Bearer abcdef`],
+    });
+    const json = JSON.stringify(r);
+    expect(json).not.toContain(tok);
+    expect(json).not.toContain("hunter2");
+    expect(json).not.toContain("abcdef");
+    expect(json).toContain("[已遮]");
+  });
+
+  it("先遮再截斷：權杖跨過截斷點也遮得掉", async () => {
+    const { r } = await one({ id: id(1), stdout: [`${ts(1)} ${"x".repeat(19990)} ${tok}`] });
+    expect(JSON.stringify(r)).not.toContain("Ab1Cd2");
+  });
+
+  it("錯誤原因裡的像憑證字串找不到", async () => {
+    const f = fake([{ id: id(1) }], { override: () => ok("", `Cannot connect ${tok}`, 1) });
+    const r = await listTaskContainers(7, f.run, now);
+    expect(JSON.stringify(r)).not.toContain(tok);
+    expect(JSON.stringify(r)).toContain("[已遮]");
+    const log = await readLog(id(1), fake([{ id: id(1) }], { override: () => ok("", `boom ${tok}`, 1) }).run);
+    expect(JSON.stringify(log)).not.toContain(tok);
+  });
+});
+
 describe("readLog", () => {
   it("id 格式不合就不下指令", async () => {
     const f = fake([]);
