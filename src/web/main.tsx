@@ -72,7 +72,7 @@ function App(): ReactNode {
   if (route.page === "home") {
     return (
       <Shell info={state.info}>
-        <Home tasks={state.tasks} relations={relations} />
+        <Home tasks={state.tasks} now={state.info.now} />
       </Shell>
     );
   }

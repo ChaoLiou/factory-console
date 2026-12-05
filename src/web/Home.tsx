@@ -1,12 +1,13 @@
-import { Box, Divider, Stack, Text as MText, Title } from "@mantine/core";
-import type { ReactNode } from "react";
-import type { Console, Task } from "../shared/model.ts";
+import { Box, Stack, Text as MText, UnstyledButton } from "@mantine/core";
+import { useState, type ReactNode } from "react";
+import type { Box as MapBox, Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
 import { DispatchButton } from "./dispatch/DispatchButton.tsx";
-import { LineView } from "./line/LineView.tsx";
-import { BlockedGraph } from "./relations/BlockedGraph.tsx";
-import { relationOf, type RelationsState } from "./relations/useRelations.ts";
-import { Waiting } from "./Waiting.tsx";
+import { Heading } from "./heading/Heading.tsx";
+import { PipelineMap, sortInBox, tasksInBox } from "./map/PipelineMap.tsx";
+import { StationList } from "./map/StationList.tsx";
+import { AgeBadge } from "./state/AgeBadge.tsx";
+import { StateIcon } from "./state/StateIcon.tsx";
 
 export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 
@@ -26,13 +27,20 @@ export function Top({ info }: { info: Console }): ReactNode {
   );
 }
 
-// 首頁三區：等廠主、開著的、關掉的。
-// relations 沒給就不畫關係區。
-export function Home({ tasks, relations }: { tasks: Task[]; relations?: RelationsState }): ReactNode {
-  const viewOf = (n: number) => (relations === undefined ? undefined : relationOf(relations, n));
-  const blocked = relations === undefined ? undefined : Object.fromEntries(tasks.map((t) => [t.number, relationOf(relations, t.number)]));
-  const open = tasks.filter((t) => t.state === "open");
+const CLOSED = "關掉的";
+
+// 首頁：一張產品產線圖，任務放在框裡。按鈕只有「開新任務」與「跑一輪派工」。
+// now 是 server 給的現在；沒給就算不出等了多久（AgeBadge 寫「不知道等多久」）。
+export function Home({ tasks, now = "" }: { tasks: Task[]; now?: string }): ReactNode {
+  // 圖下面列出哪一框。再點一次收起來。
+  const [shown, setShown] = useState<MapBox | typeof CLOSED | null>(null);
+  const toggle = (what: MapBox | typeof CLOSED): void => setShown((cur) => (cur === what ? null : what));
+
+  const open = tasks.filter((t) => t.state === "open" && t.place !== null);
   const closed = tasks.filter((t) => t.state === "closed");
+  const count = (s: "running" | "waiting" | "queued"): number => open.filter((t) => t.place?.state === s).length;
+  const oldest = open.filter((t) => t.place?.state === "waiting").sort(sortInBox)[0];
+
   return (
     <Stack gap="md">
       <nav aria-label="規格">
@@ -40,22 +48,33 @@ export function Home({ tasks, relations }: { tasks: Task[]; relations?: Relation
       </nav>
       <NewTask />
       <DispatchButton />
-      <Waiting tasks={tasks} />
-      {blocked === undefined ? null : <BlockedGraph tasks={tasks} relations={blocked} />}
-      <Divider />
-      <Box component="section" id="open" className="open" aria-label="開著的">
-        <Title order={2} size="h3" mb="sm">
-          開著的
-        </Title>
-        {open.length === 0 ? <MText>沒有開著的任務</MText> : <Stack gap="md">{open.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} tasks={tasks} />)}</Stack>}
-      </Box>
-      <Divider />
-      <Box component="section" id="closed" className="closed" aria-label="關掉的">
-        <Title order={2} size="h3" mb="sm">
-          關掉的
-        </Title>
-        {closed.length === 0 ? <MText>沒有關掉的任務</MText> : <Stack gap="md">{closed.map((t) => <LineView key={t.number} task={t} relation={viewOf(t.number)} tasks={tasks} />)}</Stack>}
-      </Box>
+      <section id="waiting" aria-label="等廠主" className="map-stats">
+        <Heading title="現況" sub="工人跑中、等廠主、排隊各幾筆" />
+        <div className="map-stats-row">
+          <span>
+            <StateIcon state="waiting" /> {count("waiting")} 筆
+            {oldest?.place ? <AgeBadge now={now} since={oldest.place.since} /> : null}
+          </span>
+          <span>
+            <StateIcon state="running" /> {count("running")} 筆
+          </span>
+          <span>
+            <StateIcon state="queued" /> {count("queued")} 筆
+          </span>
+        </div>
+      </section>
+      <PipelineMap tasks={tasks} now={now} onPick={toggle} />
+      {shown === null || shown === CLOSED ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
+      <section id="closed" aria-label={CLOSED} className="map-closed">
+        {closed.length === 0 ? (
+          <MText>沒有關掉的任務</MText>
+        ) : (
+          <UnstyledButton type="button" data-nav="" className="closed-toggle" aria-expanded={shown === CLOSED} onClick={() => toggle(CLOSED)}>
+            關掉的 {closed.length} 筆
+          </UnstyledButton>
+        )}
+      </section>
+      {shown === CLOSED ? <StationList name={CLOSED} tasks={closed} now={now} /> : null}
     </Stack>
   );
 }

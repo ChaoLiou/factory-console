@@ -338,3 +338,173 @@
 .walked-arrow {
   opacity: 0.7;
 }
+
+/* B6：產線圖首頁。框的位置與大小是 inline style，來自 map/layout.ts。 */
+:root {
+  --map-line: #868e96;
+  --map-waiting-bg: #fff4e6;
+  --map-waiting-border: #ffa94d;
+  --map-running-border: #74c0fc;
+  --map-idle-border: #ced4da;
+  --map-band-owner: #fffaf3;
+}
+:root[data-mantine-color-scheme="dark"] {
+  --map-line: #909296;
+  --map-waiting-bg: #3b2410;
+  --map-waiting-border: #e8590c;
+  --map-running-border: #1971c2;
+  --map-idle-border: #373a40;
+  --map-band-owner: #25262b;
+}
+.map-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.map-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 8px;
+}
+.map-canvas {
+  position: relative;
+  margin: 0 auto;
+}
+.map-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.map-band.top,
+.map-band.bottom {
+  background: var(--map-band-owner);
+}
+.band-name {
+  position: absolute;
+  left: 20px;
+  top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.band-sub {
+  margin-left: 6px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.map-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  stroke: var(--map-line);
+}
+.map-lines marker path {
+  fill: var(--map-line);
+  stroke: none;
+}
+.map-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--map-idle-border);
+  background: var(--mantine-color-body);
+}
+.map-box.owner.idle {
+  border-style: dashed;
+}
+.map-box.has-running {
+  border-color: var(--map-running-border);
+}
+.map-box.has-waiting {
+  background: var(--map-waiting-bg);
+  border-color: var(--map-waiting-border);
+}
+.box-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.box-name {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.box-count {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.more {
+  min-height: 28px;
+  border-radius: 6px;
+  border: 1px dashed var(--map-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.box-note {
+  margin-top: auto;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.task-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 6px;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 6px;
+  background: var(--mantine-color-body);
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
+}
+.task-link.waiting {
+  border-color: var(--map-waiting-border);
+}
+.task-title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 窄框裡狀態文字只留給讀屏器，圖示形狀與 title 照樣表達同一件事。 */
+.task-link.compact .state-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.station-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px;
+}
+.station-list .task-link {
+  min-height: 44px;
+  font-size: 14px;
+}
+.map-anomaly {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
