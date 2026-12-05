@@ -4,21 +4,23 @@
 
 依賴順序：1 → 2。一個 Boundary 一筆子任務，各自走實作、審查、驗證、合併。每一塊合併之後 `npm test`、`npm run build`、`npm run check:secrets` 都是綠的，理由見 `design.md` 第 10 節。
 
-- [ ] 1. 初始資料
-- [ ] 1.1 補上時間各種情況的合成動作紀錄
+- [x] 1. 初始資料
+- [x] 1.1 補上時間各種情況的合成動作紀錄
   - 在 `seed/traces/` 新增合成檔，檔名 `t<任務編號>-<情況>.json`，任務編號用 `seed/` 沒用過的
   - 涵蓋五種情況：時間偏高但 token 不高（一站 3 輪以上）、token 與時間都偏高（同一站同一輪）、缺時間（根 span 沒有 `endTimeUnixNano`）、不到一秒（結束與開始相差不到 1000 毫秒）、只有兩輪不判斷（兩輪時間相差數倍）
   - 全部合成，不含 `/home/` 或 `.factory/traces`
   - 不動 `t102-high-tokens-and-cost.json`
   - 可觀察完成狀態：`seed/traces/` 底下有新檔，而且逐一對得到上面五種情況；新檔的任務編號與既有的檔案都不重複；`npm test` 照樣通過，`seed-traces.test.ts` 對任務 101、102 等既有編號的期望沒有被改
+  - _偏離原計畫：`seed/` 的 `issues.json` 已用掉 101 到 124，`design.md` 舉例的 `t108` 是既有任務，所以新檔檔名用 125 到 129（`t125`…`t129`）。第 1 輪退回後，檔內的 `fac.task` 改掛到已走過實作站的既有任務：`t125`→#108、`t126`→#109、`t127`→#110、`t128`→#113、`t129`→#115。檔名的數字不是任務編號，檢查只讀檔內的 `fac.task`。_
   - _Requirements: 3.1, 3.2_
   - _Boundary: 初始資料_
-- [ ] 1.2 `seed:verify` 檢查時間的涵蓋
+- [x] 1.2 `seed:verify` 檢查時間的涵蓋
   - `scripts/seed-verify.mjs` 的群組紀錄多算 `duration_ms`，用 `BigInt` 算結束減開始，缺或結束早於開始是 `null`
   - 多加五條 `need`，各對應 1.1 的一種情況，訊息照現有格式「動作紀錄沒有「…」」
   - **不動**「費用偏高的一輪」那一條，那一條留給第 2 塊拿掉
   - `scripts/seed-verify.test.mjs` 補：每一條新檢查，在對應的檔案被拿掉時會失敗並說出訊息
   - 可觀察完成狀態：`npm run seed:verify` 通過；`seed-verify.test.mjs` 對五條新檢查各有一個「拿掉那種資料就失敗」的測試，而且費用偏高那一條的測試原封不動
+  - _偏離原計畫：新檔 `t126`（token 與時間都偏高）也讓「token 偏高的一輪」成立，所以 `seed-verify.test.mjs` 裡「token 偏高的一輪」那一個測試要多移走 `t126` 才會失敗。改的是它的檔案清單，不是它的期望。費用偏高那一條的測試沒動。_
   - _Requirements: 3.1, 3.2, 3.5_
   - _Boundary: 初始資料_
 

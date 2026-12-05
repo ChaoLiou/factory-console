@@ -248,6 +248,16 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
       }
       return m;
     };
+    // 根 span 結束減開始，毫秒向下取整。缺、不是整數字串、結束早於開始都是 null。
+    const durationMs = (s) => {
+      try {
+        const start = BigInt(s.startTimeUnixNano);
+        const end = BigInt(s.endTimeUnixNano);
+        return end < start ? null : Number((end - start) / 1000000n);
+      } catch {
+        return null;
+      }
+    };
     for (const s of spans) {
       if (s.parentSpanId) continue;
       const a = attrOf(s);
@@ -259,6 +269,7 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
       groups.set(key, [
         ...(groups.get(key) ?? []),
         {
+          duration_ms: durationMs(s),
           failed: a.get("fac.result") === "error" || (a.get("fac.result") === "success" && a.get("fac.exit_code") !== undefined && a.get("fac.exit_code") !== 0),
           tokens: a.get("llm.token_count.total"),
           cost: a.get("llm.cost.total"),
@@ -281,6 +292,13 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
     const med = median(vs);
     return vs.some((v) => v > 0 && v >= med * 2);
   };
+  // 站內至少 3 輪時，哪些輪的時間達中位數的 2 倍（含）以上。
+  const highRounds = (g, field) => {
+    if (g.length < 3) return [];
+    const vs = g.map((r) => r[field]).filter((v) => typeof v === "number");
+    const med = median(vs);
+    return g.filter((r) => typeof r[field] === "number" && r[field] > 0 && r[field] >= med * 2);
+  };
   const withRounds = new Set([...groups.keys()].map((k) => k.split("|")[0]));
   const stationsOf = (task) => new Set([...groups.keys()].filter((k) => k.startsWith(`${task}|`)).map((k) => k.split("|")[1]));
   need(
@@ -292,6 +310,24 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
   need(all.some((g) => g.filter((r) => r.failed).length >= 2), "動作紀錄沒有「失敗至少 2 輪的一站」");
   need(all.some((g) => high(g, "tokens")), "動作紀錄沒有「token 偏高的一輪」（站內至少 3 輪）");
   need(all.some((g) => high(g, "cost")), "動作紀錄沒有「費用偏高的一輪」（站內至少 3 輪）");
+  need(
+    all.some((g) => highRounds(g, "duration_ms").some((r) => !highRounds(g, "tokens").includes(r))),
+    "動作紀錄沒有「時間偏高但 token 不高的一輪」（站內至少 3 輪）",
+  );
+  need(
+    all.some((g) => highRounds(g, "duration_ms").some((r) => highRounds(g, "tokens").includes(r))),
+    "動作紀錄沒有「token 與時間都偏高的一輪」（站內至少 3 輪）",
+  );
+  need(all.some((g) => g.some((r) => r.duration_ms === null)), "動作紀錄沒有「缺時間的一輪」");
+  need(all.some((g) => g.some((r) => r.duration_ms !== null && r.duration_ms < 1000)), "動作紀錄沒有「不到一秒的一輪」");
+  need(
+    all.some((g) => {
+      if (g.length !== 2) return false;
+      const [a, b] = g.map((r) => r.duration_ms);
+      return typeof a === "number" && typeof b === "number" && a > 0 && b > 0 && Math.max(a, b) >= Math.min(a, b) * 2;
+    }),
+    "動作紀錄沒有「只有兩輪、時間相差數倍的一站」",
+  );
   need(
     all.some((g) => g.some((r) => r.blocked > 0 && r.tools.some((t) => t.attrs.get("fac.tool.denied") === true))),
     "動作紀錄沒有「被擋過的一輪」（輪與工具呼叫都要有）",
