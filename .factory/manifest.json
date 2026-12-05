@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "e50cec3",
-    "commit": "e50cec3ed59b2740c590979b8a58b5743e37e789"
+    "version": "004ef64",
+    "commit": "004ef649887bb5efbb44808f027a76f5a8436716"
   },
   "tier": "L3",
   "console": {
@@ -33,7 +33,7 @@
     },
     ".claude/skills/fac-monitor/SKILL.md": {
       "mode": "file",
-      "sha256": "6e5153550d620ea6a0ac8d1663838d354907915f7722c1d88a123dc3513eb84c"
+      "sha256": "da5e13e090d33b2eedddcaeabb7eac0deccb1447ba231659d374f4416eed910b"
     },
     ".claude/skills/fac-review/SKILL.md": {
       "mode": "file",
@@ -53,7 +53,7 @@
     },
     ".claude/skills/fac-verify/SKILL.md": {
       "mode": "file",
-      "sha256": "b7a0bced07cb099356ba44fa17e2a8b2b0ae9be822966e057f9176d440000574"
+      "sha256": "973a55cb0df0bd9db210a2a363f8ac8813838715b3312f98e44e3589cfa78703"
     },
     ".factory/approve-spec.sh": {
       "mode": "file",
@@ -65,7 +65,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "ff16024af9ab49546bc6267c2a16b3530d6394a7aa5baf1d72ad85ea88367d01"
+      "sha256": "458e27116814ce828e7dc91ae8b9bb1497ee9e65d6efebd6c682c6b8b1994e3b"
     },
     ".factory/gh-events.py": {
       "mode": "file",
@@ -93,7 +93,7 @@
     },
     ".factory/trace.py": {
       "mode": "file",
-      "sha256": "863591f21f0febf2916e92b9a18f8a395bbca2bee969e52c897586ca480f62b9"
+      "sha256": "37cecba999f52c0f7291e896dae9d752883e5ae55bef9d60bc3f10afe22e1313"
     },
     ".github/workflows/factory-checks.yml": {
       "mode": "file",
