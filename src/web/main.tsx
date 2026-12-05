@@ -4,10 +4,12 @@ import "./styles.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Console, Task } from "../shared/model.ts";
+import { DetailPage } from "./detail/DetailPage.tsx";
+import { useSpec } from "./detail/useSpec.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
 import { parseRoute, type Route } from "./route.ts";
-import { useRelations } from "./relations/useRelations.ts";
+import { relationOf, useRelations, type RelationsState } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
@@ -30,6 +32,27 @@ async function load(): Promise<Loaded> {
   }
 }
 
+function TaskRoute(props: {
+  number: number | null;
+  raw: string;
+  tasks: Task[];
+  now: string;
+  relations: RelationsState;
+}): ReactNode {
+  const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
+  const spec = useSpec(task);
+  return (
+    <DetailPage
+      number={props.number}
+      raw={props.raw}
+      tasks={props.tasks}
+      now={props.now}
+      relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
+      spec={spec}
+    />
+  );
+}
+
 function App(): ReactNode {
   const [state, setState] = useState<Loaded | null>(null);
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
@@ -50,6 +73,13 @@ function App(): ReactNode {
     return (
       <Shell info={state.info}>
         <Home tasks={state.tasks} relations={relations} />
+      </Shell>
+    );
+  }
+  if (route.page === "task") {
+    return (
+      <Shell info={state.info}>
+        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
       </Shell>
     );
   }

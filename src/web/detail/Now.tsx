@@ -1,0 +1,98 @@
+import { Text as MText } from "@mantine/core";
+import type { ReactNode } from "react";
+import type { PullRequest, SpecFeature, Task, TaskState } from "../../shared/model.ts";
+import { Merge } from "../actions/Merge.tsx";
+import { ReviewPanel } from "../actions/Review.tsx";
+import { StepBack } from "../actions/StepBack.tsx";
+import { Triage } from "../actions/Triage.tsx";
+import { Heading } from "../heading/Heading.tsx";
+import { Notes } from "../line/StationPanel.tsx";
+import { ApprovalBar } from "../specs/ApprovalBar.tsx";
+
+// 規格那一道文件的讀取狀態。只有任務在規格關卡才會去讀。
+export type SpecState =
+  | { phase: "idle" }
+  | { phase: "loading" }
+  | { phase: "loaded"; feature: SpecFeature }
+  | { phase: "failed"; reason: string };
+
+export const STATE_TEXT: Record<TaskState, string> = {
+  running: "工人跑中",
+  waiting: "等廠主",
+  queued: "排隊中",
+};
+
+function Sentence({ task }: { task: Task }): ReactNode {
+  const place = task.place;
+  if (place === null) return <MText>這筆任務已經關掉。</MText>;
+  if (place.box === "異常") return <MText>狀態標籤異常：{task.line.anomaly_reasons.join("；")}</MText>;
+  if (place.box === "實作") {
+    return <MText>{place.state === "running" ? "工人正在實作。" : "實作站排隊中，等派工起工人。"}</MText>;
+  }
+  if (place.box === "上線" || place.box === "監控") {
+    return <MText>{place.box}站：{STATE_TEXT[place.state]}。</MText>;
+  }
+  return (
+    <MText>
+      在「{place.box}」，{STATE_TEXT[place.state]}。
+    </MText>
+  );
+}
+
+function SpecGate({ spec, onDone }: { spec: SpecState; onDone: () => void }): ReactNode {
+  if (spec.phase === "loading" || spec.phase === "idle") return <MText>讀取規格中</MText>;
+  if (spec.phase === "failed") return <MText role="alert">讀不到規格：{spec.reason}</MText>;
+  return <ApprovalBar feature={spec.feature} onDone={onDone} />;
+}
+
+function openPulls(task: Task): PullRequest[] {
+  return task.pulls.filter((p) => p.state === "open");
+}
+
+// 「現在」：這筆任務現在在哪一站、要廠主做什麼。按鈕只在這裡。
+// 退回上一個標籤放最下面，每一框都有（沒有上一個標籤時 StepBack 自己不畫）。
+export function Now({
+  task,
+  spec,
+  onSpecDone,
+  onDone,
+}: {
+  task: Task;
+  spec: SpecState;
+  onSpecDone: () => void;
+  onDone?: () => void;
+}): ReactNode {
+  const box = task.place?.box ?? null;
+  const done = onDone ? { onDone } : {};
+  const pulls = openPulls(task);
+  let body: ReactNode;
+  if (box === "規格關卡") {
+    body = <SpecGate spec={spec} onDone={onSpecDone} />;
+  } else if (box === "審查關卡") {
+    body = pulls.length === 0 ? <MText>沒有開著的 PR</MText> : pulls.map((p) => <ReviewPanel key={p.number} pull={p} {...done} />);
+  } else if (box === "驗證關卡") {
+    body =
+      pulls.length === 0 ? (
+        <MText>沒有開著的 PR</MText>
+      ) : (
+        <>
+          <Notes station="驗證" pulls={pulls} />
+          {pulls.map((p) => (
+            <Merge key={p.number} task={task} pull={p} {...done} />
+          ))}
+        </>
+      );
+  } else if (box === "補資訊" || box === "待決定") {
+    body = <Triage task={task} {...done} />;
+  } else {
+    body = <Sentence task={task} />;
+  }
+  const sub = task.place === null ? "已關掉" : `${task.place.box} · ${STATE_TEXT[task.place.state]}`;
+  return (
+    <section data-block="now" aria-label="現在">
+      <Heading title="現在" sub={sub} />
+      {body}
+      <StepBack task={task} {...done} />
+    </section>
+  );
+}

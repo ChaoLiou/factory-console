@@ -63,7 +63,7 @@ function Dispatch({ d }: { d: NonNullable<StationView["dispatch"]> }): ReactNode
 }
 
 // 證據與風險說明。證據區預設展開（details open），不點就看得到截圖。
-function Notes({ station, pulls }: { station: string; pulls: PullRequest[] }): ReactNode {
+export function Notes({ station, pulls }: { station: string; pulls: PullRequest[] }): ReactNode {
   if (station !== "審查" && station !== "驗證") return null;
   return (
     <>
@@ -104,17 +104,21 @@ function Notes({ station, pulls }: { station: string; pulls: PullRequest[] }): R
 // task 有給的時候，這一站才有按鈕。按鈕只在本來屬於廠主的動作上：
 // 分辨（回答、改判）、審查（送評論）、驗證（合併）；每一站都有退回上一個標籤。
 // 實作、上線、監控三站只有退回那一顆。
+// actions 是 false 時（詳細頁的分頁）只顯示紀錄，一顆按鈕都不畫：按鈕在「現在」。預設 true。
 export function StationPanel({
   station,
   pulls,
-  task,
+  task: taskProp,
   onDone,
+  actions = true,
 }: {
   station: StationView;
   pulls: PullRequest[];
   task?: Task;
   onDone?: () => void;
+  actions?: boolean;
 }): ReactNode {
+  const task = actions ? taskProp : undefined;
   const done = onDone ? { onDone } : {};
   const openPulls = pulls.filter((p) => p.state === "open");
   return (

@@ -1,0 +1,121 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { TaskState } from "../../shared/model.ts";
+import { Heading } from "../heading/Heading.tsx";
+import { TestShell } from "../testing.tsx";
+import { ageOf, AgeBadge } from "./AgeBadge.tsx";
+import { StateIcon } from "./StateIcon.tsx";
+
+const render = (el: ReactNode): string => renderToStaticMarkup(<TestShell>{el}</TestShell>);
+const NOW = "2026-12-04T12:00:00Z";
+const HOURS_AGO = (h: number): string => new Date(Date.parse(NOW) - h * 3600_000).toISOString();
+
+describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
+  const rows: [TaskState, string, string][] = [
+    ["running", "▶", "工人跑中"],
+    ["waiting", "👤", "等廠主"],
+    ["queued", "🕒", "排隊"],
+  ];
+  for (const [state, glyph, text] of rows) {
+    it(`${state}：圓形圖示 ${glyph} 與文字「${text}」同時在`, () => {
+      const html = render(<StateIcon state={state} />);
+      expect(html).toContain(`state-icon ${state}`);
+      expect(html).toContain(glyph);
+      expect(html).toContain(text);
+    });
+  }
+  it("大的版本多一個 large class", () => {
+    expect(render(<StateIcon state="waiting" large />)).toContain("large");
+  });
+});
+
+describe("AgeBadge：等多久（R3.5–R3.7）", () => {
+  it("25 小時：深色，寫 1 天 1 小時", () => {
+    const a = ageOf(NOW, HOURS_AGO(25));
+    expect(a).toEqual({ tone: "dark", text: "等了 1 天 1 小時" });
+    expect(render(<AgeBadge now={NOW} since={HOURS_AGO(25)} />)).toContain("age-dark");
+  });
+  it("5 小時：淺橘", () => {
+    expect(ageOf(NOW, HOURS_AGO(5))).toEqual({ tone: "orange", text: "等了 5 小時" });
+    expect(render(<AgeBadge now={NOW} since={HOURS_AGO(5)} />)).toContain("age-orange");
+  });
+  it("1 小時：灰", () => {
+    expect(ageOf(NOW, HOURS_AGO(1))).toEqual({ tone: "gray", text: "等了 1 小時" });
+    expect(render(<AgeBadge now={NOW} since={HOURS_AGO(1)} />)).toContain("age-gray");
+  });
+  it("不到 1 小時寫分鐘", () => {
+    expect(ageOf(NOW, HOURS_AGO(0.5)).text).toBe("等了 30 分鐘");
+  });
+  it("剛好一天與剛好 4 小時算深色與淺橘（邊界）", () => {
+    expect(ageOf(NOW, HOURS_AGO(24)).tone).toBe("dark");
+    expect(ageOf(NOW, HOURS_AGO(4)).tone).toBe("orange");
+    expect(ageOf(NOW, HOURS_AGO(3.9)).tone).toBe("gray");
+  });
+  it("since 是 null：寫「不知道等多久」", () => {
+    expect(ageOf(NOW, null)).toEqual({ tone: "gray", text: "不知道等多久" });
+    const html = render(<AgeBadge now={NOW} since={null} />);
+    expect(html).toContain("不知道等多久");
+    expect(html).toContain("age-gray");
+  });
+  it("since 讀不懂也當成不知道", () => {
+    expect(ageOf(NOW, "abc").text).toBe("不知道等多久");
+  });
+});
+
+describe("Heading：主標題與副標題都要有（R7.1）", () => {
+  it("兩行都畫出來", () => {
+    const html = render(<Heading title="現在" sub="要你做的事" />);
+    expect(html).toContain("現在");
+    expect(html).toContain("要你做的事");
+    expect(html).toContain("heading-sub");
+  });
+  it("型別：沒給 sub 過不了型別檢查", () => {
+    // @ts-expect-error sub 必填
+    const bad = <Heading title="只有主標題" />;
+    // @ts-expect-error title 必填
+    const bad2 = <Heading sub="只有副標題" />;
+    expect(bad).toBeTruthy();
+    expect(bad2).toBeTruthy();
+  });
+});
+
+// 三種等待標籤的顏色在亮暗兩種模式下的對比（WCAG）。
+const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+function vars(selector: string): Record<string, string> {
+  const start = css.indexOf(`${selector} {`);
+  const body = css.slice(start, css.indexOf("}", start));
+  return Object.fromEntries([...body.matchAll(/--age-([a-z-]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1]!, m[2]!]));
+}
+const lum = (hex: string): number => {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const ratio = (a: string, b: string): number => {
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+describe("AgeBadge 的顏色（R7.5–R7.7）", () => {
+  const MODES = {
+    light: vars(":root"),
+    dark: vars(':root[data-mantine-color-scheme="dark"]'),
+  };
+  for (const [mode, v] of Object.entries(MODES)) {
+    it(`${mode}：六個變數都有值`, () => {
+      expect(Object.keys(v).sort()).toEqual(["dark-bg", "dark-fg", "gray-bg", "gray-fg", "orange-bg", "orange-fg"]);
+    });
+    it(`${mode}：每一種的字對底色至少 4.5`, () => {
+      for (const t of ["dark", "orange", "gray"]) expect(ratio(v[`${t}-fg`]!, v[`${t}-bg`]!), t).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${mode}：三種底色兩兩分得出來`, () => {
+      expect(ratio(v["dark-bg"]!, v["orange-bg"]!)).toBeGreaterThanOrEqual(1.5);
+      expect(ratio(v["orange-bg"]!, v["gray-bg"]!)).toBeGreaterThanOrEqual(1.1);
+      expect(ratio(v["dark-bg"]!, v["gray-bg"]!)).toBeGreaterThanOrEqual(1.5);
+    });
+  }
+});
