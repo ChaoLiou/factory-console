@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -124,6 +125,13 @@ describe("走過的路（R6.7–R6.9）", () => {
     const html = page(t.number);
     expect(html).not.toContain("（退回後）");
     expect(html).toContain("退回 0 次");
+  });
+  // #100：副標與站框疊在一起。Mantine 的 List 把 li 的行高壓住，站框的邊框溢出蓋到副標。
+  it("站框那一排與副標之間有間距，每個項目有自己的行高", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    const rule = (sel: string) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, "\\.")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+    expect(rule(".walked")).toMatch(/margin-top:\s*(?!0\b)\S+/);
+    expect(rule(".walked-item")).toMatch(/line-height:\s*(?!0\b)\S+/);
   });
   it("順序：入口在最前面", () => {
     for (const t of tasks) expect(walkOf(t.line)[0]?.station, `#${t.number}`).toBe("入口");
