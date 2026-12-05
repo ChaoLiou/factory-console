@@ -1,0 +1,252 @@
+import { Alert, Box, Collapse, Group, SimpleGrid, Text as MText, Title, UnstyledButton } from "@mantine/core";
+import { useId, useState, type ReactNode } from "react";
+import type { StationTrace, TraceRound, TraceToolCall } from "../../shared/model.ts";
+import { highRule, repeatedFailureRule } from "../../shared/trace-rules.ts";
+import { formatTime } from "../time.ts";
+
+// 動作紀錄卡。全部純文字，只用 Mantine 主題色。圖示是裝飾（aria-hidden），意思靠旁邊的字。
+
+const NONE = "沒有";
+
+const RESULT: Record<TraceRound["result"], { icon: string; text: string; color: string }> = {
+  success: { icon: "✔", text: "成功", color: "teal" },
+  failure: { icon: "✖", text: "失敗", color: "red" },
+  other: { icon: "？", text: "其他", color: "gray" },
+};
+
+function Icon({ children }: { children: string }): ReactNode {
+  return (
+    <span data-icon aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
+function formatTokens(n: number | null): string {
+  return n === null ? NONE : n.toLocaleString("en-US");
+}
+
+function formatCost(n: number | null): string {
+  if (n === null) return NONE;
+  if (n < 0.01) return "小於 $0.01";
+  return `$${n.toFixed(2)}`;
+}
+
+function Missing({ n }: { n: number }): ReactNode {
+  return n > 0 ? (
+    <MText span size="xs" c="dimmed">
+      {" "}
+      不含缺的 {n} 輪
+    </MText>
+  ) : null;
+}
+
+function High(): ReactNode {
+  return (
+    <MText span size="xs" fw={700} c="grape" data-flag="high">
+      {" "}
+      <Icon>▲</Icon> 偏高
+    </MText>
+  );
+}
+
+function Blocked({ n }: { n: number }): ReactNode {
+  return (
+    <MText span size="xs" fw={700} c="orange" data-flag="blocked">
+      <Icon>⛔</Icon> 被擋 {n} 次
+    </MText>
+  );
+}
+
+function Cell({ label, children }: { label: string; children: ReactNode }): ReactNode {
+  return (
+    <Box style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 6, padding: "6px 10px" }}>
+      <MText size="xs" c="dimmed">
+        {label}
+      </MText>
+      <MText fw={700}>{children}</MText>
+    </Box>
+  );
+}
+
+function Summary({ trace }: { trace: StationTrace }): ReactNode {
+  const s = trace.summary;
+  return (
+    <Box data-part="summary" my="xs">
+      <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="xs">
+        <Cell label="輪數">{s.rounds}</Cell>
+        <Cell label="失敗">
+          {s.failed_rounds > 0 ? (
+            <MText span inherit c="red">
+              <Icon>✖</Icon> {s.failed_rounds} 輪
+            </MText>
+          ) : (
+            `${s.failed_rounds} 輪`
+          )}
+        </Cell>
+        <Cell label="token">
+          {formatTokens(s.tokens)}
+          <Missing n={s.tokens_missing} />
+        </Cell>
+        <Cell label="費用">
+          {formatCost(s.cost)}
+          <Missing n={s.cost_missing} />
+        </Cell>
+        <Cell label="被擋">
+          {s.blocked === null ? (
+            NONE
+          ) : s.blocked > 0 ? (
+            <MText span inherit c="orange">
+              <Icon>⛔</Icon> {s.blocked} 次
+            </MText>
+          ) : (
+            `${s.blocked} 次`
+          )}
+          <Missing n={s.blocked_missing} />
+        </Cell>
+        <Cell label="模型">{s.models.length > 0 ? s.models.join("、") : NONE}</Cell>
+      </SimpleGrid>
+    </Box>
+  );
+}
+
+function Rules(): ReactNode {
+  return (
+    <Box data-part="rules" my="xs">
+      <MText size="xs" c="dimmed">
+        {repeatedFailureRule()}
+      </MText>
+      <MText size="xs" c="dimmed">
+        {highRule()}
+      </MText>
+    </Box>
+  );
+}
+
+// 開始時間由舊到新，null 排最後。相同的保持原順序。
+function sortTools(tools: TraceToolCall[]): TraceToolCall[] {
+  return tools
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => {
+      const x = a.t.started_at;
+      const y = b.t.started_at;
+      if (x === null && y === null) return a.i - b.i;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return x < y ? -1 : x > y ? 1 : a.i - b.i;
+    })
+    .map((e) => e.t);
+}
+
+function ToolRow({ tool }: { tool: TraceToolCall }): ReactNode {
+  const status = tool.denied
+    ? { icon: "⛔", text: "被擋", color: "orange" }
+    : tool.failed
+      ? { icon: "✖", text: "失敗", color: "red" }
+      : { icon: "✔", text: "完成", color: "teal" };
+  return (
+    <Group data-part="tool" gap="sm" align="flex-start" wrap="nowrap" py={2}>
+      <MText size="sm" fw={700} data-col="name" style={{ minWidth: 70 }}>
+        {tool.name}
+      </MText>
+      <MText size="sm" c={status.color} data-col="status" style={{ minWidth: 70 }}>
+        <Icon>{status.icon}</Icon> {status.text}
+      </MText>
+      <MText size="xs" c="dimmed" data-col="time" style={{ minWidth: 150 }}>
+        {tool.started_at === null ? NONE : formatTime(tool.started_at)}
+      </MText>
+      <MText size="sm" component="div" style={{ flex: 1, minWidth: 0 }}>
+        <code style={{ whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{tool.input}</code>
+        {tool.input_truncated ? <MText span size="xs" c="dimmed">…已截斷</MText> : null}
+      </MText>
+    </Group>
+  );
+}
+
+function RoundRow({ round }: { round: TraceRound }): ReactNode {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const r = RESULT[round.result];
+  const blocked = round.blocked ?? 0;
+  return (
+    <Box data-part="round" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }} py="xs">
+      <UnstyledButton
+        type="button"
+        aria-expanded={open}
+        aria-controls={panel}
+        onClick={() => setOpen((v) => !v)}
+        style={{ width: "100%", textAlign: "left" }}
+      >
+        <Group gap="md" wrap="wrap">
+          <MText span size="sm">
+            {formatTime(round.started_at)}
+          </MText>
+          <MText span size="sm" fw={700} c={r.color} data-result={round.result}>
+            <Icon>{r.icon}</Icon> {r.text}
+          </MText>
+          <MText span size="xs" c="dimmed" data-col="turns">
+            對話輪數 {round.turns === null ? NONE : round.turns}
+          </MText>
+          <MText span size="xs" c="dimmed" data-col="model">
+            {round.model ?? NONE}
+          </MText>
+          <MText span size="xs" c="dimmed" data-col="tokens">
+            token {formatTokens(round.tokens)}
+            {round.tokens_high ? <High /> : null}
+          </MText>
+          <MText span size="xs" c="dimmed" data-col="cost">
+            費用 {formatCost(round.cost)}
+            {round.cost_high ? <High /> : null}
+          </MText>
+          {blocked > 0 ? <Blocked n={blocked} /> : null}
+        </Group>
+      </UnstyledButton>
+      <Collapse id={panel} expanded={open}>
+        <Box ml="md" mt="xs">
+          {round.tools.length === 0 ? (
+            <MText size="sm" c="dimmed">
+              這一輪沒有工具呼叫
+            </MText>
+          ) : (
+            sortTools(round.tools).map((t, i) => <ToolRow key={`${t.name}-${t.started_at ?? "none"}-${i}`} tool={t} />)
+          )}
+        </Box>
+      </Collapse>
+    </Box>
+  );
+}
+
+export function TraceCard({ trace }: { trace: StationTrace | null }): ReactNode {
+  if (trace === null) {
+    return (
+      <section className="trace-card" aria-label="動作紀錄">
+        <Title order={4} size="h5">
+          動作紀錄
+        </Title>
+        <MText>沒有動作紀錄</MText>
+      </section>
+    );
+  }
+  return (
+    <section className="trace-card" aria-label="動作紀錄">
+      <Title order={4} size="h5">
+        動作紀錄
+      </Title>
+      <MText size="sm" c="dimmed">
+        共 {trace.summary.rounds} 輪
+      </MText>
+      {trace.repeated_failure ? (
+        <Alert color="red" variant="outline" my="xs" data-part="repeated-failure">
+          <Icon>✖</Icon> <MText span inherit fw={700}>失敗多次</MText>這一站失敗 {trace.summary.failed_rounds} 輪
+        </Alert>
+      ) : null}
+      <Summary trace={trace} />
+      <Rules />
+      <div data-part="rounds">
+        {trace.rounds.map((r) => (
+          <RoundRow key={r.id} round={r} />
+        ))}
+      </div>
+    </section>
+  );
+}
