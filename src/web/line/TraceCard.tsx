@@ -239,7 +239,7 @@ export function TraceCard({ trace }: { trace: StationTrace | null }): ReactNode 
       </MText>
       {trace.repeated_failure ? (
         <Alert color="red" variant="outline" my="xs" data-part="repeated-failure">
-          <Icon>✖</Icon> <MText span inherit fw={700}>失敗多次</MText>這一站失敗 {trace.summary.failed_rounds} 輪
+          <Icon>✖</Icon> <MText span inherit fw={700}>失敗多次</MText>{" "}這一站失敗 {trace.summary.failed_rounds} 輪
         </Alert>
       ) : null}
       <Summary trace={trace} />
