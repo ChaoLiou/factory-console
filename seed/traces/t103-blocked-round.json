@@ -1,0 +1,51 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000103", "spanId": "d103000000000001", "name": "fac-implement", "kind": 1,
+     "startTimeUnixNano": "1767398400000000000", "endTimeUnixNano": "1767398700000000000",
+     "attributes": [
+      {"key": "fac.task", "value": {"intValue": "103"}},
+      {"key": "fac.skill", "value": {"stringValue": "fac-implement"}},
+      {"key": "fac.result", "value": {"stringValue": "success"}},
+      {"key": "fac.exit_code", "value": {"intValue": "0"}},
+      {"key": "fac.blocked", "value": {"intValue": "2"}},
+      {"key": "fac.num_turns", "value": {"intValue": "14"}},
+      {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}},
+      {"key": "llm.token_count.total", "value": {"intValue": "64000"}},
+      {"key": "llm.cost.total", "value": {"doubleValue": 0.42}}
+     ],
+     "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000103", "spanId": "d103000000000002", "parentSpanId": "d103000000000001", "name": "Bash", "kind": 1,
+     "startTimeUnixNano": "1767398460000000000", "endTimeUnixNano": "1767398461000000000",
+     "attributes": [
+      {"key": "tool.name", "value": {"stringValue": "Bash"}},
+      {"key": "input.value", "value": {"stringValue": "curl https://example.invalid/"}},
+      {"key": "fac.tool.denied", "value": {"boolValue": true}}
+     ],
+     "status": {"code": 2, "message": "denied"}},
+    {"traceId": "a0000000000000000000000000000103", "spanId": "d103000000000003", "parentSpanId": "d103000000000001", "name": "Bash", "kind": 1,
+     "startTimeUnixNano": "1767398500000000000", "endTimeUnixNano": "1767398501000000000",
+     "attributes": [
+      {"key": "tool.name", "value": {"stringValue": "Bash"}},
+      {"key": "input.value", "value": {"stringValue": "npm install example-package"}},
+      {"key": "fac.tool.denied", "value": {"boolValue": true}}
+     ],
+     "status": {"code": 2, "message": "denied"}},
+    {"traceId": "a0000000000000000000000000000103", "spanId": "d103000000000004", "parentSpanId": "d103000000000001", "name": "Edit", "kind": 1,
+     "startTimeUnixNano": "1767398600000000000", "endTimeUnixNano": "1767398602000000000",
+     "attributes": [
+      {"key": "tool.name", "value": {"stringValue": "Edit"}},
+      {"key": "input.value", "value": {"stringValue": "src/example.ts"}},
+      {"key": "fac.tool.denied", "value": {"boolValue": false}}
+     ],
+     "status": {"code": 1}}
+   ]
+  }]
+ }]
+}
