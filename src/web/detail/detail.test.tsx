@@ -45,10 +45,10 @@ const pick = (box: Box): Task => {
   return t;
 };
 
-// 動作按鈕的名字。分頁的 tab 不算動作按鈕。
+// 動作按鈕的名字。分頁的 tab 與「工廠底層」的開關不算動作按鈕（開關只改畫面，B5）。
 const names = (html: string): string[] =>
   [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)]
-    .filter((m) => !(m[1] as string).includes('role="tab"'))
+    .filter((m) => !(m[1] as string).includes('role="tab"') && !(m[1] as string).includes("data-factory-toggle"))
     .map((m) => (m[2] as string).replace(/<[^>]*>/g, ""));
 // 「現在」那一塊：從它的開頭到下一塊（工廠底層）的開頭。裡面還有別的 section，不能用第一個 </section> 切。
 const nowPart = (html: string): string => /data-block="now"[\s\S]*?(?=data-block="factory")/.exec(html)?.[0] ?? "";
