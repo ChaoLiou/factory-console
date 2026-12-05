@@ -97,8 +97,10 @@ export interface TraceRound {
   tokens: number | null;
   cost: number | null;
   blocked: number | null;
+  // 根 span 結束減開始，毫秒。缺或不合理是 null，不是 0。
+  duration_ms: number | null;
   tokens_high: boolean;
-  cost_high: boolean;
+  duration_high: boolean;
   tools: TraceToolCall[];
 }
 
@@ -111,6 +113,8 @@ export interface TraceSummary {
   cost_missing: number;
   blocked: number | null;
   blocked_missing: number;
+  duration_ms: number | null;
+  duration_missing: number;
   models: string[];
 }
 

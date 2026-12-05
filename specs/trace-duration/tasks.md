@@ -24,27 +24,27 @@
   - _Requirements: 3.1, 3.2, 3.5_
   - _Boundary: 初始資料_
 
-- [ ] 2. 時間與偏高
-- [ ] 2.1 型別與讀：每一輪的時間
+- [x] 2. 時間與偏高
+- [x] 2.1 型別與讀：每一輪的時間
   - `src/shared/model.ts`：`TraceRound` 加 `duration_ms: number | null`、`duration_high: boolean`，移除 `cost_high`；`TraceSummary` 加 `duration_ms: number | null`、`duration_missing: number`
   - `src/server/local/traces.ts`：`roundOf` 用 `BigInt` 算根 span 結束減開始，換成毫秒向下取整；缺結束、不是數字、結束早於開始是 `null`；結束等於開始是 `0`；不丟錯。缺開始時間的根 span 沿用現行行為，整輪略過
   - `RoundRead` 的 `Omit` 跟著改
   - 可觀察完成狀態：`traces.test.ts` 有測試涵蓋正常、缺結束、結束早於開始、結束等於開始（得 `0` 不是 `null`）、字串與數字兩種奈秒、19 位數奈秒不失精度，全部通過；`src/shared/model.ts` 裡找不到 `cost_high`
   - _Requirements: 1.2, 1.5_
   - _Boundary: 時間與偏高_
-- [ ] 2.2 算：偏高改看 token 或時間
+- [x] 2.2 算：偏高改看 token 或時間
   - `src/server/local/trace-stats.ts`：`highFlags` 不改，對 `tokens` 與 `duration_ms` 各呼叫一次，**不對 `cost` 呼叫**；拿掉 `cost_high`
   - 總計的時間用現有的 `total()`，得到 `duration_ms` 與 `duration_missing`
   - `repeated_failure` 不動
   - 可觀察完成狀態：`trace-stats.test.ts` 有測試涵蓋：時間偏高 token 不高（只有 `duration_high`）、兩者都高、兩輪不判斷、缺值不進中位數也不標、中位數 0 只標大於 0 的、費用是中位數數倍但沒有任何偏高標示、總計加總、一站全缺時間時總計是 `null` 且 `duration_missing` 等於輪數、`repeated_failure` 的既有測試原封不動；一次只拿同一站同一任務的輪比，有一個測試證明別的任務的輪不影響結果
   - _Requirements: 1.3, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.10_
   - _Boundary: 時間與偏高_
-- [ ] 2.3 規則說明
+- [x] 2.3 規則說明
   - `src/shared/trace-rules.ts`：`HIGH_FACTOR` 的註解與 `highRule()` 的句子改成「token 或時間達同一站所有輪中位數的 M 倍（含）以上」，N 與 M 從常數組出來，常數名稱與數值不變
   - 可觀察完成狀態：測試證明 `highRule()` 的句子含「時間」、不含「費用」，傳入別的常數時句子裡的數字跟著變；檔案裡沒有手寫的 `2`、`3` 當門檻
   - _Requirements: 2.8, 2.9_
   - _Boundary: 時間與偏高_
-- [ ] 2.4 卡：畫時間與偏高
+- [x] 2.4 卡：畫時間與偏高
   - `src/web/line/TraceCard.tsx`：總計從 5 格變 6 格，時間放在 token 旁邊；每一輪的列在 token 與費用之間放「跑了 X」，帶 `data-col="duration"`；時間旁用 `TraceRound.duration_high` 標「偏高」，token 旁用 `tokens_high`，費用旁不再標
   - 時間格式純函式放在 `formatTokens` 旁：`null` 顯示「沒有」、不到 1000 毫秒「不到 1 秒」、不滿 1 分「Y 秒」、不滿 1 小時「X 分 Y 秒」、1 小時以上「X 時 Y 分」，秒向下取整
   - 總計的 `duration_missing > 0` 時用現有的 `Missing` 寫「不含缺的 N 輪」
@@ -53,7 +53,7 @@
   - 真瀏覽器才看得到的部分（亮暗兩種模式下的樣子）不是這一筆的完成狀態，由驗證站錄：時間偏高但 token 不高的一輪、都偏高的一輪、缺時間的一輪
   - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.7, 2.8, 3.4_
   - _Boundary: 時間與偏高_
-- [ ] 2.5 舊的測試與 `seed:verify` 跟著改
+- [x] 2.5 舊的測試與 `seed:verify` 跟著改
   - `src/server/seed-traces.test.ts`：審查站那筆費用偏高的期望（現在斷言 `cost_high` 有 1 筆）改成「沒有任何偏高標示」；對 1.1 的新檔加時間的期望
   - `src/server/line/derive.test.ts`、`src/server/main.test.ts`：只在它們引用 `cost_high` 或相關型別時才改
   - `scripts/seed-verify.mjs` 與 `scripts/seed-verify.test.mjs`：拿掉「費用偏高的一輪」那一條與它的測試

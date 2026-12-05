@@ -14,13 +14,14 @@ function round(o: Partial<RoundRead> = {}): RoundRead {
     tokens: 100,
     cost: 1,
     blocked: 0,
+    duration_ms: 1000,
     tools: [],
     ...o,
   };
 }
 
 const tokensHigh = (rs: RoundRead[]) => summarize(rs).rounds.map((r) => r.tokens_high);
-const costHigh = (rs: RoundRead[]) => summarize(rs).rounds.map((r) => r.cost_high);
+const durationHigh = (rs: RoundRead[]) => summarize(rs).rounds.map((r) => r.duration_high);
 
 describe("summarize 總計", () => {
   it("輪數、失敗輪數、總和", () => {
@@ -105,17 +106,75 @@ describe("summarize 偏高", () => {
   it("總輪數夠但有值的只有 2 輪：中位數是兩者平均，最大值不可能達兩倍，所以都不標", () => {
     expect(tokensHigh([round({ tokens: 10 }), round({ tokens: null }), round({ tokens: 100000 })])).toEqual([false, false, false]);
   });
-  it("中位數 0 時值大於 0 的輪有標", () => {
-    expect(costHigh([round({ cost: 0 }), round({ cost: 0 }), round({ cost: 0.01 })])).toEqual([false, false, true]);
+  it("中位數 0 時只標值大於 0 的輪", () => {
+    expect(durationHigh([round({ duration_ms: 0 }), round({ duration_ms: 0 }), round({ duration_ms: 1 })])).toEqual([false, false, true]);
+  });
+  it("時間全是 0 時沒有任何一輪偏高", () => {
+    expect(durationHigh([round({ duration_ms: 0 }), round({ duration_ms: 0 }), round({ duration_ms: 0 })])).toEqual([false, false, false]);
   });
   it("偶數個值取中間兩個平均", () => {
     // 1, 1, 3, 4 → 中位數 (1+3)/2 = 2，門檻 4。取下中位數會標 3，取上中位數 4 也不會標。
     expect(tokensHigh([round({ tokens: 1 }), round({ tokens: 1 }), round({ tokens: 3 }), round({ tokens: 4 })])).toEqual([false, false, false, true]);
   });
-  it("token 與費用各算一次", () => {
-    const rs = [round({ tokens: 100, cost: 1 }), round({ tokens: 100, cost: 1 }), round({ tokens: 200, cost: 1 })];
-    const out = summarize(rs).rounds;
+  it("時間偏高、token 不高：只有 duration_high", () => {
+    const out = summarize([
+      round({ tokens: 100, duration_ms: 1000 }),
+      round({ tokens: 100, duration_ms: 1000 }),
+      round({ tokens: 100, duration_ms: 5000 }),
+    ]).rounds;
+    expect(out.map((r) => r.tokens_high)).toEqual([false, false, false]);
+    expect(out.map((r) => r.duration_high)).toEqual([false, false, true]);
+  });
+  it("token 與時間都偏高：同一輪兩個都標", () => {
+    const out = summarize([
+      round({ tokens: 100, duration_ms: 1000 }),
+      round({ tokens: 100, duration_ms: 1000 }),
+      round({ tokens: 500, duration_ms: 5000 }),
+    ]).rounds;
     expect(out.map((r) => r.tokens_high)).toEqual([false, false, true]);
-    expect(out.map((r) => r.cost_high)).toEqual([false, false, false]);
+    expect(out.map((r) => r.duration_high)).toEqual([false, false, true]);
+  });
+  it("兩輪時間相差數倍也不判斷", () => {
+    expect(durationHigh([round({ duration_ms: 1000 }), round({ duration_ms: 9000 })])).toEqual([false, false]);
+  });
+  it("時間缺值不進中位數也不標", () => {
+    expect(
+      durationHigh([round({ duration_ms: 1000 }), round({ duration_ms: null }), round({ duration_ms: 1000 }), round({ duration_ms: 2000 })]),
+    ).toEqual([false, false, false, true]);
+  });
+  it("費用是中位數的數倍也沒有任何偏高標示", () => {
+    const out = summarize([round({ cost: 1 }), round({ cost: 1 }), round({ cost: 10 })]).rounds;
+    for (const r of out) {
+      expect(r.tokens_high).toBe(false);
+      expect(r.duration_high).toBe(false);
+      expect(Object.keys(r).filter((k) => k.endsWith("_high")).sort()).toEqual(["duration_high", "tokens_high"]);
+    }
+  });
+  it("只拿同一站同一任務的輪比，別的任務的輪不影響結果", () => {
+    // summarize 只吃呼叫端給的輪。別的任務的慢輪沒有被交給它，所以結果與沒有那些輪時一樣。
+    const mine = [round({ duration_ms: 1000 }), round({ duration_ms: 1000 }), round({ duration_ms: 2000 })];
+    const index = new Map<number, RoundRead[]>([
+      [1, mine],
+      [2, [round({ duration_ms: 900000 }), round({ duration_ms: 900000 }), round({ duration_ms: 900000 })]],
+    ]);
+    expect(summarize(index.get(1)!).rounds.map((r) => r.duration_high)).toEqual([false, false, true]);
+  });
+});
+
+describe("summarize 時間總計", () => {
+  it("加總", () => {
+    const s = summarize([round({ duration_ms: 1500 }), round({ duration_ms: 2500 })]).summary;
+    expect(s.duration_ms).toBe(4000);
+    expect(s.duration_missing).toBe(0);
+  });
+  it("缺的略過並計入 duration_missing", () => {
+    const s = summarize([round({ duration_ms: 1500 }), round({ duration_ms: null })]).summary;
+    expect(s.duration_ms).toBe(1500);
+    expect(s.duration_missing).toBe(1);
+  });
+  it("一站全缺時間：總計是 null，duration_missing 等於輪數", () => {
+    const s = summarize([round({ duration_ms: null }), round({ duration_ms: null }), round({ duration_ms: null })]).summary;
+    expect(s.duration_ms).toBeNull();
+    expect(s.duration_missing).toBe(3);
   });
 });

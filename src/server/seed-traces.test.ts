@@ -41,20 +41,55 @@ describe("seed/traces 在預覽（seed 模式）裡", () => {
     expect(t?.summary.failed_rounds).toBe(3);
     expect(t?.repeated_failure).toBe(true);
     expect(t?.rounds.some((r) => r.result === "other")).toBe(true);
-    expect(t?.rounds.some((r) => r.tokens_high || r.cost_high)).toBe(false);
+    expect(t?.rounds.some((r) => r.tokens_high || r.duration_high)).toBe(false);
   });
 
-  it("偏高：實作站最後一輪 token 偏高，審查站最後一輪費用偏高", async () => {
+  it("偏高：實作站最後一輪 token 偏高；審查站那一輪費用是中位數數倍，但不標", async () => {
     const all = await tasks();
     const impl = trace(all.get(102), "實作");
     expect(impl?.rounds.filter((r) => r.tokens_high).length).toBe(1);
-    expect(impl?.rounds.some((r) => r.cost_high)).toBe(false);
     expect(impl?.summary.rounds).toBe(4);
     expect(trace(all.get(102), "審查")).toBeNull();
     const review = trace(all.get(109), "審查");
     expect(review?.summary.rounds).toBe(3);
-    expect(review?.rounds.filter((r) => r.cost_high).length).toBe(1);
-    expect(review?.rounds.some((r) => r.tokens_high)).toBe(false);
+    const costs = review!.rounds.map((r) => r.cost as number).sort((a, b) => a - b);
+    expect(costs[2]).toBeGreaterThanOrEqual(costs[1]! * 2);
+    expect(review?.rounds.some((r) => r.tokens_high || r.duration_high)).toBe(false);
+    for (const r of review!.rounds) expect(Object.keys(r).filter((k) => k.endsWith("_high")).sort()).toEqual(["duration_high", "tokens_high"]);
+  });
+
+  it("時間偏高但 token 不高：只有 duration_high（任務 108 實作站最後一輪）", async () => {
+    const t = trace((await tasks()).get(108), "實作");
+    expect(t?.rounds.map((r) => r.duration_high)).toEqual([false, false, false, true]);
+    expect(t?.rounds.some((r) => r.tokens_high)).toBe(false);
+    expect(t?.summary.duration_ms).toBe(2_400_000);
+  });
+
+  it("token 與時間都偏高：同一輪兩個都標（任務 109 實作站最後一輪）", async () => {
+    const last = trace((await tasks()).get(109), "實作")?.rounds.at(-1);
+    expect(last?.tokens_high).toBe(true);
+    expect(last?.duration_high).toBe(true);
+  });
+
+  it("缺時間：那一輪是 null，總計不含它並記一輪（任務 110 實作站）", async () => {
+    const t = trace((await tasks()).get(110), "實作");
+    expect(t?.rounds.map((r) => r.duration_ms)).toEqual([300_000, null, 300_000]);
+    expect(t?.summary.duration_ms).toBe(600_000);
+    expect(t?.summary.duration_missing).toBe(1);
+    expect(t?.rounds.some((r) => r.duration_high)).toBe(false);
+  });
+
+  it("不到一秒：duration_ms 是 400，不是缺（任務 113 實作站）", async () => {
+    const t = trace((await tasks()).get(113), "實作");
+    expect(t?.rounds[1]?.duration_ms).toBe(400);
+    expect(t?.summary.duration_missing).toBe(0);
+  });
+
+  it("只有兩輪：時間相差數倍也不判斷（任務 115 實作站）", async () => {
+    const t = trace((await tasks()).get(115), "實作");
+    expect(t?.summary.rounds).toBe(2);
+    expect(t?.rounds.map((r) => r.duration_ms)).toEqual([120_000, 600_000]);
+    expect(t?.rounds.some((r) => r.duration_high)).toBe(false);
   });
 
   it("被擋過的一輪：blocked 大於 0，而且有被擋的工具呼叫", async () => {

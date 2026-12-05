@@ -14,7 +14,7 @@ export type RoundResult = TraceRound["result"];
 export type ToolCallRead = TraceToolCall;
 
 // 讀出來的一輪。缺的欄位是 null，不是 0。偏高的標示由 summarize 算。
-export type RoundRead = Omit<TraceRound, "tokens_high" | "cost_high">;
+export type RoundRead = Omit<TraceRound, "tokens_high" | "duration_high">;
 
 export interface TraceIndex {
   // 查不到回空陣列，不是 undefined。
@@ -82,6 +82,23 @@ function isoOf(span: Json): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+// *UnixNano 轉成 BigInt。缺、不是整數字串、不是有限數字回 null。
+function nanoOf(raw: unknown): bigint | null {
+  if (typeof raw === "string" && /^\d+$/.test(raw)) return BigInt(raw);
+  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) return BigInt(Math.floor(raw));
+  return null;
+}
+
+// 根 span 結束減開始，毫秒向下取整。用 BigInt 算，避開 19 位數奈秒的浮點誤差。
+// 缺、壞值、結束早於開始都是 null。結束等於開始是 0。不丟錯。
+function durationOf(span: Json): number | null {
+  const start = nanoOf(span.startTimeUnixNano);
+  const end = nanoOf(span.endTimeUnixNano);
+  if (start === null || end === null || end < start) return null;
+  const ms = Number((end - start) / 1_000_000n);
+  return Number.isSafeInteger(ms) ? ms : null;
+}
+
 function resultOf(m: Map<string, AttrValue>): RoundResult {
   const r = m.get("fac.result");
   const exit = num(m, "fac.exit_code");
@@ -133,6 +150,7 @@ function roundOf(root: Json, children: Json[]): { task: number; station: Station
       tokens: num(m, "llm.token_count.total"),
       cost: num(m, "llm.cost.total"),
       blocked: num(m, "fac.blocked"),
+      duration_ms: durationOf(root),
       tools,
     },
   };

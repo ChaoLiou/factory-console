@@ -242,7 +242,6 @@ describe("seed-verify", () => {
     ["一站至少 12 輪", ["t112-implement-many-rounds.json"]],
     ["失敗至少 2 輪的一站", ["t112-implement-many-rounds.json"]],
     ["token 偏高的一輪", ["t102-high-tokens-and-cost.json", "t126-duration-and-tokens-high.json"]],
-    ["費用偏高的一輪", ["t102-high-tokens-and-cost.json"]],
     ["被擋過的一輪", ["t103-blocked-round.json"]],
     ["時間偏高但 token 不高的一輪", ["t125-duration-high-tokens-normal.json"]],
     ["token 與時間都偏高的一輪", ["t126-duration-and-tokens-high.json"]],

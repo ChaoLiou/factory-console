@@ -25,6 +25,7 @@ interface SpanOpts {
   parentSpanId?: string;
   name?: string;
   start?: string | number;
+  end?: string | number;
   attrs?: Attrs;
   status?: number;
 }
@@ -34,6 +35,7 @@ function span(o: SpanOpts) {
   if (o.parentSpanId !== undefined) s.parentSpanId = o.parentSpanId;
   if (o.name !== undefined) s.name = o.name;
   if (o.start !== undefined) s.startTimeUnixNano = o.start;
+  if (o.end !== undefined) s.endTimeUnixNano = o.end;
   if (o.status !== undefined) s.status = { code: o.status };
   return s;
 }
@@ -46,11 +48,12 @@ function doc(spans: unknown[]) {
 const T0 = "1767225600000000000";
 
 // start 傳 null 表示不帶 startTimeUnixNano。
-function root(id: string, a: Attrs = {}, start: string | number | null = T0) {
+function root(id: string, a: Attrs = {}, start: string | number | null = T0, end?: string | number) {
   return span({
     spanId: id,
     name: "fac-implement",
     start: start === null ? undefined : start,
+    end,
     attrs: { "fac.task": 7, "fac.skill": "fac-implement", "fac.result": "success", "fac.exit_code": 0, ...a },
   });
 }
@@ -189,6 +192,44 @@ describe("readTraceIndex 缺欄位", () => {
       doc([root("none", {}, null), root("nan", {}, "abc"), root("neg", {}, "-5"), root("ok")]),
     );
     expect(readTraceIndex(dir).get(7, "實作").map((r) => r.id)).toEqual(["ok"]);
+  });
+
+  it("時間：結束減開始，換成毫秒向下取整", () => {
+    put("a.json", doc([root("r1", {}, T0, "1767225690500999999")]));
+    expect(readTraceIndex(dir).get(7, "實作")[0]!.duration_ms).toBe(90500);
+  });
+
+  it("時間：缺結束是 null，不是 0，也不丟那一輪", () => {
+    put("a.json", doc([root("r1")]));
+    const rs = readTraceIndex(dir).get(7, "實作");
+    expect(rs).toHaveLength(1);
+    expect(rs[0]!.duration_ms).toBeNull();
+  });
+
+  it("時間：結束不是數字是 null", () => {
+    put("a.json", doc([root("r1", {}, T0, "abc"), root("r2", {}, T0, "-5")]));
+    expect(readTraceIndex(dir).get(7, "實作").map((r) => r.duration_ms)).toEqual([null, null]);
+  });
+
+  it("時間：結束早於開始是 null", () => {
+    put("a.json", doc([root("r1", {}, T0, "1767225599000000000")]));
+    expect(readTraceIndex(dir).get(7, "實作")[0]!.duration_ms).toBeNull();
+  });
+
+  it("時間：結束等於開始是 0，不是 null", () => {
+    put("a.json", doc([root("r1", {}, T0, T0)]));
+    expect(readTraceIndex(dir).get(7, "實作")[0]!.duration_ms).toBe(0);
+  });
+
+  it("時間：數字形式的奈秒也算", () => {
+    put("a.json", doc([root("r1", {}, 1767225600000000000, 1767225660000000000)]));
+    expect(readTraceIndex(dir).get(7, "實作")[0]!.duration_ms).toBe(60000);
+  });
+
+  it("時間：19 位數奈秒不失精度", () => {
+    // 差 1,000,001 奈秒。經浮點的話兩個數會被捨成同一個值，得到 0。
+    put("a.json", doc([root("r1", {}, "1767225600000000001", "1767225600001000002")]));
+    expect(readTraceIndex(dir).get(7, "實作")[0]!.duration_ms).toBe(1);
   });
 
   it("結果：成功、失敗、其他", () => {
