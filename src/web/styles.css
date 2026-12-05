@@ -286,6 +286,7 @@
   padding: 2px 8px;
   border-radius: 10px;
   font-size: 0.85em;
+  white-space: nowrap;
 }
 .age-dark {
   background: var(--age-dark-bg);
@@ -485,14 +486,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* 窄框裡狀態文字只留給讀屏器，圖示形狀與 title 照樣表達同一件事。 */
-.task-link.compact .state-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.task-link.compact .state-glyph {
+  width: 20px;
+  height: 20px;
+}
+.task-no {
+  flex: none;
 }
 .station-list-grid {
   display: grid;

@@ -22,7 +22,11 @@ export function TaskLink({
       href={`#/task/${task.number}`}
       title={`#${task.number} ${task.title}`}
     >
-      {place === null ? <span className="state-text">已關掉</span> : <StateIcon state={place.state} />}
+      {place === null ? (
+        <span className="state-text">已關掉</span>
+      ) : (
+        <StateIcon state={place.state} compact={!showTitle} />
+      )}
       <span className="task-no">#{task.number}</span>
       {showTitle ? <span className="task-title">{task.title}</span> : null}
       {place?.state === "waiting" ? <AgeBadge now={now} since={place.since} /> : null}

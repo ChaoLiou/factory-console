@@ -195,11 +195,38 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
   });
 
-  it("每一筆任務的狀態圖示旁有文字", async () => {
+  it("窄框的任務列只有圖示與編號：沒有狀態字、沒有標題；狀態字在 aria-label", async () => {
     const host = await mount();
-    const first = host.querySelector('a[href^="#/task/"]')!;
-    expect(first.querySelector(".state-glyph")).not.toBeNull();
-    expect(first.querySelector(".state-text")?.textContent).toMatch(/工人跑中|等廠主|排隊/);
+    let seen = 0;
+    for (const c of CELLS.filter((x) => x.w < 170)) {
+      for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
+        seen++;
+        expect(a.querySelector(".state-text"), c.box).toBeNull();
+        expect(a.querySelector(".task-title"), c.box).toBeNull();
+        expect(a.querySelector(".state-glyph")).not.toBeNull();
+        expect(a.querySelector("[aria-label]")?.getAttribute("aria-label")).toMatch(/工人跑中|等廠主|排隊/);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("寬框的任務列有單行標題", async () => {
+    const host = await mount();
+    let seen = 0;
+    for (const c of CELLS.filter((x) => x.w >= 170)) {
+      for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
+        seen++;
+        expect(a.querySelector(".task-title"), c.box).not.toBeNull();
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.task-title\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/);
+  });
+
+  it("等待標籤不換行", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.age-badge\s*\{[^}]*white-space:\s*nowrap/);
   });
 
   it("線是 aria-hidden 的 SVG", async () => {
