@@ -1,0 +1,17 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000126", "spanId": "b126000000000001", "name": "fac-implement", "kind": 1, "startTimeUnixNano": "1767229200000000000", "endTimeUnixNano": "1767229500000000000", "attributes": [{"key": "fac.task", "value": {"intValue": "126"}}, {"key": "fac.skill", "value": {"stringValue": "fac-implement"}}, {"key": "fac.result", "value": {"stringValue": "success"}}, {"key": "fac.exit_code", "value": {"intValue": "0"}}, {"key": "fac.blocked", "value": {"intValue": "0"}}, {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "80000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.5}}], "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000126", "spanId": "b126000000000002", "name": "fac-implement", "kind": 1, "startTimeUnixNano": "1767231000000000000", "endTimeUnixNano": "1767231300000000000", "attributes": [{"key": "fac.task", "value": {"intValue": "126"}}, {"key": "fac.skill", "value": {"stringValue": "fac-implement"}}, {"key": "fac.result", "value": {"stringValue": "success"}}, {"key": "fac.exit_code", "value": {"intValue": "0"}}, {"key": "fac.blocked", "value": {"intValue": "0"}}, {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "82000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.52}}], "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000126", "spanId": "b126000000000003", "name": "fac-implement", "kind": 1, "startTimeUnixNano": "1767232800000000000", "endTimeUnixNano": "1767233100000000000", "attributes": [{"key": "fac.task", "value": {"intValue": "126"}}, {"key": "fac.skill", "value": {"stringValue": "fac-implement"}}, {"key": "fac.result", "value": {"stringValue": "success"}}, {"key": "fac.exit_code", "value": {"intValue": "0"}}, {"key": "fac.blocked", "value": {"intValue": "0"}}, {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "78000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.49}}], "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000126", "spanId": "b126000000000004", "name": "fac-implement", "kind": 1, "startTimeUnixNano": "1767234600000000000", "endTimeUnixNano": "1767236100000000000", "attributes": [{"key": "fac.task", "value": {"intValue": "126"}}, {"key": "fac.skill", "value": {"stringValue": "fac-implement"}}, {"key": "fac.result", "value": {"stringValue": "success"}}, {"key": "fac.exit_code", "value": {"intValue": "0"}}, {"key": "fac.blocked", "value": {"intValue": "0"}}, {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "240000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.51}}], "status": {"code": 1}}
+   ]
+  }]
+ }]
+}
