@@ -314,8 +314,12 @@
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
+  margin-top: 8px;
   padding: 0;
   list-style: none;
+}
+.walked-item {
+  line-height: 1.5;
 }
 .walked-box {
   padding: 6px 10px;
