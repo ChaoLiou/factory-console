@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>方案：詳細頁的「容器」那一塊</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --line: #d9dde3; --text: #1b1f24; --sub: #5b6470;
+    --run: #1c7ed6; --wait: #e8590c; --gray: #868e96; --bad: #c92a2a;
+    --log-bg: #11151a; --log-text: #d5dbe3; --log-dim: #7d8794;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171b; --card: #1d2227; --line: #343b43; --text: #e6e9ed; --sub: #9aa3ae;
+      --log-bg: #0b0e11;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 system-ui, "Noto Sans TC", sans-serif; }
+  .demo { background: #fff3bf; color: #5f3dc4; padding: 8px 16px; font-size: 12px; }
+  .demo b { margin-right: 8px; }
+  .demo button { margin-right: 6px; padding: 3px 10px; border: 1px solid #5f3dc4; background: #fff;
+    color: #5f3dc4; border-radius: 4px; cursor: pointer; font: inherit; }
+  .demo button[aria-pressed="true"] { background: #5f3dc4; color: #fff; }
+  main { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+  .ghost { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px;
+    color: var(--sub); margin-bottom: 16px; font-size: 12px; }
+  h2 { margin: 0; font-size: 18px; }
+  .sub { color: var(--sub); font-size: 12px; margin: 0 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center;
+    color: #fff; font-size: 12px; flex: none; }
+  .dot.run { background: var(--run); }
+  .dot.gone { background: var(--gray); }
+  .dot.bad { background: var(--bad); }
+  .name { font-weight: 600; word-break: break-all; }
+  .meta { color: var(--sub); font-size: 12px; }
+  .badge { font-size: 11px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px;
+    color: var(--sub); }
+  .note { font-size: 12px; color: var(--sub); margin: 8px 0 4px; }
+  .note.err { color: var(--bad); }
+  details > summary { cursor: pointer; font-size: 12px; color: var(--sub); }
+  /* log 區自己捲動，高度固定，不推開頁面上的按鈕 */
+  .log { background: var(--log-bg); color: var(--log-text); border-radius: 6px; margin-top: 8px;
+    height: 260px; overflow: auto; padding: 8px 10px;
+    font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap;
+    overflow-wrap: anywhere; }
+  .log .dim { color: var(--log-dim); }
+  .empty { color: var(--sub); padding: 6px 0; }
+  .src { font-size: 11px; color: var(--sub); border-left: 3px solid var(--gray); padding-left: 8px;
+    margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>方案頁的控制項，不是畫面的一部分：</b>
+  <span id="switch"></span>
+</div>
+
+<main>
+  <div class="ghost">（詳細頁上面的「現在」「走過的路」等不畫。這一頁只畫「容器」那一塊，位置就是 #58 留的那個。）</div>
+
+  <section aria-label="容器" id="block"></section>
+
+  <div class="ghost">（下面接 PR、關係、工廠底層，不畫。）</div>
+</main>
+
+<script>
+// 全部是寫死的假資料。不連任何資料，不帶任何憑證。
+const LONG = "這是一行很長的輸出：" + "工人讀了 specs/console-container/requirements.md 並開始比對每一條驗收條件與設計的對應，".repeat(6);
+const MASK = "GH_TOKEN=ghp_************************************（像憑證的字串被遮掉）";
+const HTML = "<script>alert('這一行是文字，不會被當成 HTML 執行')<\/script>";
+
+function manyLines(n, start) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const k = start + i;
+    out.push(`[${String(Math.floor(k / 60)).padStart(2, "0")}:${String(k % 60).padStart(2, "0")}] ` +
+      (k % 37 === 0 ? "Bash: npm test -- --run" :
+       k % 23 === 0 ? "Read: src/web/detail/DetailPage.tsx" :
+       k % 11 === 0 ? "Edit: src/web/detail/ContainerSlot.tsx" : "工人在想下一步"));
+  }
+  return out;
+}
+
+const STATES = {
+  running: {
+    label: "跑中（一個，log 會一直長）",
+    containers: [{
+      name: "fac-fac-implement-59-143012", skill: "fac-implement", status: "running", up: "12 分 40 秒",
+      lines: [...manyLines(160, 0), MASK, HTML, LONG], total: 163, live: true,
+    }],
+  },
+  none: { label: "沒有容器在跑", containers: [] },
+  two: {
+    label: "兩個一起跑",
+    containers: [
+      { name: "fac-fac-review-59-150004", skill: "fac-review", status: "running", up: "2 分 03 秒",
+        lines: ["讀 PR #92 的 diff", "標出這次變更碰到了什麼"], total: 2, live: true },
+      { name: "fac-fac-verify-59-150110", skill: "fac-verify", status: "running", up: "58 秒",
+        lines: ["container：fac-fac-verify-59-150110", "起預覽"], total: 2, live: true },
+    ],
+  },
+  empty: {
+    label: "剛起，log 還是空的（一筆）",
+    containers: [{ name: "fac-fac-spec-59-160001", skill: "fac-spec", status: "running", up: "1 秒",
+      lines: [], total: 0, live: true }],
+  },
+  noDocker: { label: "讀不到 Docker", error: "連不上 Docker：permission denied while trying to connect to the Docker daemon socket" },
+  logFail: {
+    label: "容器有，但 log 讀失敗",
+    containers: [{ name: "fac-fac-implement-59-143012", skill: "fac-implement", status: "running", up: "3 分",
+      lines: null, logError: "docker logs 結束碼 1：No such container（剛好在這一秒結束了）", total: 0, live: false }],
+  },
+};
+
+const block = document.getElementById("block");
+const sw = document.getElementById("switch");
+let current = "running";
+let timer = null;
+const LIMIT = 200;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;   // 一律 textContent：log 是文字，不是 HTML
+  return e;
+}
+
+function render() {
+  clearInterval(timer);
+  const st = STATES[current];
+  block.replaceChildren();
+
+  const h = el("div");
+  h.append(el("h2", null, "容器"));
+  const n = st.containers ? st.containers.length : 0;
+  h.append(el("p", "sub",
+    st.error ? "讀不到 Docker" : n === 0 ? "沒有容器在跑" : `${n} 個容器在跑`));
+  block.append(h);
+  block.append(el("p", "src", "這一塊來自 Docker，不是 GitHub。只能看，不能啟動或停止。"));
+
+  if (st.error) {
+    const c = el("div", "card row");
+    c.append(el("span", "dot bad", "!"));
+    const t = el("div");
+    t.append(el("div", "name", "讀不到 Docker"));
+    t.append(el("div", "note err", st.error));
+    t.append(el("div", "meta", "這不等於沒有容器在跑。詳細頁其他的塊照常顯示。"));
+    c.append(t);
+    block.append(c);
+    return;
+  }
+
+  if (st.containers.length === 0) {
+    const c = el("div", "card row");
+    c.append(el("span", "dot gone", "–"));
+    const t = el("div");
+    t.append(el("div", "name", "沒有容器在跑"));
+    t.append(el("div", "meta", "容器結束就消失，跑完的 log 看不到。這一輪做了什麼看「各站做過的事」的動作紀錄。"));
+    c.append(t);
+    block.append(c);
+    return;
+  }
+
+  const logs = [];
+  st.containers.forEach((ct) => {
+    const card = el("div", "card");
+    const r = el("div", "row");
+    r.append(el("span", "dot run", "▶"));
+    const t = el("div");
+    t.append(el("div", "name", ct.name));
+    t.append(el("div", "meta", `站：${ct.skill}　跑了 ${ct.up}`));
+    r.append(t);
+    r.append(el("span", "badge", "跑中"));
+    card.append(r);
+
+    if (ct.logError) {
+      card.append(el("div", "note err", ct.logError));
+      card.append(el("div", "meta", "狀態讀到了，log 沒讀到。"));
+    } else {
+      const lines = ct.lines.slice(-LIMIT);
+      const cut = ct.total > lines.length;
+      card.append(el("div", "note",
+        cut ? `只顯示最後 ${LIMIT} 行，共 ${ct.total} 行` : `共 ${ct.total} 行`));
+      const box = el("div", "log");
+      box.tabIndex = 0;
+      box.setAttribute("role", "log");
+      box.setAttribute("aria-label", `${ct.name} 的 log`);
+      if (lines.length === 0) box.append(el("span", "dim", "（還沒有輸出）"));
+      else box.textContent = lines.join("\n");
+      card.append(box);
+      box.scrollTop = box.scrollHeight;
+      if (ct.live) logs.push({ ct, box, card });
+      card.append(el("div", "note", ct.live ? "每 3 秒重讀一次，只在這一頁開著而且容器還在跑的時候。" : ""));
+    }
+    block.append(card);
+  });
+
+  if (logs.length) {
+    let tick = 0;
+    timer = setInterval(() => {
+      tick++;
+      logs.forEach(({ ct, box }) => {
+        ct.total += 1;
+        ct.lines.push(...manyLines(1, ct.total));
+        const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 8;
+        box.textContent = ct.lines.slice(-LIMIT).join("\n");
+        if (stick) box.scrollTop = box.scrollHeight;   // 廠主往上捲著看就不拉回去
+      });
+    }, 3000);
+  }
+}
+
+Object.entries(STATES).forEach(([k, v]) => {
+  const b = el("button", null, v.label);
+  b.setAttribute("aria-pressed", String(k === current));
+  b.onclick = () => {
+    current = k;
+    sw.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true");
+    render();
+  };
+  sw.append(b);
+});
+render();
+</script>
+</body>
+</html>
