@@ -121,6 +121,18 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(total).toContain("a-1、b-2");
   });
 
+  it("總計五格固定一排：容器是五欄的 grid，模型在它外面", async () => {
+    const host = await mount(trace([round()]));
+    const grid = host.querySelector('[data-part="totals"]') as HTMLElement;
+    expect(grid).not.toBeNull();
+    const style = getComputedStyle(grid);
+    expect(style.display).toBe("grid");
+    expect(style.gridTemplateColumns).toBe("repeat(5, 1fr)");
+    expect(grid.children.length).toBe(5);
+    expect(grid.textContent).not.toContain("模型");
+    expect(host.querySelector('[data-part="summary"]')!.textContent).toContain("模型");
+  });
+
   it("費用小於 0.01 顯示「小於 $0.01」", async () => {
     const t = trace([round({ cost: 0.004 })]);
     t.summary.cost = 0.004;

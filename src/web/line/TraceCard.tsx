@@ -1,4 +1,4 @@
-import { Alert, Box, Collapse, Group, SimpleGrid, Text as MText, Title, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Collapse, Group, Text as MText, Title, UnstyledButton } from "@mantine/core";
 import { useId, useState, type ReactNode } from "react";
 import type { StationTrace, TraceRound, TraceToolCall } from "../../shared/model.ts";
 import { highRule, repeatedFailureRule } from "../../shared/trace-rules.ts";
@@ -73,7 +73,7 @@ function Summary({ trace }: { trace: StationTrace }): ReactNode {
   const s = trace.summary;
   return (
     <Box data-part="summary" my="xs">
-      <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="xs">
+      <Box data-part="totals" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
         <Cell label="輪數">{s.rounds}</Cell>
         <Cell label="失敗">
           {s.failed_rounds > 0 ? (
@@ -104,8 +104,10 @@ function Summary({ trace }: { trace: StationTrace }): ReactNode {
           )}
           <Missing n={s.blocked_missing} />
         </Cell>
+      </Box>
+      <Box mt="xs">
         <Cell label="模型">{s.models.length > 0 ? s.models.join("、") : NONE}</Cell>
-      </SimpleGrid>
+      </Box>
     </Box>
   );
 }
