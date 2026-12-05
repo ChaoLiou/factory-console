@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -231,6 +231,132 @@ describe("seed-verify", () => {
       const r = run(dir);
       expect(r.status).toBe(1);
       expect(r.stderr).toContain("now.txt");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  // 動作紀錄的十種情況：把那一種的檔案移走，要失敗並指出缺哪一種。
+  const traceCases = [
+    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json"]],
+    ["一站至少 12 輪", ["t101-implement-many-rounds.json"]],
+    ["失敗至少 2 輪的一站", ["t101-implement-many-rounds.json"]],
+    ["token 偏高的一輪", ["t102-high-tokens-and-cost.json"]],
+    ["費用偏高的一輪", ["t102-high-tokens-and-cost.json"]],
+    ["被擋過的一輪", ["t103-blocked-round.json"]],
+    ["缺 token 與費用與模型的一輪", ["t104-missing-fields.json"]],
+    ["輸入超過 300 字元並含像 HTML 的字的工具呼叫", ["t105-long-input.json"]],
+  ];
+  for (const [message, files] of traceCases) {
+    it(`缺動作紀錄「${message}」就失敗並指出`, () => {
+      const dir = copySeed();
+      try {
+        for (const f of files) rmSync(join(dir, "traces", f));
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(message);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+  }
+
+  it("缺動作紀錄「一輪沒有工具呼叫」就失敗並指出（每一輪都補一個工具呼叫）", () => {
+    const dir = copySeed();
+    try {
+      for (const f of readdirSync(join(dir, "traces"))) {
+        const p = join(dir, "traces", f);
+        let doc;
+        try {
+          doc = JSON.parse(readFileSync(p, "utf8"));
+        } catch {
+          continue;
+        }
+        for (const rs of doc.resourceSpans) {
+          for (const ss of rs.scopeSpans) {
+            const roots = ss.spans.filter((s) => !s.parentSpanId);
+            for (const s of roots) {
+              ss.spans.push({
+                spanId: `x${s.spanId}`,
+                parentSpanId: s.spanId,
+                name: "Read",
+                startTimeUnixNano: s.startTimeUnixNano,
+                attributes: [{ key: "tool.name", value: { stringValue: "Read" } }],
+              });
+            }
+          }
+        }
+        writeFileSync(p, JSON.stringify(doc));
+      }
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("一輪沒有工具呼叫");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("seed/traces/ 不存在就失敗", () => {
+    const dir = copySeed();
+    try {
+      rmSync(join(dir, "traces"), { recursive: true });
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("seed/traces/ 不存在");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("沒有「一站零輪」的任務就失敗", () => {
+    // 每一筆有紀錄的任務都補齊八站的 span。
+    const dir = copySeed();
+    try {
+      const skills = ["fac-intake", "fac-triage", "fac-spec", "fac-implement", "fac-review", "fac-verify", "fac-ship", "fac-monitor"];
+      const spans = [];
+      for (const i of JSON.parse(readFileSync(join(dir, "issues.json"), "utf8")).issues) {
+        skills.forEach((skill, k) => {
+          spans.push({
+            spanId: `z${i.number}${k}`,
+            startTimeUnixNano: "1767225600000000000",
+            attributes: [
+              { key: "fac.task", value: { intValue: String(i.number) } },
+              { key: "fac.skill", value: { stringValue: skill } },
+            ],
+          });
+        });
+      }
+      writeFileSync(join(dir, "traces", "z-all.json"), JSON.stringify({ resourceSpans: [{ scopeSpans: [{ spans }] }] }));
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("一站零輪");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("任一個動作紀錄檔含 /home/ 就失敗並指出檔名", () => {
+    const dir = copySeed();
+    try {
+      const p = join(dir, "traces", "t106-no-tool-calls.json");
+      writeFileSync(p, readFileSync(p, "utf8").replace('"fac-triage", "kind"', '"/home/someone/x", "kind"'));
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("t106-no-tool-calls.json");
+      expect(r.stderr).toContain("/home/");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("任一個動作紀錄檔含 .factory/traces 就失敗", () => {
+    const dir = copySeed();
+    try {
+      const p = join(dir, "traces", "t107-not-a-station-skill.json");
+      writeFileSync(p, readFileSync(p, "utf8").replace('"fac-improve-triage", "kind"', '".factory/traces/x", "kind"'));
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain(".factory/traces");
     } finally {
       rmSync(dir, { recursive: true });
     }

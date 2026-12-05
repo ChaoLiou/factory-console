@@ -1,0 +1,23 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000104", "spanId": "e104000000000001", "name": "fac-triage", "kind": 1,
+     "startTimeUnixNano": "1767484800000000000", "endTimeUnixNano": "1767484830000000000",
+     "attributes": [
+      {"key": "fac.task", "value": {"intValue": "104"}},
+      {"key": "fac.skill", "value": {"stringValue": "fac-triage"}},
+      {"key": "fac.result", "value": {"stringValue": "no-result"}},
+      {"key": "fac.exit_code", "value": {"intValue": "0"}},
+      {"key": "fac.blocked", "value": {"intValue": "0"}}
+     ],
+     "status": {"code": 2, "message": "no-result, exit 0"}}
+   ]
+  }]
+ }]
+}

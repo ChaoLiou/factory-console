@@ -1,0 +1,28 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000106", "spanId": "a106000000000001", "name": "fac-triage", "kind": 1,
+     "startTimeUnixNano": "1767657600000000000", "endTimeUnixNano": "1767657620000000000",
+     "attributes": [
+      {"key": "fac.task", "value": {"intValue": "106"}},
+      {"key": "fac.skill", "value": {"stringValue": "fac-triage"}},
+      {"key": "fac.result", "value": {"stringValue": "success"}},
+      {"key": "fac.exit_code", "value": {"intValue": "0"}},
+      {"key": "fac.blocked", "value": {"intValue": "0"}},
+      {"key": "fac.tool_calls", "value": {"intValue": "0"}},
+      {"key": "fac.num_turns", "value": {"intValue": "1"}},
+      {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}},
+      {"key": "llm.token_count.total", "value": {"intValue": "9000"}},
+      {"key": "llm.cost.total", "value": {"doubleValue": 0.04}}
+     ],
+     "status": {"code": 1}}
+   ]
+  }]
+ }]
+}
