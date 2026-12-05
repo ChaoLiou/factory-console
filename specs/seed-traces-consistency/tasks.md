@@ -17,8 +17,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 4.1, 4.2, 4.3, 4.4_
   - _Boundary: 動作紀錄搬家_
 
-- [ ] 2. 一致性測試
-- [ ] 2.1 新增 `src/server/seed-consistency.test.ts`
+- [x] 2. 一致性測試
+- [x] 2.1 新增 `src/server/seed-consistency.test.ts`
   - 照 `seed-traces.test.ts` 的寫法，走真的 `createApp`、`createLineContext`、`createSeedSource`，打 `/api/tasks`
   - 比對寫成一個可以獨立呼叫的函式，不綁 `/api/tasks`：對每一筆任務、每一站，`trace` 有值而 `visited` 為假就回報不一致。不重算 `visited`
   - 另外掃 `seed/traces/*.json`，能 `JSON.parse` 的才收，建 `spanId → 檔名` 對照。壞檔略過。找不到檔名時，訊息的檔名寫「找不到」，仍然失敗
