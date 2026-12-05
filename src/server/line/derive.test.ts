@@ -44,7 +44,7 @@ function input(over: Partial<LineInput> & { timeline: TimelineEvent[]; labels: s
 function round(id: string, over: Partial<RoundRead> = {}): RoundRead {
   return {
     id, started_at: "2026-01-01T00:00:00.000Z", result: "success", turns: 3, model: "m",
-    tokens: 100, cost: 0.5, blocked: 0, tools: [], ...over,
+    tokens: 100, cost: 0.5, blocked: 0, duration_ms: 1000, tools: [], ...over,
   };
 }
 

@@ -24,6 +24,12 @@ describe("trace-rules", () => {
     expect(t).not.toMatch(/(?<!\d)[23](?!\d)/);
   });
 
+  it("偏高的說明寫 token 或時間，不提費用", () => {
+    expect(highRule()).toContain("token");
+    expect(highRule()).toContain("時間");
+    expect(highRule()).not.toContain("費用");
+  });
+
   it("原始碼裡規則說明沒有手寫的 2 或 3", () => {
     const src = readFileSync(new URL("./trace-rules.ts", import.meta.url), "utf8");
     const templates = src.match(/`[^`]*`/g) ?? [];

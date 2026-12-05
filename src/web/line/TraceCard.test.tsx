@@ -49,8 +49,9 @@ const round = (o: Partial<TraceRound> = {}): TraceRound => ({
   tokens: 41000,
   cost: 0.5,
   blocked: 0,
+  duration_ms: 65000,
   tokens_high: false,
-  cost_high: false,
+  duration_high: false,
   tools: [],
   ...o,
 });
@@ -66,6 +67,8 @@ const trace = (rounds: TraceRound[], o: Partial<StationTrace> = {}): StationTrac
     cost_missing: 0,
     blocked: 0,
     blocked_missing: 0,
+    duration_ms: 65000,
+    duration_missing: 0,
     models: ["sonnet-5-5"],
   },
   repeated_failure: false,
@@ -121,14 +124,16 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(total).toContain("a-1、b-2");
   });
 
-  it("總計五格固定一排：容器是五欄的 grid，模型在它外面", async () => {
+  it("總計六格固定一排：容器是六欄的 grid，模型在它外面，時間在 token 旁邊", async () => {
     const host = await mount(trace([round()]));
     const grid = host.querySelector('[data-part="totals"]') as HTMLElement;
     expect(grid).not.toBeNull();
     const style = getComputedStyle(grid);
     expect(style.display).toBe("grid");
-    expect(style.gridTemplateColumns).toBe("repeat(5, 1fr)");
-    expect(grid.children.length).toBe(5);
+    expect(style.gridTemplateColumns).toBe("repeat(6, 1fr)");
+    expect(grid.children.length).toBe(6);
+    const labels = [...grid.children].map((c) => c.firstElementChild?.textContent);
+    expect(labels).toEqual(["輪數", "失敗", "token", "時間", "費用", "被擋"]);
     expect(grid.textContent).not.toContain("模型");
     expect(host.querySelector('[data-part="summary"]')!.textContent).toContain("模型");
   });
@@ -199,19 +204,83 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(host.querySelector('[data-part="repeated-failure"]')).toBeNull();
   });
 
-  it("偏高：欄位旁有圖示與「偏高」，沒標的列沒有", async () => {
+  it("偏高：標在對的欄位旁，有圖示與「偏高」，沒標的列沒有", async () => {
     const host = await mount(
-      trace([round({ id: "a", tokens_high: true }), round({ id: "b", cost_high: true }), round({ id: "c" })]),
+      trace([
+        round({ id: "a", tokens_high: true }),
+        round({ id: "b", duration_high: true }),
+        round({ id: "c" }),
+        round({ id: "d", tokens_high: true, duration_high: true }),
+      ]),
     );
     const rows = host.querySelectorAll('[data-part="round"]');
     const high = (i: number) => rows[i]!.querySelectorAll('[data-flag="high"]');
+    // 只有 token 偏高：token 旁有，時間旁沒有
     expect(high(0)).toHaveLength(1);
     expect(high(0)[0]!.textContent).toContain("偏高");
     expect(high(0)[0]!.querySelector("[data-icon]")).not.toBeNull();
     expect(high(0)[0]!.closest('[data-col="tokens"]')).not.toBeNull();
+    // 只有時間偏高：時間旁有，token 旁沒有
     expect(high(1)).toHaveLength(1);
-    expect(high(1)[0]!.closest('[data-col="cost"]')).not.toBeNull();
+    expect(high(1)[0]!.closest('[data-col="duration"]')).not.toBeNull();
+    expect(rows[1]!.querySelector('[data-col="tokens"] [data-flag="high"]')).toBeNull();
     expect(high(2)).toHaveLength(0);
+    // 兩個都偏高：各自旁邊
+    expect(high(3)).toHaveLength(2);
+    // 費用旁永遠沒有
+    for (let i = 0; i < 4; i++) expect(rows[i]!.querySelector('[data-col="cost"] [data-flag="high"]')).toBeNull();
+  });
+
+  it("時間格式：五種", async () => {
+    const ms = [null, 999, 45900, 125000, 3725000];
+    const host = await mount(trace(ms.map((d, i) => round({ id: `d${i}`, duration_ms: d }))));
+    const cols = [...host.querySelectorAll('[data-part="round"] [data-col="duration"]')].map((e) => e.textContent!.replace(/\s+/g, " ").trim());
+    expect(cols).toEqual(["跑了 沒有", "跑了 不到 1 秒", "跑了 45 秒", "跑了 2 分 5 秒", "跑了 1 時 2 分"]);
+    expect(cols[0]).not.toMatch(/0/);
+  });
+
+  it("時間格式：邊界", async () => {
+    const ms = [0, 1000, 59999, 60000, 3599999, 3600000];
+    const host = await mount(trace(ms.map((d, i) => round({ id: `d${i}`, duration_ms: d }))));
+    const cols = [...host.querySelectorAll('[data-part="round"] [data-col="duration"]')].map((e) => e.textContent!.replace(/\s+/g, " ").trim());
+    expect(cols).toEqual(["跑了 不到 1 秒", "跑了 1 秒", "跑了 59 秒", "跑了 1 分 0 秒", "跑了 59 分 59 秒", "跑了 1 時 0 分"]);
+  });
+
+  it("總計：時間加總與缺的輪數", async () => {
+    const t = trace([round(), round({ id: "b", duration_ms: null })]);
+    t.summary.duration_ms = 65000;
+    t.summary.duration_missing = 1;
+    const host = await mount(t);
+    const totals = host.querySelector('[data-part="totals"]')!;
+    const cell = [...totals.children].find((c) => c.firstElementChild?.textContent === "時間")!;
+    expect(cell.textContent).toContain("1 分 5 秒");
+    expect(cell.textContent).toContain("不含缺的 1 輪");
+  });
+
+  it("總計：一站全缺時間顯示「沒有」", async () => {
+    const t = trace([round({ duration_ms: null })]);
+    t.summary.duration_ms = null;
+    t.summary.duration_missing = 1;
+    const host = await mount(t);
+    const cell = [...host.querySelector('[data-part="totals"]')!.children].find((c) => c.firstElementChild?.textContent === "時間")!;
+    expect(cell.textContent).toContain("沒有");
+  });
+
+  it("規則說明寫時間，不提費用", async () => {
+    const host = await mount(trace([round()]));
+    const rules = host.querySelector('[data-part="rules"]')!.textContent!;
+    expect(rules).toContain("時間");
+    expect(rules).not.toContain("費用");
+  });
+
+  it("費用與 token 的顯示不變：位置在時間之後", async () => {
+    const host = await mount(trace([round({ tokens: 41000, cost: 0.5 })]));
+    const row = host.querySelector('[data-part="round"]')!;
+    const cols = [...row.querySelectorAll("[data-col]")].map((e) => e.getAttribute("data-col"));
+    expect(cols.indexOf("tokens")).toBeLessThan(cols.indexOf("duration"));
+    expect(cols.indexOf("duration")).toBeLessThan(cols.indexOf("cost"));
+    expect(row.querySelector('[data-col="tokens"]')!.textContent).toContain("token 41,000");
+    expect(row.querySelector('[data-col="cost"]')!.textContent).toContain("費用 $0.50");
   });
 
   it("被擋大於 0 的列標「被擋 N 次」，0 的不標", async () => {
