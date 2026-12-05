@@ -88,8 +88,8 @@ T4 要等 #58（`console-pipeline`）對應的子任務，因為兩邊都改 `sr
   - _Requirements: R4 第 1 到 10 條_
   - _Boundary: T4 動作紀錄卡_
 
-- [ ] 5. 初始資料與預覽
-- [ ] 5.1 `seed/traces/` 合成 span 與 `seed:verify` 檢查
+- [x] 5. 初始資料與預覽
+- [x] 5.1 `seed/traces/` 合成 span 與 `seed:verify` 檢查
   - 新增 `seed/traces/*.json`，格式與 `.factory/trace.py` 寫的 OTLP JSON 相同；全部手寫合成，不從 `.factory/traces/` 複製；時間寫死
   - 十種情況各至少一筆，掛在 `seed/issues.json` 的任務下（既有或新增）：一站零輪、一站一輪、一站至少 12 輪、失敗至少 2 輪的一站、token 偏高的一輪（站內至少 3 輪）、費用偏高的一輪、被擋過的一輪（輪與工具呼叫都有）、缺 token 與費用與模型的一輪、輸入超過 300 字元並含一行像 HTML 的字的工具呼叫、一輪沒有工具呼叫
   - 另外各一個：不屬於八站的 skill 的 span、壞掉的檔案、屬於別筆任務的 span

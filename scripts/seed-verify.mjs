@@ -222,6 +222,94 @@ need(
   "沒有「沒有任何關係」的任務",
 );
 
+// 動作紀錄的十種情況（design 第 6 節 T5）。讀法照 src/server/local/traces.ts 的簡化版：
+// 只看根 span 的 fac.task 與 fac.skill，檔名不算。壞檔略過，不屬於八站的 skill 不算。
+const tracesDir = join(seed, "traces");
+need(existsSync(tracesDir), "seed/traces/ 不存在");
+{
+  const STATION_SKILLS = ["fac-intake", "fac-triage", "fac-spec", "fac-implement", "fac-review", "fac-verify", "fac-ship", "fac-monitor"];
+  const files = existsSync(tracesDir) ? readdirSync(tracesDir).filter((n) => n.endsWith(".json")).sort() : [];
+  const groups = new Map(); // `${task}|${skill}` -> 輪的陣列
+  for (const f of files) {
+    const text = readFileSync(join(tracesDir, f), "utf8");
+    need(!text.includes("/home/") && !text.includes(".factory/traces"), `seed/traces/${f} 含 /home/ 或 .factory/traces，不像合成的`);
+    let doc;
+    try {
+      doc = JSON.parse(text);
+    } catch {
+      continue;
+    }
+    const spans = (doc?.resourceSpans ?? []).flatMap((rs) => (rs.scopeSpans ?? []).flatMap((ss) => ss.spans ?? []));
+    const attrOf = (s) => {
+      const m = new Map();
+      for (const a of s.attributes ?? []) {
+        const v = a.value ?? {};
+        m.set(a.key, v.stringValue ?? v.boolValue ?? (v.intValue !== undefined ? Number(v.intValue) : v.doubleValue));
+      }
+      return m;
+    };
+    for (const s of spans) {
+      if (s.parentSpanId) continue;
+      const a = attrOf(s);
+      const task = a.get("fac.task");
+      const skill = a.get("fac.skill");
+      if (!Number.isInteger(task) || !STATION_SKILLS.includes(skill)) continue;
+      const tools = spans.filter((c) => c.parentSpanId === s.spanId).map((c) => ({ attrs: attrOf(c) }));
+      const key = `${task}|${skill}`;
+      groups.set(key, [
+        ...(groups.get(key) ?? []),
+        {
+          failed: a.get("fac.result") === "error" || (a.get("fac.result") === "success" && a.get("fac.exit_code") !== undefined && a.get("fac.exit_code") !== 0),
+          tokens: a.get("llm.token_count.total"),
+          cost: a.get("llm.cost.total"),
+          model: a.get("llm.model_name"),
+          blocked: a.get("fac.blocked"),
+          tools,
+        },
+      ]);
+    }
+  }
+  const all = [...groups.values()];
+  const median = (xs) => {
+    const s = [...xs].sort((x, y) => x - y);
+    const h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  };
+  const high = (g, field) => {
+    if (g.length < 3) return false;
+    const vs = g.map((r) => r[field]).filter((v) => typeof v === "number");
+    const med = median(vs);
+    return vs.some((v) => v > 0 && v >= med * 2);
+  };
+  const withRounds = new Set([...groups.keys()].map((k) => k.split("|")[0]));
+  const stationsOf = (task) => new Set([...groups.keys()].filter((k) => k.startsWith(`${task}|`)).map((k) => k.split("|")[1]));
+  need(
+    [...withRounds].some((t) => issues.some((i) => String(i.number) === t) && stationsOf(t).size < STATION_SKILLS.length),
+    "動作紀錄沒有「一站零輪」的任務",
+  );
+  need(all.some((g) => g.length === 1), "動作紀錄沒有「一站一輪」");
+  need(all.some((g) => g.length >= 12), "動作紀錄沒有「一站至少 12 輪」");
+  need(all.some((g) => g.filter((r) => r.failed).length >= 2), "動作紀錄沒有「失敗至少 2 輪的一站」");
+  need(all.some((g) => high(g, "tokens")), "動作紀錄沒有「token 偏高的一輪」（站內至少 3 輪）");
+  need(all.some((g) => high(g, "cost")), "動作紀錄沒有「費用偏高的一輪」（站內至少 3 輪）");
+  need(
+    all.some((g) => g.some((r) => r.blocked > 0 && r.tools.some((t) => t.attrs.get("fac.tool.denied") === true))),
+    "動作紀錄沒有「被擋過的一輪」（輪與工具呼叫都要有）",
+  );
+  need(
+    all.some((g) => g.some((r) => typeof r.tokens !== "number" && typeof r.cost !== "number" && typeof r.model !== "string")),
+    "動作紀錄沒有「缺 token 與費用與模型的一輪」",
+  );
+  need(
+    all.some((g) => g.some((r) => r.tools.some((t) => {
+      const input = t.attrs.get("input.value");
+      return typeof input === "string" && Array.from(input).length > 300 && /<[a-z]+>/i.test(Array.from(input).slice(0, 300).join(""));
+    }))),
+    "動作紀錄沒有「輸入超過 300 字元並含像 HTML 的字的工具呼叫」",
+  );
+  need(all.some((g) => g.some((r) => r.tools.length === 0)), "動作紀錄沒有「一輪沒有工具呼叫」");
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...issues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);

@@ -1,0 +1,49 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000105", "spanId": "f105000000000001", "name": "fac-triage", "kind": 1,
+     "startTimeUnixNano": "1767571200000000000", "endTimeUnixNano": "1767571260000000000",
+     "attributes": [
+      {"key": "fac.task", "value": {"intValue": "105"}},
+      {"key": "fac.skill", "value": {"stringValue": "fac-triage"}},
+      {"key": "fac.result", "value": {"stringValue": "success"}},
+      {"key": "fac.exit_code", "value": {"intValue": "0"}},
+      {"key": "fac.blocked", "value": {"intValue": "0"}},
+      {"key": "fac.num_turns", "value": {"intValue": "6"}},
+      {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}},
+      {"key": "llm.token_count.total", "value": {"intValue": "31000"}},
+      {"key": "llm.cost.total", "value": {"doubleValue": 0.008}}
+     ],
+     "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000105", "spanId": "f105000000000002", "parentSpanId": "f105000000000001", "name": "Bash", "kind": 1,
+     "startTimeUnixNano": "1767571230000000000", "endTimeUnixNano": "1767571232000000000",
+     "attributes": [
+      {"key": "tool.name", "value": {"stringValue": "Bash"}},
+      {"key": "input.value", "value": {"stringValue": "echo '<b>x</b>' <script>alert(1)</script> 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 END-OF-LONG-INPUT"}},
+      {"key": "fac.tool.denied", "value": {"boolValue": false}}
+     ],
+     "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000108", "spanId": "f105000000000003", "name": "fac-triage", "kind": 1,
+     "startTimeUnixNano": "1767571300000000000", "endTimeUnixNano": "1767571360000000000",
+     "attributes": [
+      {"key": "fac.task", "value": {"intValue": "108"}},
+      {"key": "fac.skill", "value": {"stringValue": "fac-triage"}},
+      {"key": "fac.result", "value": {"stringValue": "success"}},
+      {"key": "fac.exit_code", "value": {"intValue": "0"}},
+      {"key": "fac.blocked", "value": {"intValue": "0"}},
+      {"key": "fac.num_turns", "value": {"intValue": "5"}},
+      {"key": "llm.model_name", "value": {"stringValue": "example-model-a"}},
+      {"key": "llm.token_count.total", "value": {"intValue": "29000"}},
+      {"key": "llm.cost.total", "value": {"doubleValue": 0.2}}
+     ],
+     "status": {"code": 1}}
+   ]
+  }]
+ }]
+}
