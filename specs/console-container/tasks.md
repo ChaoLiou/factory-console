@@ -49,22 +49,22 @@
   - _Requirements: 7.1, 4.4_
   - _Boundary: C3 路由與預覽來源_
 
-- [ ] 4. C4 容器那一塊
-- [ ] 4.1 取資料與輪詢
+- [x] 4. C4 容器那一塊
+- [x] 4.1 取資料與輪詢
   - 在 `src/web/api.ts` 加取容器的函式，只送任務編號
   - 新增 `src/web/detail/useContainers.ts`：下一次的間隔看上一次的結果，至少一個跑中 3 秒，否則 10 秒；卸載清計時器；換任務丟掉晚到的回應；讀失敗保留上一次的畫面並標「讀不到 Docker」；第一次讀之前是「正在讀容器」
   - 不用 `localStorage`，不存憑證
   - 可觀察完成狀態：用假計時器的測試通過：有跑中的每 3 秒再讀；沒有跑中的每 10 秒再讀；沒有容器時讀到新起來的跑中容器，畫面自己出現且改成 3 秒；跑中的結束後改回 10 秒；卸載後不再有請求；輪詢失敗時舊畫面還在而且標出讀不到，沒有出現「沒有容器在跑」；換任務後舊任務的回應不進畫面；第一次回應之前畫面寫「正在讀容器」
   - _Requirements: 3.3, 3.4, 5.7, 5.8, 6.3_
   - _Boundary: C4 容器那一塊_
-- [ ] 4.2 卡與 log 區
+- [x] 4.2 卡與 log 區
   - 新增 `src/web/detail/ContainerCard.tsx`、`LogView.tsx`：一個容器一張卡；名稱、站（`station` 為 `null` 時顯示 `skill` 原文）、狀態圖示加文字、跑了多久（`null` 顯示「沒有」）；log 區高度固定、自己捲動、`white-space: pre-wrap`、`overflow-wrap: anywhere`、等寬；每行一個文字節點，沒有 `dangerouslySetInnerHTML`；時間欄用 `formatTime`，沒有就空著
   - 重讀之後只有重讀之前貼在最下面（容許 8 像素）才捲到最下面
   - log 超過 200 行標「只顯示最後 200 行，共 N 行」；`total_exceeds` 為真時標明行數不只 N；沒有輸出寫「還沒有輸出」；log 讀不到時卡上寫原因，卡照樣列出
   - 可觀察完成狀態：元件測試通過：`<script>` 字樣以文字出現，DOM 裡沒有 `script` 元素；log 容器的樣式含 `overflow-wrap`；跑中是 ▶ 加「跑中」，失敗是 ✕ 加「失敗」；log 空時看得到「還沒有輸出」；超過 200 行時看得到標示；log 讀不到的卡看得到原因，且另一張卡的 log 照常；卡裡沒有 `button` 元素；捲動位置的判斷函式有單元測試（貼底、離底超過 8 像素、離底剛好 8 像素）
   - _Requirements: 1.4, 1.5, 1.8, 1.9, 2.2, 3.2, 3.5, 3.6, 3.7, 3.8, 3.9, 5.2, 5.3, 5.6_
   - _Boundary: C4 容器那一塊_
-- [ ] 4.3 區塊與 `DetailPage`
+- [x] 4.3 區塊與 `DetailPage`
   - 改寫 `src/web/detail/ContainerSlot.tsx`：主標題「容器」，副標題「沒有容器在跑」、「N 個容器在跑」（只數跑中的）或「讀不到 Docker」；一行「來自 Docker，不是 GitHub」；沒有容器時灰色「–」加「沒有容器在跑」加「跑完的容器不留 log」；讀不到時紅色「!」加原因加「這不等於沒有容器在跑」
   - 沒有容器而且 `Task.line` 現在所在那一站最後一輪的 `result` 是成功或失敗時，多一行最後一輪的結果；`trace` 為 `null`、沒有現在的站、或 `result` 是 `other` 時不顯示這一行
   - 在 `src/web/detail/DetailPage.tsx` 把 `task` 傳給 `ContainerSlot`，順序不動；原本預期「容器狀態與 log 在 #59」的測試改成新行為；`ContainerSlot` 自己處理錯誤，不丟例外
@@ -73,6 +73,8 @@
   - _Requirements: 1.5, 1.6, 1.7, 1.10, 2.2, 2.5, 5.1, 5.2, 5.3, 5.5, 5.7, 5.8, 6.1, 6.4, 6.5_
   - _Boundary: C4 容器那一塊_
   - 要有人補：亮暗兩種色彩模式下的視覺、往上捲不被拉回、log 區不推開按鈕，列為驗證站的證據項目，不是這一筆的完成狀態
+  - _偏離原計畫：`ContainerSlot` 拆成 `ContainerSlotView`（狀態由外面給，只畫）加 `ContainerSlot`（掛 `useContainers`），因為六種狀態要能用靜態渲染各測一條。輪詢讀失敗之後的下一次間隔固定 10 秒（設計只寫「看上一次的結果」，失敗沒有結果可看）。_
+  - _偏離原計畫：`FactoryPanel.test.tsx` 有一條斷言整頁掛起來之後攔到的 fetch 只有 `/api/glossary`。容器那一塊掛上就輪詢，所以那條改成排除 `/containers` 再比對。它要守的是「展開與點 i 不多打請求」，意思沒變。_
 
 - [ ] 5. C5 初始資料與預覽
 - [ ] 5.1 `seed/containers.json`

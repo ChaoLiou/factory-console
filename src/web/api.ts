@@ -1,4 +1,16 @@
-import type { EventResult } from "../shared/model.ts";
+import type { ContainersResult, EventResult } from "../shared/model.ts";
+
+// 取一筆任務的容器。只送任務編號，不送任何別的東西。
+// 讀不到（網路、HTTP 錯誤、回應讀不懂）一律丟錯，由呼叫端決定畫面怎麼標。
+export async function fetchContainers(number: number, opts: { fetch?: typeof fetch } = {}): Promise<ContainersResult> {
+  const doFetch = opts.fetch ?? fetch;
+  const res = await doFetch(`/api/tasks/${number}/containers`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const body = (await res.json()) as Partial<ContainersResult> | null;
+  if (body?.status === "ok" && Array.isArray(body.containers)) return body as ContainersResult;
+  if (body?.status === "unreadable" && typeof body.reason === "string") return body as ContainersResult;
+  throw new Error("回應讀不懂");
+}
 
 export interface SendOptions {
   fetch?: typeof fetch;

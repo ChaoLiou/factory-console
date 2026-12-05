@@ -115,7 +115,7 @@ export function DetailPage({
       <StationTabs task={task} {...(initialStation ? { initial: initialStation } : {})} />
       <PullCard pulls={task.pulls} />
       <Relations relation={relation} tasks={tasks} />
-      <ContainerSlot />
+      <ContainerSlot task={task} />
     </article>
   );
 }
