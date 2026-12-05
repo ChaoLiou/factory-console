@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Console, Task } from "../shared/model.ts";
 import { DetailPage } from "./detail/DetailPage.tsx";
+import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
@@ -41,6 +42,7 @@ function TaskRoute(props: {
 }): ReactNode {
   const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
   const spec = useSpec(task);
+  const glossary = useGlossary();
   return (
     <DetailPage
       number={props.number}
@@ -49,6 +51,7 @@ function TaskRoute(props: {
       now={props.now}
       relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
       spec={spec}
+      glossary={glossary}
     />
   );
 }

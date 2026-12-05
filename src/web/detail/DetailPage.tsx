@@ -12,9 +12,11 @@ import type { RelationView } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { ContainerSlot } from "./ContainerSlot.tsx";
+import { FactoryPanel } from "./FactoryPanel.tsx";
 import { Now, STATE_TEXT, type SpecState } from "./Now.tsx";
 import { PullCard } from "./PullCard.tsx";
 import { StationTabs } from "./StationTabs.tsx";
+import type { GlossaryState } from "./useGlossary.ts";
 import { Walked } from "./Walked.tsx";
 
 function Top({ task, now }: { task: Task; now: string }): ReactNode {
@@ -76,7 +78,9 @@ export function DetailPage({
   spec = { phase: "idle" },
   onSpecDone = reloadPage,
   initialStation,
+  glossary = { phase: "idle" },
 }: {
+  glossary?: GlossaryState;
   // 路由給的編號。不是正整數就是 null。
   number: number | null;
   raw?: string;
@@ -106,9 +110,7 @@ export function DetailPage({
       {back}
       <Top task={task} now={now} />
       <Now task={task} spec={spec} onSpecDone={onSpecDone} />
-      <section data-block="factory" aria-label="工廠底層">
-        <Heading title="工廠底層" sub="預設收起來，內容在 B5" />
-      </section>
+      <FactoryPanel task={task} glossary={glossary} />
       <Walked line={task.line} />
       <StationTabs task={task} {...(initialStation ? { initial: initialStation } : {})} />
       <PullCard pulls={task.pulls} />

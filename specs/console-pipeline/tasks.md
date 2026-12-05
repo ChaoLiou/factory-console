@@ -89,12 +89,16 @@
   - _Boundary: B4 詳細頁_
   - 驗證站的證據：規格、審查、驗證、補資訊四種「現在」各一張截圖
 
-- [ ] 5. B5 工廠底層
-- [ ] 5.1 `FactoryPanel` 與 `InfoButton`
+- [x] 5. B5 工廠底層
+- [x] 5.1 `FactoryPanel` 與 `InfoButton`
   - 照 design B5：預設收起來、六列、現在與下一個 skill 的推法、誰在動
   - 下一個 skill 沿 `REQUIRED_EDGES` 往前一步，對到停靠點（`fac-needs-info` 等）的不算，只列站的 skill
   - `InfoButton` 是 `<button aria-expanded>`；定義從 `useGlossary` 查，查不到寫「這個詞還沒有定義」，讀不到寫原因
   - 可觀察完成狀態：測試驗到預設收起來且收起來時「現在」區塊的按鈕位置不變；展開後六列；`fac-needs-decision` 的現在的 skill 寫「等廠主決定」；`fac-triage` 的下一個 skill 寫「fac-spec 或 fac-implement」；沒有狀態標籤的那一列寫「沒有」；用鍵盤 Enter 開、再按一次關；glossary 回 `unreadable` 時其他五列照畫；展開、收起、點 i 時攔到的 `fetch` 只有 `/api/glossary`
+  - _偏離原計畫：前端拿不到派工表，design 沒寫「現在的 skill」的備註從哪來。skill 名從 `line.stations[].skill` 取，派工表 skill 是 None 的四個標籤的備註抄成 `factoryRows.ts` 的 `NOTE_OF_NO_SKILL`，`factoryRows.test.ts` 對照 `.factory/dispatch.py`，兩邊不一致時會紅。沒有加 API 或改 `Task` 型別_
+  - _偏離原計畫：design 的檔案計畫沒列 `factoryRows.ts`（六列的純函式）。「下一個 skill」直接 import `server/line/paths.ts` 的 `REQUIRED_EDGES`，不另存一份_
+  - _偏離原計畫：`detail.test.tsx` 的 `names()` 數整頁的按鈕，「工廠底層」的開關進來後那幾條會多算一顆。改成與 tab 一樣排除它，其餘斷言不動_
+  - _偏離原計畫：Testing Library 沒裝，照 `detail.interact.test.tsx` 的做法用 jsdom 加 `act`。「Enter 開關」測的是它是原生 `<button>` 並且 click 會切換，jsdom 不會把 Enter 轉成 click_
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 9.1, 9.2, 9.3, 9.5, 9.6, 9.7_
   - _Boundary: B5 工廠底層_
   - 驗證站的證據：收起、展開、點開一個 i 各一張截圖
