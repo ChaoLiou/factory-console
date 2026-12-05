@@ -7,6 +7,7 @@ import { StepBack } from "../actions/StepBack.tsx";
 import { Triage } from "../actions/Triage.tsx";
 import { Text } from "../Text.tsx";
 import { formatTime } from "../time.ts";
+import { TraceCard } from "./TraceCard.tsx";
 
 const PR_STATIONS = new Set(["實作", "審查", "驗證", "上線"]);
 
@@ -174,12 +175,7 @@ export function StationPanel({
       {station.dispatch ? <Dispatch d={station.dispatch} /> : <MText>沒有派工紀錄</MText>}
 
       <Divider my="sm" />
-      <Title order={4} size="h5">動作紀錄</Title>
-      {station.trace === null || station.trace === undefined ? (
-        <MText>沒有動作紀錄</MText>
-      ) : (
-        <pre>{typeof station.trace === "string" ? station.trace : JSON.stringify(station.trace, null, 2)}</pre>
-      )}
+      <TraceCard trace={station.trace ?? null} />
 
       {/* 審查站有按鈕時，風險說明已經在上面的審查區，不再畫第二份。 */}
       {task && station.station === "審查" ? null : <Notes station={station.station} pulls={pulls} />}
