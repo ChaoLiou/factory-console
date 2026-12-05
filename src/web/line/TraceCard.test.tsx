@@ -185,6 +185,15 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(box!.querySelector('[data-icon]')).not.toBeNull();
   });
 
+  it("失敗多次的框：「失敗多次」與「這一站失敗」之間有分隔", async () => {
+    const t = trace([round({ id: "a", result: "failure" }), round({ id: "b", result: "failure" })], {
+      repeated_failure: true,
+    });
+    const host = await mount(t);
+    const box = host.querySelector('[data-part="repeated-failure"]');
+    expect(box!.textContent).toMatch(/失敗多次\s+這一站失敗/);
+  });
+
   it("repeated_failure 為假：沒有那個框", async () => {
     const host = await mount(trace([round({ result: "failure" })]));
     expect(host.querySelector('[data-part="repeated-failure"]')).toBeNull();
