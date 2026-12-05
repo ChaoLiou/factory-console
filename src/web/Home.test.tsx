@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Console, Task } from "../shared/model.ts";
 import { createApp } from "../server/app.ts";
 import { loadDispatchTable } from "../server/line/table.ts";
@@ -10,13 +12,38 @@ import { createSeedSource } from "../server/source/seed.ts";
 import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
-import { loadRelations, type RelationsState } from "./relations/useRelations.ts";
+import { CELLS } from "./map/layout.ts";
+import { Providers } from "./Providers.tsx";
+import { loadRelations } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
 import { TestShell } from "./testing.tsx";
+import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 const seedDir = join(ROOT, "seed");
 const HOST = "127.0.0.1:4870";
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  document.head.innerHTML = "";
+  window.location.hash = "";
+});
 
 // seed 模式：真的走 server 的 /api/console 與 /api/tasks，再把回應畫出來。
 async function loadSeed(): Promise<{ info: Console; tasks: Task[] }> {
@@ -40,152 +67,267 @@ async function loadSeed(): Promise<{ info: Console; tasks: Task[] }> {
   return { info, tasks };
 }
 
-const section = (html: string, label: string): string => {
-  const m = new RegExp(`<section[^>]*aria-label="${label}"[\\s\\S]*?</section>`).exec(html);
-  if (!m) throw new Error(`找不到 ${label} 那一區`);
-  return m[0];
+const { info, tasks } = await loadSeed();
+const open = tasks.filter((t) => t.state === "open" && t.place !== null);
+const closed = tasks.filter((t) => t.state === "closed");
+
+// 預期的框內順序：跑中、等廠主、排隊；等廠主照 since 由早到晚，沒有 since 的排最後。
+const RANK = { running: 0, waiting: 1, queued: 2 } as const;
+function expectedOrder(box: string): number[] {
+  return open
+    .filter((t) => t.place!.box === box)
+    .sort((a, b) => {
+      const pa = a.place!;
+      const pb = b.place!;
+      if (RANK[pa.state] !== RANK[pb.state]) return RANK[pa.state] - RANK[pb.state];
+      if (pa.state === "waiting") {
+        const ta = pa.since === null ? Infinity : Date.parse(pa.since);
+        const tb = pb.since === null ? Infinity : Date.parse(pb.since);
+        if (ta !== tb) return ta < tb ? -1 : 1;
+      }
+      return a.number - b.number;
+    })
+    .map((t) => t.number);
+}
+
+async function mount(): Promise<HTMLElement> {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createTestRoot(host).render(
+      <Providers>
+        <Home tasks={tasks} now={info.now} />
+      </Providers>,
+    );
+  });
+  return host;
+}
+
+const boxEl = (host: HTMLElement, box: string): HTMLElement => {
+  const el = host.querySelector<HTMLElement>(`[data-box="${box}"]`);
+  if (!el) throw new Error(`找不到 ${box} 那一框`);
+  return el;
+};
+const numbersIn = (el: Element): number[] =>
+  [...el.querySelectorAll<HTMLAnchorElement>('a[href^="#/task/"]')].map((a) => Number(a.getAttribute("href")!.slice("#/task/".length)));
+const clickNav = async (el: Element, text: string): Promise<void> => {
+  const b = [...el.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent?.includes(text));
+  if (!b) throw new Error(`找不到按鈕「${text}」`);
+  await act(async () => b.click());
 };
 
-describe("首頁（seed 模式）", async () => {
-  const { info, tasks } = await loadSeed();
-  const html = renderToStaticMarkup(
-    <TestShell>
-      <Shell info={info}>
-        <Home tasks={tasks} />
-      </Shell>
-    </TestShell>,
-  );
+describe("首頁是一張產線圖（seed 模式）", () => {
+  it("每一個格子都畫出來，位置來自 layout", async () => {
+    const host = await mount();
+    for (const c of CELLS) {
+      const el = boxEl(host, c.box);
+      expect(el.style.left).toBe(`${c.x}px`);
+      expect(el.style.top).toBe(`${c.y}px`);
+      expect(el.style.width).toBe(`${c.w}px`);
+      expect(el.style.height).toBe(`${c.h}px`);
+    }
+  });
 
-  it("三區都有任務", () => {
-    expect(section(html, "等廠主")).toMatch(/<li/);
-    expect(section(html, "開著的")).toMatch(/data-task="10\d"/);
-    expect(section(html, "關掉的")).toContain('data-task="113"');
+  it("每一筆開著的任務在 place.box 那一框裡，順序是跑中、等廠主（早的在上）、排隊", async () => {
+    const host = await mount();
+    expect(open.length).toBeGreaterThan(0);
+    for (const c of CELLS) {
+      const want = expectedOrder(c.box);
+      expect(numbersIn(boxEl(host, c.box)), c.box).toEqual(want.slice(0, c.cap));
+    }
+  });
+
+  it("異常以外沒有任務落在圖外：每一筆開著的任務都在某一格或異常那一條", async () => {
+    const host = await mount();
+    const listed = new Set<number>();
+    for (const c of CELLS) expectedOrder(c.box).forEach((n) => listed.add(n));
+    for (const t of open) {
+      if (t.place!.box === "異常") expect(numbersIn(host.querySelector('[data-anomaly]')!)).toContain(t.number);
+      else expect(listed.has(t.number), `#${t.number}`).toBe(true);
+    }
+  });
+
+  it("實作框放不下的收成「＋N 筆」，N 等於多出來的筆數", async () => {
+    const host = await mount();
+    const all = expectedOrder("實作");
+    expect(all.length, "seed 的實作框要多過上限").toBeGreaterThan(6);
+    const more = boxEl(host, "實作").querySelector<HTMLButtonElement>("button.more");
+    expect(more?.textContent).toBe(`＋${all.length - 6} 筆`);
+  });
+
+  it("點「＋N 筆」：圖下面列出實作框全部任務，順序同框內", async () => {
+    const host = await mount();
+    expect(host.querySelector("[data-list]")).toBeNull();
+    await clickNav(boxEl(host, "實作"), "＋");
+    const list = host.querySelector<HTMLElement>('[data-list="實作"]')!;
+    expect(list).not.toBeNull();
+    expect(numbersIn(list)).toEqual(expectedOrder("實作"));
+  });
+
+  it("點框名也列出那一框", async () => {
+    const host = await mount();
+    await clickNav(boxEl(host, "待決定"), "待決定");
+    expect(numbersIn(host.querySelector('[data-list="待決定"]')!)).toEqual(expectedOrder("待決定"));
+  });
+
+  it("有等廠主任務的框帶橘色底的 class，副標題寫「N 筆等你」；沒有的不帶", async () => {
+    const host = await mount();
+    for (const c of CELLS) {
+      const n = open.filter((t) => t.place!.box === c.box && t.place!.state === "waiting").length;
+      const el = boxEl(host, c.box);
+      if (n > 0) {
+        expect(el.classList.contains("has-waiting"), c.box).toBe(true);
+        expect(el.textContent).toContain(`${n} 筆等你`);
+      } else {
+        expect(el.classList.contains("has-waiting"), c.box).toBe(false);
+        expect(el.textContent).not.toContain("筆等你");
+      }
+    }
+  });
+
+  it("等廠主的任務帶等待標籤，跑中與排隊沒有", async () => {
+    const host = await mount();
+    for (const t of open) {
+      const a = host.querySelector(`a[href="#/task/${t.number}"]`);
+      if (a === null) continue; // 收進「＋N 筆」的不在圖上
+      expect(a.querySelector(".age-badge") !== null, `#${t.number}`).toBe(t.place!.state === "waiting");
+    }
+  });
+
+  it("窄框的任務列只有圖示與編號：沒有狀態字、沒有標題；狀態字在 aria-label", async () => {
+    const host = await mount();
+    let seen = 0;
+    for (const c of CELLS.filter((x) => x.w < 170)) {
+      for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
+        seen++;
+        expect(a.querySelector(".state-text"), c.box).toBeNull();
+        expect(a.querySelector(".task-title"), c.box).toBeNull();
+        expect(a.querySelector(".state-glyph")).not.toBeNull();
+        expect(a.querySelector("[aria-label]")?.getAttribute("aria-label")).toMatch(/工人跑中|等廠主|排隊/);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("寬框的任務列有單行標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
+    const host = await mount();
+    let seen = 0;
+    for (const c of CELLS.filter((x) => x.w >= 170)) {
+      for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
+        seen++;
+        expect(a.querySelector(".task-title"), c.box).not.toBeNull();
+        expect(a.querySelector(".state-text"), c.box).toBeNull();
+        const icon = a.querySelector(".state-icon");
+        expect(icon?.getAttribute("aria-label"), c.box).toMatch(/工人跑中|等廠主|排隊/);
+        expect(icon?.getAttribute("title"), c.box).toMatch(/工人跑中|等廠主|排隊/);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.task-title\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/);
+  });
+
+  it("等待標籤不換行", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.age-badge\s*\{[^}]*white-space:\s*nowrap/);
+  });
+
+  it("線是 aria-hidden 的 SVG", async () => {
+    const host = await mount();
+    const svg = host.querySelector('svg.map-lines');
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("上線與監控是空的，副標題寫 0 筆", async () => {
+    const host = await mount();
+    expect(boxEl(host, "上線").textContent).toContain("0 筆");
+    expect(boxEl(host, "監控").textContent).toContain("0 筆");
+  });
+});
+
+describe("首頁的按鈕", () => {
+  it("動作按鈕只有「開新任務」與「跑一輪派工」兩顆，圖上沒有按鈕做動作", async () => {
+    const host = await mount();
+    const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav])")];
+    expect(actions).toHaveLength(2);
+    expect(host.querySelector('[aria-label="開新任務"] button')).not.toBeNull();
+    expect(host.querySelector('[aria-label="跑派工"] button')).not.toBeNull();
+    for (const b of host.querySelectorAll('section[aria-label="產線圖"] button')) {
+      expect(b.hasAttribute("data-nav"), b.textContent ?? "").toBe(true);
+    }
+  });
+
+  it("每一筆任務是一個連到詳細頁的連結，點了 hash 變成 #/task/<編號>", async () => {
+    const host = await mount();
+    const a = host.querySelector<HTMLAnchorElement>('a[href^="#/task/"]')!;
+    const n = a.getAttribute("href")!.slice("#/task/".length);
+    await act(async () => a.click());
+    expect(window.location.hash).toBe(`#/task/${n}`);
+  });
+});
+
+describe("關掉的任務", () => {
+  it("不在圖上；「關掉的 N 筆」點了列出全部", async () => {
+    const host = await mount();
+    expect(closed.length).toBeGreaterThan(0);
+    const map = host.querySelector('section[aria-label="產線圖"]')!;
+    for (const t of closed) expect(map.querySelector(`a[href="#/task/${t.number}"]`), `#${t.number}`).toBeNull();
+    expect(host.querySelector("[data-list]")).toBeNull();
+    await clickNav(host, `關掉的 ${closed.length} 筆`);
+    const list = host.querySelector<HTMLElement>('[data-list="關掉的"]')!;
+    expect(numbersIn(list).sort()).toEqual(closed.map((t) => t.number).sort());
+  });
+
+  it("沒有關掉的任務時不畫那顆按鈕", () => {
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <Home tasks={open} now={info.now} />
+      </TestShell>,
+    );
+    expect(html).not.toMatch(/關掉的 \d+ 筆/);
+  });
+});
+
+describe("首頁頂端", () => {
+  it("側欄的三個錨點在首頁都有對應的區塊", async () => {
+    const host = await mount();
+    for (const id of ["waiting", "open", "closed"]) expect(host.querySelector(`#${id}`), id).not.toBeNull();
   });
 
   it("頂端有 repo 名稱與「沒有憑證，按鈕不會送出」", () => {
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <Shell info={info}>
+          <Home tasks={[]} now={info.now} />
+        </Shell>
+      </TestShell>,
+    );
     expect(html).toContain("seed/example");
     expect(html).toContain("沒有憑證，按鈕不會送出");
   });
 
   it("有憑證時不標沒有憑證", () => {
-    const withCred = renderToStaticMarkup(
-      <TestShell>
-        <Shell info={{ ...info, has_credential: true }}>
-          <Home tasks={tasks} />
-        </Shell>
-      </TestShell>,
-    );
-    expect(withCred).not.toContain("沒有憑證");
-  });
-
-  it("等廠主每一筆旁邊寫它在等廠主做什麼", () => {
-    const w = section(html, "等廠主");
-    expect(w).toContain("回答分辨站的提問");
-    expect(w).toContain("看證據，然後合併或退回");
-  });
-
-  it("帶兩個狀態標籤的那筆畫成異常", () => {
-    const m = /<article[^>]*data-task="111"[\s\S]*?<\/article>/.exec(html);
-    expect(m?.[0]).toContain("anomaly");
-    expect(m?.[0]).toContain("異常");
-    expect(m?.[0]).toMatch(/\bstation anomaly\b/);
-  });
-
-  it("沒異常的任務沒有異常標記", () => {
-    const m = /<article[^>]*data-task="102"[\s\S]*?<\/article>/.exec(html);
-    expect(m?.[0]).not.toContain("異常");
-  });
-
-  it("沒走的站帶「沒走」的 class，走過的不帶", () => {
-    const m = /<article[^>]*data-task="112"[\s\S]*?<\/article>/.exec(html)?.[0] ?? "";
-    // 顏色改由 styles.css 的變數給，框只帶 class。
-    // 箭頭與次數：React Flow 在 server 端量不到停靠點，不畫箭頭，由 graph.test.ts 涵蓋。
-    expect(m).toMatch(/class="[^"]*\bstation unvisited\b[^"]*"/);
-    expect(m).toMatch(/class="[^"]*\bstation visited\b[^"]*"/);
-  });
-
-  it("每一筆任務八站橫排，標題、狀態標籤、類型標籤都在", () => {
-    const m = /<article[^>]*data-task="102"[\s\S]*?<\/article>/.exec(html)?.[0] ?? "";
-    for (const s of ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"]) {
-      expect(m).toContain(`data-station="${s}"`);
-    }
-    expect(m).toContain("範例：把頁尾文字改短");
-    expect(m).toContain("fac-ready");
-    expect(m).toContain("fac-kind-copy");
-  });
-
-  it("畫面上找不到相對時間", () => {
-    const text = html.replace(/<[^>]+>/g, " ");
-    expect(text).not.toMatch(/前|ago/);
-  });
-
-  it("時間是絕對時間", () => {
-    const panel = renderToStaticMarkup(
-      <TestShell>
-        <LineView task={tasks.find((t) => t.number === 104)!} initialSelected="分辨" />
-      </TestShell>,
-    );
-    expect(panel).toContain("2026-01-06 10:31 UTC");
-  });
-});
-
-describe("關係區（seed 模式）", async () => {
-  const { info, tasks } = await loadSeed();
-  const none = { parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [] };
-  const homeWith = (relations: RelationsState): string =>
-    renderToStaticMarkup(
-      <TestShell>
-        <Shell info={info}>
-          <Home tasks={tasks} relations={relations} />
-        </Shell>
-      </TestShell>,
-    );
-  const card = (html: string, n: number): string =>
-    new RegExp(`<article[^>]*data-task="${n}"[\\s\\S]*?</article>`).exec(html)?.[0] ?? "";
-
-  it("請求還沒回來：任務卡已畫出，關係區寫「讀取關係中」", () => {
-    const html = homeWith({ phase: "loading" });
-    expect(card(html, 102)).toContain("範例：把頁尾文字改短");
-    expect(card(html, 102)).toContain("讀取關係中");
-  });
-
-  it("unreadable 與 no-credential 各一筆：任務卡照畫，關係區是那一行字", () => {
-    const html = homeWith({
-      phase: "loaded",
-      status: "ok",
-      relations: {
-        102: { status: "unreadable", ...none, reason: "boom 502" },
-        104: { status: "no-credential", ...none },
-        107: { status: "ok", ...none },
-      },
-    });
-    const a = card(html, 102);
-    expect(a).toContain("範例：把頁尾文字改短");
-    expect(a).toContain('data-station="入口"');
-    expect(a).toMatch(/class="[^"]*relation-notice[^"]*"[^>]*>關係讀不到：boom 502</);
-    expect(card(html, 104)).toContain("沒有憑證，讀不到關係");
-    expect(card(html, 107)).not.toContain("relation-notice");
-  });
-
-  it("最上層 no-credential：每一筆都寫「沒有憑證，讀不到關係」", () => {
-    const html = homeWith({ phase: "loaded", status: "no-credential", relations: {} });
-    expect(card(html, 102)).toContain("沒有憑證，讀不到關係");
-    expect(card(html, 107)).toContain("沒有憑證，讀不到關係");
-  });
-
-  it("整個請求失敗：每一筆都當 unreadable", () => {
-    const html = homeWith({ phase: "failed", reason: "502 bad" });
-    expect(card(html, 102)).toContain("關係讀不到");
-    expect(card(html, 107)).toContain("關係讀不到");
-  });
-
-  it("沒給 relations 時不畫關係區", () => {
     const html = renderToStaticMarkup(
       <TestShell>
-        <Home tasks={tasks} />
+        <Shell info={{ ...info, has_credential: true }}>
+          <Home tasks={[]} now={info.now} />
+        </Shell>
       </TestShell>,
     );
-    expect(html).not.toContain("relation-notice");
+    expect(html).not.toContain("沒有憑證");
+  });
+
+  it("標題是主標題加副標題兩行", () => {
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <Home tasks={open} now={info.now} />
+      </TestShell>,
+    );
+    const titles = html.match(/class="heading-title"/g) ?? [];
+    const subs = html.match(/class="heading-sub"/g) ?? [];
+    expect(titles.length).toBeGreaterThan(0);
+    expect(subs).toHaveLength(titles.length);
   });
 });
 
@@ -213,8 +355,7 @@ describe("新檔案沒有 <button>", () => {
   });
 });
 
-describe("一站的資訊（seed 模式）", async () => {
-  const { tasks } = await loadSeed();
+describe("一站的資訊（seed 模式）", () => {
   const task = (n: number): Task => tasks.find((t) => t.number === n)!;
   const panel = (n: number, station: string): string => {
     const t = task(n);
@@ -254,11 +395,19 @@ describe("一站的資訊（seed 模式）", async () => {
     expect(html).toContain("請問是哪一張報表、哪一天的資料？");
     expect(html).toContain("推定");
   });
+
+  it("時間是絕對時間", () => {
+    const html = renderToStaticMarkup(
+      <TestShell>
+        <LineView task={task(104)} initialSelected="分辨" />
+      </TestShell>,
+    );
+    expect(html).toContain("2026-01-06 10:31 UTC");
+  });
 });
 
 describe("任務內文不執行", () => {
-  it("留言含 <script> 與外部 <img>：面板裡沒有 script 元素，也沒有外部 img", async () => {
-    const { tasks } = await loadSeed();
+  it("留言含 <script> 與外部 <img>：面板裡沒有 script 元素，也沒有外部 img", () => {
     const t = structuredClone(tasks.find((x) => x.number === 104)!);
     const view = t.line.stations.find((s) => s.station === "分辨")!;
     view.comments[0]!.body = '<script>alert(1)</script>\n\n<img src="https://evil.example/a.png">\n\n![x](https://evil.example/b.png)';

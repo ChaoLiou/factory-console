@@ -103,14 +103,15 @@
   - _Boundary: B5 工廠底層_
   - 驗證站的證據：收起、展開、點開一個 i 各一張截圖
 
-- [ ] 6. B6 產線圖首頁
-- [ ] 6.1 `layout.ts`
+- [x] 6. B6 產線圖首頁
+- [x] 6.1 `layout.ts`
   - 寫死每一框的位置、大小、筆數上限，數字照 `ui/pipeline.dc.html`
   - 可觀察完成狀態：`layout.test.ts` 驗到除了「異常」以外每一個 `Box` 都有一格；待決定面積最大；規格關卡與實作大於審查關卡；審查關卡大於入口、分辨、審查、驗證、上線、監控；三排的 y 範圍不重疊
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
   - _Boundary: B6 產線圖首頁_
-- [ ] 6.2 `PipelineMap` 與 `StationList`，換掉首頁
+- [x] 6.2 `PipelineMap` 與 `StationList`，換掉首頁
   - 照 design B6：框裡排序、「＋N 筆」、橘色底、每一站的圖示、SVG 的線、異常那一條、「關掉的 N 筆」
+  - _偏離原計畫：首頁不再畫 `Waiting`、`BlockedGraph`、`LineView`，也不再收 `relations`；側欄三個錨點（`#waiting`、`#open`、`#closed`）改指現況列、產線圖、關掉的那一區，`Shell` 不動。「規格」連結留著，因為 `entry.test.tsx` 還在驗它。圖上與清單的按鈕用 `UnstyledButton`，因為 `noDefaultControls.test.ts` 禁止裸 `<button>`。「不做」框 cap 為 0，不畫「＋N 筆」，點框名列出。窄框的狀態文字只留給讀屏器。_
   - 每一筆任務是 `<a href="#/task/<編號>">`，圖上沒有動作按鈕；首頁只留「開新任務」與「跑一輪派工」
   - 改 `Home.test.tsx` 對應新首頁
   - 可觀察完成狀態：用 seed 資料的測試驗到：每一筆開著的任務出現在 `place.box` 那一框或那一框的清單裡；框內順序是 running、waiting（`since` 早的在上）、queued；實作框出現「＋N 筆」且 N 等於多出來的筆數；點它在圖下面列出那一框全部任務；有 waiting 的框帶橘色底的 class 且副標題寫「N 筆等你」；首頁的動作按鈕只有那兩顆；關掉的任務不在圖上、點「關掉的 N 筆」列得出來；點一筆任務 hash 變成 `#/task/<編號>`；`npm test`、`npm run build`、`npm run check:secrets` 通過
