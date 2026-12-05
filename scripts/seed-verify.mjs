@@ -309,7 +309,6 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
   need(all.some((g) => g.length >= 12), "動作紀錄沒有「一站至少 12 輪」");
   need(all.some((g) => g.filter((r) => r.failed).length >= 2), "動作紀錄沒有「失敗至少 2 輪的一站」");
   need(all.some((g) => high(g, "tokens")), "動作紀錄沒有「token 偏高的一輪」（站內至少 3 輪）");
-  need(all.some((g) => high(g, "cost")), "動作紀錄沒有「費用偏高的一輪」（站內至少 3 輪）");
   need(
     all.some((g) => highRounds(g, "duration_ms").some((r) => !highRounds(g, "tokens").includes(r))),
     "動作紀錄沒有「時間偏高但 token 不高的一輪」（站內至少 3 輪）",

@@ -26,6 +26,17 @@ function formatTokens(n: number | null): string {
   return n === null ? NONE : n.toLocaleString("en-US");
 }
 
+// 一輪跑了多久。秒向下取整。null 是缺，不是 0。
+function formatDuration(ms: number | null): string {
+  if (ms === null) return NONE;
+  if (ms < 1000) return "不到 1 秒";
+  const sec = Math.floor(ms / 1000);
+  if (sec < 60) return `${sec} 秒`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min} 分 ${sec % 60} 秒`;
+  return `${Math.floor(min / 60)} 時 ${min % 60} 分`;
+}
+
 function formatCost(n: number | null): string {
   if (n === null) return NONE;
   if (n < 0.01) return "小於 $0.01";
@@ -73,7 +84,7 @@ function Summary({ trace }: { trace: StationTrace }): ReactNode {
   const s = trace.summary;
   return (
     <Box data-part="summary" my="xs">
-      <Box data-part="totals" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+      <Box data-part="totals" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 8 }}>
         <Cell label="輪數">{s.rounds}</Cell>
         <Cell label="失敗">
           {s.failed_rounds > 0 ? (
@@ -87,6 +98,10 @@ function Summary({ trace }: { trace: StationTrace }): ReactNode {
         <Cell label="token">
           {formatTokens(s.tokens)}
           <Missing n={s.tokens_missing} />
+        </Cell>
+        <Cell label="時間">
+          {formatDuration(s.duration_ms)}
+          <Missing n={s.duration_missing} />
         </Cell>
         <Cell label="費用">
           {formatCost(s.cost)}
@@ -196,9 +211,12 @@ function RoundRow({ round }: { round: TraceRound }): ReactNode {
             token {formatTokens(round.tokens)}
             {round.tokens_high ? <High /> : null}
           </MText>
+          <MText span size="xs" c="dimmed" data-col="duration">
+            跑了 {formatDuration(round.duration_ms)}
+            {round.duration_high ? <High /> : null}
+          </MText>
           <MText span size="xs" c="dimmed" data-col="cost">
             費用 {formatCost(round.cost)}
-            {round.cost_high ? <High /> : null}
           </MText>
           {blocked > 0 ? <Blocked n={blocked} /> : null}
         </Group>

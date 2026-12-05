@@ -38,18 +38,19 @@ function highFlags(values: (number | null)[]): boolean[] {
 export function summarize(rounds: readonly RoundRead[]): StationTrace {
   const sorted = [...rounds].sort(compare);
   const tokensHigh = highFlags(sorted.map((r) => r.tokens));
-  const costHigh = highFlags(sorted.map((r) => r.cost));
+  const durationHigh = highFlags(sorted.map((r) => r.duration_ms));
   const stats: TraceRound[] = sorted.map((r, i) => ({
     ...r,
     tools: r.tools.map((t) => ({ ...t })),
     tokens_high: tokensHigh[i],
-    cost_high: costHigh[i],
+    duration_high: durationHigh[i],
   }));
 
   const tokens = total(sorted.map((r) => r.tokens));
   const cost = total(sorted.map((r) => r.cost));
   const blocked = total(sorted.map((r) => r.blocked));
-  const failed = sorted.filter((r) => r.result === "failure").length;
+  const duration = total(sorted.map((r) => r.duration_ms));
+  const failed =sorted.filter((r) => r.result === "failure").length;
   const models: string[] = [];
   for (const r of sorted) if (r.model !== null && !models.includes(r.model)) models.push(r.model);
 
@@ -64,6 +65,8 @@ export function summarize(rounds: readonly RoundRead[]): StationTrace {
       cost_missing: cost.missing,
       blocked: blocked.sum,
       blocked_missing: blocked.missing,
+      duration_ms: duration.sum,
+      duration_missing: duration.missing,
       models,
     },
     repeated_failure: failed >= FAIL_REPEAT_MIN,
