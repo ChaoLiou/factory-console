@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { CONTAINER_LOG_LINES } from "../../shared/container-rules.ts";
 import type { ContainerLog, ContainersResult, ContainerView, LogLine, Station } from "../../shared/model.ts";
 import { STATION_SKILL } from "../line/table.ts";
+import { maskSecrets } from "./mask.ts";
 
 // 只讀。這個檔案裡唯一會下的 docker 子指令是 ps、inspect、logs，寫死在三個函式裡，
 // 沒有任何函式接受「子指令」當參數。
@@ -51,8 +52,9 @@ export const defaultDockerRun: DockerRun = (args, opts) =>
     );
   });
 
+// 先遮再取第一行再截 200 字元。
 function firstLine(s: string): string {
-  return (s.split("\n").find((l) => l.trim() !== "") ?? "").trim().slice(0, 200);
+  return (maskSecrets(s).split("\n").find((l) => l.trim() !== "") ?? "").trim().slice(0, 200);
 }
 
 function runErrorReason(e: unknown): string {
@@ -110,7 +112,8 @@ interface Parsed {
 }
 
 function clean(text: string): string {
-  const t = text.replace(ANSI_RE, "");
+  // 先遮再截斷：先截斷可能把權杖切成兩半，後半沒有前綴就遮不到。
+  const t = maskSecrets(text.replace(ANSI_RE, ""));
   return t.length > MAX_LINE ? t.slice(0, MAX_LINE) + TRUNCATED : t;
 }
 

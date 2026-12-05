@@ -24,14 +24,15 @@
   - _Boundary: C1 讀 Docker_
   - _偏離原計畫：`listTaskContainers` 多一個可選的第三參數 `now`（預設系統時間），因為 `elapsed_s` 要用 server 的 now 算，測試要能固定它。`DockerRun` 的逾時、輸出超限、指令不存在用 `DockerRunError` 丟出，非 0 結束碼放在回傳的 `code`。_
 
-- [ ] 2. C2 遮憑證
-- [ ] 2.1 `maskSecrets`
+- [x] 2. C2 遮憑證
+- [x] 2.1 `maskSecrets`
   - 新增 `src/server/docker/mask.ts`：純函式 `maskSecrets(text)`
   - 遮設計 C2 那張表的四種樣式，換成固定的 `[已遮]`；前綴後面不到 20 個英數字元不遮
   - 在 `docker.ts` 裡，log 與 `unreadable` 的原因先遮、再截斷、再交出去
   - 可觀察完成狀態：`src/server/docker/mask.test.ts` 通過：四種樣式各一；前綴不夠長不遮；一個權杖被換行切開仍遮掉；同一行兩個都遮；沒有東西可遮時原樣；遮兩次與遮一次結果相同。`docker.test.ts` 多一條：log 與錯誤原因裡的像憑證字串在回傳值裡找不到
   - _Requirements: 4.4_
   - _Boundary: C2 遮憑證_
+  - _偏離原計畫：設計表寫「`Bearer …`、`token …` 後面那一段」，照字面會把一般句子裡 `token` 後面的字都遮掉。改成：`Authorization:` 後面的 `Bearer`／`token`／`Basic` 加值才遮；單獨的 `Bearer` 要後面至少 20 個字元才遮。權杖被換行切開，是前綴後面的本體允許 `\r?\n` 夾在中間。docker.ts 裡 log 是逐行處理，所以那一條在 `maskSecrets` 單元測試涵蓋，log 路徑上不會遇到。_
 
 - [ ] 3. C3 路由與預覽來源
 - [ ] 3.1 路由
