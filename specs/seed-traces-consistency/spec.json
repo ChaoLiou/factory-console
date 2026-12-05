@@ -1,0 +1,22 @@
+{
+  "feature_name": "seed-traces-consistency",
+  "issue": 95,
+  "language": "zh-TW",
+  "created_at": "2026-12-05T11:00:00Z",
+  "phase": "requirements-generated",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "updated_at": "2026-12-05T10:49:28Z"
+}
