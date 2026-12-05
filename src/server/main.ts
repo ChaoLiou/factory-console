@@ -86,6 +86,7 @@ async function main(): Promise<void> {
     ...(reader ? { reader } : {}),
     ...(events ? { events } : {}),
     line,
+    seedDir: join(root, "seed"),
     // github 讀 local_path，seed 讀控制台自己的 repo 根目錄。
     glossaryDir: config.source === "seed" ? root : config.local_path,
     ...(seedNow ? { now: () => seedNow } : {}),

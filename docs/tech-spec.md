@@ -113,6 +113,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `Relations` | `status`（`ok`、`unreadable`、`no-credential`）、父任務、子任務、擋住它的、它擋住的、提到它的、失敗時的原文。`status` 不是 `ok` 時其他欄位全空 |
 | `EventResult` | 成功與連結，或失敗與 GitHub 的狀態碼與原文 |
 | `DispatchRun` | 正在跑沒、上一輪的派工清單、上一輪的原始輸出與錯誤輸出 |
+| `ContainersResult` | `status`（`ok` 或 `unreadable`）；`ok` 時是 `ContainerView` 清單（名稱、站、`running` 或 `failed`、跑了多久、最後 200 行 log），`unreadable` 時是原因。不含容器 id |
 
 完整定義見 `specs/console/design.md` 第 7 節。
 
@@ -132,6 +133,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `src/server/events/` | 送 GitHub 事件 |
 | `src/server/specs/` | 讀與改規格檔案、三道核准 |
 | `src/server/dispatch/` | 跑派工的子程序 |
+| `src/server/docker/` | 讀 Docker 的容器與 log（只下 `ps`、`inspect`、`logs`）、遮憑證、預覽用的 `seed/containers.json` |
 | `src/shared/` | server 與前端共用的型別 |
 | `src/web/` | 前端，React + Vite，輸出到 `dist/web` |
 | `seed/` | 初始資料。合成的，不從真實任務複製 |

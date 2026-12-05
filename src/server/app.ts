@@ -3,7 +3,9 @@ import { extname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import type { Source } from "./config.ts";
 import type { DispatchRunner } from "./dispatch/run.ts";
+import type { DockerRun } from "./docker/docker.ts";
 import { guard, securityHeaders } from "./guard.ts";
+import { registerContainerRoutes } from "./routes/containers.ts";
 import type { EventContext } from "./events/context.ts";
 import { registerDispatchRoutes } from "./routes/dispatch.ts";
 import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/actions.ts";
@@ -29,6 +31,10 @@ export interface AppOptions {
   dispatch?: DispatchRunner;
   // 送 GitHub 事件用的環境。由 main.ts 注入；沒給就是送不出去。
   events?: EventContext;
+  // seed/ 所在的目錄。由 main.ts 注入；source 為 seed 時容器資料從這裡讀。
+  seedDir?: string;
+  // 跑 docker 唯讀指令。測試注入假的；沒給就用 execFile 的預設。
+  docker?: DockerRun;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
@@ -80,6 +86,13 @@ export function createApp(opts: AppOptions): Hono {
   );
 
   registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir);
+  // 容器：不依賴 reader，沒有 GitHub 憑證也註冊。掛在 guard 之後。
+  registerContainerRoutes(app, {
+    source: opts.source,
+    ...(opts.seedDir ? { seedDir: opts.seedDir } : {}),
+    ...(opts.docker ? { docker: opts.docker } : {}),
+    ...(opts.now ? { now: opts.now } : {}),
+  });
   registerActionRoutes(app, {
     events: opts.events,
     reader: opts.reader,

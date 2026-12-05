@@ -34,15 +34,15 @@
   - _Boundary: C2 遮憑證_
   - _偏離原計畫：設計表寫「`Bearer …`、`token …` 後面那一段」，照字面會把一般句子裡 `token` 後面的字都遮掉。改成：`Authorization:` 後面的 `Bearer`／`token`／`Basic` 加值才遮；單獨的 `Bearer` 要後面至少 20 個字元才遮。權杖被換行切開，是前綴後面的本體允許 `\r?\n` 夾在中間。docker.ts 裡 log 是逐行處理，所以那一條在 `maskSecrets` 單元測試涵蓋，log 路徑上不會遇到。_
 
-- [ ] 3. C3 路由與預覽來源
-- [ ] 3.1 路由
+- [x] 3. C3 路由與預覽來源
+- [x] 3.1 路由
   - 新增 `src/server/routes/containers.ts`：`GET /api/tasks/:number/containers`；只收 `^\d+$`，否則 400「任務編號不合法」；query 字串忽略；只有 GET；回應帶 `Cache-Control: no-store`
   - 在 `src/server/app.ts`、`src/server/main.ts` 掛上，掛在 `guard` 之後；不依賴 `reader`，沒有 GitHub 憑證也註冊；傳 `source`、seed 目錄、`now`
   - `ok` 與 `unreadable` 都回 200
   - 可觀察完成狀態：`src/server/routes/containers.test.ts` 通過：編號不合法 400；`ENOENT` 是 200 且 `unreadable`；沒有 `reader` 也回得出；Host 不對 403；回應有 `no-store`；POST 不被接受；帶 `?name=x` 與不帶時回應相同；測試確認沒呼叫 `events`；回應 JSON 裡找不到容器 id。`src/server/security` 既有的標頭測試與 `guard.ts` 不變
   - _Requirements: 2.3, 2.4, 4.1, 4.2, 4.3, 4.5, 4.7, 4.8, 6.2, 6.5_
   - _Boundary: C3 路由與預覽來源_
-- [ ] 3.2 seed 來源
+- [x] 3.2 seed 來源
   - 新增 `src/server/docker/seed.ts`：`source` 為 `seed` 時讀 `seed/containers.json`，同一個 `ContainersResult` 形狀，不呼叫 Docker；檔案不在或壞掉回 `unreadable`，原因「初始資料讀不到」；出來的文字照樣過 `maskSecrets`；`elapsed_s` 用 `now` 算
   - 在 `docs/tech-spec.md` 的目錄表與資料模型各加一列（`src/server/docker/`、`ContainersResult`）
   - 可觀察完成狀態：`containers.test.ts` 多測：seed 模式下假的 `DockerRun` 被呼叫 0 次；`seed/containers.json` 不存在時回 200 加 `unreadable` 加「初始資料讀不到」；seed 內容含像憑證字串時回應裡已遮；同一個 `now` 下兩次請求的 `elapsed_s` 相同。`docs/tech-spec.md` 找得到 `src/server/docker/` 與 `ContainersResult`
