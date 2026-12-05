@@ -96,8 +96,11 @@ describe("詳細頁骨架（R4、R6）", () => {
     expect(missing).toContain("找不到 #99999");
     expect(missing).toContain("回產線");
   });
-  it("容器那一塊只寫在 #59，不打任何 API", () => {
-    expect(page(107)).toContain("容器狀態與 log 在 #59");
+  it("容器那一塊：第一次讀之前寫「正在讀容器」，不再寫 #59", () => {
+    const html = page(107);
+    expect(html).toContain("正在讀容器");
+    expect(html).not.toContain("容器狀態與 log 在 #59");
+    expect(html).not.toContain("沒有容器在跑");
   });
 });
 

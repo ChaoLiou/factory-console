@@ -218,6 +218,7 @@ describe("展開、收起、點 i 不打任何請求（R8.9、R9.7）", () => {
     await click(toggle(host));
     for (const b of infos(host)) await click(b);
     await click(toggle(host));
-    expect(calls).toEqual(["/api/glossary"]);
+    // 容器那一塊掛上就自己輪詢（#111），那不是展開或點 i 引起的。
+    expect(calls.filter((c) => !c.endsWith("/containers"))).toEqual(["/api/glossary"]);
   });
 });

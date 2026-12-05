@@ -511,3 +511,90 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* 容器那一塊。顏色用 Mantine 的變數，亮暗兩種模式各有對應。 */
+.container-source {
+  margin: 0 0 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--mantine-color-gray-6);
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+.container-card {
+  margin-bottom: 12px;
+}
+.container-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.container-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.container-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 12px;
+  color: #ffffff;
+  background: var(--mantine-color-gray-6);
+}
+.container-icon.running .container-glyph {
+  background: var(--mantine-color-blue-7);
+}
+.container-icon.failed .container-glyph,
+.container-icon.bad .container-glyph {
+  background: var(--mantine-color-red-8);
+}
+:root[data-mantine-color-scheme="dark"] .container-glyph {
+  color: #101113;
+  background: var(--mantine-color-gray-5);
+}
+:root[data-mantine-color-scheme="dark"] .container-icon.running .container-glyph {
+  background: var(--mantine-color-blue-4);
+}
+:root[data-mantine-color-scheme="dark"] .container-icon.failed .container-glyph,
+:root[data-mantine-color-scheme="dark"] .container-icon.bad .container-glyph {
+  background: var(--mantine-color-red-4);
+}
+.container-name {
+  font-weight: 600;
+  word-break: break-all;
+}
+.container-meta {
+  margin: 4px 0 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+.container-err {
+  margin: 4px 0 0;
+  font-size: 0.85em;
+  color: var(--mantine-color-red-8);
+  overflow-wrap: anywhere;
+}
+:root[data-mantine-color-scheme="dark"] .container-err {
+  color: var(--mantine-color-red-4);
+}
+.log-view {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-9);
+}
+:root[data-mantine-color-scheme="dark"] .log-view {
+  background: var(--mantine-color-dark-8);
+  color: var(--mantine-color-gray-3);
+}
+.log-at,
+.log-dim {
+  opacity: 0.6;
+}
