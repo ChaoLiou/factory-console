@@ -77,7 +77,7 @@ function BoxView({
         <span className="box-count">{sub}</span>
       </UnstyledButton>
       {shown.map((t) => (
-        <TaskLink key={t.number} task={t} now={now} showTitle={cell.w >= 170} />
+        <TaskLink key={t.number} task={t} now={now} showTitle={cell.w >= 170} compact />
       ))}
       {more > 0 ? (
         <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>

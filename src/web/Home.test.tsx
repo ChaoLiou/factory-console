@@ -210,13 +210,17 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("寬框的任務列有單行標題", async () => {
+  it("寬框的任務列有單行標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
     const host = await mount();
     let seen = 0;
     for (const c of CELLS.filter((x) => x.w >= 170)) {
       for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
         seen++;
         expect(a.querySelector(".task-title"), c.box).not.toBeNull();
+        expect(a.querySelector(".state-text"), c.box).toBeNull();
+        const icon = a.querySelector(".state-icon");
+        expect(icon?.getAttribute("aria-label"), c.box).toMatch(/工人跑中|等廠主|排隊/);
+        expect(icon?.getAttribute("title"), c.box).toMatch(/工人跑中|等廠主|排隊/);
       }
     }
     expect(seen).toBeGreaterThan(0);
