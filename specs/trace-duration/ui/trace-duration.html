@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-TW"><head><meta charset="utf-8"><title>動作紀錄卡：加「跑了多久」，偏高看 token 或時間</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1c;--mut:#666;--line:#ddd;--ok:#1a7f37;--bad:#c62828;--blk:#b26a00;--hi:#7b3fa0;--card:#fafafa}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--line:#333;--ok:#56d364;--bad:#ff7b72;--blk:#e3b341;--hi:#d2a8ff;--card:#1e1e1e}}
+body{font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:24px;max-width:1100px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);margin:0 0 12px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;cursor:pointer}
+.tabs button[aria-selected=true]{font-weight:700;border-bottom:3px solid var(--fg)}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 16px;margin-top:12px}
+h2{font-size:16px;margin:0}
+.tot{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0}
+.tot div{border:1px solid var(--line);border-radius:6px;padding:6px 10px}.tot b{display:block;font-size:18px}
+.alert{border:2px solid var(--bad);border-radius:6px;padding:6px 10px;margin:8px 0}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;display:grid;grid-template-columns:100px 90px 1fr;gap:8px;align-items:center}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.blk{color:var(--blk)}.hi{color:var(--hi)}
+.meta{color:var(--mut);font-size:12px}
+ul{list-style:none;margin:8px 0 0 12px;padding:0}li{display:grid;grid-template-columns:70px 70px 1fr;gap:8px;padding:2px 0}
+code{white-space:pre-wrap;word-break:break-all}
+.rule{color:var(--mut);font-size:12px;margin-top:16px;border-top:1px solid var(--line);padding-top:8px}
+</style></head><body>
+<h1>各站做過的事</h1><p class="sub">動作紀錄卡 · 新增「跑了多久」，偏高改看 token 或時間 · 假資料</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="card"><h2>動作紀錄</h2><p class="sub" id="csub"></p><div id="body"></div></div>
+<script>
+// 秒數。null 是缺。
+const mk=(t,r,turn,m,tok,cost,sec,calls,blocked)=>({t,r,turn,m,tok,cost,sec,calls,blocked:blocked||0});
+const one=[['Read','SPEC.md','ok']];
+const ST={
+'入口':[],
+'分辨':[mk('12/03 13:25','ok',3,'sonnet-5-5',41,.01,38,one)],
+// 時間偏高、token 不高：跑很久但沒花多少 token（卡住等東西）
+'規格':[
+ mk('12/03 13:26','ok',9,'sonnet-5-5',210,.09,310,one),
+ mk('12/03 13:35','ok',5,'sonnet-5-5',98,.03,240,one,2),
+ mk('12/03 13:40','bad',null,'sonnet-5-5',null,null,null,[]),
+ mk('12/03 13:52','bad',12,'opus-5-5',640,1.8,2710,one),
+ mk('12/03 14:40','ok',4,'sonnet-5-5',100,.04,260,one),
+ mk('12/03 15:10','ok',6,'sonnet-5-5',120,.05,3900,one)],
+// 時間與 token 都偏高，同一輪兩個都標
+'實作':[
+ mk('12/04 09:00','ok',20,'sonnet-5-5',120,.05,600,one),
+ mk('12/04 09:30','ok',22,'sonnet-5-5',130,.06,640,one),
+ mk('12/04 10:10','ok',60,'sonnet-5-5',900,.4,9000,one)],
+// 只有 2 輪，不判斷偏高
+'審查':[mk('12/04 11:00','ok',8,'sonnet-5-5',80,.03,12,one),mk('12/04 11:20','ok',9,'sonnet-5-5',900,.3,7200,one)],
+// 一輪，時間很短（不到一秒）與費用不高
+'驗證':[mk('12/04 12:00','ok',2,'sonnet-5-5',5,.001,0.4,[])],
+'上線':[],'監控':[]};
+const IC={ok:'✔ 完成',bad:'✖ 失敗'};let cur='規格';
+const tabs=document.getElementById('tabs');
+const f=(v,u)=>v==null?'沒有':v+(u||'');
+// 時間顯示：不到 1 秒寫「不到 1 秒」；60 秒以下寫秒；再來分秒；一小時以上寫時分。
+function dur(s){if(s==null)return'沒有';if(s<1)return'不到 1 秒';s=Math.round(s);if(s<60)return s+' 秒';const m=Math.floor(s/60);if(s<3600)return m+' 分 '+(s%60)+' 秒';return Math.floor(s/3600)+' 時 '+(m%60)+' 分'}
+function med(a){const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2}
+// 同站至少 3 輪才比。缺值不進中位數、不標。中位數 0 時只有大於 0 的才標。
+function high(R,k){const v=R.map(x=>x[k]).filter(x=>x!=null);if(R.length<3||!v.length)return()=>false;const t=2*med(v);return x=>x[k]!=null&&x[k]>0&&x[k]>=t}
+function draw(){
+ tabs.innerHTML=Object.keys(ST).map(k=>`<button role="tab" aria-selected="${k==cur}" data-k="${k}">${k}</button>`).join('');
+ tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;draw()});
+ const R=ST[cur],B=document.getElementById('body');
+ if(!R.length){document.getElementById('csub').textContent='';B.innerHTML='<p class="meta">沒有動作紀錄。這一站沒有對這筆任務跑過。</p>';return}
+ const sum=k=>R.reduce((a,x)=>a+(x[k]||0),0),nb=R.filter(x=>x.r=='bad').length;
+ const miss=k=>R.filter(x=>x[k]==null).length;
+ const models=[...new Set(R.map(x=>x.m).filter(Boolean))].join('、')||'沒有';
+ const hiT=high(R,'tok'),hiS=high(R,'sec');
+ const note=k=>miss(k)?`<span class="meta">不含缺的 ${miss(k)} 輪</span>`:'';
+ document.getElementById('csub').textContent=R.length+' 輪 · 由舊到新';
+ B.innerHTML=(nb>=2?`<div class="alert"><b class="bad">✖ 失敗多次</b>　這一站失敗 ${nb} 輪（規則：2 輪以上）。</div>`:'')+
+ `<div class="tot"><div>輪數<b>${R.length}</b></div><div>失敗<b class="${nb?'bad':''}">${nb?'✖ ':''}${nb} 輪</b></div><div>token<b>${sum('tok')}k</b>${note('tok')}</div><div>時間<b>${dur(sum('sec'))}</b>${note('sec')}</div><div>費用<b>$${sum('cost').toFixed(2)}</b>${note('cost')}</div><div>被擋<b class="blk">${sum('blocked')?'⛔ ':''}${sum('blocked')} 次</b></div></div>
+ <p class="meta">模型：${models}</p>`+
+ R.map(x=>`<details><summary><span>${x.t}</span><b class="${x.r}">${IC[x.r]}</b><span class="meta">${f(x.turn,' 輪')} · ${x.m} · ${f(x.tok,'k')} token${hiT(x)?' <b class="hi">▲ 偏高</b>':''} · 跑了 ${dur(x.sec)}${hiS(x)?' <b class="hi">▲ 偏高</b>':''} · 費用 ${x.cost==null?'沒有':'$'+x.cost.toFixed(2)}${x.blocked?' · <b class="blk">⛔ 被擋 '+x.blocked+' 次</b>':''}</span></summary>
+ <p class="meta">工具呼叫清單與現在一樣，這裡略。</p></details>`).join('')+
+ `<p class="rule">偏高：同一站對這筆任務至少有 3 輪時才判斷；token 或時間達同一站所有輪中位數的 2 倍（含）以上就標。缺的值不計入中位數，也不標。費用照樣顯示，不單獨判偏高。</p>`;
+}
+draw();
+</script></body></html>
