@@ -7,11 +7,11 @@
   "scopeSpans": [{
    "scope": {"name": "fac.trace", "version": "1"},
    "spans": [
-    {"traceId": "a0000000000000000000000000000103", "spanId": "d103000000000001", "name": "fac-implement", "kind": 1,
+    {"traceId": "a0000000000000000000000000000103", "spanId": "d103000000000001", "name": "fac-spec", "kind": 1,
      "startTimeUnixNano": "1767398400000000000", "endTimeUnixNano": "1767398700000000000",
      "attributes": [
       {"key": "fac.task", "value": {"intValue": "103"}},
-      {"key": "fac.skill", "value": {"stringValue": "fac-implement"}},
+      {"key": "fac.skill", "value": {"stringValue": "fac-spec"}},
       {"key": "fac.result", "value": {"stringValue": "success"}},
       {"key": "fac.exit_code", "value": {"intValue": "0"}},
       {"key": "fac.blocked", "value": {"intValue": "2"}},

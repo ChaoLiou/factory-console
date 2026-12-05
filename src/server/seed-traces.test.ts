@@ -32,10 +32,11 @@ describe("seed/traces 在預覽（seed 模式）裡", () => {
     const all = await tasks();
     expect(trace(all.get(101), "規格")).toBeNull();
     expect(trace(all.get(101), "分辨")?.summary.rounds).toBe(1);
+    expect(trace(all.get(101), "實作")).toBeNull();
   });
 
   it("一站 13 輪，失敗 3 輪，repeated_failure 為真，no-result 不算失敗", async () => {
-    const t = trace((await tasks()).get(101), "實作");
+    const t = trace((await tasks()).get(112), "實作");
     expect(t?.summary.rounds).toBe(13);
     expect(t?.summary.failed_rounds).toBe(3);
     expect(t?.repeated_failure).toBe(true);
@@ -48,13 +49,18 @@ describe("seed/traces 在預覽（seed 模式）裡", () => {
     const impl = trace(all.get(102), "實作");
     expect(impl?.rounds.filter((r) => r.tokens_high).length).toBe(1);
     expect(impl?.rounds.some((r) => r.cost_high)).toBe(false);
-    const review = trace(all.get(102), "審查");
+    expect(impl?.summary.rounds).toBe(4);
+    expect(trace(all.get(102), "審查")).toBeNull();
+    const review = trace(all.get(109), "審查");
+    expect(review?.summary.rounds).toBe(3);
     expect(review?.rounds.filter((r) => r.cost_high).length).toBe(1);
     expect(review?.rounds.some((r) => r.tokens_high)).toBe(false);
   });
 
   it("被擋過的一輪：blocked 大於 0，而且有被擋的工具呼叫", async () => {
-    const round = trace((await tasks()).get(103), "實作")?.rounds[0];
+    const all = await tasks();
+    expect(trace(all.get(103), "實作")).toBeNull();
+    const round = trace(all.get(103), "規格")?.rounds[0];
     expect(round?.blocked).toBe(2);
     expect(round?.tools.some((x) => x.denied)).toBe(true);
   });

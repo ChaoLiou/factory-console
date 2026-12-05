@@ -4,8 +4,8 @@
 
 兩塊有先後：Boundary 2 等 Boundary 1。
 
-- [ ] 1. 動作紀錄搬家
-- [ ] 1.1 搬動 `seed/traces/` 並更新引用它的測試
+- [x] 1. 動作紀錄搬家
+- [x] 1.1 搬動 `seed/traces/` 並更新引用它的測試
   - `seed/traces/t101-implement-many-rounds.json` 改名為 `t112-implement-many-rounds.json`，13 個 span 的 `fac.task` 改 112
   - `seed/traces/t102-high-tokens-and-cost.json` 的三個 `fac-review` span，`fac.task` 改 109。四個 `fac-implement` span 不動
   - `seed/traces/t103-blocked-round.json` 的 `fac.skill` 與 span 的 `name` 改 `fac-spec`
