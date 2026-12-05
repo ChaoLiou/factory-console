@@ -221,3 +221,27 @@ export interface DispatchRun {
   stdout: string;
   stderr: string;
 }
+
+// 容器那一塊。型別裡沒有容器 id、映像、Docker 原始狀態。
+export interface LogLine {
+  at: string | null;
+  text: string;
+}
+
+export type ContainerLog =
+  | { status: "ok"; lines: LogLine[]; total: number; total_exceeds: boolean }
+  | { status: "unreadable"; reason: string };
+
+export interface ContainerView {
+  name: string;
+  skill: string | null;
+  station: Station | null;
+  state: "running" | "failed";
+  started_at: string | null;
+  elapsed_s: number | null;
+  log: ContainerLog;
+}
+
+export type ContainersResult =
+  | { status: "ok"; containers: ContainerView[] }
+  | { status: "unreadable"; reason: string };
