@@ -222,6 +222,48 @@ need(
   "沒有「沒有任何關係」的任務",
 );
 
+// 容器的十一種情況（specs/console-container design C5）。
+const containersPath = join(seed, "containers.json");
+need(existsSync(containersPath), "seed/containers.json 不存在");
+let containersData = {};
+if (existsSync(containersPath)) {
+  try {
+    containersData = JSON.parse(readFileSync(containersPath, "utf8"));
+  } catch {
+    need(false, "seed/containers.json 不是合法的 JSON");
+  }
+}
+const containerEntries = Object.entries(containersData).filter(([, e]) => e && typeof e === "object");
+const okEntries = containerEntries.filter(([, e]) => e.status === "ok" && Array.isArray(e.containers));
+const allContainers = okEntries.flatMap(([, e]) => e.containers);
+const allLogLines = allContainers.flatMap((c) => (c.log?.status === "ok" && Array.isArray(c.log.lines) ? c.log.lines : []));
+const SECRET_LINE = /(?:GH_TOKEN|GITHUB_TOKEN|CLAUDE_CODE_OAUTH_TOKEN)=\S+/;
+const LONG_LINE = 200;
+const containerCases = [
+  ["一個跑中的容器", okEntries.some(([, e]) => e.containers.length === 1 && e.containers[0].state === "running")],
+  ["兩個容器同時跑", okEntries.some(([, e]) => e.containers.filter((c) => c.state === "running").length >= 2)],
+  ["容器 log 是空的", allContainers.some((c) => c.log?.status === "ok" && c.log.lines.length === 0)],
+  ["log 超過 200 行（lines 有 200 行而且 total 大於 200）", allContainers.some((c) => c.log?.status === "ok" && c.log.lines.length === 200 && c.log.total > 200)],
+  [`很長的一行（${LONG_LINE} 字元以上）`, allLogLines.some((l) => Array.from(l.text).length >= LONG_LINE)],
+  ["含 <script> 字樣的一行", allLogLines.some((l) => l.text.includes("<script>"))],
+  ["含像憑證字串的一行", allLogLines.some((l) => SECRET_LINE.test(l.text))],
+  ["讀不到 Docker", containerEntries.some(([, e]) => e.status === "unreadable" && typeof e.reason === "string")],
+  ["容器有，但 log 讀不到", allContainers.some((c) => c.log?.status === "unreadable")],
+  ["一個失敗的容器", allContainers.some((c) => c.state === "failed")],
+];
+for (const [name, ok] of containerCases) need(ok, `containers.json 沒有「${name}」這一種`);
+
+// 沒有任何檔案含 /home/ 或完整的像憑證字串。
+const FULL_SECRET = /(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|Bearer[ \t]+[A-Za-z0-9._~+/=-]{20,}/;
+const walk = (d) =>
+  readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+for (const f of walk(seed)) {
+  const text = readFileSync(f, "latin1");
+  const rel = f.slice(seed.length + 1);
+  need(!text.includes("/home/"), `seed/${rel} 含 /home/，不像合成的`);
+  need(!FULL_SECRET.test(text), `seed/${rel} 含完整的像憑證字串`);
+}
+
 // 動作紀錄的十種情況（design 第 6 節 T5）。讀法照 src/server/local/traces.ts 的簡化版：
 // 只看根 span 的 fac.task 與 fac.skill，檔名不算。壞檔略過，不屬於八站的 skill 不算。
 const tracesDir = join(seed, "traces");
@@ -300,6 +342,11 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
     return g.filter((r) => typeof r[field] === "number" && r[field] > 0 && r[field] >= med * 2);
   };
   const withRounds = new Set([...groups.keys()].map((k) => k.split("|")[0]));
+  // 容器「沒有容器」那一種：掛在動作紀錄已有輪的任務上，containers.json 沒有它的鍵或 containers 為空。
+  need(
+    [...withRounds].some((t) => issues.some((i) => String(i.number) === t) && (okEntries.find(([k]) => k === t)?.[1].containers.length ?? 0) === 0 && !containerEntries.some(([k, e]) => k === t && e.status !== "ok")),
+    "containers.json 沒有「沒有容器」這一種（要掛在 seed/traces/ 已有輪的任務上）",
+  );
   const stationsOf = (task) => new Set([...groups.keys()].filter((k) => k.startsWith(`${task}|`)).map((k) => k.split("|")[1]));
   need(
     [...withRounds].some((t) => issues.some((i) => String(i.number) === t) && stationsOf(t).size < STATION_SKILLS.length),

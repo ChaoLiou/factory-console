@@ -76,15 +76,16 @@
   - _偏離原計畫：`ContainerSlot` 拆成 `ContainerSlotView`（狀態由外面給，只畫）加 `ContainerSlot`（掛 `useContainers`），因為六種狀態要能用靜態渲染各測一條。輪詢讀失敗之後的下一次間隔固定 10 秒（設計只寫「看上一次的結果」，失敗沒有結果可看）。_
   - _偏離原計畫：`FactoryPanel.test.tsx` 有一條斷言整頁掛起來之後攔到的 fetch 只有 `/api/glossary`。容器那一塊掛上就輪詢，所以那條改成排除 `/containers` 再比對。它要守的是「展開與點 i 不多打請求」，意思沒變。_
 
-- [ ] 5. C5 初始資料與預覽
-- [ ] 5.1 `seed/containers.json`
+- [x] 5. C5 初始資料與預覽
+- [x] 5.1 `seed/containers.json`
   - 以任務編號為鍵，涵蓋設計 C5 那十一種；容器名稱格式 `fac-<站>-<編號>-<時分秒>`，數字是編的；`started_at` 與 log 時間寫死，配合 `seed/now.txt`
   - 「沒有容器」那一種掛在 `seed/traces/` 已有的任務上，不新增動作紀錄檔
   - 像憑證的那一行寫成拆開的樣子，載入時由 server 拼回；檔案本身 grep 不到完整的像憑證字串，也沒有 `/home/`
   - 可觀察完成狀態：`seed/containers.json` 存在；十一種情況各至少一筆；log 超過 200 行的那一筆 `lines` 有 200 行而且 `total` 大於 200；一筆含 `<script>` 字樣的一行；`npm run check:secrets` 通過
   - _Requirements: 7.2, 7.3, 7.4_
   - _Boundary: C5 初始資料與預覽_
-- [ ] 5.2 `seed:verify` 與容許清單
+  - _偏離原計畫：像憑證的那一行沒有拆開成前綴與後半。`seed.ts` 載入時沒有拼回的步驟，加它要改 C3 的程式，超出這一筆範圍。改寫成 `GH_TOKEN=<明顯是合成的值>`：檔案裡沒有完整的像憑證字串，`maskSecrets` 的環境變數樣式照樣把值遮成 `[已遮]`，預覽驗得到遮憑證。_
+- [x] 5.2 `seed:verify` 與容許清單
   - 改 `scripts/seed-verify.mjs`：檢查 `seed/containers.json` 存在、十一種各至少一筆、沒有檔案含 `/home/` 或完整的像憑證字串
   - 改 `.factory/contract.json`：`allowance` 加兩項（「跑了多久」與 log 的時間欄），`allowance_why` 同步改寫；格式先查 `fac-verify` 與 `.factory/` 裡的說明，查不到就停下來回報，不猜
   - 不動 `.factory/` 底下 `contract.json`、`checks.json` 以外的檔案
@@ -92,3 +93,4 @@
   - _Requirements: 7.2, 7.3, 7.4, 7.5_
   - _Boundary: C5 初始資料與預覽_
   - 要有人補：預覽裡實際看到那十一種的錄影與截圖，是驗證站的證據，不是這一筆的完成狀態
+  - _偏離原計畫：`allowance` 的格式（`kind`、`value`、`why`）由廠主在任務留言裡給，不是查 `fac-verify` 得來。「跑了多久」沒有自己的元素，selector 用 `.container-row .container-meta`，它同時包住「站」，所以「站」也跟著被跳過。要分開要改 `ContainerCard.tsx`，不在這一筆範圍。_

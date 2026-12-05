@@ -15,6 +15,17 @@
     "applicable": false,
     "why": "第 3 題答「不用」。只有廠主會用，而且它綁 127.0.0.1"
   },
-  "allowance": [],
-  "allowance_why": "空的。畫面只顯示絕對時間，沒有動畫與隨機排序"
+  "allowance": [
+    {
+      "kind": "selector",
+      "value": ".container-row .container-meta",
+      "why": "容器卡上的「跑了多久」。真的容器會隨時間增加；預覽的 seed 模式雖然固定，但容器那一塊本來就是會變的區域"
+    },
+    {
+      "kind": "selector",
+      "value": ".log-at",
+      "why": "容器 log 每一行的時間欄。真的容器的 log 時間每次都不同"
+    }
+  ],
+  "allowance_why": "兩項，都在容器那一塊：卡上的「跑了多久」與 log 的時間欄。畫面其他地方只顯示絕對時間，沒有動畫與隨機排序"
 }
