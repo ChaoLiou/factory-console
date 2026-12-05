@@ -239,8 +239,8 @@ describe("seed-verify", () => {
   // 動作紀錄的十種情況：把那一種的檔案移走，要失敗並指出缺哪一種。
   const traceCases = [
     ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json"]],
-    ["一站至少 12 輪", ["t101-implement-many-rounds.json"]],
-    ["失敗至少 2 輪的一站", ["t101-implement-many-rounds.json"]],
+    ["一站至少 12 輪", ["t112-implement-many-rounds.json"]],
+    ["失敗至少 2 輪的一站", ["t112-implement-many-rounds.json"]],
     ["token 偏高的一輪", ["t102-high-tokens-and-cost.json"]],
     ["費用偏高的一輪", ["t102-high-tokens-and-cost.json"]],
     ["被擋過的一輪", ["t103-blocked-round.json"]],
