@@ -15,7 +15,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
 
 **不排給實作站的事：** 三塊畫面的「不跑版」「外框變黃」要真瀏覽器，寫成驗證站的證據項目，見各塊最後一條。`CONSOLE_SEED_DELAY_MS` 要不要調高是合約的事，是廠主的事，見最後「要廠主回答」。
 
-- [ ] 1. P1 先讀與後讀
+- [x] 1. P1 先讀與後讀
 - [x] 1.1 `LoadEvent` 加 `tasks`
   - `src/shared/model.ts` 的 `LoadEvent` 加 `{ type: "tasks"; tasks: Task[] }`
   - 可觀察完成狀態：`model.ts` 匯出的 `LoadEvent` 含 `type: "tasks"` 這一種；`npm run build` 過
@@ -41,7 +41,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Boundary: P1 先讀與後讀_
   - 驗證站的證據：預覽打開首頁，錄下讀取畫面到進入首頁；再直接打開任務頁網址，錄下讀取畫面一直等到三類不擋的都讀完才進任務頁。預覽的讀取時間長短見最後「要廠主回答」
 
-- [ ] 2. P2 換頁再讀
+- [x] 2. P2 換頁再讀
 - [x] 2.1 `neededKeys`
   - 新增 `src/web/load/pageNeeds.ts`，匯出純函式 `neededKeys(route)`：首頁回空；規格列表與規格頁回 `specs`；任務頁回 `specs`、`traces`、`relations`
   - 可觀察完成狀態：`pageNeeds.test.ts` 四種網址各一個測試，回的類跟上面一樣；函式不讀任何狀態，同一個輸入回同一個輸出
@@ -59,7 +59,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Boundary: P2 換頁再讀_
   - 驗證站的證據：預覽打開首頁，進規格頁時內容區出現讀取畫面、導覽列還在，然後換成規格頁。若預覽讀得太快錄不到，在證據裡照實寫「沒錄到」，不要補假的
 
-- [ ] 3. P3 預設簡短與展開
+- [x] 3. P3 預設簡短與展開
 - [x] 3.1 `currentLine` 與預設畫面
   - `src/web/load/LoadingScreen.tsx`：預設只畫整體進度（百分比與已讀秒數）、一行「正在讀的那一項」（名稱、一句說明、筆數）、名詞提示
   - 新增純函式 `currentLine(lines)`：`state === "run"` 的第一項，順序照 `LOAD_KEYS`；沒有任何一項在讀就取 `endAt` 最大的 `done` 那一項；`lines` 是空的時候回 `undefined`，畫面那一行不畫，其他部分照舊
@@ -82,7 +82,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Boundary: P3 預設簡短與展開_
   - **要有人補（驗證站的證據）：** 預覽打開首頁、展開詳細列表，錄下很多筆與失敗兩種展開後，版面沒有撐破視窗、橫向沒有捲軸。預覽裡錄不到失敗的話，證據指向 3.2 的測試，並照實寫
 
-- [ ] 4. P4 名詞提示暫停
+- [x] 4. P4 名詞提示暫停
 - [x] 4.1 `Tip` 與暫停的節奏
   - 新增 `src/web/load/Tip.tsx`，從 `LoadingScreen.tsx` 拆出名詞提示，常數 `TIP_MS = 6000`、`TIP_GRACE_MS = 1000`，計時走一個可注入的時鐘
   - 三個停住的來源：游標在卡片上、鍵盤聚焦在卡片或暫停鍵上、暫停鍵按下去。任一成立就停，倒數條停在現在的位置
@@ -105,9 +105,10 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Requirements: 4.3, 4.6, 4.7, 4.8, 6.3_
   - _Boundary: P4 名詞提示暫停_
   - 驗證：見 4.3
-- [ ] 4.3 看得出來停住
+- [x] 4.3 看得出來停住
   - 可觀察完成狀態：jsdom 看不到顏色與動畫，所以這一條不是實作站的完成狀態，也不是單元測試
   - **要有人補（驗證站的證據）：** 預覽打開首頁，錄下游標停在名詞提示上：外框變黃、圖示變 ▶、倒數條停住；移開之後倒數條停著，約一秒後換下一則並從滿的開始。錄不到讀取畫面的話（讀太快），證據照實寫「沒錄到」，不要補假的
+  - 證據：PR #152 的 `2-hover-held.png`（外框變黃、▶、倒數條停住）、`4-grace-300ms.png`、`5-after-grace-next.png`（移開後停一下再換下一則）。Claude 在對話裡看過，2026-12-06
   - _Requirements: 4.3, 4.4_
   - _Boundary: P4 名詞提示暫停_
 
