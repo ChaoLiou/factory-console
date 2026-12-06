@@ -67,16 +67,19 @@ export interface RawRelations {
   mentioned_by: number[];
 }
 
+// 拿到清單後先呼叫 (0, total)，每讀完一筆再呼叫一次。
+export type OnProgress = (done: number, total: number) => void;
+
 export interface ReadSource {
   listTasks(): Promise<IssueRef[]>;
   // 其中一次讀取失敗就丟例外，不回一半。沒有關係是空陣列，父任務沒有就不帶 parent。
   getRelations(number: number): Promise<RawRelations>;
   getTimeline(number: number): Promise<TimelineEvent[]>;
-  listPulls(): Promise<PullInfo[]>;
+  listPulls(onProgress?: OnProgress): Promise<PullInfo[]>;
   getPull(number: number): Promise<PullInfo | undefined>;
   getDiff(number: number): Promise<string | undefined>;
   // 預設分支上 specs/ 底下的檔案
-  listSpecFiles(): Promise<SpecFile[]>;
+  listSpecFiles(onProgress?: OnProgress): Promise<SpecFile[]>;
   // PR head commit 上 .factory/evidence/pr-<編號>/ 底下的檔案
   listEvidence(number: number): Promise<EvidenceFile[]>;
   readEvidence(number: number, path: string): Promise<EvidenceBlob | undefined>;

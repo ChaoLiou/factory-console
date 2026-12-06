@@ -60,6 +60,49 @@ describe("seed 來源：跟 github 一樣的形狀", () => {
   });
 });
 
+describe("seed 來源：onProgress 與延遲", () => {
+  it("listPulls：先 (0, 總數)，最後是 (總數, 總數)", async () => {
+    const total = (await src.listPulls()).length;
+    const seen: [number, number][] = [];
+    await src.listPulls((d, t) => seen.push([d, t]));
+    expect(seen[0]).toEqual([0, total]);
+    expect(seen[seen.length - 1]).toEqual([total, total]);
+    expect(seen).toHaveLength(total + 1);
+  });
+
+  it("listSpecFiles：先 (0, 總數)，最後是 (總數, 總數)", async () => {
+    const total = (await src.listSpecFiles()).length;
+    const seen: [number, number][] = [];
+    await src.listSpecFiles((d, t) => seen.push([d, t]));
+    expect(seen[0]).toEqual([0, total]);
+    expect(seen[seen.length - 1]).toEqual([total, total]);
+    expect(seen).toHaveLength(total + 1);
+  });
+
+  it("0 筆只收到 (0, 0)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "seed-empty-"));
+    writeFileSync(join(dir, "pulls.json"), JSON.stringify({ pulls: [] }));
+    const seen: [number, number][] = [];
+    await createSeedSource(dir).listPulls((d, t) => seen.push([d, t]));
+    await createSeedSource(dir).listSpecFiles((d, t) => seen.push([d, t]));
+    expect(seen).toEqual([[0, 0], [0, 0]]);
+  });
+
+  it("delayMs：每讀一筆等那麼久；沒給就不等", async () => {
+    const n = (await src.listTasks()).length;
+    const slow = createSeedSource(SEED, { delayMs: 15 });
+    const t0 = Date.now();
+    for (const t of await slow.listTasks()) {
+      await slow.getTimeline(t.number);
+      await slow.getRelations(t.number);
+    }
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(n * 2 * 15 - 20);
+    const t1 = Date.now();
+    for (const t of await src.listTasks()) await src.getTimeline(t.number);
+    expect(Date.now() - t1).toBeLessThan(n * 15);
+  });
+});
+
 describe("seed 來源：關係", () => {
   const dir = mkdtempSync(join(tmpdir(), "seed-rel-"));
   const write = (issues: unknown[]) => writeFileSync(join(dir, "issues.json"), JSON.stringify({ issues }));

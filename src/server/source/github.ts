@@ -5,6 +5,7 @@ import type {
   EvidenceBlob,
   EvidenceFile,
   IssueRef,
+  OnProgress,
   PullInfo,
   RawRelations,
   ReadSource,
@@ -130,19 +131,12 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
     }
   }
 
-  async function readSpecTree(dir: string, ref: string, out: SpecFile[]): Promise<void> {
+  // 先列出全部檔案，才知道總數；再一個一個讀內容。
+  async function listSpecTree(dir: string, ref: string, out: Json[]): Promise<void> {
     const entries = (await listDir(dir, ref)) ?? [];
     for (const e of entries) {
-      if (e.type === "dir") {
-        await readSpecTree(String(e.path), ref, out);
-      } else if (e.type === "file") {
-        const f = (await get("GET /repos/{owner}/{repo}/contents/{path}", { path: e.path, ref })) as Json;
-        out.push({
-          path: String(e.path),
-          content: Buffer.from(String(f.content ?? ""), "base64").toString("utf8"),
-          sha: String(e.sha),
-        });
-      }
+      if (e.type === "dir") await listSpecTree(String(e.path), ref, out);
+      else if (e.type === "file") out.push(e);
     }
   }
 
@@ -238,9 +232,17 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
       return out;
     },
 
-    async listPulls(): Promise<PullInfo[]> {
+    async listPulls(onProgress?: OnProgress): Promise<PullInfo[]> {
       const pulls = await getPaged("GET /repos/{owner}/{repo}/pulls", { state: "all" });
-      return Promise.all(pulls.map(toPull));
+      onProgress?.(0, pulls.length);
+      let done = 0;
+      return Promise.all(
+        pulls.map(async (p) => {
+          const pull = await toPull(p);
+          onProgress?.(++done, pulls.length);
+          return pull;
+        }),
+      );
     },
 
     async getPull(number: number): Promise<PullInfo | undefined> {
@@ -261,10 +263,21 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
       }
     },
 
-    async listSpecFiles(): Promise<SpecFile[]> {
+    async listSpecFiles(onProgress?: OnProgress): Promise<SpecFile[]> {
       const ref = await defaultBranch();
+      const entries: Json[] = [];
+      await listSpecTree("specs", ref, entries);
+      onProgress?.(0, entries.length);
       const out: SpecFile[] = [];
-      await readSpecTree("specs", ref, out);
+      for (const e of entries) {
+        const f = (await get("GET /repos/{owner}/{repo}/contents/{path}", { path: e.path, ref })) as Json;
+        out.push({
+          path: String(e.path),
+          content: Buffer.from(String(f.content ?? ""), "base64").toString("utf8"),
+          sha: String(e.sha),
+        });
+        onProgress?.(out.length, entries.length);
+      }
       return out;
     },
 

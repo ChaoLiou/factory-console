@@ -238,6 +238,27 @@ describe("github 來源：PR", () => {
     expect(p?.comments[0]?.body).toBe("## 證據 — abcdef1");
   });
 
+  it("listPulls 的 onProgress：先 (0, 總數)，每讀完一個 PR 一次，最後是 (總數, 總數)", async () => {
+    const { octokit } = fake({
+      ...handlers,
+      "GET /repos/{owner}/{repo}/pulls": () => [pull, { ...pull, number: 8 }],
+    });
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const seen: [number, number][] = [];
+    const pulls = await src.listPulls((d, t) => seen.push([d, t]));
+    expect(pulls).toHaveLength(2);
+    expect(seen).toEqual([[0, 2], [1, 2], [2, 2]]);
+  });
+
+  it("listPulls 0 筆：只收到 (0, 0)；不傳 onProgress 照常", async () => {
+    const { octokit } = fake({ ...handlers, "GET /repos/{owner}/{repo}/pulls": () => [] });
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const seen: [number, number][] = [];
+    expect(await src.listPulls((d, t) => seen.push([d, t]))).toEqual([]);
+    expect(seen).toEqual([[0, 0]]);
+    expect(await src.listPulls()).toEqual([]);
+  });
+
   it("merged_at 有值就是 merged；check-runs 有失敗就是 failure", async () => {
     const { octokit } = fake({
       ...handlers,
@@ -289,6 +310,34 @@ describe("github 來源：specs 與證據", () => {
     const { octokit } = fake({ ...BASE });
     const src = createGithubSource({ octokit, owner: "o", repo: "r" });
     expect(await src.listSpecFiles()).toEqual([]);
+  });
+
+  it("onProgress：先 (0, 總數)，每讀完一份檔案一次，最後是 (總數, 總數)", async () => {
+    const { octokit } = fake({
+      ...BASE,
+      "GET /repos/{owner}/{repo}/contents/{path}": (p) => {
+        if (p.path === "specs") return [{ type: "dir", path: "specs/c", name: "c" }, { type: "file", path: "specs/x.md", sha: "s0" }];
+        if (p.path === "specs/c")
+          return [
+            { type: "file", path: "specs/c/a.md", sha: "s1" },
+            { type: "file", path: "specs/c/b.md", sha: "s2" },
+          ];
+        return { content: b64("內容") };
+      },
+    });
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const seen: [number, number][] = [];
+    const files = await src.listSpecFiles((d, t) => seen.push([d, t]));
+    expect(files.map((f) => f.path)).toEqual(["specs/c/a.md", "specs/c/b.md", "specs/x.md"]);
+    expect(seen).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]]);
+  });
+
+  it("onProgress：0 份檔案只收到 (0, 0)", async () => {
+    const { octokit } = fake({ ...BASE });
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const seen: [number, number][] = [];
+    await src.listSpecFiles((d, t) => seen.push([d, t]));
+    expect(seen).toEqual([[0, 0]]);
   });
 
   it("證據從 PR head commit 讀", async () => {

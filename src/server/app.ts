@@ -9,6 +9,8 @@ import { registerContainerRoutes } from "./routes/containers.ts";
 import type { EventContext } from "./events/context.ts";
 import { registerDispatchRoutes } from "./routes/dispatch.ts";
 import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/actions.ts";
+import type { Console } from "../shared/model.ts";
+import { registerLoadRoutes } from "./routes/load.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { ReadSource } from "./source/types.ts";
 
@@ -76,16 +78,16 @@ export function createApp(opts: AppOptions): Hono {
 
   app.get("/api/health", (c) => c.text("ok"));
 
-  app.get("/api/console", (c) =>
-    c.json({
-      repo: opts.repo,
-      has_credential: opts.hasCredential(),
-      source: opts.source,
-      now: opts.now ? opts.now() : new Date().toISOString(),
-    }),
-  );
+  const consoleInfo = (): Console => ({
+    repo: opts.repo,
+    has_credential: opts.hasCredential(),
+    source: opts.source,
+    now: opts.now ? opts.now() : new Date().toISOString(),
+  });
+  app.get("/api/console", (c) => c.json(consoleInfo()));
 
   registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir);
+  registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo });
   // 容器：不依賴 reader，沒有 GitHub 憑證也註冊。掛在 guard 之後。
   registerContainerRoutes(app, {
     source: opts.source,
