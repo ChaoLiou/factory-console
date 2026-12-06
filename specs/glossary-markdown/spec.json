@@ -1,0 +1,22 @@
+{
+  "feature_name": "glossary-markdown",
+  "issue": 126,
+  "language": "zh-TW",
+  "created_at": "2026-12-06T08:22:29Z",
+  "phase": "requirements-generated",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "updated_at": "2026-12-06T08:22:53Z"
+}
