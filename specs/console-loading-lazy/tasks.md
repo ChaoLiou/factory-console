@@ -57,14 +57,14 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - 驗證站的證據：預覽打開首頁，進規格頁時內容區出現讀取畫面、導覽列還在，然後換成規格頁。若預覽讀得太快錄不到，在證據裡照實寫「沒錄到」，不要補假的
 
 - [ ] 3. P3 預設簡短與展開
-- [ ] 3.1 `currentLine` 與預設畫面
+- [x] 3.1 `currentLine` 與預設畫面
   - `src/web/load/LoadingScreen.tsx`：預設只畫整體進度（百分比與已讀秒數）、一行「正在讀的那一項」（名稱、一句說明、筆數）、名詞提示
   - 新增純函式 `currentLine(lines)`：`state === "run"` 的第一項，順序照 `LOAD_KEYS`；沒有任何一項在讀就取 `endAt` 最大的 `done` 那一項；`lines` 是空的時候回 `undefined`，畫面那一行不畫，其他部分照舊
   - 可觀察完成狀態：`currentLine` 純函式測試四個：多項在讀取第一項、一項在讀就取它、沒有在讀取最後完成的、空的回 `undefined`。畫面測試：預設的 DOM 裡看得到進度、一行正在讀、名詞提示；七行詳細列表的列不在可見的 DOM 裡
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
   - _Boundary: P3 預設簡短與展開_
   - 驗證：見 3.3
-- [ ] 3.2 詳細列表與展開
+- [x] 3.2 詳細列表與展開
   - 新增 `src/web/load/Details.tsx`：收起來的那一行寫「詳細　已完成幾項／共幾項」，是一個 `<button type="button" aria-expanded>`；展開之後一項一行，顯示名稱、說明、狀態、筆數、秒數，分成「擋住進入」與「進去之後再讀」兩組，後一組每行標「不擋進入」
   - 展開狀態是元件自己的 `useState(false)`，不進網址、不存任何地方。擋住進入的一類失敗時展開，之後廠主可以再收
   - 失敗原因原樣顯示，不轉成 HTML
@@ -72,7 +72,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.7, 5.8, 6.3_
   - _Boundary: P3 預設簡短與展開_
   - 驗證：見 3.3
-- [ ] 3.3 展開後不跑版
+- [x] 3.3 展開後不跑版
   - `src/web/styles.css`：列表容器有 `max-height` 與 `overflow: auto`；名稱與原因 `overflow-wrap: anywhere`，原因那一格另有 `max-height` 與 `overflow: auto`；flex 容器的子項有 `min-width: 0`。版面照 `ui/loading.html`
   - 可觀察完成狀態：`styles.css` 裡這幾條規則都在（用讀檔的測試比對選擇器與屬性）。jsdom 量不到版面，所以「不跑版」不是這一條的完成狀態
   - _Requirements: 5.5, 5.6_

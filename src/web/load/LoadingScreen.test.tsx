@@ -4,8 +4,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { GlossaryResponse } from "../../shared/model.ts";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
-import { LoadingScreen, percentOf } from "./LoadingScreen.tsx";
-import { initialLoad, reduceLoad, type LoadAction, type LoadState } from "./useLoad.ts";
+import { currentLine, LoadingScreen, percentOf } from "./LoadingScreen.tsx";
+import { initialLoad, reduceLoad, type LoadAction, type LoadLine, type LoadState } from "./useLoad.ts";
+import type { LoadKey } from "../../shared/model.ts";
 
 beforeAll(() => {
   window.matchMedia ??= ((query: string) => ({
@@ -58,10 +59,68 @@ async function show(state: LoadState): Promise<HTMLElement> {
 
 const rows = (host: HTMLElement): HTMLElement[] => [...host.querySelectorAll<HTMLElement>("[data-key]")];
 const row = (host: HTMLElement, key: string): HTMLElement => host.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
+const expand = async (host: HTMLElement): Promise<void> => {
+  const b = host.querySelector<HTMLElement>("button[aria-expanded]")!;
+  if (b.getAttribute("aria-expanded") === "true") return;
+  await act(async () => {
+    b.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+};
+
+const line = (key: LoadKey, over: Partial<LoadLine>): LoadLine => ({
+  key, state: "wait", done: null, total: null, runAt: null, endAt: null, reason: null, ...over,
+});
+
+describe("currentLine", () => {
+  it("多項在讀：取 LOAD_KEYS 順序的第一項", () => {
+    const lines = [line("console", { state: "done", endAt: 5 }), line("pulls", { state: "run" }), line("tasks", { state: "run" })];
+    expect(currentLine(lines)?.key).toBe("tasks");
+  });
+  it("一項在讀：取它", () => {
+    expect(currentLine([line("console", { state: "done", endAt: 9 }), line("specs", { state: "run" })])?.key).toBe("specs");
+  });
+  it("沒有在讀：取 endAt 最大的 done", () => {
+    const lines = [
+      line("console", { state: "done", endAt: 5 }),
+      line("tasks", { state: "done", endAt: 30 }),
+      line("pulls", { state: "done", endAt: 12 }),
+      line("specs", { state: "wait" }),
+    ];
+    expect(currentLine(lines)?.key).toBe("tasks");
+  });
+  it("空的回 undefined", () => {
+    expect(currentLine([])).toBeUndefined();
+  });
+});
+
+describe("LoadingScreen 預設畫面", () => {
+  it("看得到進度、一行正在讀（名稱、說明、筆數）、名詞提示；七行列不在 DOM 裡", async () => {
+    glossary = { status: "ok", missing: [], entries: [{ term: "關卡", definition: "d", source: "CONTEXT.md" }] };
+    const s = apply([{ type: "count", key: "pulls", done: 48, total: 120 }]);
+    const host = await show(s);
+    expect(host.querySelector(".progress")).not.toBeNull();
+    expect(host.textContent).toMatch(/\d+%/);
+    expect(host.textContent).toMatch(/\d+\.\d 秒/);
+    const now = host.querySelector(".now")!;
+    expect(now.textContent).toContain("PR 與 CI 狀態");
+    expect(now.textContent).toContain("每個 PR 的審查、留言、CI");
+    expect(now.textContent).toContain("48／120");
+    expect(host.querySelector(".tip")).not.toBeNull();
+    expect(rows(host)).toHaveLength(0);
+    expect(host.querySelector(".load-row")).toBeNull();
+  });
+
+  it("lines 是空的：那一行不畫，其他照舊", async () => {
+    const host = await show({ ...initialLoad(0), lines: [] });
+    expect(host.querySelector(".now")).toBeNull();
+    expect(host.querySelector(".progress")).not.toBeNull();
+  });
+});
 
 describe("LoadingScreen", () => {
   it("外層 class 是 loading-screen，七行，名稱與說明照 ui/loading.html", async () => {
     const host = await show(initialLoad(0));
+    await expand(host);
     expect(host.querySelector(".loading-screen")).not.toBeNull();
     expect(rows(host)).toHaveLength(7);
     const text = host.textContent ?? "";
@@ -83,6 +142,7 @@ describe("LoadingScreen", () => {
       { type: "fail", key: "pulls", reason: "壞了" },
     ]);
     const host = await show(s);
+    await expand(host);
     expect(row(host, "console").querySelector(".ic")?.textContent).toBe("✓");
     expect(row(host, "tasks").querySelector(".ic")?.textContent).toBe("◐");
     expect(row(host, "pulls").querySelector(".ic")?.textContent).toBe("✗");
@@ -98,6 +158,7 @@ describe("LoadingScreen", () => {
       { type: "done", key: "specs", total: 46 },
     ]);
     const host = await show(s);
+    await expand(host);
     expect(row(host, "pulls").textContent).toContain("48／120");
     expect(row(host, "specs").textContent).toContain("46 筆");
     expect(host.textContent).toContain("ChaoLiou/factory-console");
@@ -107,13 +168,16 @@ describe("LoadingScreen", () => {
     let s = reduceLoad(initialLoad(0), { type: "run", key: "tasks" }, 100);
     s = reduceLoad(s, { type: "done", key: "tasks", total: 3 }, 1350);
     const host = await show(s);
+    await expand(host);
     expect(row(host, "tasks").textContent).toContain("1.3s");
   });
 
-  it("relations 那一行有「進去之後繼續讀」，別行沒有", async () => {
+  it("後三行有「不擋進入」，前四行沒有", async () => {
     const host = await show(initialLoad(0));
-    expect(row(host, "relations").textContent).toContain("進去之後繼續讀");
-    expect(host.textContent?.match(/進去之後繼續讀/g)).toHaveLength(1);
+    await expand(host);
+    expect(row(host, "relations").textContent).toContain("不擋進入");
+    expect(row(host, "console").textContent).not.toContain("不擋進入");
+    expect(host.textContent?.match(/不擋進入/g)).toHaveLength(3);
   });
 
   it("百分比只算擋住進入的六行", () => {
@@ -146,15 +210,16 @@ describe("LoadingScreen", () => {
     expect(why.querySelector("b")).toBeNull();
     expect(host.textContent).toContain("有一項讀失敗，控制台停在這裡。原因在紅色那一行下面。修好之後，重新整理瀏覽器再試一次。");
     expect(host.textContent).toContain("讀取失敗");
-    expect(host.querySelector("button")).toBeNull();
+    // 只有展開收合那一顆，它不送出動作
+    expect([...host.querySelectorAll("button")].map((b) => b.getAttribute("aria-expanded"))).toEqual(["true"]);
     expect(host.querySelector("[role=button]")).toBeNull();
     expect(host.querySelector("a")).toBeNull();
   });
 
-  it("沒有失敗時沒有失敗說明，也沒有 button", async () => {
+  it("沒有失敗時沒有失敗說明，只有展開收合那一顆 button", async () => {
     const host = await show(initialLoad(0));
     expect(host.textContent).not.toContain("重新整理瀏覽器再試一次");
-    expect(host.querySelector("button")).toBeNull();
+    expect([...host.querySelectorAll("button")].map((b) => b.getAttribute("aria-expanded"))).toEqual(["false"]);
   });
 
   it("名詞提示只出現 CONTEXT.md 的條目", async () => {

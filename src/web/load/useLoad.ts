@@ -5,6 +5,9 @@ import { toRelationsState, type RelationsState } from "../relations/useRelations
 // 七行，順序照 specs/console-loading/design.md 6.1。
 export const LOAD_KEYS: LoadKey[] = ["console", "tasks", "pulls", "specs", "traces", "timeline", "relations"];
 
+// 擋住進入的四類。其餘三類（specs、traces、relations）進去之後再讀。見 specs/console-loading-lazy/design.md 6.1。
+export const BLOCKING: Set<LoadKey> = new Set<LoadKey>(["console", "tasks", "pulls", "timeline"]);
+
 export interface LoadLine {
   key: LoadKey;
   state: "wait" | "run" | "done" | "fail";

@@ -627,6 +627,57 @@
 .loading-screen .load-box {
   width: 100%;
   max-width: 640px;
+  min-width: 0;
+}
+.loading-screen .now {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+}
+.loading-screen .now .ic {
+  flex: none;
+  color: var(--load-run);
+}
+.loading-screen .now .nm {
+  flex: none;
+}
+.loading-screen .now .sub {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loading-screen .now .cnt {
+  flex: none;
+  margin-left: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--load-dim);
+  font-variant-numeric: tabular-nums;
+}
+.loading-screen .details {
+  margin-top: 18px;
+}
+.loading-screen .details-toggle {
+  display: block;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--load-dim);
+  cursor: pointer;
+}
+.loading-screen .grp {
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--load-dim);
+  background: var(--load-bar-bg);
+  border-top: 1px solid var(--load-line);
+}
+.loading-screen [data-group]:first-child .grp {
+  border-top: 0;
 }
 .loading-screen .brand {
   font-size: 13px;
@@ -672,14 +723,16 @@
   color: inherit;
 }
 .loading-screen .load-list {
-  margin-top: 20px;
+  margin-top: 6px;
+  max-height: min(46vh, 420px);
+  overflow: auto;
   border: 1px solid var(--load-line);
   border-radius: 10px;
   background: var(--load-panel);
 }
 .loading-screen .load-row {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
   padding: 10px 14px;
@@ -696,6 +749,8 @@
 }
 .loading-screen .name {
   line-height: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .loading-screen .sub {
   display: block;
@@ -736,7 +791,9 @@
   font-family: ui-monospace, monospace;
   font-size: 12px;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow: auto;
 }
 .loading-screen .tag {
   display: inline-block;
