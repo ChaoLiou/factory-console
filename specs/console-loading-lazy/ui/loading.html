@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#142 讀取畫面 方案</title>
+<style>
+  :root {
+    --bg: #0E1116; --panel: #161B22; --ink: #E6EDF3; --dim: #8B949E; --line: #30363D;
+    --ok: #3FB950; --run: #58A6FF; --bad: #F85149; --bar: #58A6FF; --bar-bg: #21262D; --hl: #D29922;
+  }
+  body.light {
+    --bg: #F6F8FA; --panel: #FFFFFF; --ink: #1F2328; --dim: #59636E; --line: #D1D9E0;
+    --ok: #1A7F37; --run: #0969DA; --bad: #CF222E; --bar: #0969DA; --bar-bg: #E6EAEF; --hl: #9A6700;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; background: var(--bg); color: var(--ink); }
+
+  /* 方案用的控制列。不是產品的一部分 */
+  .mock { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 8px 12px; background: #6E7781; color: #fff; font-size: 13px; }
+  .mock b { margin-right: 6px; }
+  .mock button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #fff8; background: transparent; color: #fff; cursor: pointer; }
+  .mock button.on { background: #fff; color: #333; }
+  .mock .sep { width: 1px; height: 20px; background: #fff6; margin: 0 4px; }
+
+  .stage { min-height: calc(100vh - 44px); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; }
+  .box { width: 100%; max-width: 640px; min-width: 0; }
+  .brand { font-size: 13px; letter-spacing: .2em; color: var(--dim); text-transform: uppercase; }
+  h1 { margin: 6px 0 2px; font-size: 26px; font-weight: 700; }
+  .repo { color: var(--dim); font-size: 14px; overflow-wrap: anywhere; min-height: 20px; }
+
+  .progress { margin: 24px 0 8px; height: 14px; border-radius: 7px; background: var(--bar-bg); overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--bar); transition: width .2s linear; }
+  .progress.failed > i { background: var(--bad); }
+  .pct { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .pct strong { color: var(--ink); font-size: 15px; }
+
+  /* 預設：正在跑的那一項，一行 */
+  .now { margin-top: 14px; display: flex; gap: 10px; align-items: baseline; min-width: 0; font-size: 15px; }
+  .now .ic { color: var(--run); flex: none; }
+  .now .nm { flex: none; }
+  .now .sub { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .now .cnt { flex: none; margin-left: auto; font-family: ui-monospace, monospace; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .now.bad .ic, .now.bad .nm { color: var(--bad); }
+  .spin { display: inline-block; animation: spin .8s steps(8) infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 名詞提示。暫停靠游標移過去或鍵盤聚焦；不寫字說明，靠外框、倒數條停住、角落的暫停圖示 */
+  .tip { position: relative; margin-top: 18px; padding: 14px 16px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    min-height: 96px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .tip .w { font-size: 17px; font-weight: 700; }
+  .tip .d { margin-top: 6px; font-size: 14px; line-height: 1.6; color: var(--dim); overflow-wrap: anywhere; }
+  .tip .count { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0 0 10px 10px; overflow: hidden; background: transparent; }
+  .tip .count > i { display: block; height: 100%; width: 100%; background: var(--run); opacity: .6; transform-origin: left; animation: cd var(--tipms) linear forwards; }
+  @keyframes cd { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .tip .pz { position: absolute; top: 10px; right: 12px; font-size: 14px; color: var(--hl); opacity: 0; transition: opacity .15s; letter-spacing: -2px; }
+  .tip:hover, .tip:focus-visible { border-color: var(--hl); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 35%, transparent); }
+  .tip:hover .pz, .tip:focus-visible .pz { opacity: 1; }
+  .tip:hover .count > i, .tip:focus-visible .count > i { animation-play-state: paused; background: var(--hl); opacity: 1; }
+  .dots { display: flex; gap: 5px; margin-top: 10px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+  .dots i.on { background: var(--run); }
+
+  /* 詳細列表：展開才看到 */
+  details { margin-top: 18px; }
+  summary { cursor: pointer; color: var(--dim); font-size: 13px; padding: 6px 0; list-style: none; display: flex; align-items: center; gap: 8px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; display: inline-block; transition: transform .15s; }
+  details[open] summary::before { transform: rotate(90deg); }
+  .listwrap { max-height: min(46vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); margin-top: 6px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 15px; }
+  li:first-child { border-top: 0; }
+  li .ic { font-family: ui-monospace, monospace; text-align: center; line-height: 22px; }
+  li .name { line-height: 22px; overflow-wrap: anywhere; }
+  li .sub { display: block; font-size: 12px; color: var(--dim); line-height: 18px; }
+  li .meta { font-family: ui-monospace, monospace; font-size: 13px; color: var(--dim); line-height: 22px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  li.wait { color: var(--dim); }
+  li.run .ic, li.run .meta { color: var(--run); }
+  li.done .ic { color: var(--ok); }
+  li.fail .ic, li.fail .meta, li.fail .name { color: var(--bad); }
+  li .why { grid-column: 2 / 4; margin-top: 4px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--bad);
+    font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; color: var(--ink); }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); font-size: 11px; color: var(--dim); vertical-align: 2px; white-space: nowrap; }
+  .grp { padding: 6px 14px; font-size: 12px; color: var(--dim); background: var(--bar-bg); border-top: 1px solid var(--line); }
+  .grp:first-child { border-top: 0; }
+
+  .failnote { display: none; margin-top: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--bad); color: var(--bad); font-size: 14px; overflow-wrap: anywhere; }
+  .failed-state .failnote { display: block; }
+
+  /* 換頁再讀：控制台的外殼還在，只有內容區換成讀取畫面 */
+  .shell { display: none; width: 100%; max-width: 880px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .shell nav { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--dim); }
+  .shell nav a { color: inherit; text-decoration: none; }
+  .shell nav a.cur { color: var(--ink); font-weight: 700; }
+  .shell .inner { padding: 28px 24px 32px; }
+  .shell .inner .box { margin: 0 auto; }
+  .entered { color: var(--dim); text-align: center; padding: 60px 0; }
+  .entered h2 { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="mock" role="toolbar" aria-label="方案用的控制列">
+  <b>方案控制列（不是產品）</b>
+  <button data-s="normal" class="on">一般 120 筆</button>
+  <button data-s="many">很多筆 1,500</button>
+  <button data-s="empty">空的</button>
+  <button data-s="fail">失敗</button>
+  <button data-s="stuck">卡住</button>
+  <button data-s="later">進規格頁（後讀）</button>
+  <span class="sep"></span>
+  <button id="theme">切淺色</button>
+  <button id="replay">重播</button>
+</div>
+
+<div class="stage">
+  <div class="box" id="box"></div>
+  <div class="shell" id="shell">
+    <nav><a>首頁</a><a>任務</a><a class="cur">規格</a><a>名詞</a></nav>
+    <div class="inner"><div class="box" id="box2"></div></div>
+  </div>
+</div>
+
+<script>
+// 全部是寫死的假資料。不連任何東西。
+const SCEN = {
+  normal: { repo: "ChaoLiou/factory-console", tasks: 120, pulls: 118, specs: 46, speed: 1 },
+  many:   { repo: "ChaoLiou/a-very-long-repository-name-that-keeps-going-for-the-factory-console-mock", tasks: 1500, pulls: 1320, specs: 410, speed: 0.35 },
+  empty:  { repo: "ChaoLiou/new-factory", tasks: 0, pulls: 0, specs: 0, speed: 1 },
+  fail:   { repo: "ChaoLiou/factory-console", tasks: 120, pulls: 118, specs: 46, speed: 1,
+            failAt: { key: "pulls", n: 63, why: "GitHub 回 403 Forbidden：\nAPI rate limit exceeded for user ID 0000000. If you reach out to GitHub Support for help, please include the request ID 0000:00000:000000:000000:00000000 and timestamp 2026-12-06 02:40:11 UTC. https://docs.github.com/rest/overview/rate-limits-for-the-rest-api-and-some-very-long-unbroken-string-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n（第 64 個 PR 的 CI 狀態讀不到）" } },
+  stuck:  { repo: "ChaoLiou/factory-console", tasks: 120, pulls: 118, specs: 46, speed: 1, stallAt: { key: "timeline", n: 37 } },
+  later:  { repo: "ChaoLiou/factory-console", tasks: 120, pulls: 118, specs: 410, speed: 0.6, later: true },
+};
+
+// 先讀（擋進入）：控制台設定、任務清單、PR 與 CI、每筆任務走過的路
+// 後讀（進去之後，或到需要它的頁才讀）：規格檔案、動作紀錄、任務之間的關係
+function items(s) {
+  if (s.later) return [
+    { key: "specs", name: "規格檔案", sub: "specs/ 底下的每一份文件。規格頁要用它", total: s.specs, per: 18, after: [] },
+  ];
+  return [
+    { key: "console",  name: "控制台設定", sub: "看哪個 repo、有沒有 GitHub 權杖", total: null, ms: 300, grp: "先讀" },
+    { key: "tasks",    name: "任務清單", sub: "GitHub 上的每一筆任務", total: null, ms: 900, after: ["console"], result: () => s.tasks + " 筆" },
+    { key: "pulls",    name: "PR 與 CI 狀態", sub: "每個 PR 的審查、留言、CI", total: s.pulls, per: 28, after: ["console"] },
+    { key: "timeline", name: "每筆任務走過的路", sub: "每一筆任務的標籤與留言", total: s.tasks, per: 40, after: ["tasks"] },
+    { key: "specs",    name: "規格檔案", sub: "specs/ 底下的每一份文件", total: s.specs, per: 18, after: ["console"], nonblocking: true, grp: "進去之後再讀" },
+    { key: "traces",   name: "動作紀錄", sub: "筆電上的動作紀錄檔", total: null, ms: 500, after: ["console"], nonblocking: true },
+    { key: "relations", name: "任務之間的關係", sub: "拆分、先後、衍生", total: s.tasks, per: 30, after: ["tasks"], nonblocking: true },
+  ];
+}
+
+const TIPS = [
+  ["關卡", "一站裡「人說對不對」的那個點。這座工廠有三個：規格、審查、驗證。"],
+  ["工人", "執行一站工作的那一方。它不是人。工人每一輪重建，所以它記不住上一輪。"],
+  ["站", "產品產線上的一道工序。每一站有一份 skill。"],
+  ["代設核准", "廠主不在控制台前面、在對話裡說「這一道核准」時，由他的 session 替他設 approved。原話照實留下，核准的永遠是已經寫出來的那一道，還沒寫出來的不能核准。"],
+  ["廠主", "擁有並操作這座工廠的人。這座工廠裡只有廠主是人。"],
+];
+const TIP_MS = 6000;
+
+let timer, tipTimer, state, tipI = 0, tipPaused = false;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("en-US");
+const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function shell(key) {
+  const later = key === "later";
+  $("box").style.display = later ? "none" : "";
+  $("shell").style.display = later ? "block" : "none";
+  return later ? $("box2") : $("box");
+}
+
+function skeleton(root, later) {
+  root.innerHTML =
+    '<div class="brand">factory-console</div>' +
+    '<h1 data-r="title">' + (later ? "正在讀取規格" : "正在讀取工廠") + '</h1>' +
+    '<div class="repo" data-r="repo"></div>' +
+    '<div class="progress" data-r="bar"><i></i></div>' +
+    '<div class="pct"><strong data-r="pct">0%</strong><span data-r="elapsed">0.0 秒</span></div>' +
+    '<div class="now" data-r="now"></div>' +
+    '<div class="tip" data-r="tip" tabindex="0" aria-live="off"><span class="pz" aria-hidden="true">▮▮</span>' +
+      '<div class="w" data-r="tw"></div><div class="d" data-r="td"></div><div class="dots" data-r="dots"></div>' +
+      '<div class="count"><i data-r="cd"></i></div></div>' +
+    '<details data-r="det"><summary>詳細</summary><div class="listwrap"><ul data-r="list"></ul></div></details>' +
+    '<div class="failnote" data-r="failnote">有一項讀失敗，控制台停在這裡。原因在紅色那一行下面。修好之後，重新整理瀏覽器再試一次。</div>';
+  const tip = root.querySelector("[data-r=tip]");
+  tip.addEventListener("mouseenter", () => setPaused(true));
+  tip.addEventListener("mouseleave", () => setPaused(false));
+  tip.addEventListener("focus", () => setPaused(true));
+  tip.addEventListener("blur", () => setPaused(false));
+}
+const R = (k) => state.root.querySelector("[data-r=" + k + "]");
+
+function setPaused(p) { tipPaused = p; if (!p) { /* 離開後倒數從頭來 */ restartCountdown(); } }
+function restartCountdown() {
+  const cd = R("cd"); if (!cd) return;
+  cd.style.setProperty("--tipms", TIP_MS + "ms"); cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = "";
+}
+function showTip() {
+  const [w, d] = TIPS[tipI % TIPS.length];
+  R("tw").textContent = w; R("td").textContent = d;
+  R("dots").innerHTML = TIPS.map((_, i) => '<i class="' + (i === tipI % TIPS.length ? "on" : "") + '"></i>').join("");
+  restartCountdown();
+}
+
+function start(key) {
+  clearInterval(timer); clearInterval(tipTimer);
+  const s = SCEN[key];
+  const root = shell(key);
+  skeleton(root, !!s.later);
+  const list = items(s).map((it) => ({ ...it, st: "wait", done: 0, t0: 0, t1: 0 }));
+  state = { s, list, t: 0, failed: false, root };
+  root.classList.remove("failed-state");
+  tipI = 0; tipPaused = false; showTip();
+  // 提示每 TIP_MS 換一個；暫停時不換
+  let acc = 0;
+  tipTimer = setInterval(() => { if (tipPaused) return; acc += 100; if (acc >= TIP_MS) { acc = 0; tipI++; showTip(); } }, 100);
+  timer = setInterval(tick, 100);
+  render();
+}
+
+function tick() {
+  const S = state; S.t += 100;
+  for (const it of S.list) {
+    if (it.st === "wait" && (it.after || []).every((k) => S.list.find((x) => x.key === k).st === "done")) { it.st = "run"; it.t0 = S.t; }
+    if (it.st !== "run") continue;
+    if (it.total === null) {
+      if (S.t - it.t0 >= it.ms / S.s.speed) finish(it);
+    } else {
+      const stall = S.s.stallAt && S.s.stallAt.key === it.key && it.done >= S.s.stallAt.n;
+      const fail = S.s.failAt && S.s.failAt.key === it.key && it.done >= S.s.failAt.n;
+      if (fail) { it.st = "fail"; it.t1 = S.t; S.failed = true; break; }
+      if (!stall) it.done = Math.min(it.total, it.done + Math.max(1, Math.round(it.per * S.s.speed * (0.6 + Math.random() * 0.8) / 10)));
+      if (it.done >= it.total) finish(it);
+    }
+  }
+  render();
+  const blocking = S.list.filter((x) => !x.nonblocking);
+  if (S.failed) { clearInterval(timer); clearInterval(tipTimer); }
+  else if (blocking.every((x) => x.st === "done")) {
+    clearInterval(timer); clearInterval(tipTimer);
+    setTimeout(() => {
+      state.root.innerHTML = '<div class="entered"><h2>（讀完了，這裡直接進入' + (S.s.later ? "規格頁" : "網址指向的那一頁") + '）</h2>' +
+        (S.s.later ? "" : "<p>規格檔案、動作紀錄、任務之間的關係在背景繼續讀。到需要它們的頁，沒讀完的話會再出現讀取畫面。</p>") + "</div>";
+    }, 700);
+  }
+}
+function finish(it) { it.st = "done"; it.t1 = state.t; if (it.key === "console") R("repo").textContent = state.s.repo; }
+
+function render() {
+  const S = state;
+  if (!R("bar")) return;
+  const blocking = S.list.filter((x) => !x.nonblocking);
+  const part = blocking.map((x) => x.st === "done" ? 1 : x.total ? x.done / x.total : 0);
+  const pct = Math.floor(part.reduce((a, b) => a + b, 0) / blocking.length * 100);
+  R("bar").firstElementChild.style.width = pct + "%";
+  R("pct").textContent = pct + "%";
+  R("elapsed").textContent = (S.t / 1000).toFixed(1) + " 秒";
+
+  // 預設那一行：現在正在跑的第一項；沒有正在跑的就是失敗那一項或最後完成的那一項
+  const run = S.list.find((x) => x.st === "run") || S.list.find((x) => x.st === "fail");
+  const nowEl = R("now");
+  if (run) {
+    const bad = run.st === "fail";
+    nowEl.className = "now" + (bad ? " bad" : "");
+    nowEl.innerHTML = '<span class="ic">' + (bad ? "✗" : '<span class="spin">◐</span>') + '</span><span class="nm">' + run.name + '</span><span class="sub">' + run.sub + '</span>' +
+      '<span class="cnt">' + (run.total !== null ? fmt(run.done) + "／" + fmt(run.total) : "") + '</span>';
+  }
+  if (S.failed) {
+    S.root.classList.add("failed-state"); R("bar").classList.add("failed"); R("title").textContent = "讀取失敗";
+    R("det").open = true; // 失敗時自動展開，原因才看得到
+  }
+  R("list").innerHTML = S.list.map((it, i) => {
+    const secs = (((it.st === "run" ? S.t : it.t1) - it.t0) / 1000).toFixed(1) + "s";
+    let ic = "·", meta = "等待";
+    if (it.st === "run") { ic = '<span class="spin">◐</span>'; meta = (it.total !== null ? fmt(it.done) + "／" + fmt(it.total) + "　" : "") + secs; }
+    if (it.st === "done") { ic = "✓"; meta = (it.total !== null ? fmt(it.total) + " 筆　" : it.result ? it.result() + "　" : "") + secs; }
+    if (it.st === "fail") { ic = "✗"; meta = "失敗於 " + fmt(it.done) + "／" + fmt(it.total) + "　" + secs; }
+    if (it.st === "wait" && S.failed) meta = "沒有讀";
+    const grp = it.grp ? '<li class="grp" style="display:block">' + it.grp + "</li>" : "";
+    const tag = it.nonblocking ? '<span class="tag">不擋進入</span>' : "";
+    const why = it.st === "fail" ? '<div class="why">' + esc(S.s.failAt.why) + "</div>" : "";
+    return grp + '<li class="' + it.st + '"><span class="ic">' + ic + '</span><span class="name">' + it.name + tag +
+      '<span class="sub">' + it.sub + '</span></span><span class="meta">' + meta + "</span>" + why + "</li>";
+  }).join("");
+  const open = S.list.filter((x) => x.st === "done").length;
+  R("det").querySelector("summary").textContent = "詳細　" + open + "／" + S.list.length;
+}
+
+let cur = "normal";
+document.querySelectorAll(".mock [data-s]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".mock [data-s]").forEach((x) => x.classList.toggle("on", x === b));
+  cur = b.dataset.s; start(cur);
+}));
+$("replay").addEventListener("click", () => start(cur));
+$("theme").addEventListener("click", () => {
+  const light = document.body.classList.toggle("light");
+  $("theme").textContent = light ? "切深色" : "切淺色";
+});
+start(cur);
+</script>
+</body>
+</html>
