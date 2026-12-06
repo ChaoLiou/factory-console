@@ -153,6 +153,21 @@ describe("i（R9.1–R9.3、R9.5–R9.7）", () => {
     expect(first.getAttribute("aria-expanded")).toBe("false");
     expect(host.textContent).not.toContain("簡單，可以直接實作");
   });
+  it("定義裡的粗體與反引號畫成 strong 與 code，不留星號與反引號", async () => {
+    const marked: GlossaryState = {
+      phase: "ok",
+      entries: [{ term: "fac-ready", definition: "**簡單**，跑 `npm test`", source: "CLAUDE.md" }],
+      missing: [],
+    };
+    const host = await mount(marked);
+    await click(toggle(host));
+    await click(infos(host)[0]!);
+    const def = rows(host)[0]!.querySelector(".definition")!;
+    expect(def.querySelector("strong")?.textContent).toBe("簡單");
+    expect(def.querySelector("code")?.textContent).toBe("npm test");
+    expect(def.textContent).not.toContain("*");
+    expect(def.textContent).not.toContain("`");
+  });
   it("查不到的詞寫「這個詞還沒有定義」，不自己編（R9.5）", async () => {
     const host = await mount(ok);
     await click(toggle(host));

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { GlossaryEntry, LoadKey } from "../../shared/model.ts";
+import { InlineText } from "../detail/inline-text.tsx";
 import { useGlossary } from "../detail/useGlossary.ts";
 import type { LoadLine, LoadState } from "./useLoad.ts";
 
@@ -94,7 +95,7 @@ function Tip(): ReactNode {
   const e = entries[i % count]!;
   return (
     <div className="tip">
-      <b>{e.term}</b>　{e.definition}
+      <b>{e.term}</b>　<InlineText text={e.definition} />
     </div>
   );
 }

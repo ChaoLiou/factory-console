@@ -211,6 +211,19 @@ describe("LoadingScreen", () => {
     expect(host.querySelector(".tip b")?.textContent).toBe("關卡（gate）");
   });
 
+  it("名詞提示的定義裡的粗體標記畫成 strong，不留星號", async () => {
+    glossary = {
+      status: "ok",
+      missing: [],
+      entries: [{ term: "工人", definition: "**它不是人。** 其餘", source: "CONTEXT.md" }],
+    };
+    const host = await show(initialLoad(0));
+    const tip = host.querySelector(".tip")!;
+    expect(tip.querySelector("strong")?.textContent).toBe("它不是人。");
+    expect(tip.textContent).not.toContain("*");
+    expect(tip.textContent).toContain("其餘");
+  });
+
   it("useGlossary 回 unreadable 時沒有提示那一行", async () => {
     glossary = { status: "unreadable", reason: "讀不到" };
     const host = await show(initialLoad(0));

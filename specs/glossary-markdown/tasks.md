@@ -2,8 +2,8 @@
 
 只有一塊。照 `design.md` 第 3 節，G1 合併之後 `npm test`、`npm run build`、`npm run check:secrets` 都是綠的。
 
-- [ ] 1. G1 定義顯示
-- [ ] 1.1 `parseInline` 與 `InlineText`
+- [x] 1. G1 定義顯示
+- [x] 1.1 `parseInline` 與 `InlineText`
   - 新增 `src/web/detail/inline-text.tsx`：純函式 `parseInline` 與元件 `InlineText`
   - 片段只有三種：一般字、粗體（可含子片段）、程式碼。程式碼裡不再解析
   - 沒成對的標記、中間沒有字的標記，當一般字，掃描從標記後面那個字元繼續
@@ -15,7 +15,7 @@
   - 可觀察完成狀態：一個測試掃 `src/web/` 的原始碼，找到 `dangerouslySetInnerHTML` 或 `innerHTML` 就失敗，目前不失敗
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
   - _Boundary: G1 定義顯示_
-- [ ] 1.2 兩處接上 `InlineText`
+- [x] 1.2 兩處接上 `InlineText`
   - `src/web/load/LoadingScreen.tsx`：`Tip` 畫定義處改用 `InlineText`。詞照舊 `<b>`，`mergePairs` 仍用原文的 `definition` 判斷
   - `src/web/detail/InfoButton.tsx`：`Definition` 畫定義處改用 `InlineText`
   - `src/web/styles.css`：加 `.tip code`、`.definition code`，等寬字體、略小的字、主題色淡底，不寫死色碼
