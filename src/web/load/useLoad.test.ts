@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Console, LoadEvent } from "../../shared/model.ts";
+import type { Console, LoadEvent, Task } from "../../shared/model.ts";
 import { initialLoad, reduceLoad, runLoad, type LoadAction, type LoadState } from "./useLoad.ts";
 
 const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
@@ -62,6 +62,21 @@ describe("useLoad：reduceLoad", () => {
     let s = reduceLoad(initialLoad(0), { type: "run", key: "pulls" }, 10);
     s = reduceLoad(s, { type: "fail", key: "pulls", reason: "<b>403</b>\nrate limit" }, 20);
     expect(line(s, "pulls")).toMatchObject({ state: "fail", reason: "<b>403</b>\nrate limit", endAt: 20 });
+    expect(s.failed).toBe(true);
+  });
+
+  it("ready 之後收到 tasks 事件，任務清單換成事件帶的", () => {
+    const t = [{ number: 1 }] as unknown as Task[];
+    let s = reduceLoad(initialLoad(0), { type: "ready", info, tasks: [] }, 10);
+    s = reduceLoad(s, { type: "tasks", tasks: t }, 20);
+    expect(s.ready).toEqual({ info, tasks: t });
+  });
+
+  it("不擋類 fail：failed 為假、那一行是 fail、原因原文；擋住進入的類 fail：failed 為真", () => {
+    let s = reduceLoad(initialLoad(0), { type: "fail", key: "specs", reason: "<b>壞</b>" }, 10);
+    expect(s.failed).toBe(false);
+    expect(line(s, "specs")).toMatchObject({ state: "fail", reason: "<b>壞</b>" });
+    s = reduceLoad(s, { type: "fail", key: "timeline", reason: "x" }, 20);
     expect(s.failed).toBe(true);
   });
 

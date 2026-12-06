@@ -72,13 +72,34 @@ describe("App 接上 useLoad", () => {
     expect(host.textContent).toContain("產品產線");
   });
 
-  it("收到 ready 之後畫網址指向的那一頁（#/task/99999）", async () => {
+  const doneLate = (["specs", "traces", "relations"] as const).map((key) => ({ type: "done", key, total: null }) as LoadEvent);
+
+  it("ready 之後網址是 #/task/n：三類不擋還沒 done 時畫讀取畫面，done 之後畫任務頁", async () => {
     window.location.hash = "#/task/99999";
-    stubLoad([{ type: "ready", info, tasks: [] }, { type: "relations", body: { status: "ok", relations: {} } }]);
+    stubLoad([{ type: "ready", info, tasks: [] }]);
+    const waiting = await mount();
+    expect(waiting.querySelector(".loading-screen")).not.toBeNull();
+    expect(waiting.textContent).not.toContain("找不到 #99999");
+    document.body.innerHTML = "";
+    stubLoad([{ type: "ready", info, tasks: [] }, ...doneLate, { type: "relations", body: { status: "ok", relations: {} } }]);
     const host = await mount();
     expect(host.querySelector(".loading-screen")).toBeNull();
     expect(host.textContent).toContain("找不到 #99999");
-    expect(host.textContent).not.toContain("產品產線0 筆開著");
+  });
+
+  it("網址是首頁：ready 之後就畫首頁，不等三類不擋的", async () => {
+    stubLoad([{ type: "ready", info, tasks: [] }, { type: "run", key: "specs" }]);
+    const host = await mount();
+    expect(host.querySelector(".loading-screen")).toBeNull();
+    expect(host.textContent).toContain("產品產線");
+  });
+
+  it("非首頁、不擋類 fail：留在讀取畫面，原因原文", async () => {
+    window.location.hash = "#/specs";
+    stubLoad([{ type: "ready", info, tasks: [] }, { type: "fail", key: "specs", reason: "規格讀不了" }]);
+    const host = await mount();
+    expect(host.querySelector(".loading-screen")).not.toBeNull();
+    expect(host.textContent).toContain("規格讀不了");
   });
 
   it("ready 還沒到就畫讀取畫面", async () => {

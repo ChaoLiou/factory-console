@@ -39,6 +39,7 @@ interface Fake {
   specs?: SpecFile[];
   relations?: Record<number, RawRelations | Error>;
   listPulls?: ReadSource["listPulls"];
+  listSpecFiles?: ReadSource["listSpecFiles"];
 }
 
 function fakeReader(f: Fake = {}): ReadSource {
@@ -56,11 +57,13 @@ function fakeReader(f: Fake = {}): ReadSource {
         pulls.forEach((_, i) => onProgress?.(i + 1, pulls.length));
         return pulls;
       }),
-    listSpecFiles: async (onProgress) => {
-      onProgress?.(0, specs.length);
-      specs.forEach((_, i) => onProgress?.(i + 1, specs.length));
-      return specs;
-    },
+    listSpecFiles:
+      f.listSpecFiles ??
+      (async (onProgress) => {
+        onProgress?.(0, specs.length);
+        specs.forEach((_, i) => onProgress?.(i + 1, specs.length));
+        return specs;
+      }),
     getTimeline: async () => [],
     getRelations: async (n: number) => {
       const r = (f.relations ?? {})[n] ?? none;
@@ -70,7 +73,7 @@ function fakeReader(f: Fake = {}): ReadSource {
   } as ReadSource;
 }
 
-function make(reader: ReadSource | undefined, withLine = true) {
+function make(reader: ReadSource | undefined, withLine = true, traces: () => { get: () => never[] } = () => ({ get: () => [] })) {
   return createApp({
     port: PORT,
     repo: "a/b",
@@ -80,7 +83,7 @@ function make(reader: ReadSource | undefined, withLine = true) {
     now: () => "2026-02-01T00:00:00Z",
     reader,
     ...(withLine
-      ? { line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) } }
+      ? { line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces } }
       : {}),
   });
 }
@@ -100,7 +103,8 @@ async function events(app: App): Promise<LoadEvent[]> {
 
 const idx = (evs: LoadEvent[], type: string, key?: LoadKey) =>
   evs.findIndex((e) => e.type === type && (key === undefined || ("key" in e && e.key === key)));
-const BLOCKING: LoadKey[] = ["console", "tasks", "pulls", "specs", "traces", "timeline"];
+const BLOCKING: LoadKey[] = ["console", "tasks", "pulls", "timeline"];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("GET /api/load：事件順序", () => {
   it("標頭是 ndjson 與 no-store", async () => {
@@ -132,14 +136,13 @@ describe("GET /api/load：事件順序", () => {
     expect(idx(evs, "run", "relations")).toBeGreaterThan(tasksDone);
   });
 
-  it("ready 在擋住進入的六類 done 之後；relations 事件在 ready 之後且是最後一個", async () => {
+  it("ready 在擋住進入的四類 done 之後；relations 事件在 ready 之後", async () => {
     const evs = await events(make(fakeReader()));
     const ready = idx(evs, "ready");
     expect(ready).toBeGreaterThan(-1);
     for (const k of BLOCKING) expect(idx(evs, "done", k)).toBeLessThan(ready);
     expect(idx(evs, "done", "relations")).toBeGreaterThan(ready);
     expect(idx(evs, "relations")).toBeGreaterThan(idx(evs, "done", "relations"));
-    expect(evs[evs.length - 1]?.type).toBe("relations");
   });
 
   it("done 帶筆數：tasks 是任務數，沒有筆數的 console 與 traces 是 null", async () => {
@@ -225,6 +228,98 @@ describe("GET /api/load：失敗", () => {
   });
 });
 
+describe("GET /api/load：先讀與後讀", () => {
+  const slowSpecs: ReadSource["listSpecFiles"] = async (onProgress) => {
+    await sleep(60);
+    onProgress?.(1, 1);
+    return [spec("specs/a/spec.json")];
+  };
+
+  it("一，listSpecFiles 慢：ready 仍在 specs 的 done 之前", async () => {
+    const evs = await events(make(fakeReader({ listSpecFiles: slowSpecs })));
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "ready")).toBeLessThan(idx(evs, "done", "specs"));
+  });
+
+  it("二，tasks 事件只一次、在 ready 之後，內容跟 /api/tasks 一樣", async () => {
+    const app = make(fakeReader({ listSpecFiles: slowSpecs }));
+    const evs = await events(app);
+    const laters = evs.filter((e) => e.type === "tasks");
+    expect(laters).toHaveLength(1);
+    expect(idx(evs, "tasks")).toBeGreaterThan(idx(evs, "ready"));
+    expect(idx(evs, "tasks")).toBeGreaterThan(idx(evs, "done", "specs"));
+    expect(idx(evs, "tasks")).toBeGreaterThan(idx(evs, "done", "traces"));
+    const api = (await (await call(app, "/api/tasks")).json()) as { tasks: Task[] };
+    expect(laters[0]?.type === "tasks" && laters[0].tasks).toEqual(api.tasks);
+  });
+
+  it("三，兩類在 ready 之前就完成：沒有 tasks 事件，ready 帶完整的", async () => {
+    // 讓擋住進入的 pulls 慢，specs 與 traces 一定先完成
+    const reader = fakeReader({
+      listPulls: async (onProgress) => {
+        await sleep(60);
+        onProgress?.(0, 0);
+        return [];
+      },
+    });
+    const app = make(reader);
+    const evs = await events(app);
+    expect(idx(evs, "done", "specs")).toBeLessThan(idx(evs, "ready"));
+    expect(idx(evs, "done", "traces")).toBeLessThan(idx(evs, "ready"));
+    expect(idx(evs, "tasks")).toBe(-1);
+    const ready = evs.find((e) => e.type === "ready");
+    const api = (await (await call(app, "/api/tasks")).json()) as { tasks: Task[] };
+    expect(ready?.type === "ready" && ready.tasks).toEqual(api.tasks);
+  });
+
+  it("四，specs 丟例外：有該類的 fail、串流沒提早結束、有 ready 與 relations、沒有 tasks 事件", async () => {
+    const reader = fakeReader({
+      listSpecFiles: async () => {
+        await sleep(20);
+        throw new Error("規格讀不了");
+      },
+    });
+    const evs = await events(make(reader));
+    expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: "規格讀不了" }]);
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "relations")).toBeGreaterThan(-1);
+    expect(idx(evs, "tasks")).toBe(-1);
+  });
+
+  it("四，traces 丟例外：同樣只標 traces", async () => {
+    const evs = await events(make(fakeReader(), true, () => {
+      throw new Error("動作紀錄壞了");
+    }));
+    expect(evs).toContainEqual({ type: "fail", key: "traces", reason: "動作紀錄壞了" });
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "tasks")).toBe(-1);
+  });
+
+  it("五，擋住進入的四類各丟一次例外：有 fail、沒有 ready、串流關掉", async () => {
+    const boom = (key: LoadKey, patch: Partial<ReadSource>) => async () => {
+      const evs = await events(make({ ...fakeReader(), ...patch } as ReadSource));
+      expect(evs.some((e) => e.type === "fail" && e.key === key)).toBe(true);
+      expect(idx(evs, "ready")).toBe(-1);
+      expect(idx(evs, "tasks")).toBe(-1);
+    };
+    await boom("tasks", { listTasks: async () => { throw new Error("x"); } })();
+    await boom("pulls", { listPulls: async () => { throw new Error("x"); } })();
+    await boom("timeline", { getTimeline: async () => { throw new Error("x"); } })();
+    // console 同步送 done，沒有讀取來源時丟的是 tasks；console 本身沒有會丟的讀取，改驗它在最前且 done
+    const evs = await events(make(fakeReader()));
+    expect(evs[1]).toMatchObject({ type: "done", key: "console" });
+  });
+
+  it("六，空的規格與空的動作紀錄組任務清單不丟例外：0 筆與多筆", async () => {
+    for (const tasks of [[], [issue(1), issue(2), issue(3)]]) {
+      const evs = await events(make(fakeReader({ tasks, listSpecFiles: slowSpecs })));
+      const ready = evs.find((e) => e.type === "ready");
+      expect(ready?.type === "ready" && ready.tasks).toHaveLength(tasks.length);
+      expect(evs.some((e) => e.type === "fail")).toBe(false);
+    }
+  });
+});
+
 describe("GET /api/load：內容跟既有三條路由一樣", () => {
   it("ready 的 info 與 tasks、relations 的 body 對得上 /api/console、/api/tasks、/api/relations", async () => {
     const reader = fakeReader({
@@ -239,7 +334,9 @@ describe("GET /api/load：內容跟既有三條路由一樣", () => {
     const tasks = (await (await call(app, "/api/tasks")).json()) as { tasks: Task[] };
     const relations = (await (await call(app, "/api/relations")).json()) as RelationsResponse;
     expect(ready?.type === "ready" && ready.info).toEqual(info);
-    expect(ready?.type === "ready" && ready.tasks).toEqual(tasks.tasks);
+    // 最後生效的任務清單：有 tasks 事件就是它，沒有就是 ready 帶的。
+    const later = evs.find((e) => e.type === "tasks");
+    expect(later?.type === "tasks" ? later.tasks : ready?.type === "ready" ? ready.tasks : null).toEqual(tasks.tasks);
     expect(rel?.type === "relations" && rel.body).toEqual(relations);
   });
 });

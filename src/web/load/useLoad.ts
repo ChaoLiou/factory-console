@@ -5,6 +5,9 @@ import { toRelationsState, type RelationsState } from "../relations/useRelations
 // 七行，順序照 specs/console-loading/design.md 6.1。
 export const LOAD_KEYS: LoadKey[] = ["console", "tasks", "pulls", "specs", "traces", "timeline", "relations"];
 
+// 擋住進入的四類。其餘三類進去之後再讀，失敗不停住整個畫面。
+export const BLOCKING: Set<LoadKey> = new Set<LoadKey>(["console", "tasks", "pulls", "timeline"]);
+
 export interface LoadLine {
   key: LoadKey;
   state: "wait" | "run" | "done" | "fail";
@@ -46,9 +49,10 @@ function patch(s: LoadState, key: LoadKey, f: (l: LoadLine) => LoadLine): LoadSt
 }
 
 function failLines(s: LoadState, pick: (l: LoadLine) => boolean, reason: string, at: number): LoadState {
+  // failed 只在擋住進入的一類失敗時為真。不擋類的失敗只標那一行。
   return {
     ...s,
-    failed: true,
+    failed: s.failed || s.lines.some((l) => pick(l) && BLOCKING.has(l.key)),
     lines: s.lines.map((l) => (pick(l) ? { ...l, state: "fail", reason, endAt: at, runAt: l.runAt ?? at } : l)),
   };
 }
@@ -74,6 +78,8 @@ export function reduceLoad(s: LoadState, a: LoadAction, at: number): LoadState {
       return failLines(s, (l) => l.key === a.key, a.reason, at);
     case "ready":
       return { ...s, ready: { info: a.info, tasks: a.tasks } };
+    case "tasks":
+      return s.ready === null ? s : { ...s, ready: { ...s.ready, tasks: a.tasks } };
     case "relations":
       return { ...s, relations: toRelationsState(a.body) };
     case "http-fail":
@@ -81,18 +87,16 @@ export function reduceLoad(s: LoadState, a: LoadAction, at: number): LoadState {
     case "broken": {
       // 已經有一行失敗（server 送了 fail 再關串流）：原因已經在那一行，不再蓋掉。
       if (s.failed) return s;
-      // 進去之後才斷：只有關係還沒讀完，不停下來。
+      // 進去之後才斷：還沒讀完的不擋類（規格檔案、動作紀錄、關係）標失敗，不停下來。
       if (s.ready !== null) {
-        return s.relations.phase === "loading"
-          ? patch({ ...s, relations: { phase: "failed", reason: a.reason } }, "relations", (l) =>
-              l.state === "done" ? l : { ...l, state: "fail", reason: a.reason, endAt: at, runAt: l.runAt ?? at },
-            )
-          : s;
+        const next = failLines(s, (l) => l.state !== "done" && l.state !== "fail" && !BLOCKING.has(l.key), a.reason, at);
+        return s.relations.phase === "loading" ? { ...next, relations: { phase: "failed", reason: a.reason } } : next;
       }
       const running = s.lines.filter((l) => l.state === "run");
-      if (running.length > 0) return failLines(s, (l) => l.state === "run", a.reason, at);
-      const first = s.lines.find((l) => l.state !== "done");
-      return failLines(s, (l) => l.key === (first?.key ?? "console"), a.reason, at);
+      if (running.some((l) => BLOCKING.has(l.key))) return failLines(s, (l) => l.state === "run", a.reason, at);
+      // 在讀的都是不擋類（或沒有在讀的）：擋住進入的第一個沒讀完的也標失敗，不然畫面不知道停在哪。
+      const first = s.lines.find((l) => l.state !== "done" && BLOCKING.has(l.key));
+      return failLines(s, (l) => l.state === "run" || l.key === (first?.key ?? "console"), a.reason, at);
     }
   }
 }

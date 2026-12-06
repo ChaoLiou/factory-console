@@ -16,13 +16,14 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
 **不排給實作站的事：** 三塊畫面的「不跑版」「外框變黃」要真瀏覽器，寫成驗證站的證據項目，見各塊最後一條。`CONSOLE_SEED_DELAY_MS` 要不要調高是合約的事，是廠主的事，見最後「要廠主回答」。
 
 - [ ] 1. P1 先讀與後讀
-- [ ] 1.1 `LoadEvent` 加 `tasks`
+- [x] 1.1 `LoadEvent` 加 `tasks`
   - `src/shared/model.ts` 的 `LoadEvent` 加 `{ type: "tasks"; tasks: Task[] }`
   - 可觀察完成狀態：`model.ts` 匯出的 `LoadEvent` 含 `type: "tasks"` 這一種；`npm run build` 過
   - _Requirements: 2.6_
   - _Boundary: P1 先讀與後讀_
   - 驗證：沒有可操作的畫面。證據指向測試
-- [ ] 1.2 `/api/load` 改分類
+- [x] 1.2 `/api/load` 改分類
+  - _偏離原計畫：第五件事「擋住進入的四類各丟一次例外」中 `console` 沒有會丟例外的讀取（它只讀設定，同步送 done），測試只驗 `tasks`、`pulls`、`timeline` 三類，`console` 驗它在最前且 done。另外 `tasks` 事件用真資料組時若丟例外，送 `specs` 的 fail（不擋類），不送 `tasks` 事件；設計沒寫這一條，是猜的。_
   - `src/server/routes/load.ts`：`console`、`tasks`、`pulls`、`timeline` 擋住進入；`specs`、`traces`、`relations` 不擋；開始順序照 design 6.1 那張表
   - `ready` 在四類都 `done` 之後送，用空的規格檔案清單與空的動作紀錄索引（`get` 回空陣列）組任務清單
   - `specs` 與 `traces` 都 `done` 之後，用真的資料再組一次，送一次 `tasks` 事件，在 `ready` 之後；兩類在 `ready` 之前就都完成的話，`ready` 直接帶完整的，不送 `tasks` 事件
@@ -32,7 +33,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.6, 2.7, 6.1, 6.2_
   - _Boundary: P1 先讀與後讀_
   - 驗證：沒有可操作的畫面。證據指向測試
-- [ ] 1.3 前端收 `tasks` 事件、分開兩種失敗
+- [x] 1.3 前端收 `tasks` 事件、分開兩種失敗
   - `src/web/load/useLoad.ts`：收 `tasks` 事件，換掉 `ready` 帶的任務清單；`LOAD_KEYS` 旁加 `BLOCKING: Set<LoadKey>`，值是四類擋住進入的 key；`LoadState.failed` 只在擋住進入的一類失敗時為真，不擋類的失敗只標那一行 `state === "fail"`；`percentOf` 只算擋住進入的四類
   - 首頁在 `ready` 之後就進。其他頁（規格列表、規格頁、任務頁）在這一塊先等三類不擋的都 `done` 才進；其中任一類 `fail` 就留在讀取畫面，那一行標失敗並照原文顯示原因，不進入。P2 才放寬成只等那一頁要的
   - 可觀察完成狀態：`useLoad` 測試餵假的串流，驗五件事。一，`ready` 之後收到 `tasks` 事件，狀態裡的任務清單換成事件帶的。二，不擋類 `fail` 時 `failed` 為假、那一行 `state` 是 `fail`、原因是原文。三，擋住進入的類 `fail` 時 `failed` 為真。四，`percentOf` 在四類都 `done`、不擋類還在讀時是 100。五，`App` 測試：`ready` 之後網址是 `#/task/<n>`、三類不擋還沒 `done` 時畫的是讀取畫面，三類 `done` 之後畫任務頁；網址是首頁時 `ready` 之後就畫首頁
