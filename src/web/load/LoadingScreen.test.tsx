@@ -180,25 +180,26 @@ describe("LoadingScreen", () => {
     expect(host.textContent?.match(/不擋進入/g)).toHaveLength(3);
   });
 
-  it("百分比只算擋住進入的六行", () => {
+  it("百分比只算擋住進入的四行", () => {
     expect(percentOf(initialLoad(0))).toBe(0);
     const s = apply([
       { type: "done", key: "console", total: null },
       { type: "done", key: "tasks", total: 1 },
       { type: "count", key: "pulls", done: 60, total: 120 },
     ]);
-    // (1 + 1 + 0.5) / 6 = 41.6%
-    expect(percentOf(s)).toBe(41);
-    // relations 讀完不影響
-    expect(percentOf(reduceLoad(s, { type: "done", key: "relations", total: 3 }, 1))).toBe(41);
-    const all = apply(["console", "tasks", "pulls", "specs", "traces", "timeline"].map((key) => ({ type: "done", key, total: null }) as LoadAction));
+    // (1 + 1 + 0.5) / 4 = 62.5%
+    expect(percentOf(s)).toBe(62);
+    // specs、traces、relations 讀完不影響
+    expect(percentOf(reduceLoad(s, { type: "done", key: "relations", total: 3 }, 1))).toBe(62);
+    expect(percentOf(reduceLoad(s, { type: "done", key: "specs", total: 3 }, 1))).toBe(62);
+    const all = apply(["console", "tasks", "pulls", "timeline"].map((key) => ({ type: "done", key, total: null }) as LoadAction));
     expect(percentOf(all)).toBe(100);
   });
 
   it("畫面顯示百分比與總秒數", async () => {
     const s = apply([{ type: "done", key: "console", total: null }]);
     const host = await show(s);
-    expect(host.textContent).toContain("16%");
+    expect(host.textContent).toContain("25%");
     expect(host.textContent).toMatch(/\d+\.\d 秒/);
   });
 

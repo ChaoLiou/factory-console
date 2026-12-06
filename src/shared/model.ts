@@ -225,6 +225,7 @@ export type LoadEvent =
   | { type: "done"; key: LoadKey; total: number | null; repo?: string } // repo 只有 console 帶
   | { type: "fail"; key: LoadKey; reason: string }
   | { type: "ready"; info: Console; tasks: Task[] }
+  | { type: "tasks"; tasks: Task[] } // ready 之後，規格檔案與動作紀錄都讀完，補完整的任務清單
   | { type: "relations"; body: RelationsResponse };
 
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };

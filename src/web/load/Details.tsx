@@ -62,12 +62,13 @@ function Group(props: { id: string; title: string; lines: LoadLine[]; failed: bo
 // 詳細列表。展開狀態只在這個元件裡，不進網址、不存任何地方，按它不送出任何請求。
 export function Details(props: { lines: LoadLine[]; failed: boolean; now: number }): ReactNode {
   const { lines, failed, now } = props;
-  const blockingFailed = lines.some((l) => BLOCKING.has(l.key) && l.state === "fail");
-  const [open, setOpen] = useState(blockingFailed);
-  // 擋住進入的一類失敗那一刻展開；之後廠主可以再收。
+  // 畫面因為失敗停住時展開：擋住進入的一類失敗，或換頁後那一頁要的一類失敗（App 傳 failed）。
+  // 之後廠主可以再收。
+  const stuckOnFail = lines.some((l) => l.state === "fail" && (failed || BLOCKING.has(l.key)));
+  const [open, setOpen] = useState(stuckOnFail);
   useEffect(() => {
-    if (blockingFailed) setOpen(true);
-  }, [blockingFailed]);
+    if (stuckOnFail) setOpen(true);
+  }, [stuckOnFail]);
   const doneCount = lines.filter((l) => l.state === "done").length;
   return (
     <div className="details">

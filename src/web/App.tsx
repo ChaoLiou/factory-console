@@ -5,7 +5,7 @@ import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { Home } from "./Home.tsx";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
-import { useLoad } from "./load/useLoad.ts";
+import { BLOCKING, useLoad } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
@@ -50,6 +50,11 @@ export function App(): ReactNode {
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) return <LoadingScreen state={load} />;
   const state = ready;
+  // P1 暫時：首頁之外的頁，等三類不擋的都 done 才進。任一類 fail 就留在讀取畫面。P2 才放寬成只等那一頁要的。
+  const late = load.lines.filter((l) => !BLOCKING.has(l.key));
+  if (route.page !== "home" && late.some((l) => l.state !== "done")) {
+    return <LoadingScreen state={{ ...load, failed: late.some((l) => l.state === "fail") }} />;
+  }
   if (route.page === "home") {
     return (
       <Shell info={state.info}>

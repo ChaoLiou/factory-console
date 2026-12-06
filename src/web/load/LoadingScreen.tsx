@@ -3,13 +3,13 @@ import type { GlossaryEntry } from "../../shared/model.ts";
 import { InlineText } from "../detail/inline-text.tsx";
 import { useGlossary } from "../detail/useGlossary.ts";
 import { Details, fmt, ICON, TEXT } from "./Details.tsx";
-import { LOAD_KEYS, type LoadLine, type LoadState } from "./useLoad.ts";
+import { BLOCKING, LOAD_KEYS, type LoadLine, type LoadState } from "./useLoad.ts";
 
 const FAIL_NOTE = "有一項讀失敗，控制台停在這裡。原因在紅色那一行下面。修好之後，重新整理瀏覽器再試一次。";
 
-// 整體百分比：擋住進入的六行。done 算 1，有筆數的算 done／total，其他算 0。
+// 整體百分比：擋住進入的四行。done 算 1，有筆數的算 done／total，其他算 0。
 export function percentOf(state: LoadState): number {
-  const blocking = state.lines.filter((l) => l.key !== "relations");
+  const blocking = state.lines.filter((l) => BLOCKING.has(l.key));
   const part = blocking.map((l) => (l.state === "done" ? 1 : l.total ? (l.done ?? 0) / l.total : 0));
   if (blocking.length === 0) return 0;
   return Math.floor((part.reduce((a, b) => a + b, 0) / blocking.length) * 100);
