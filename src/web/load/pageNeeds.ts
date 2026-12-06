@@ -1,0 +1,15 @@
+import type { LoadKey } from "../../shared/model.ts";
+import type { Route } from "../route.ts";
+
+// 這一頁要哪幾類讀完才能畫。純函式，不讀任何狀態。見 specs/console-loading-lazy/design.md 6.2。
+export function neededKeys(route: Route): LoadKey[] {
+  switch (route.page) {
+    case "home":
+      return [];
+    case "specs":
+    case "spec":
+      return ["specs"];
+    case "task":
+      return ["specs", "traces", "relations"];
+  }
+}

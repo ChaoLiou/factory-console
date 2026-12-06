@@ -42,13 +42,15 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - 驗證站的證據：預覽打開首頁，錄下讀取畫面到進入首頁；再直接打開任務頁網址，錄下讀取畫面一直等到三類不擋的都讀完才進任務頁。預覽的讀取時間長短見最後「要廠主回答」
 
 - [ ] 2. P2 換頁再讀
-- [ ] 2.1 `neededKeys`
+- [x] 2.1 `neededKeys`
   - 新增 `src/web/load/pageNeeds.ts`，匯出純函式 `neededKeys(route)`：首頁回空；規格列表與規格頁回 `specs`；任務頁回 `specs`、`traces`、`relations`
   - 可觀察完成狀態：`pageNeeds.test.ts` 四種網址各一個測試，回的類跟上面一樣；函式不讀任何狀態，同一個輸入回同一個輸出
   - _Requirements: 1.5, 2.2_
   - _Boundary: P2 換頁再讀_
   - 驗證：沒有可操作的畫面。證據指向測試
-- [ ] 2.2 內容區依那一頁要的畫讀取畫面
+- [x] 2.2 內容區依那一頁要的畫讀取畫面
+  - _偏離原計畫：`only` 傳進去的是「那一頁要的、還沒 `done` 的類」（照 design 6.2 表與測試三），所以進度只算這幾類。換頁時讀取畫面放在 `.shell-main` 底下，`styles.css` 加一條 `.shell-main .loading-screen` 去掉整個視窗的高度。_
+  - _偏離原計畫：`App` 測試用不關閉的串流餵事件，因為串流關掉時前端會把沒讀完的類標成斷線失敗。_
   - `src/web/App.tsx`：`ready` 之後，對 `neededKeys(route)` 逐類看 `LoadLine.state`。全部 `done` 畫那一頁；有一類沒 `done` 就在 `Shell` 的 children 畫讀取畫面；導覽列照舊
   - `src/web/load/LoadingScreen.tsx` 加 `only` 參數，只列那幾類，整體進度與已完成幾項也只算那幾類；拿掉 1.3 暫時的「等三類都 `done`」
   - 那一頁要的某一類 `fail`：那一類標失敗並照原文顯示原因，其他還在讀的照畫，寫「重新整理瀏覽器再試一次」，沒有任何會送出動作的按鈕，導覽列可以點

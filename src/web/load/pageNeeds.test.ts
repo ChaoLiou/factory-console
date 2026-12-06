@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { neededKeys } from "./pageNeeds.ts";
+
+describe("neededKeys", () => {
+  it("首頁：空", () => {
+    expect(neededKeys({ page: "home" })).toEqual([]);
+  });
+  it("規格列表：specs", () => {
+    expect(neededKeys({ page: "specs" })).toEqual(["specs"]);
+  });
+  it("規格頁：specs", () => {
+    expect(neededKeys({ page: "spec", name: "console" })).toEqual(["specs"]);
+  });
+  it("任務頁：specs、traces、relations", () => {
+    expect(neededKeys({ page: "task", number: 1, raw: "1" })).toEqual(["specs", "traces", "relations"]);
+  });
+  it("同輸入同輸出", () => {
+    const r = { page: "task", number: null, raw: "x" } as const;
+    expect(neededKeys(r)).toEqual(neededKeys(r));
+  });
+});
