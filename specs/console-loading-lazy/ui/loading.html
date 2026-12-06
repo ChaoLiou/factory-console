@@ -54,10 +54,15 @@
   .tip .count { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0 0 10px 10px; overflow: hidden; background: transparent; }
   .tip .count > i { display: block; height: 100%; width: 100%; background: var(--run); opacity: .6; transform-origin: left; animation: cd var(--tipms) linear forwards; }
   @keyframes cd { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-  .tip .pz { position: absolute; top: 10px; right: 12px; font-size: 14px; color: var(--hl); opacity: 0; transition: opacity .15s; letter-spacing: -2px; }
-  .tip:hover, .tip:focus-visible { border-color: var(--hl); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 35%, transparent); }
-  .tip:hover .pz, .tip:focus-visible .pz { opacity: 1; }
-  .tip:hover .count > i, .tip:focus-visible .count > i { animation-play-state: paused; background: var(--hl); opacity: 1; }
+  /* 暫停鍵：只有圖示，沒有文字。跑的時候是 ▮▮（淡），停住的時候是 ▶（黃） */
+  .tip .pz { position: absolute; top: 6px; right: 8px; width: 32px; height: 28px; border: 0; border-radius: 6px; background: transparent;
+    font: inherit; font-size: 13px; color: var(--dim); opacity: .55; cursor: pointer; transition: opacity .15s, color .15s; letter-spacing: -2px; }
+  .tip .pz:hover { opacity: 1; background: var(--bar-bg); }
+  .tip .pz:focus-visible { opacity: 1; outline: 2px solid var(--run); }
+  /* 停住有三個變化：外框變黃、圖示變 ▶、倒數條停住。游標、鍵盤聚焦、按暫停鍵都一樣 */
+  .tip.held { border-color: var(--hl); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 35%, transparent); }
+  .tip.held .pz { opacity: 1; color: var(--hl); letter-spacing: 0; }
+  .tip.held .count > i, .tip.grace .count > i { animation-play-state: paused; background: var(--hl); opacity: 1; }
   .dots { display: flex; gap: 5px; margin-top: 10px; }
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
   .dots i.on { background: var(--run); }
@@ -181,20 +186,40 @@ function skeleton(root, later) {
     '<div class="progress" data-r="bar"><i></i></div>' +
     '<div class="pct"><strong data-r="pct">0%</strong><span data-r="elapsed">0.0 秒</span></div>' +
     '<div class="now" data-r="now"></div>' +
-    '<div class="tip" data-r="tip" tabindex="0" aria-live="off"><span class="pz" aria-hidden="true">▮▮</span>' +
+    '<div class="tip" data-r="tip" tabindex="0" aria-live="off"><button type="button" class="pz" data-r="pz" aria-label="暫停名詞提示" aria-pressed="false">▮▮</button>' +
       '<div class="w" data-r="tw"></div><div class="d" data-r="td"></div><div class="dots" data-r="dots"></div>' +
       '<div class="count"><i data-r="cd"></i></div></div>' +
     '<details data-r="det"><summary>詳細</summary><div class="listwrap"><ul data-r="list"></ul></div></details>' +
     '<div class="failnote" data-r="failnote">有一項讀失敗，控制台停在這裡。原因在紅色那一行下面。修好之後，重新整理瀏覽器再試一次。</div>';
   const tip = root.querySelector("[data-r=tip]");
-  tip.addEventListener("mouseenter", () => setPaused(true));
-  tip.addEventListener("mouseleave", () => setPaused(false));
-  tip.addEventListener("focus", () => setPaused(true));
-  tip.addEventListener("blur", () => setPaused(false));
+  tip.addEventListener("mouseenter", () => setHold("hover", true));
+  tip.addEventListener("mouseleave", () => setHold("hover", false));
+  // 鍵盤聚焦到提示本身或它的暫停鍵都算
+  tip.addEventListener("focusin", () => setHold("focus", true));
+  tip.addEventListener("focusout", (e) => { if (!tip.contains(e.relatedTarget)) setHold("focus", false); });
+  root.querySelector("[data-r=pz]").addEventListener("click", () => setHold("manual", !holds.manual));
 }
 const R = (k) => state.root.querySelector("[data-r=" + k + "]");
 
-function setPaused(p) { tipPaused = p; if (!p) { /* 離開後倒數從頭來 */ restartCountdown(); } }
+// 三種停住的來源：游標、鍵盤聚焦、暫停鍵。任一個成立就停
+const holds = { hover: false, focus: false, manual: false };
+let grace = 0; // 全部放開之後，再等 1 秒才換下一則；下一則從 6 秒起算
+function setHold(src, on) {
+  holds[src] = on;
+  tipPaused = holds.hover || holds.focus || holds.manual;
+  if (!tipPaused && grace === 0) grace = 1000;
+  if (tipPaused) grace = 0;
+  paintTip();
+}
+function paintTip() {
+  const tip = R("tip"); if (!tip) return;
+  tip.classList.toggle("held", tipPaused);
+  tip.classList.toggle("grace", !tipPaused && grace > 0);
+  const pz = R("pz");
+  pz.textContent = tipPaused ? "▶" : "▮▮";
+  pz.setAttribute("aria-pressed", String(holds.manual));
+  pz.setAttribute("aria-label", holds.manual ? "繼續名詞提示" : "暫停名詞提示");
+}
 function restartCountdown() {
   const cd = R("cd"); if (!cd) return;
   cd.style.setProperty("--tipms", TIP_MS + "ms"); cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = "";
@@ -214,10 +239,14 @@ function start(key) {
   const list = items(s).map((it) => ({ ...it, st: "wait", done: 0, t0: 0, t1: 0 }));
   state = { s, list, t: 0, failed: false, root };
   root.classList.remove("failed-state");
-  tipI = 0; tipPaused = false; showTip();
-  // 提示每 TIP_MS 換一個；暫停時不換
+  tipI = 0; tipPaused = false; grace = 0; holds.hover = holds.focus = holds.manual = false; showTip();
+  // 提示每 TIP_MS 換一個；停住時不換。放開之後等 1 秒換下一則，下一則回到完整 TIP_MS
   let acc = 0;
-  tipTimer = setInterval(() => { if (tipPaused) return; acc += 100; if (acc >= TIP_MS) { acc = 0; tipI++; showTip(); } }, 100);
+  tipTimer = setInterval(() => {
+    if (tipPaused) return;
+    if (grace > 0) { grace -= 100; if (grace <= 0) { grace = 0; acc = 0; tipI++; showTip(); paintTip(); } return; }
+    acc += 100; if (acc >= TIP_MS) { acc = 0; tipI++; showTip(); }
+  }, 100);
   timer = setInterval(tick, 100);
   render();
 }
