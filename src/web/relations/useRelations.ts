@@ -22,6 +22,11 @@ function isResponse(x: unknown): x is RelationsResponse {
   return (r.status === "ok" || r.status === "no-credential") && typeof r.relations === "object" && r.relations !== null;
 }
 
+// /api/relations 的回應（或 /api/load 的 relations 事件）轉成畫面用的狀態。
+export function toRelationsState(body: RelationsResponse): RelationsState {
+  return { phase: "loaded", status: body.status, relations: body.relations };
+}
+
 export async function loadRelations(doFetch: typeof fetch = fetch): Promise<RelationsState> {
   try {
     const res = await doFetch("/api/relations");
@@ -34,7 +39,7 @@ export async function loadRelations(doFetch: typeof fetch = fetch): Promise<Rela
       return { phase: "failed", reason: `回應不是 JSON：${text.slice(0, 500)}` };
     }
     if (!isResponse(parsed)) return { phase: "failed", reason: `回應讀不懂：${text.slice(0, 500)}` };
-    return { phase: "loaded", status: parsed.status, relations: parsed.relations };
+    return toRelationsState(parsed);
   } catch (e) {
     return { phase: "failed", reason: e instanceof Error ? e.message : String(e) };
   }
