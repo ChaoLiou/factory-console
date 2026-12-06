@@ -27,3 +27,6 @@ console.config.json
 .factory/traces/
 # 驗證站的證據（錄影、截圖）。這台機器上的事，PR 留言連到它。錄影進版本控制會把 repo 撐大。
 .factory/evidence/
+
+# Python 的快取檔。誰 import 了工廠的零件就會留下一份。
+__pycache__/
