@@ -607,6 +607,7 @@
   --load-dim: #59636e;
   --load-line: #d1d9e0;
   --load-panel: #ffffff;
+  --load-hl: #9a6700;
   --load-bar-bg: #e6eaef;
   min-height: 100vh;
   display: flex;
@@ -622,6 +623,7 @@
   --load-dim: #8b949e;
   --load-line: #30363d;
   --load-panel: #161b22;
+  --load-hl: #d29922;
   --load-bar-bg: #21262d;
 }
 .loading-screen .load-box {
@@ -833,12 +835,119 @@
   font-size: 14px;
 }
 .loading-screen .tip {
+  position: relative;
   margin-top: 24px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--load-line);
+  padding: 14px 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--load-line);
+  background: var(--load-panel);
   font-size: 13px;
   color: var(--load-dim);
-  min-height: 56px;
+  min-height: 96px;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.loading-screen .tip:focus-visible {
+  outline: 2px solid var(--load-run);
+}
+.loading-screen .tip .w {
+  padding-right: 36px;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.loading-screen .tip .d {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.loading-screen .tip .count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+.loading-screen .tip .count > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--load-run);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: tip-count linear forwards;
+}
+@keyframes tip-count {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+/* 暫停鍵：只有圖示。跑的時候 ▮▮（淡），停住的時候 ▶（黃） */
+.loading-screen .tip .pz {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--load-dim);
+  opacity: 0.55;
+  cursor: pointer;
+  letter-spacing: -2px;
+}
+.loading-screen .tip .pz:hover,
+.loading-screen .tip .pz:focus-visible {
+  opacity: 1;
+}
+.loading-screen .tip .pz:focus-visible {
+  outline: 2px solid var(--load-run);
+}
+/* 停住的三個變化：外框變黃、圖示變 ▶、倒數條停住 */
+.loading-screen .tip.held {
+  border-color: var(--load-hl);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--load-hl) 35%, transparent);
+}
+.loading-screen .tip.held .pz {
+  opacity: 1;
+  color: var(--load-hl);
+  letter-spacing: 0;
+}
+.loading-screen .tip.held .count > i,
+.loading-screen .tip.grace .count > i {
+  animation-play-state: paused;
+  background: var(--load-hl);
+  opacity: 1;
+}
+.loading-screen .tip .dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+.loading-screen .tip .dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--load-line);
+}
+.loading-screen .tip .dots i.on {
+  background: var(--load-run);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen .tip .count > i {
+    animation: none;
+  }
 }
 .tip code,
 .definition code {

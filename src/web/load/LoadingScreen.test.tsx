@@ -211,8 +211,9 @@ describe("LoadingScreen", () => {
     expect(why.querySelector("b")).toBeNull();
     expect(host.textContent).toContain("有一項讀失敗，控制台停在這裡。原因在紅色那一行下面。修好之後，重新整理瀏覽器再試一次。");
     expect(host.textContent).toContain("讀取失敗");
-    // 只有展開收合那一顆，它不送出動作
+    // 這裡名詞讀不到所以沒有暫停鍵；只有展開收合那一顆，它不送出動作
     expect([...host.querySelectorAll("button")].map((b) => b.getAttribute("aria-expanded"))).toEqual(["true"]);
+    expect(host.querySelectorAll("button")).toHaveLength(1);
     expect(host.querySelector("[role=button]")).toBeNull();
     expect(host.querySelector("a")).toBeNull();
   });
@@ -239,7 +240,7 @@ describe("LoadingScreen", () => {
     expect(host.textContent).not.toContain("只在規則檔");
   });
 
-  it("名詞提示每 4 秒換一個", async () => {
+  it("名詞提示每 6 秒換一個", async () => {
     glossary = {
       status: "ok",
       missing: [],
@@ -248,11 +249,11 @@ describe("LoadingScreen", () => {
         { term: "乙", definition: "d2", source: "CONTEXT.md" },
       ],
     };
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     const host = await show(initialLoad(0));
     expect(host.querySelector(".tip")?.textContent).toContain("甲");
     await act(async () => {
-      vi.advanceTimersByTime(4000);
+      vi.advanceTimersByTime(6000);
     });
     expect(host.querySelector(".tip")?.textContent).toContain("乙");
   });
@@ -268,11 +269,11 @@ describe("LoadingScreen", () => {
         { term: "gate", definition: "d2", source: "CONTEXT.md" },
       ],
     };
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     const host = await show(initialLoad(0));
     expect(host.querySelector(".tip b")?.textContent).toBe("站（station）");
     await act(async () => {
-      vi.advanceTimersByTime(4000);
+      vi.advanceTimersByTime(6000);
     });
     expect(host.querySelector(".tip b")?.textContent).toBe("關卡（gate）");
   });
