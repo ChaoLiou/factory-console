@@ -1,0 +1,161 @@
+import { useEffect, useState } from "react";
+import type { Console, LoadEvent, LoadKey, Task } from "../../shared/model.ts";
+import { toRelationsState, type RelationsState } from "../relations/useRelations.ts";
+
+// 七行，順序照 specs/console-loading/design.md 6.1。
+export const LOAD_KEYS: LoadKey[] = ["console", "tasks", "pulls", "specs", "traces", "timeline", "relations"];
+
+export interface LoadLine {
+  key: LoadKey;
+  state: "wait" | "run" | "done" | "fail";
+  done: number | null;
+  total: number | null;
+  runAt: number | null; // performance.now()
+  endAt: number | null;
+  reason: string | null;
+}
+
+export interface LoadState {
+  lines: LoadLine[];
+  failed: boolean;
+  repo: string | null; // console 那一類的 done 帶來的，不等 ready
+  ready: { info: Console; tasks: Task[] } | null;
+  relations: RelationsState;
+  startedAt: number; // performance.now()
+}
+
+// 串流事件，加上前端自己看到的兩種失敗。
+export type LoadAction =
+  | LoadEvent
+  | { type: "http-fail"; reason: string }
+  | { type: "broken"; reason: string };
+
+export function initialLoad(startedAt: number): LoadState {
+  return {
+    lines: LOAD_KEYS.map((key) => ({ key, state: "wait", done: null, total: null, runAt: null, endAt: null, reason: null })),
+    failed: false,
+    repo: null,
+    ready: null,
+    relations: { phase: "loading" },
+    startedAt,
+  };
+}
+
+function patch(s: LoadState, key: LoadKey, f: (l: LoadLine) => LoadLine): LoadState {
+  return { ...s, lines: s.lines.map((l) => (l.key === key ? f(l) : l)) };
+}
+
+function failLines(s: LoadState, pick: (l: LoadLine) => boolean, reason: string, at: number): LoadState {
+  return {
+    ...s,
+    failed: true,
+    lines: s.lines.map((l) => (pick(l) ? { ...l, state: "fail", reason, endAt: at, runAt: l.runAt ?? at } : l)),
+  };
+}
+
+export function reduceLoad(s: LoadState, a: LoadAction, at: number): LoadState {
+  switch (a.type) {
+    case "run":
+      return patch(s, a.key, (l) => (l.state === "wait" ? { ...l, state: "run", runAt: at } : l));
+    case "count":
+      return patch(s, a.key, (l) => ({ ...l, state: l.state === "wait" ? "run" : l.state, runAt: l.runAt ?? at, done: a.done, total: a.total }));
+    case "done": {
+      const next = patch(s, a.key, (l) => ({
+        ...l,
+        state: "done",
+        runAt: l.runAt ?? at,
+        endAt: at,
+        total: a.total ?? l.total,
+        done: a.total === null ? l.done : a.total,
+      }));
+      return a.repo === undefined ? next : { ...next, repo: a.repo };
+    }
+    case "fail":
+      return failLines(s, (l) => l.key === a.key, a.reason, at);
+    case "ready":
+      return { ...s, ready: { info: a.info, tasks: a.tasks } };
+    case "relations":
+      return { ...s, relations: toRelationsState(a.body) };
+    case "http-fail":
+      return failLines(s, (l) => l.key === (s.lines.find((x) => x.state !== "done")?.key ?? "console"), a.reason, at);
+    case "broken": {
+      // 已經有一行失敗（server 送了 fail 再關串流）：原因已經在那一行，不再蓋掉。
+      if (s.failed) return s;
+      // 進去之後才斷：只有關係還沒讀完，不停下來。
+      if (s.ready !== null) {
+        return s.relations.phase === "loading"
+          ? patch({ ...s, relations: { phase: "failed", reason: a.reason } }, "relations", (l) =>
+              l.state === "done" ? l : { ...l, state: "fail", reason: a.reason, endAt: at, runAt: l.runAt ?? at },
+            )
+          : s;
+      }
+      const running = s.lines.filter((l) => l.state === "run");
+      if (running.length > 0) return failLines(s, (l) => l.state === "run", a.reason, at);
+      const first = s.lines.find((l) => l.state !== "done");
+      return failLines(s, (l) => l.key === (first?.key ?? "console"), a.reason, at);
+    }
+  }
+}
+
+const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+// 讀 /api/load，一行一個 JSON。每個事件交給 emit。
+export async function runLoad(doFetch: typeof fetch, emit: (a: LoadAction) => void, signal?: AbortSignal): Promise<void> {
+  try {
+    const res = await doFetch("/api/load", { signal });
+    if (!res.ok) {
+      emit({ type: "http-fail", reason: `讀取失敗：${res.status} ${await res.text()}` });
+      return;
+    }
+    if (!res.body) {
+      emit({ type: "broken", reason: "連線中斷：回應沒有內容" });
+      return;
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    const take = (text: string): boolean => {
+      if (text.trim() === "") return true;
+      try {
+        emit(JSON.parse(text) as LoadEvent);
+        return true;
+      } catch (e) {
+        emit({ type: "broken", reason: `連線中斷：${errorText(e)}` });
+        return false;
+      }
+    };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl = buf.indexOf("\n");
+      while (nl >= 0) {
+        const one = buf.slice(0, nl);
+        buf = buf.slice(nl + 1);
+        if (!take(one)) {
+          await reader.cancel().catch(() => undefined);
+          return;
+        }
+        nl = buf.indexOf("\n");
+      }
+    }
+    buf += dec.decode();
+    if (!take(buf)) return;
+    // 正常結束但事情沒做完（沒有 ready 也沒有 fail、或關係沒到）：當成斷線，由 reducer 判斷標哪幾行。
+    emit({ type: "broken", reason: "連線中斷：串流在讀完之前結束" });
+  } catch (e) {
+    if (signal?.aborted) return;
+    emit({ type: "broken", reason: `連線中斷：${errorText(e)}` });
+  }
+}
+
+// 打開控制台時讀一次。
+export function useLoad(): LoadState {
+  const [state, setState] = useState<LoadState>(() => initialLoad(performance.now()));
+  useEffect(() => {
+    const ctl = new AbortController();
+    void runLoad(fetch, (a) => setState((s) => reduceLoad(s, a, performance.now())), ctl.signal);
+    return () => ctl.abort();
+  }, []);
+  return state;
+}

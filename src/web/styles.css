@@ -598,3 +598,178 @@
 .log-dim {
   opacity: 0.6;
 }
+
+/* 讀取畫面。版面照 specs/console-loading/ui/loading.html，顏色亮暗各一組。 */
+.loading-screen {
+  --load-ok: #1a7f37;
+  --load-run: #0969da;
+  --load-bad: #cf222e;
+  --load-dim: #59636e;
+  --load-line: #d1d9e0;
+  --load-panel: #ffffff;
+  --load-bar-bg: #e6eaef;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  box-sizing: border-box;
+}
+:root[data-mantine-color-scheme="dark"] .loading-screen {
+  --load-ok: #3fb950;
+  --load-run: #58a6ff;
+  --load-bad: #f85149;
+  --load-dim: #8b949e;
+  --load-line: #30363d;
+  --load-panel: #161b22;
+  --load-bar-bg: #21262d;
+}
+.loading-screen .load-box {
+  width: 100%;
+  max-width: 640px;
+}
+.loading-screen .brand {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--load-dim);
+  text-transform: uppercase;
+}
+.loading-screen h1 {
+  margin: 6px 0 2px;
+  font-size: 26px;
+}
+.loading-screen .repo {
+  color: var(--load-dim);
+  font-size: 14px;
+  word-break: break-all;
+  min-height: 20px;
+}
+.loading-screen .progress {
+  margin: 24px 0 8px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--load-bar-bg);
+  overflow: hidden;
+}
+.loading-screen .progress > i {
+  display: block;
+  height: 100%;
+  background: var(--load-run);
+  transition: width 0.2s linear;
+}
+.loading-screen .progress.failed > i {
+  background: var(--load-bad);
+}
+.loading-screen .pct {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--load-dim);
+  font-variant-numeric: tabular-nums;
+}
+.loading-screen .pct strong {
+  font-size: 15px;
+  color: inherit;
+}
+.loading-screen .load-list {
+  margin-top: 20px;
+  border: 1px solid var(--load-line);
+  border-radius: 10px;
+  background: var(--load-panel);
+}
+.loading-screen .load-row {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 14px;
+  border-top: 1px solid var(--load-line);
+  font-size: 15px;
+}
+.loading-screen .load-row:first-child {
+  border-top: 0;
+}
+.loading-screen .ic {
+  font-family: ui-monospace, monospace;
+  text-align: center;
+  line-height: 22px;
+}
+.loading-screen .name {
+  line-height: 22px;
+}
+.loading-screen .sub {
+  display: block;
+  font-size: 12px;
+  color: var(--load-dim);
+  line-height: 18px;
+}
+.loading-screen .meta {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--load-dim);
+  line-height: 22px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.loading-screen .load-row.wait {
+  color: var(--load-dim);
+}
+.loading-screen .load-row.run .ic,
+.loading-screen .load-row.run .meta {
+  color: var(--load-run);
+}
+.loading-screen .load-row.done .ic {
+  color: var(--load-ok);
+}
+.loading-screen .load-row.fail .ic,
+.loading-screen .load-row.fail .meta,
+.loading-screen .load-row.fail .name {
+  color: var(--load-bad);
+}
+.loading-screen .why {
+  grid-column: 2 / 4;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--load-bad);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.loading-screen .tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--load-line);
+  font-size: 11px;
+  color: var(--load-dim);
+  vertical-align: 2px;
+}
+.loading-screen .spin {
+  display: inline-block;
+  animation: load-spin 0.8s steps(8) infinite;
+}
+@keyframes load-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.loading-screen .failnote {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--load-bad);
+  color: var(--load-bad);
+  font-size: 14px;
+}
+.loading-screen .tip {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--load-line);
+  font-size: 13px;
+  color: var(--load-dim);
+  min-height: 56px;
+}
