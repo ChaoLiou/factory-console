@@ -283,6 +283,15 @@ describe("readTraceIndex 工具呼叫", () => {
     expect(t[1]!.failed).toBe(true);
   });
 
+  it("只收 TOOL 的子 span。LLM 不收，沒有 span.kind 的舊 span 當工具", () => {
+    const t = tools(
+      span({ spanId: "c1", parentSpanId: "r1", name: "llm", start: T0, attrs: { "openinference.span.kind": "LLM" } }),
+      span({ spanId: "c2", parentSpanId: "r1", name: "Bash", start: T0, attrs: { "openinference.span.kind": "TOOL", "tool.name": "Bash" } }),
+      span({ spanId: "c3", parentSpanId: "r1", name: "Old", start: T0 }),
+    );
+    expect(t.map((x) => x.name)).toEqual(["Bash", "Old"]);
+  });
+
   it("輸入剛好 300 個字元不截斷，301 個截斷", () => {
     const t = tools(
       span({ spanId: "c1", parentSpanId: "r1", name: "A", start: T0, attrs: { "input.value": "a".repeat(300) } }),
