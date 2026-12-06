@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "16695a9",
-    "commit": "16695a98029a639bc44c662e702fff0a7fbd4209"
+    "version": "280724a",
+    "commit": "280724af8b7a8201a342d2526d23665be8a911cf"
   },
   "tier": "L3",
   "console": {
@@ -105,7 +105,7 @@
     },
     ".factory/trace.py": {
       "mode": "file",
-      "sha256": "5829b333062bf37fff7ce04a6a3f91386afe6a7edb99d102ea767b20cc03c0f4"
+      "sha256": "7c1d593d20e57bd80a7a1c73d7e88e07f5f21a452f4239d685f2bfb9bd5fd78f"
     },
     ".github/workflows/factory-checks.yml": {
       "mode": "file",
