@@ -5,7 +5,8 @@ import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { Home } from "./Home.tsx";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
-import { BLOCKING, useLoad } from "./load/useLoad.ts";
+import { neededKeys } from "./load/pageNeeds.ts";
+import { useLoad } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
@@ -50,10 +51,15 @@ export function App(): ReactNode {
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) return <LoadingScreen state={load} />;
   const state = ready;
-  // P1 暫時：首頁之外的頁，等三類不擋的都 done 才進。任一類 fail 就留在讀取畫面。P2 才放寬成只等那一頁要的。
-  const late = load.lines.filter((l) => !BLOCKING.has(l.key));
-  if (route.page !== "home" && late.some((l) => l.state !== "done")) {
-    return <LoadingScreen state={{ ...load, failed: late.some((l) => l.state === "fail") }} />;
+  // 這一頁要的類逐類看：全部 done 畫那一頁；否則內容區畫讀取畫面，導覽列照舊。
+  const waiting = neededKeys(route).filter((k) => load.lines.find((l) => l.key === k)?.state !== "done");
+  if (waiting.length > 0) {
+    const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
+    return (
+      <Shell info={state.info}>
+        <LoadingScreen state={{ ...load, failed }} only={waiting} />
+      </Shell>
+    );
   }
   if (route.page === "home") {
     return (

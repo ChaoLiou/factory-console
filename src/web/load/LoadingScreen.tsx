@@ -1,13 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Details, fmt, ICON, TEXT } from "./Details.tsx";
 import { Tip } from "./Tip.tsx";
+import type { LoadKey } from "../../shared/model.ts";
 import { BLOCKING, LOAD_KEYS, type LoadLine, type LoadState } from "./useLoad.ts";
 
 const FAIL_NOTE = "有一項讀失敗，控制台停在這裡。原因在紅色那一行下面。修好之後，重新整理瀏覽器再試一次。";
 
 // 整體百分比：擋住進入的四行。done 算 1，有筆數的算 done／total，其他算 0。
-export function percentOf(state: LoadState): number {
-  const blocking = state.lines.filter((l) => BLOCKING.has(l.key));
+// only 給了就只算那幾類（換頁再讀）。
+export function percentOf(state: LoadState, only?: LoadKey[]): number {
+  const blocking = only ? state.lines.filter((l) => only.includes(l.key)) : state.lines.filter((l) => BLOCKING.has(l.key));
   const part = blocking.map((l) => (l.state === "done" ? 1 : l.total ? (l.done ?? 0) / l.total : 0));
   if (blocking.length === 0) return 0;
   return Math.floor((part.reduce((a, b) => a + b, 0) / blocking.length) * 100);
@@ -55,11 +57,13 @@ function useNow(stop: boolean): number {
   return now;
 }
 
-export function LoadingScreen(props: { state: LoadState }): ReactNode {
-  const { state } = props;
+// only：只列那幾類，進度與已完成幾項也只算那幾類。不給就是全部七類。
+export function LoadingScreen(props: { state: LoadState; only?: LoadKey[] }): ReactNode {
+  const { state, only } = props;
   const now = useNow(state.failed);
-  const pct = percentOf(state);
-  const current = currentLine(state.lines);
+  const pct = percentOf(state, only);
+  const lines = only ? state.lines.filter((l) => only.includes(l.key)) : state.lines;
+  const current = currentLine(lines);
   return (
     <div className={`loading-screen${state.failed ? " failed-state" : ""}`}>
       <div className="load-box">
@@ -74,7 +78,7 @@ export function LoadingScreen(props: { state: LoadState }): ReactNode {
           <span>{((now - state.startedAt) / 1000).toFixed(1)} 秒</span>
         </div>
         {current ? <Now line={current} /> : null}
-        <Details lines={state.lines} failed={state.failed} now={now} />
+        <Details lines={lines}failed={state.failed} now={now} />
         {state.failed ? <div className="failnote">{FAIL_NOTE}</div> : null}
         <Tip />
       </div>

@@ -36,6 +36,21 @@ function stubLoad(events: LoadEvent[]): void {
   });
 }
 
+// 串流送完這些事件之後不關，模擬「還在讀」。關掉的話前端會把沒讀完的類標成斷線失敗。
+function stubOpenLoad(events: LoadEvent[]): void {
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url !== "/api/load") return new Response("nope", { status: 500 });
+    const enc = new TextEncoder();
+    return new Response(
+      new ReadableStream<Uint8Array>({
+        start(c) {
+          for (const e of events) c.enqueue(enc.encode(`${JSON.stringify(e)}\n`));
+        },
+      }),
+    );
+  });
+}
+
 beforeEach(() => {
   window.location.hash = "";
 });
@@ -100,6 +115,83 @@ describe("App 接上 useLoad", () => {
     const host = await mount();
     expect(host.querySelector(".loading-screen")).not.toBeNull();
     expect(host.textContent).toContain("規格讀不了");
+  });
+
+  describe("換頁再讀：內容區依那一頁要的畫讀取畫面", () => {
+    const ready: LoadEvent[] = [{ type: "ready", info, tasks: [] }];
+    const done = (...keys: ("specs" | "traces" | "relations")[]): LoadEvent[] =>
+      keys.map((key) => ({ type: "done", key, total: null }) as LoadEvent);
+    const listed = (host: HTMLElement): string[] => [...host.querySelectorAll("[data-key]")].map((e) => e.getAttribute("data-key")!);
+    const expandAll = async (host: HTMLElement): Promise<void> => {
+      const b = host.querySelector<HTMLElement>("button[aria-expanded]");
+      if (b?.getAttribute("aria-expanded") === "false") {
+        await act(async () => {
+          b.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        });
+      }
+    };
+
+    it("一，規格頁、specs 還在讀：內容區是讀取畫面、導覽列在、只列 specs", async () => {
+      window.location.hash = "#/specs/console";
+      stubOpenLoad([...ready, { type: "run", key: "specs" }]);
+      const host = await mount();
+      expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
+      expect(host.querySelector("aside.shell-side nav")).not.toBeNull();
+      await expandAll(host);
+      expect(listed(host)).toEqual(["specs"]);
+    });
+
+    it("二，specs 變 done：畫規格頁，找不到讀取畫面", async () => {
+      window.location.hash = "#/specs/console";
+      stubOpenLoad([...ready, ...done("specs")]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).toBeNull();
+      expect(host.querySelector("aside.shell-side")).not.toBeNull();
+    });
+
+    it("三，任務頁、只有 traces 還在讀：只列 traces", async () => {
+      window.location.hash = "#/task/5";
+      stubOpenLoad([...ready, ...done("specs", "relations"), { type: "run", key: "traces" }]);
+      const host = await mount();
+      expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
+      await expandAll(host);
+      expect(listed(host)).toEqual(["traces"]);
+    });
+
+    it("四，首頁、不擋的三類都還在讀：直接畫首頁", async () => {
+      stubOpenLoad([...ready, { type: "run", key: "specs" }, { type: "run", key: "traces" }, { type: "run", key: "relations" }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).toBeNull();
+      expect(host.textContent).toContain("產品產線");
+    });
+
+    it("五，規格頁、traces 還在讀但 specs 已 done：直接畫規格頁", async () => {
+      window.location.hash = "#/specs";
+      stubOpenLoad([...ready, ...done("specs"), { type: "run", key: "traces" }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).toBeNull();
+    });
+
+    it("六，要的那類 fail：原因原文、重新整理說明、沒有 button、導覽列在", async () => {
+      window.location.hash = "#/specs";
+      const reason = "規格讀不了 <b>粗</b>";
+      stubOpenLoad([...ready, { type: "fail", key: "specs", reason }, { type: "run", key: "traces" }]);
+      const host = await mount();
+      const screen = host.querySelector(".shell-main .loading-screen")!;
+      expect(screen).not.toBeNull();
+      expect(screen.textContent).toContain(reason);
+      expect(screen.querySelector(".why b")).toBeNull();
+      expect(screen.textContent).toContain("重新整理瀏覽器再試一次");
+      expect([...screen.querySelectorAll("button")].map((b) => b.getAttribute("aria-expanded"))).not.toContain(null);
+      expect(host.querySelector("aside.shell-side nav a")).not.toBeNull();
+    });
+
+    it("七，不擋類 fail 而網址是首頁：首頁照畫，沒有讀取畫面", async () => {
+      stubLoad([...ready, { type: "fail", key: "specs", reason: "壞了" }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).toBeNull();
+      expect(host.textContent).toContain("產品產線");
+    });
   });
 
   it("ready 還沒到就畫讀取畫面", async () => {
