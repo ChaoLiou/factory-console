@@ -4,32 +4,35 @@ requirements（f1f1898）與 design（1a6e691）已核准。design 第 11 節兩
 
 兩塊，L2 等 L1。
 
-- [ ] 1. L1 讀取串流
-- [ ] 1.1 共用型別
+- [x] 1. L1 讀取串流
+- [x] 1.1 共用型別
   - `src/shared/model.ts` 加 `LoadKey`、`LoadEvent`，照 design 6.1（`done` 帶選填的 `repo`）
   - `/api/relations` 的回應形狀沒有具名型別的話，補一個 `RelationsResponse`，形狀不變
   - 可觀察完成狀態：`model.ts` 匯出 `LoadKey`、`LoadEvent`、`RelationsResponse`；`npm run build` 過
   - _Requirements: 1.2, 2.2_
   - _Boundary: L1 讀取串流_
-- [ ] 1.2 讀取來源回報筆數
+  - _偏離原計畫：`RelationsResponse` 在 `model.ts` 本來就有具名型別，沒有新增，只新增 `LoadKey`、`LoadEvent`_
+- [x] 1.2 讀取來源回報筆數
   - `ReadSource.listPulls`、`listSpecFiles` 加選填的 `onProgress(done, total)`；拿到清單後先呼叫 `(0, total)`，每讀完一筆呼叫一次
   - `github.ts`、`seed.ts` 都實作
   - 可觀察完成狀態：測試裡傳一個記錄用的 `onProgress`，收到的最後一次是 `(total, total)`，0 筆時只收到 `(0, 0)`；不傳時既有測試全過
   - _Requirements: 1.4, 2.1_
   - _Boundary: L1 讀取串流_
-- [ ] 1.3 抽出組任務與讀關係的函式
+- [x] 1.3 抽出組任務與讀關係的函式
   - `read.ts` 裡 `/api/tasks` 組 `Task[]` 與 `/api/relations` 讀關係的那兩段各抽成一個函式，收選填的「每讀完一筆」回報
   - 可觀察完成狀態：`/api/tasks`、`/api/relations` 的既有測試不改一行就全過
   - _Requirements: 2.2, 5.3_
   - _Boundary: L1 讀取串流_
-- [ ] 1.4 `/api/load`
+  - _偏離原計畫：組任務抽成兩個函式，`readTimelines`（逐筆讀時間線並回報）與 `assembleTasks`（用讀好的資料組 `Task[]`），再加 `readRelations`，共三個。設計寫「組任務」一個函式，但 `/api/load` 的 `timeline` 要在 `pulls`、`specs` 讀完之前就開始，所以讀時間線與組任務不能綁在一起_
+- [x] 1.4 `/api/load`
   - 新增 `src/server/routes/load.ts`，在 `app.ts` 掛上，經過 `guard.ts`
   - 七類的開始順序、`count`、`done`、`fail`、`ready`、`relations` 照 design 6.1 那張規則表
   - 標頭 `Content-Type: application/x-ndjson`、`Cache-Control: no-store`
   - 可觀察完成狀態：`load.test.ts` 用假的 `ReadSource` 驗 design 第 9 節 L1 的七列：事件順序、0 筆、讀到一半丟例外（有 `fail` 帶原文、沒有 `ready`）、關係一筆失敗（照樣有 `ready` 與 `relations`）、沒有 reader（`tasks` 送 `fail`「找不到讀取來源」）、`ready` 與 `relations` 跟既有三條路由回的一樣、Host 或 Origin 不是本機時擋掉
   - _Requirements: 1.1, 1.2, 1.4, 2.1, 2.2, 4.1, 4.2, 4.3, 5.1, 5.3_
   - _Boundary: L1 讀取串流_
-- [ ] 1.5 預覽讀慢一點
+  - _偏離原計畫：「Host 或 Origin 不是本機時擋掉」只測了 Host。`guard.ts` 的 Origin 檢查只套在 POST，`/api/load` 是 GET，跟既有 GET 路由一樣只擋 Host。沒有改 `guard.ts`_
+- [x] 1.5 預覽讀慢一點
   - `config.ts` 讀 `CONSOLE_SEED_DELAY_MS`，只在 `seed` 模式生效；`seed.ts` 每讀一筆（PR、規格檔案、時間線、關係）等那麼多毫秒
   - `.factory/contract.json`：`preview.up_command` 改成 `npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start`；`allowance` 加一項 `{ "kind": "selector", "value": ".loading-screen", "why": "讀取畫面的秒數與百分比每次都不同" }`，`allowance_why` 改成三項
   - 可觀察完成狀態：`config.ts` 的測試驗 `github` 模式下設了這個變數也是 0；`contract.json` 是合法 JSON 且含上面兩處改動

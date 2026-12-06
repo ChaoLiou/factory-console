@@ -1,6 +1,6 @@
 import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
-import type { DispatchRecord, Task } from "../../shared/model.ts";
+import type { DispatchRecord, RelationsResponse, Task } from "../../shared/model.ts";
 import { readGlossary } from "../glossary/glossary.ts";
 import { deriveLine } from "../line/derive.ts";
 import { derivePlace } from "../line/place.ts";
@@ -10,7 +10,7 @@ import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
 import { computeWaiting } from "../line/waiting.ts";
 import { relate, type RawResult } from "../relations/relate.ts";
-import type { IssueRef, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
+import type { IssueRef, OnProgress, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
 import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
 
 // B3 要的兩樣東西：派工表（啟動時讀好）與派工紀錄（每一次請求重讀）。
@@ -68,6 +68,59 @@ function toTask(
   };
 }
 
+type Timeline = Awaited<ReturnType<ReadSource["getTimeline"]>>;
+
+// 每一筆任務的時間線。先回報 (0, 總數)，每讀完一筆再回報一次。
+export async function readTimelines(
+  reader: ReadSource,
+  issues: IssueRef[],
+  onProgress?: OnProgress,
+): Promise<Timeline[]> {
+  onProgress?.(0, issues.length);
+  let done = 0;
+  return Promise.all(
+    issues.map(async (i) => {
+      const timeline = await reader.getTimeline(i.number);
+      onProgress?.(++done, issues.length);
+      return timeline;
+    }),
+  );
+}
+
+// 組 /api/tasks 的 Task[]。資料都讀好了，這裡不碰 reader。timelines 與 issues 一一對應。
+export function assembleTasks(
+  issues: IssueRef[],
+  timelines: Timeline[],
+  pulls: PullInfo[],
+  specs: SpecFile[],
+  line: LineContext,
+  traces: TraceIndex,
+): Task[] {
+  return issues.map((i, k) => toTask(i, timelines[k] ?? [], pulls, specs, line, traces));
+}
+
+// /api/relations 的回應。每一筆各自成敗：一筆失敗只標那一筆，不丟例外。
+export async function readRelations(
+  reader: ReadSource,
+  issues: IssueRef[],
+  onProgress?: OnProgress,
+): Promise<RelationsResponse> {
+  const results: Record<number, RawResult> = {};
+  onProgress?.(0, issues.length);
+  let done = 0;
+  await Promise.all(
+    issues.map(async (i) => {
+      try {
+        results[i.number] = { ok: true, raw: await reader.getRelations(i.number) };
+      } catch (e) {
+        results[i.number] = { ok: false, reason: e instanceof Error ? e.message : String(e) };
+      }
+      onProgress?.(++done, issues.length);
+    }),
+  );
+  return { status: "ok", relations: relate(issues, results) };
+}
+
 // 重讀一筆任務現在的樣子。送出動作前 server 用它重算，不信畫面。
 export async function loadTask(reader: ReadSource, line: LineContext, number: number): Promise<Task | undefined> {
   const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
@@ -121,10 +174,8 @@ export function registerReadRoutes(
     try {
       const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
       const traces = line.traces();
-      const tasks = await Promise.all(
-        issues.map(async (i) => toTask(i, await reader.getTimeline(i.number), pulls, specs, line, traces)),
-      );
-      return c.json({ tasks });
+      const timelines = await readTimelines(reader, issues);
+      return c.json({ tasks: assembleTasks(issues, timelines, pulls, specs, line, traces) });
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
@@ -140,17 +191,7 @@ export function registerReadRoutes(
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
-    const results: Record<number, RawResult> = {};
-    await Promise.all(
-      issues.map(async (i) => {
-        try {
-          results[i.number] = { ok: true, raw: await reader.getRelations(i.number) };
-        } catch (e) {
-          results[i.number] = { ok: false, reason: e instanceof Error ? e.message : String(e) };
-        }
-      }),
-    );
-    return c.json({ status: "ok", relations: relate(issues, results) });
+    return c.json(await readRelations(reader, issues));
   });
 
   app.get("/api/tasks/:number", async (c) => {

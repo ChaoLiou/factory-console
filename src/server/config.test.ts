@@ -63,6 +63,27 @@ describe("loadConfig", () => {
     expect(cfg.source).toBe("seed");
   });
 
+  it("CONSOLE_SEED_DELAY_MS：seed 模式讀它，沒設是 0", () => {
+    const raw = { repo: "a/b", local_path: "/x" };
+    const on = loadConfig({ root: tmp(), env: { CONSOLE_SOURCE: "seed", CONSOLE_SEED_DELAY_MS: "40" }, raw });
+    expect(on.seed_delay_ms).toBe(40);
+    expect(loadConfig({ root: tmp(), env: { CONSOLE_SOURCE: "seed" }, raw }).seed_delay_ms).toBe(0);
+  });
+
+  it("CONSOLE_SEED_DELAY_MS：github 模式下設了也是 0", () => {
+    const raw = { repo: "a/b", local_path: "/x" };
+    const cfg = loadConfig({ root: tmp(), env: { CONSOLE_SEED_DELAY_MS: "40" }, raw });
+    expect(cfg.source).toBe("github");
+    expect(cfg.seed_delay_ms).toBe(0);
+  });
+
+  it("CONSOLE_SEED_DELAY_MS：不是非負整數就當沒設", () => {
+    const raw = { repo: "a/b", local_path: "/x" };
+    for (const v of ["abc", "-5", "1.5", ""]) {
+      expect(loadConfig({ root: tmp(), env: { CONSOLE_SOURCE: "seed", CONSOLE_SEED_DELAY_MS: v }, raw }).seed_delay_ms).toBe(0);
+    }
+  });
+
   it("local_path 沒給時，從 root 往上找第一個有 .factory/manifest.json 的目錄", () => {
     const factory = factoryWithOrigin("https://github.com/acme/widget.git");
     const root = join(factory, ".factory", "console");

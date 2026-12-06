@@ -70,7 +70,7 @@ async function main(): Promise<void> {
   const octokit = config.source === "github" ? createOctokitFromCredential() : undefined;
   const reader =
     config.source === "seed"
-      ? createSeedSource(join(root, "seed"))
+      ? createSeedSource(join(root, "seed"), { delayMs: config.seed_delay_ms })
       : octokit
         ? createGithubSource({ octokit, owner, repo: name })
         : undefined;

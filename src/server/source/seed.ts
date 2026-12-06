@@ -40,7 +40,10 @@ function walk(dir: string, rel = ""): string[] {
 }
 
 // 讀 seed/ 的來源。回的形狀跟 github.ts 一樣。每一次呼叫重讀。
-export function createSeedSource(seedDir: string): ReadSource {
+// delayMs：預覽用。每讀一筆（PR、規格檔案、時間線、關係）等那麼多毫秒，讀取畫面才錄得到。
+export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {}): ReadSource {
+  const delayMs = opts.delayMs ?? 0;
+  const pause = (): Promise<void> => (delayMs > 0 ? new Promise((r) => setTimeout(r, delayMs)) : Promise.resolve());
   const issues = () => readJson<{ issues: SeedIssue[] }>(join(seedDir, "issues.json")).issues;
   const pulls = () => readJson<{ pulls: SeedPull[] }>(join(seedDir, "pulls.json")).pulls;
   const strip = ({ diff: _diff, ...pull }: SeedPull): PullInfo => pull;
@@ -50,6 +53,7 @@ export function createSeedSource(seedDir: string): ReadSource {
       return issues().map(({ timeline: _t, relations: _r, ...issue }) => issue);
     },
     async getRelations(number): Promise<RawRelations> {
+      await pause();
       const r = issues().find((i) => i.number === number)?.relations;
       const nums = (v: unknown): number[] => (Array.isArray(v) ? v.filter((n): n is number => typeof n === "number") : []);
       return {
@@ -60,10 +64,17 @@ export function createSeedSource(seedDir: string): ReadSource {
       };
     },
     async getTimeline(number) {
+      await pause();
       return issues().find((i) => i.number === number)?.timeline ?? [];
     },
-    async listPulls() {
-      return pulls().map(strip);
+    async listPulls(onProgress) {
+      const all = pulls().map(strip);
+      onProgress?.(0, all.length);
+      for (let i = 0; i < all.length; i++) {
+        await pause();
+        onProgress?.(i + 1, all.length);
+      }
+      return all;
     },
     async getPull(number) {
       const p = pulls().find((x) => x.number === number);
@@ -72,12 +83,18 @@ export function createSeedSource(seedDir: string): ReadSource {
     async getDiff(number) {
       return pulls().find((x) => x.number === number)?.diff;
     },
-    async listSpecFiles(): Promise<SpecFile[]> {
+    async listSpecFiles(onProgress): Promise<SpecFile[]> {
       const root = join(seedDir, "specs");
-      return walk(root).map((rel) => {
+      const rels = walk(root);
+      onProgress?.(0, rels.length);
+      const out: SpecFile[] = [];
+      for (const rel of rels) {
+        await pause();
         const content = readFileSync(join(root, rel), "utf8");
-        return { path: `specs/${rel}`, content, sha: sha1(content) };
-      });
+        out.push({ path: `specs/${rel}`, content, sha: sha1(content) });
+        onProgress?.(out.length, rels.length);
+      }
+      return out;
     },
     async listEvidence(number): Promise<EvidenceFile[]> {
       const dir = join(seedDir, "evidence", `pr-${number}`);

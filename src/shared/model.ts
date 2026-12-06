@@ -215,6 +215,18 @@ export interface RelationsResponse {
   relations: Record<number, Relations>;
 }
 
+// 打開控制台時 /api/load 讀的七類資料。順序照 design 6.1。
+export type LoadKey = "console" | "tasks" | "pulls" | "specs" | "traces" | "timeline" | "relations";
+
+// /api/load 一行一個。名稱與說明不在事件裡，前端照 key 對。
+export type LoadEvent =
+  | { type: "run"; key: LoadKey }
+  | { type: "count"; key: LoadKey; done: number; total: number }
+  | { type: "done"; key: LoadKey; total: number | null; repo?: string } // repo 只有 console 帶
+  | { type: "fail"; key: LoadKey; reason: string }
+  | { type: "ready"; info: Console; tasks: Task[] }
+  | { type: "relations"; body: RelationsResponse };
+
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };
 
 export interface DispatchRun {

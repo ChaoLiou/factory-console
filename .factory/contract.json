@@ -2,7 +2,7 @@
   "contract_version": 1,
   "product_form": "web",
   "preview": {
-    "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed npm start",
+    "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
     "address": "http://127.0.0.1:4870",
     "ready_timeout_seconds": 600
   },
@@ -25,7 +25,12 @@
       "kind": "selector",
       "value": ".log-at",
       "why": "容器 log 每一行的時間欄。真的容器的 log 時間每次都不同"
+    },
+    {
+      "kind": "selector",
+      "value": ".loading-screen",
+      "why": "讀取畫面的秒數與百分比每次都不同"
     }
   ],
-  "allowance_why": "兩項，都在容器那一塊：卡上的「跑了多久」與 log 的時間欄。畫面其他地方只顯示絕對時間，沒有動畫與隨機排序"
+  "allowance_why": "三項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比。畫面其他地方只顯示絕對時間，沒有動畫與隨機排序"
 }

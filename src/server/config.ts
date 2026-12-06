@@ -9,6 +9,8 @@ export interface Config {
   local_path: string;
   port: number;
   source: Source;
+  // 預覽讀慢一點用。只在 seed 模式生效，github 模式一律是 0。
+  seed_delay_ms: number;
   // 工廠的工人留言用的帳號。沒寫就問 gh。
   account?: string;
 }
@@ -22,6 +24,11 @@ export interface RawConfig {
 }
 
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+// 不是非負整數就當沒設。
+function parseDelay(v: string | undefined): number {
+  return v !== undefined && /^\d+$/.test(v) ? Number(v) : 0;
+}
 
 function findFactoryRoot(from: string): string | undefined {
   let dir = resolve(from);
@@ -73,6 +80,7 @@ export function loadConfig(opts: {
     local_path: localPath,
     port: raw.port ?? 4870,
     source,
+    seed_delay_ms: source === "seed" ? parseDelay(env.CONSOLE_SEED_DELAY_MS) : 0,
     ...(raw.account ? { account: raw.account } : {}),
   };
 }
