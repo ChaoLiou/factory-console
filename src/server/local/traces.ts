@@ -109,6 +109,9 @@ function resultOf(m: Map<string, AttrValue>): RoundResult {
 
 function toolOf(span: Json): ToolCallRead | null {
   const m = readAttrs(span);
+  // 有 span.kind 就只收 TOOL（LLM 是模型呼叫，不是工具）。沒有這一格的舊 span 都是工具。
+  const kind = str(m, "openinference.span.kind");
+  if (kind !== null && kind !== "TOOL") return null;
   const name = str(m, "tool.name") ?? (typeof span.name === "string" && span.name !== "" ? span.name : null);
   if (name === null) return null;
   // 以 Unicode 字元計，不是位元組也不是 UTF-16 單元。
