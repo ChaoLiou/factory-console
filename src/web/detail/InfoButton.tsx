@@ -1,5 +1,6 @@
 import { ActionIcon, Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
+import { InlineText } from "./inline-text.tsx";
 import type { GlossaryState } from "./useGlossary.ts";
 
 // i：一顆帶 aria-expanded 的原生按鈕，Enter 與空白鍵本來就能開關。
@@ -29,7 +30,7 @@ export function Definition({ term, glossary }: { term: string; glossary: Glossar
   if (hit) {
     return (
       <MText size="sm" className="definition">
-        {hit.definition}
+        <InlineText text={hit.definition} />
         <MText span size="xs" c="dimmed">　來源：{hit.source}</MText>
       </MText>
     );

@@ -773,3 +773,11 @@
   color: var(--load-dim);
   min-height: 56px;
 }
+.tip code,
+.definition code {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.9em;
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
