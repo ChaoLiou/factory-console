@@ -3,7 +3,7 @@
   "issue": 126,
   "language": "zh-TW",
   "created_at": "2026-12-06T08:22:29Z",
-  "phase": "design-generated",
+  "phase": "tasks-generated",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -14,9 +14,9 @@
       "approved": true
     },
     "tasks": {
-      "generated": false,
+      "generated": true,
       "approved": false
     }
   },
-  "updated_at": "2026-12-06T08:31:32Z"
+  "updated_at": "2026-12-06T08:32:01Z"
 }
