@@ -81,7 +81,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - **要有人補（驗證站的證據）：** 預覽打開首頁、展開詳細列表，錄下很多筆與失敗兩種展開後，版面沒有撐破視窗、橫向沒有捲軸。預覽裡錄不到失敗的話，證據指向 3.2 的測試，並照實寫
 
 - [ ] 4. P4 名詞提示暫停
-- [ ] 4.1 `Tip` 與暫停的節奏
+- [x] 4.1 `Tip` 與暫停的節奏
   - 新增 `src/web/load/Tip.tsx`，從 `LoadingScreen.tsx` 拆出名詞提示，常數 `TIP_MS = 6000`、`TIP_GRACE_MS = 1000`，計時走一個可注入的時鐘
   - 三個停住的來源：游標在卡片上、鍵盤聚焦在卡片或暫停鍵上、暫停鍵按下去。任一成立就停，倒數條停在現在的位置
   - 三個都放開：等一秒，換下一則，下一則從完整六秒起算。等的那一秒內又有來源成立：回到停住，不換
@@ -91,7 +91,10 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.9_
   - _Boundary: P4 名詞提示暫停_
   - 驗證：見 4.3
-- [ ] 4.2 暫停鍵與視覺提示
+- [x] 4.2 暫停鍵與視覺提示
+  - _偏離原計畫：暫停鍵用 Mantine 的 `UnstyledButton`（渲染出來還是 `<button type="button">`），因為 `noDefaultControls.test.ts` 禁止直接寫 `<button>`。_
+  - _偏離原計畫：任務寫「可見文字是空的」又寫「內容只有圖示」，兩句不能同時成立；照後者，測試驗內容只有 ▮▮／▶、沒有中文字。_
+  - _偏離原計畫：停住的 class 加在 `.loading-screen .tip` 底下（`held`、`grace`），倒數條在等的那一秒也停住，照 `ui/loading.html`。_
   - 暫停鍵是 `<button type="button" aria-pressed aria-label="暫停名詞提示">`，內容只有圖示（▮▮，按下去之後是 ▶），沒有說明文字，不呼叫 `fetch`
   - 停住時：卡片外框加 class、圖示換成 ▶、倒數條用 `animation-play-state: paused`。卡片裡不放說明怎麼暫停的文字
   - 第幾則的小圓點，由目前的索引與總數算

@@ -15,6 +15,18 @@ function block(selector: string): string {
   return "";
 }
 
+describe("名詞提示樣式（4.2）", () => {
+  it("prefers-reduced-motion 的規則把倒數條的動畫關掉", () => {
+    const m = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?\})\s*\}/.exec(css);
+    expect(m, "styles.css 沒有 prefers-reduced-motion 的規則").not.toBeNull();
+    expect(m![1]).toMatch(/\.tip \.count > i[^{]*\{[^}]*animation:\s*none;/);
+  });
+
+  it("停住時倒數條 animation-play-state: paused", () => {
+    expect(block(".loading-screen .tip.held .count > i")).toMatch(/animation-play-state:\s*paused;/);
+  });
+});
+
 describe("讀取畫面展開後不跑版（3.3）", () => {
   it("列表容器有 max-height 與 overflow: auto", () => {
     const b = block(".loading-screen .load-list");
