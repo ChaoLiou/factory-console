@@ -663,11 +663,21 @@
   margin-top: 18px;
 }
 .loading-screen .details-toggle {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 0;
   font-size: 13px;
   color: var(--load-dim);
   cursor: pointer;
+}
+.loading-screen .details-toggle::before {
+  content: "▸";
+  display: inline-block;
+  transition: transform 0.15s;
+}
+.loading-screen .details-toggle[aria-expanded="true"]::before {
+  transform: rotate(90deg);
 }
 .loading-screen .grp {
   padding: 6px 14px;
