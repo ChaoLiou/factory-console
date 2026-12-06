@@ -191,6 +191,26 @@ describe("LoadingScreen", () => {
     expect(host.querySelector(".tip")?.textContent).toContain("乙");
   });
 
+  it("同一條定義的中文與英文合成一筆", async () => {
+    glossary = {
+      status: "ok",
+      missing: [],
+      entries: [
+        { term: "站", definition: "d1", source: "CONTEXT.md" },
+        { term: "station", definition: "d1", source: "CONTEXT.md" },
+        { term: "關卡", definition: "d2", source: "CONTEXT.md" },
+        { term: "gate", definition: "d2", source: "CONTEXT.md" },
+      ],
+    };
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const host = await show(initialLoad(0));
+    expect(host.querySelector(".tip b")?.textContent).toBe("站（station）");
+    await act(async () => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(host.querySelector(".tip b")?.textContent).toBe("關卡（gate）");
+  });
+
   it("useGlossary 回 unreadable 時沒有提示那一行", async () => {
     glossary = { status: "unreadable", reason: "讀不到" };
     const host = await show(initialLoad(0));
