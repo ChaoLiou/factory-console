@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { LoadKey } from "../../shared/model.ts";
+import type { GlossaryEntry, LoadKey } from "../../shared/model.ts";
 import { useGlossary } from "../detail/useGlossary.ts";
 import type { LoadLine, LoadState } from "./useLoad.ts";
 
@@ -65,10 +65,25 @@ function useNow(stop: boolean): number {
   return now;
 }
 
+// CONTEXT.md 的 `### 中文 (english)` 解析成兩筆、同一條定義，前後相鄰。提示裡合成一筆。
+function mergePairs(entries: GlossaryEntry[]): { term: string; definition: string }[] {
+  const out: { terms: string[]; definition: string }[] = [];
+  for (const e of entries) {
+    const last = out[out.length - 1];
+    if (last && last.definition === e.definition) last.terms.push(e.term);
+    else out.push({ terms: [e.term], definition: e.definition });
+  }
+  return out.map(({ terms, definition }) => ({
+    term: terms.length > 1 ? `${terms[0]}（${terms.slice(1).join("、")}）` : terms[0]!,
+    definition,
+  }));
+}
+
 function Tip(): ReactNode {
   const glossary = useGlossary();
   const [i, setI] = useState(0);
-  const entries = glossary.phase === "ok" ? glossary.entries.filter((e) => e.source === "CONTEXT.md") : [];
+  const entries =
+    glossary.phase === "ok" ? mergePairs(glossary.entries.filter((e) => e.source === "CONTEXT.md")) : [];
   const count = entries.length;
   useEffect(() => {
     if (count < 2) return;
