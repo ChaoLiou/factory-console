@@ -1,5 +1,7 @@
 import { join, resolve } from "node:path";
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+import { registerLoadRoutes } from "./load.ts";
 import type { Console, LoadEvent, LoadKey, RelationsResponse, Task } from "../../shared/model.ts";
 import { createApp } from "../app.ts";
 import { loadDispatchTable } from "../line/table.ts";
@@ -143,6 +145,19 @@ describe("GET /api/load：事件順序", () => {
     for (const k of BLOCKING) expect(idx(evs, "done", k)).toBeLessThan(ready);
     expect(idx(evs, "done", "relations")).toBeGreaterThan(ready);
     expect(idx(evs, "relations")).toBeGreaterThan(idx(evs, "done", "relations"));
+  });
+
+  it("specs、traces 在 ready 之前就完成：relations 事件是最後一個", async () => {
+    const reader = fakeReader({
+      listPulls: async (onProgress) => {
+        await sleep(60);
+        onProgress?.(0, 0);
+        return [];
+      },
+    });
+    const evs = await events(make(reader));
+    expect(idx(evs, "tasks")).toBe(-1);
+    expect(evs[evs.length - 1]?.type).toBe("relations");
   });
 
   it("done 帶筆數：tasks 是任務數，沒有筆數的 console 與 traces 是 null", async () => {
@@ -296,18 +311,45 @@ describe("GET /api/load：先讀與後讀", () => {
   });
 
   it("五，擋住進入的四類各丟一次例外：有 fail、沒有 ready、串流關掉", async () => {
-    const boom = (key: LoadKey, patch: Partial<ReadSource>) => async () => {
-      const evs = await events(make({ ...fakeReader(), ...patch } as ReadSource));
-      expect(evs.some((e) => e.type === "fail" && e.key === key)).toBe(true);
+    const check = (evs: LoadEvent[], key: LoadKey) => {
+      expect(evs).toContainEqual({ type: "fail", key, reason: "x" });
       expect(idx(evs, "ready")).toBe(-1);
       expect(idx(evs, "tasks")).toBe(-1);
     };
-    await boom("tasks", { listTasks: async () => { throw new Error("x"); } })();
-    await boom("pulls", { listPulls: async () => { throw new Error("x"); } })();
-    await boom("timeline", { getTimeline: async () => { throw new Error("x"); } })();
-    // console 同步送 done，沒有讀取來源時丟的是 tasks；console 本身沒有會丟的讀取，改驗它在最前且 done
-    const evs = await events(make(fakeReader()));
-    expect(evs[1]).toMatchObject({ type: "done", key: "console" });
+    const boom = async (key: LoadKey, patch: Partial<ReadSource>) =>
+      check(await events(make({ ...fakeReader(), ...patch } as ReadSource)), key);
+    const x = async () => {
+      throw new Error("x");
+    };
+    await boom("tasks", { listTasks: x });
+    await boom("pulls", { listPulls: x });
+    await boom("timeline", { getTimeline: x });
+    // console：讀控制台設定丟例外。串流要關掉，不能掛到別的類上
+    const app = new Hono();
+    registerLoadRoutes(app, {
+      reader: fakeReader(),
+      line: undefined,
+      consoleInfo: () => {
+        throw new Error("x");
+      },
+    });
+    const text = await (await app.request("/api/load")).text();
+    const evs = text.split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as LoadEvent);
+    check(evs, "console");
+    expect(evs.filter((e) => e.type === "fail")).toHaveLength(1);
+  });
+
+  it("用真資料再組一次丟例外：標在 tasks，原因原文，不標 specs，沒有 tasks 事件", async () => {
+    const evs = await events(
+      make(fakeReader({ listSpecFiles: slowSpecs }), true, () => ({
+        get: () => {
+          throw new Error("組不起來");
+        },
+      })),
+    );
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "tasks")).toBe(-1);
+    expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "tasks", reason: "組不起來" }]);
   });
 
   it("六，空的規格與空的動作紀錄組任務清單不丟例外：0 筆與多筆", async () => {

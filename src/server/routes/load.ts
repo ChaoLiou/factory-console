@@ -63,8 +63,14 @@ export function registerLoadRoutes(
 
     async function run(): Promise<void> {
       const { reader, line } = opts;
-      const info = opts.consoleInfo();
       emit({ type: "run", key: "console" });
+      let info: Console;
+      try {
+        info = opts.consoleInfo();
+      } catch (e) {
+        emit({ type: "fail", key: "console", reason: message(e) });
+        return;
+      }
       emit({ type: "done", key: "console", total: null, repo: info.repo });
 
       if (!reader || !line) {
@@ -121,7 +127,8 @@ export function registerLoadRoutes(
               try {
                 emit({ type: "tasks", tasks: assembleTasks(issues, timelines, pulls, s.v, line, t.v) });
               } catch (e) {
-                emit({ type: "fail", key: "specs", reason: message(e) });
+                // 壞的是組任務清單，標在 tasks，原因照原文。
+                emit({ type: "fail", key: "tasks", reason: message(e) });
               }
             });
 

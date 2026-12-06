@@ -23,7 +23,7 @@ P3、P4 都會動 `LoadingScreen.tsx`（P4 把名詞提示拆去 `Tip.tsx`）。
   - _Boundary: P1 先讀與後讀_
   - 驗證：沒有可操作的畫面。證據指向測試
 - [x] 1.2 `/api/load` 改分類
-  - _偏離原計畫：第五件事「擋住進入的四類各丟一次例外」中 `console` 沒有會丟例外的讀取（它只讀設定，同步送 done），測試只驗 `tasks`、`pulls`、`timeline` 三類，`console` 驗它在最前且 done。另外 `tasks` 事件用真資料組時若丟例外，送 `specs` 的 fail（不擋類），不送 `tasks` 事件；設計沒寫這一條，是猜的。_
+  - _偏離原計畫：讀控制台設定（`consoleInfo`）原本在串流外丟例外，現在包起來，丟了就送 `console` 的 fail 並關串流，第五件事四類都驗得到。另外用真資料再組任務清單時若丟例外，設計沒寫；照廠主退回的「標在真正壞的那一項」，送 `tasks` 的 fail（原因原文），不送 `tasks` 事件。_
   - `src/server/routes/load.ts`：`console`、`tasks`、`pulls`、`timeline` 擋住進入；`specs`、`traces`、`relations` 不擋；開始順序照 design 6.1 那張表
   - `ready` 在四類都 `done` 之後送，用空的規格檔案清單與空的動作紀錄索引（`get` 回空陣列）組任務清單
   - `specs` 與 `traces` 都 `done` 之後，用真的資料再組一次，送一次 `tasks` 事件，在 `ready` 之後；兩類在 `ready` 之前就都完成的話，`ready` 直接帶完整的，不送 `tasks` 事件
