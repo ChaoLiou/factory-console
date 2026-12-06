@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "8bee763",
-    "commit": "8bee7633a66f815084728a3eddaa90e300cfa3ce"
+    "version": "1dbf969",
+    "commit": "1dbf969561129466122373aaaaa832bcb8bdace6"
   },
   "tier": "L3",
   "console": {
@@ -101,7 +101,7 @@
     },
     ".factory/tools.json": {
       "mode": "file",
-      "sha256": "ecfcb7d527b4933b298432d9c2cc09d8ad6994d51dec26af4169cbae8aa43b66"
+      "sha256": "9e1f19d68e1bbb516b2b8e7228d6bb35b766191e8a42d8bd1e1b05532b65dfa0"
     },
     ".factory/trace.py": {
       "mode": "file",
