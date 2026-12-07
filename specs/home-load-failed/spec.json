@@ -3,7 +3,7 @@
   "issue": 151,
   "language": "zh-TW",
   "created_at": "2026-12-07T00:00:00Z",
-  "phase": "design-generated",
+  "phase": "tasks-generated",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -14,11 +14,11 @@
       "approved": true
     },
     "tasks": {
-      "generated": false,
-      "approved": false
+      "generated": true,
+      "approved": true
     }
   },
-  "updated_at": "2026-12-07T01:25:06Z",
+  "updated_at": "2026-12-07T01:25:47Z",
   "preapproved": {
     "quote": "確定，後面的都先核准",
     "source": "Claude Code 對話，2026-12-07，看過預先核准的嚴重性之後確認（#151）",
