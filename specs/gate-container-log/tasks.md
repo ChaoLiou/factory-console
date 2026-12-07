@@ -13,8 +13,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 5.4_
   - _Boundary: G1 判斷狀況_
 
-- [ ] 2. 容器有狀況那一塊
-- [ ] 2.1 寫 `GateContainerAlert` 元件
+- [x] 2. 容器有狀況那一塊
+- [x] 2.1 寫 `GateContainerAlert` 元件
   - 新增 `src/web/gate/GateContainerAlert.tsx`（`#172` 已建決定頁目錄的話放進同一個）：外殼呼叫 `useContainers(task.number)`；`GateContainerAlertView({ task, state })` 畫面本身
   - `gateAlerts` 回空陣列就回 `null`，不留空位
   - 紅色虛線框，標題前有「✕」；主標題「容器有狀況」，副標題放狀況種類；一行「來自 Docker，不是 GitHub」
@@ -27,6 +27,8 @@
   - 驗證：沒有可操作的畫面（還沒有頁面掛它），證據指向測試
   - 可觀察完成狀態：`npm test` 的 `GateContainerAlert.test.tsx` 通過，且涵蓋：無狀況時渲染結果是空的、沒有任何節點；三種各自的文字與圖示；三種同時成立時三條都在；只有第三種且沒有容器時有那句話、沒有 log 區；有容器時有 `ContainerCard`；`loading` 時不出現「沒有容器」；`<script>` 字樣以文字出現；整塊沒有 `button` 元素；有連結；有「來自 Docker，不是 GitHub」；讀容器失敗不丟例外。`git diff` 沒有動到 `ContainerCard.tsx`、`LogView.tsx`、`useContainers.ts`、`src/server/`
   - 驗證站證據：亮暗兩種模式下圖示加文字、log 往上捲不被拉回、決定按鈕不被推開。**這幾項要真瀏覽器，等 4.1 掛上頁面之後才錄得到**
+  - _偏離原計畫：詳細頁路由是 hash（`#/task/<編號>`），`data-block="container"` 只是標記，沒有錨點捲動。連結指向 `#/task/<編號>`，並帶 `data-block-target="container"`，不會自動捲到容器那一塊_
+  - _偏離原計畫：G1 的 `container-failed` 與 `docker-unreadable` 互斥（stale 取代容器失敗），所以「三種同時成立」實際只有兩兩組合。測試照 `gateAlerts` 的實際行為寫_
   - _Requirements: 1.5, 2.2, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.5, 5.7_
   - _Boundary: G2 容器有狀況那一塊_
 
