@@ -1,14 +1,15 @@
 # 實作任務 — console-nav
 
-- [ ] 1. A. 導覽元件
-- [ ] 1.1 `navModel`：路由對到哪一格亮與麵包屑
+- [x] 1. A. 導覽元件
+- [x] 1.1 `navModel`：路由對到哪一格亮與麵包屑
   - 新增 `src/web/nav/navModel.ts`，依 `design.md` 6.1 的表實作 `navModel(route)`
   - 新增 `src/web/nav/navModel.test.ts`，逐列對照那張表
   - 可觀察完成狀態：測試涵蓋五種路由。`home`、`specs` 的 `crumbs` 是空；`spec` 的 `current` 是 `specs`、`crumbs` 三段且只有最後一段 `href` 是 `null`；`task` 的 `current` 是 `null`、`crumbs` 兩段；編號不是正整數時最後一段寫原字；名稱很長時原字不被截斷
   - _Requirements: 1.6, 1.7, 3.1, 3.2, 3.3_
   - _Boundary: A. 導覽元件_
-- [ ] 1.2 `MainNav`、`Breadcrumb`、`NavBar` 與樣式
+- [x] 1.2 `MainNav`、`Breadcrumb`、`NavBar` 與樣式
   - 新增 `src/web/nav/NavBar.tsx`：`MainNav`（`aria-label="主導覽"`，兩個 `<a>`）、`Breadcrumb`（`aria-label="麵包屑"`，有序清單）、`NavBar`（收 `route`，呼叫 `navModel`）
+  - _偏離原計畫：`src/web/noDefaultControls.test.ts` 禁止直接寫 `<ol>`，所以有序清單用 Mantine `List type="ordered"`，輸出仍是 `<ol>`。測試因此要包 `MantineProvider`_
   - 在 `src/web/styles.css` 加導覽與麵包屑的樣式：容許換行、長字換行，不出現橫向捲動
   - 新增 `src/web/nav/NavBar.test.tsx`
   - 可觀察完成狀態：測試看得到主導覽恰好兩個連結，網址是 `#/` 與 `#/specs`，文字是「首頁」「規格列表」；任一路由下最多一個 `aria-current="page"`，`task` 路由下主導覽裡沒有；輸出裡沒有 `button`；`crumbs` 為空時不畫麵包屑；`styles.css` 的導覽與麵包屑規則含 `flex-wrap: wrap` 與 `overflow-wrap`
