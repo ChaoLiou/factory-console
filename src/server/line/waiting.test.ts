@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SpecFile } from "../source/types.ts";
-import { computeWaiting } from "./waiting.ts";
+import { computeWaiting, computeWaitingItems } from "./waiting.ts";
 
 function specJson(feature: string, issue: number | undefined, gates: Record<string, [boolean, boolean]>): SpecFile {
   const approvals = Object.fromEntries(
@@ -52,6 +52,34 @@ describe("等廠主", () => {
   it("兩個條件同時成立就兩條", () => {
     const specs = [specJson("a", 2, { requirements: [true, false] })];
     expect(computeWaiting(open(2), ["fac-wont-do"], specs)).toEqual(["關掉任務", "核准或退回 requirements"]);
+  });
+
+  it("waiting_items：三種 kind 各有例子，spec-gate 帶 gate", () => {
+    const specs = [specJson("a", 2, { requirements: [true, true], design: [true, false] })];
+    expect(computeWaitingItems(open(1), ["fac-needs-info"], [])).toEqual([
+      { kind: "triage-question", text: "回答分辨站的提問" },
+    ]);
+    expect(computeWaitingItems(open(2), [], specs)).toEqual([
+      { kind: "spec-gate", text: "核准或退回 design", gate: "design" },
+    ]);
+    expect(computeWaitingItems(open(1), ["fac-needs-decision"], [])).toEqual([
+      { kind: "other", text: "決定送回分辨或判定不做" },
+    ]);
+  });
+
+  it("waiting_items：沒見過的標籤得到 other，fac-evidence 與 fac-wont-do 也是 other", () => {
+    expect(computeWaitingItems(open(1), ["fac-evidence", "fac-wont-do"], []).map((i) => i.kind)).toEqual(["other", "other"]);
+    expect(computeWaitingItems(open(1), ["fac-brand-new"], [])).toEqual([]);
+  });
+
+  it("waiting_items 與 waiting 同長、text 逐一相同", () => {
+    const specs = [specJson("a", 2, { requirements: [true, false], design: [true, false] })];
+    const labels = ["fac-needs-info", "fac-evidence", "fac-wont-do"];
+    const items = computeWaitingItems(open(2), labels, specs);
+    const texts = computeWaiting(open(2), labels, specs);
+    expect(items).toHaveLength(texts.length);
+    expect(items.map((i) => i.text)).toEqual(texts);
+    expect(items.map((i) => i.kind)).toEqual(["triage-question", "other", "other", "spec-gate", "spec-gate"]);
   });
 
   it("關掉的任務不在等廠主", () => {

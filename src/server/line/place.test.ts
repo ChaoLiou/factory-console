@@ -7,7 +7,7 @@ import type { IssueRef, SpecFile, TimelineEvent } from "../source/types.ts";
 import { deriveLine } from "./derive.ts";
 import { derivePlace } from "./place.ts";
 import { loadDispatchTable } from "./table.ts";
-import { computeWaiting } from "./waiting.ts";
+import { computeWaiting, computeWaitingItems } from "./waiting.ts";
 
 const table = loadDispatchTable(resolve(import.meta.dirname, "..", "..", ".."));
 
@@ -54,6 +54,7 @@ function place(c: Case, number = 7): Place | null {
     table,
     dispatch,
     waiting,
+    waiting_items: computeWaitingItems(issue, statusLabels, specs),
     account: null,
     traces: { get: () => [] },
   });

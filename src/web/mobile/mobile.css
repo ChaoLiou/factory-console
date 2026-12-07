@@ -54,6 +54,37 @@
   font-size: 13px;
 }
 
+.m-card {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid #ced4da;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.m-card p {
+  margin: 0 0 6px;
+}
+
+.m-card-kind {
+  font-weight: 700;
+}
+
+.m-card-wait {
+  font-size: 13px;
+}
+
+.m-card-go {
+  justify-content: center;
+  border: 1px solid #1971c2;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.m-card-desktop {
+  font-size: 13px;
+}
+
 .m-nav {
   display: grid;
   grid-template-columns: 1fr;

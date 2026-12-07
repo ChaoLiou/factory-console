@@ -11,7 +11,7 @@ import { useClock } from "./poll/clock.ts";
 import { usePoll } from "./poll/usePoll.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
-import { useLoad } from "./load/useLoad.ts";
+import { useLoad, type LoadState } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { NavBar } from "./nav/NavBar.tsx";
@@ -20,6 +20,7 @@ import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
+import { MobileHome, useSpecRefs } from "./mobile/MobileHome.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
 import { useAnchorScroll } from "./useAnchorScroll.ts";
 import { useIsMobile } from "./useIsMobile.ts";
@@ -47,6 +48,14 @@ function TaskRoute(props: {
       repo={props.repo}
     />
   );
+}
+
+// 手機首頁用 useLoad 讀到的同一份 tasks。擋住進入的那一類失敗，就寫失敗與原因。
+function MobileHomeRoute({ load }: { load: LoadState }): ReactNode {
+  const specs = useSpecRefs();
+  const failedLine = load.lines.find((l) => l.key === "tasks" && l.state === "fail") ?? (load.failed ? load.lines.find((l) => l.state === "fail") : undefined);
+  const failure = failedLine ? (failedLine.reason ?? "沒有原因文字") : null;
+  return <MobileHome tasks={load.ready?.tasks ?? null} now={load.ready?.info.now ?? ""} failure={failure} specs={specs} />;
 }
 
 export function App(): ReactNode {
@@ -77,8 +86,16 @@ export function App(): ReactNode {
   useEffect(() => {
     document.title = pageTitle(watch.pendingCount);
   }, [watch.pendingCount]);
-  // 手機外殼。內容區等第 D 塊；現有外殼與行為不動。hook 都在它前面，順序才不會變。
-  if (isMobile) return <MobileShell />;
+  // 手機外殼。規格關卡與回答畫面（E、F 塊）還沒有，先放建置中；現有外殼與行為不動。
+  // hook 都在它前面，順序才不會變。
+  if (isMobile) {
+    if (rawRoute.page === "m-spec" || rawRoute.page === "m-answer") return <MobileShell />;
+    return (
+      <MobileShell>
+        <MobileHomeRoute load={load} />
+      </MobileShell>
+    );
+  }
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (

@@ -31,6 +31,7 @@ const line = (over: Partial<Line> = {}): Line => ({
   anomaly_reasons: [],
   unknown_labels: [],
   waiting: [],
+  waiting_items: [],
   ...over,
 });
 
