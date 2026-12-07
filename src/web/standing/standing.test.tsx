@@ -118,6 +118,24 @@ describe("WaitingList", () => {
     expect(cards[0]!.textContent).toContain("在規格關卡等你");
   });
 
+  it("每張卡都有等級標示；順序是等級由高到低、同級等最久的在前、還沒分級的在所有已分級之後", async () => {
+    const lv = (t: Task, level: "major" | "important" | "notice" | "normal"): Task =>
+      ({ ...t, severity: { level, labels: [`sev-${level}`], conflict: false } }) as Task;
+    const mixed: Task[] = [
+      task(1, "審查關卡", "waiting", "2026-01-01T00:00:00Z"), // 還沒分級，等最久
+      lv(task(2, "審查關卡", "waiting", "2026-01-09T00:00:00Z"), "normal"),
+      lv(task(3, "審查關卡", "waiting", "2026-01-08T00:00:00Z"), "major"),
+      lv(task(4, "審查關卡", "waiting", "2026-01-05T00:00:00Z"), "major"),
+      lv(task(5, "審查關卡", "waiting", "2026-01-07T00:00:00Z"), "important"),
+    ];
+    const host = await mount(<WaitingList tasks={mixed} now={NOW} />);
+    const cards = [...host.querySelectorAll("[data-card]")];
+    expect(cards.map((c) => c.querySelector(".task-no")?.textContent)).toEqual(["#4", "#3", "#5", "#2", "#1"]);
+    for (const c of cards) expect(c.querySelector(".sev")).not.toBeNull();
+    expect(cards[0]!.querySelector(".sev")?.textContent).toContain("重大");
+    expect(cards[4]!.querySelector(".sev")?.textContent).toContain("還沒分級");
+  });
+
   it("DOM 沒有 button、form、input", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
     expect(host.querySelector("button, form, input")).toBeNull();

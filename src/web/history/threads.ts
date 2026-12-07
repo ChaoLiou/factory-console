@@ -1,15 +1,17 @@
 import type { Task } from "../../shared/model.ts";
+import type { SeverityView } from "../../shared/severity.ts";
 import { relationOf, type RelationsState } from "../relations/useRelations.ts";
 
 // 已完成頁的脈絡推導。純函式：不讀狀態、不呼叫網路。
 // 內文是資料：只取第一行比對出的一個數字，其餘不進結果。
 
-export type SourceTask = Pick<Task, "number" | "title" | "body" | "state" | "kind_labels" | "closed_at">;
+export type SourceTask = Pick<Task, "number" | "title" | "body" | "state" | "kind_labels" | "closed_at" | "severity">;
 
 export interface HistoryTask {
   number: number;
   title: string;
   kind_labels: string[];
+  severity: SeverityView;
   closed_at: string | null;
   // 只有 filterThreads 的結果會填：這一張自己命中。沒填就是沒有搜尋。
   matched?: boolean;
@@ -55,7 +57,13 @@ function sourceOf(body: string): number | null {
 }
 
 function toHistoryTask(t: SourceTask): HistoryTask {
-  return { number: t.number, title: t.title, kind_labels: [...t.kind_labels], closed_at: t.closed_at ?? null };
+  return {
+    number: t.number,
+    title: t.title,
+    kind_labels: [...t.kind_labels],
+    severity: t.severity,
+    closed_at: t.closed_at ?? null,
+  };
 }
 
 // 沒有日期或讀不懂的日期當最舊。

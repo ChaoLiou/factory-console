@@ -38,13 +38,21 @@ afterEach(() => {
 const at = (day: number) => `2026-03-${String(day).padStart(2, "0")}T08:00:00Z`;
 const task = (
   number: number,
-  o: { title?: string; state?: "open" | "closed"; body?: string; day?: number; kind?: string } = {},
+  o: {
+    title?: string;
+    state?: "open" | "closed";
+    body?: string;
+    day?: number;
+    kind?: string;
+    level?: "major" | "important" | "notice" | "normal";
+  } = {},
 ): SourceTask => ({
   number,
   title: o.title ?? `範例：任務 ${number}`,
   body: o.body ?? "",
   state: o.state ?? "closed",
   kind_labels: o.kind === undefined ? [] : [`fac-kind-${o.kind}`],
+  severity: o.level === undefined ? { level: null, labels: [], conflict: false } : { level: o.level, labels: [`sev-${o.level}`], conflict: false },
   ...(o.day === undefined ? {} : { closed_at: at(o.day) }),
 });
 const rel = (parent: number | null): Relations => ({
@@ -158,6 +166,22 @@ describe("脈絡表與來龍去脈欄", () => {
     await click(detailsOf(host, 10).querySelector("summary")!);
     expect(detailsOf(host, 10).open).toBe(false);
     expect(aside(host).textContent).toContain("#10");
+  });
+
+  it("每一列（主單與子單）都有等級標示，列的順序與沒有等級時一樣", async () => {
+    const tasks = [
+      task(10, { day: 5, level: "major" }),
+      task(11, { day: 4, level: "normal" }),
+      task(12, { day: 3 }),
+      task(30, { day: 2, level: "important" }),
+    ];
+    const host = await mount(tasks, loaded({ 11: 10, 12: 10 }, tasks));
+    const rows = [...host.querySelectorAll("tbody tr")];
+    expect(rows).toHaveLength(4);
+    for (const r of rows) expect(r.querySelector(".sev"), r.textContent ?? "").not.toBeNull();
+    expect(rows.map((r) => r.querySelector("a")?.textContent)).toEqual(["#10", "#11", "#12", "#30"]);
+    expect(rows[0]!.querySelector(".sev")?.textContent).toContain("重大");
+    expect(rows[2]!.querySelector(".sev")?.textContent).toContain("還沒分級");
   });
 
   it("編號是 #/task/N 的連結，主單與子單都是", async () => {

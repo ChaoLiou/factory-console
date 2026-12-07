@@ -12,6 +12,7 @@ const task = (
   body: o.body ?? "",
   state: o.state ?? "closed",
   kind_labels: o.kind ?? [],
+  severity: { level: null, labels: [], conflict: false },
   ...(o.closed_at === undefined ? {} : { closed_at: o.closed_at }),
 });
 const at = (day: number) => `2026-03-${String(day).padStart(2, "0")}T08:00:00Z`;
