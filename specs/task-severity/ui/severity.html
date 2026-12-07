@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>草圖：任務等級，產線上特別明顯</title>
+<style>
+:root{--bg:#f1f3f5;--card:#fff;--line:#ced4da;--ink:#212529;--sub:#59636e;--s3:#6741d9;--s2:#9c36b5;--s1:#1971c2}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--card:#1f2124;--line:#3b3f45;--ink:#e9ecef;--sub:#a5adb5;--s3:#b197fc;--s2:#e599f7;--s1:#74c0fc}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Noto Sans TC',sans-serif;font-size:14px}
+.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#212529;color:#fff;font-size:12px}
+.sketch select{font:inherit;padding:3px 8px}
+main{display:flex;flex-wrap:wrap;gap:16px;padding:16px 20px;align-items:flex-start}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+h2{margin:0 0 8px;font-size:16px}h2 small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+table{border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.chip{display:flex;gap:6px;align-items:center;min-height:30px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-size:12px;margin-bottom:6px;min-width:0}
+.chip .t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip.s3{border:3px solid var(--s3)}
+.chip.s2{border:2px solid var(--s2)}
+.chip.s1{border:2px solid var(--s1)}
+.chip.s0{border:1px dashed var(--line)}
+.sev{flex:none;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.sev.s3{background:var(--s3);color:#fff}
+.sev.s2{background:var(--s2);color:#fff}
+.sev.s1{background:transparent;color:var(--s1);border:1px solid var(--s1)}
+.sev.s0{background:transparent;color:var(--sub);border:1px dashed var(--line);font-weight:400}
+@media (prefers-color-scheme:dark){.sev.s3,.sev.s2{color:#141517}}
+.scroll{max-height:420px;overflow:auto;width:360px}
+.card{width:340px}
+.stat{padding:10px 14px;border:3px solid var(--s3);border-radius:10px;color:var(--s3)}
+.stat .n{font-size:34px;font-weight:700;line-height:1.1}
+.stat small{font-size:13px}
+.note{font-size:12px;color:var(--sub);margin-top:6px;max-width:340px}
+</style>
+</head>
+<body>
+<div class="sketch"><b>情況</b>
+<select id="sc"><option value="normal">一般（四級都有）</option><option value="unrated">有任務還沒分級</option><option value="none">沒有任何重大</option><option value="many">很多筆（三十筆）</option><option value="long">很長的標題</option></select>
+<span>等級是寫死的假資料。四級來自 CLAUDE.md 的 2×2 表（好不好撤銷 × 影響多少人）。</span></div>
+<main>
+<section><h2>等級怎麼來<small>可逆性 × 範圍，交叉成四級</small></h2>
+<table><tr><th></th><th>小範圍</th><th>大範圍</th></tr>
+<tr><th>好撤銷</th><td><span class="sev s0">一般</span> 直接合併</td><td><span class="sev s1">▲ 留意</span> 看風險說明與證據</td></tr>
+<tr><th>難撤銷</th><td><span class="sev s2">▲ 重要</span> 簽名認帳</td><td><span class="sev s3">▲ 重大</span> 逐行讀 diff</td></tr></table>
+<p class="note">級名是這一版的提案，不是廠主原話，見 requirements「要廠主回答」。「還沒分級」另外顯示，不當成一般。</p></section>
+
+<section class="stat" id="stat"></section>
+
+<section class="card"><h2>產線圖的框<small>等級越高框線越粗、越醒目</small></h2><div id="box"></div></section>
+
+<section><h2>等你決定<small id="qsub"></small></h2><div class="scroll" id="queue"></div></section>
+</main>
+<script>
+const LV={3:['▲ 重大','s3'],2:['▲ 重要','s2'],1:['▲ 留意','s1'],0:['一般','s0'],u:['？ 還沒分級','s0']};
+const rank=l=>l==='u'?-1:l;
+const SC={
+normal:[[118,'首頁讀不到資料時的標示',3,'等了 2 天 3 小時'],[121,'動作紀錄顯示耗時',2,'等了 5 小時'],[130,'表格欄寬調整',1,'等了 3 小時'],[131,'修正錯字',0,'等了 20 分']],
+unrated:[[140,'新任務還沒被分辨站標',  'u','等了 1 小時'],[121,'動作紀錄顯示耗時',2,'等了 5 小時'],[131,'修正錯字',0,'等了 20 分']],
+none:[[130,'表格欄寬調整',1,'等了 3 小時'],[131,'修正錯字',0,'等了 20 分']],
+many:Array.from({length:30},(_,i)=>[200+i,'任務標題 '+(i+1),i<2?3:i<6?2:i<12?1:0,'等了 '+(i+1)+' 小時']),
+long:[[301,'一個非常非常長的標題用來測試換行與截斷會不會把等級標示擠掉並且持續很長很長很長',3,'等了 2 天'],[302,'Averyveryverylongunbrokenenglishtitlewithnospacesatalltotestoverflowhandling',2,'等了 5 小時']]};
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function badge(l){const[t,c]=LV[l];return '<span class="sev '+c+'">'+t+'</span>'}
+function render(){
+ const rows=SC[document.getElementById('sc').value].slice().sort((a,b)=>rank(b[2])-rank(a[2]));
+ const major=rows.filter(r=>r[2]===3).length;
+ document.getElementById('stat').innerHTML='<div>▲ 重大</div><div class="n">'+major+' <small>筆'+(major?'，都在等你':'')+'</small></div>';
+ document.getElementById('stat').style.opacity=major?1:.6;
+ document.getElementById('box').innerHTML=rows.slice(0,4).map(r=>'<div class="chip '+LV[r[2]][1]+'">'+badge(r[2])+'<span class="t">#'+r[0]+' '+esc(r[1])+'</span></div>').join('');
+ document.getElementById('qsub').textContent='依等級，再依等待時間 · '+rows.length+' 筆';
+ document.getElementById('queue').innerHTML=rows.map(r=>'<div class="chip '+LV[r[2]][1]+'" style="flex-wrap:wrap">'+badge(r[2])+'<b>#'+r[0]+'</b><span class="t" style="flex-basis:100%;white-space:normal;word-break:break-all">'+esc(r[1])+'</span><span style="color:var(--sub)">'+r[3]+'</span></div>').join('');
+}
+document.getElementById('sc').onchange=render;render();
+</script>
+</body>
+</html>
