@@ -129,24 +129,30 @@ export function registerLoadRoutes(
       const [{ issues, timelines, relationsP }, pulls] = await Promise.all([afterTasks, pullsP]);
 
       const noTraces: TraceIndex = { get: () => [] };
-      // 兩類在 ready 之前就都完成：直接帶完整的。否則先用空的規格與空的動作紀錄組。
-      const full = late.specs?.ok && late.traces?.ok ? { specs: late.specs.v, traces: late.traces.v } : null;
+      // 兩類各自決定：成功就用讀到的，失敗或還沒結束就用空的。
+      const readySpecs = late.specs?.ok ? late.specs.v : [];
+      const readyTraces = late.traces?.ok ? late.traces.v : noTraces;
+      // ready 送出時兩類都已結束：ready 本身就是用成功的那幾類組的那一次，不再組。
+      const bothSettled = late.specs !== undefined && late.traces !== undefined;
       try {
-        const tasks = assembleTasks(issues, timelines, pulls, full?.specs ?? [], line, full?.traces ?? noTraces);
+        const tasks = assembleTasks(issues, timelines, pulls, readySpecs, line, readyTraces);
         emit({ type: "ready", info, tasks });
       } catch (e) {
         emit({ type: "fail", key: "tasks", reason: message(e) });
         return;
       }
 
-      // 兩類都讀完而且都成功，才用真的資料再組一次，送一次 tasks 事件。與關係同時進行，不互等。
-      const completeP =
-        full !== null
-          ? Promise.resolve()
-          : Promise.all([specsP, tracesP]).then(([s, t]) => {
-              if (!s.ok || !t.ok) return;
+      // ready 時還有一類沒結束：兩類都結束後，至少一類成功，就用成功的那幾類再組一次，送一次 tasks 事件。
+      // 與關係同時進行，不互等。
+      const completeP = bothSettled
+        ? Promise.resolve()
+        : Promise.all([specsP, tracesP]).then(([s, t]) => {
+              if (!s.ok && !t.ok) return;
               try {
-                emit({ type: "tasks", tasks: assembleTasks(issues, timelines, pulls, s.v, line, t.v) });
+                emit({
+                  type: "tasks",
+                  tasks: assembleTasks(issues, timelines, pulls, s.ok ? s.v : [], line, t.ok ? t.v : noTraces),
+                });
               } catch (e) {
                 // 壞的是組任務清單，標在 tasks，原因照原文。
                 emit({ type: "fail", key: "tasks", reason: message(e) });
