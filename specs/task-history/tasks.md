@@ -46,15 +46,16 @@
   - _Boundary: H3 初始資料_
   - 驗證：沒有可操作的畫面。證據指向 `seed:verify` 與測試
 
-- [ ] 4. H4 頁面
-- [ ] 4.1 路由與讀取條件
+- [x] 4. H4 頁面
+- [x] 4.1 路由與讀取條件
   - `src/web/route.ts` 認 `#/done`（可帶結尾斜線），回 `{ page: "done" }`；其他網址的解析不變
   - `src/web/load/pageNeeds.ts` 的 `neededKeys` 對 `done` 回 `["relations"]`
   - `src/web/App.tsx` 加 `done` 的分支：關係沒讀完，內容區畫既有的讀取畫面，導覽與外框照舊；讀完畫 `History`
   - 可觀察完成狀態：`route.test.ts` 斷言 `#/done`、`#/done/` 解析成 `{ page: "done" }`，`#/doneX` 不是；`pageNeeds.test.ts` 斷言 `done` 回 `["relations"]` 而既有三種頁不變；畫面測試斷言關係還在讀時 `#/done` 畫讀取畫面、不畫表格
+  - _偏離原計畫：`src/web/nav/navModel.ts` 的 `switch` 要窮盡，加了 `done` 一格（不亮任何導覽項，麵包屑「首頁 / 已完成」）。不是導覽上的「已完成」入口，首頁沒有加連結_
   - _Requirements: 1.1, 4.2_
   - _Boundary: H4 頁面_
-- [ ] 4.2 脈絡表與來龍去脈欄
+- [x] 4.2 脈絡表與來龍去脈欄
   - 新增 `src/web/history/History.tsx`、`ThreadTable.tsx`、`Context.tsx`，與 `src/web/styles.css` 裡這一頁的樣式
   - 每條脈絡一個 `<details>`，初始只有最新的一條展開並被選中；點 `summary` 切換收合並把這條設成被選的
   - 標題列：幾張主單、幾張子單、最早到最晚的關閉日期（UTC 日期，取 ISO 字串前十個字，沒有就「—」）
@@ -63,9 +64,10 @@
   - `flat` 畫一行「關係讀不到」或「沒有憑證，讀不到關係」加平的已關閉清單，沒有縮排與收合；`empty` 畫「還沒有已完成的任務」，沒有 `<table>`
   - 只用 `<a>`、`<details>`、`<input>`、`<select>`，不用 `<button>`
   - 可觀察完成狀態：`history.test.tsx` 斷言並通過：用 `seed/` 或假資料畫出頁面，每條脈絡有一個 `<details>`，初始只有一個 `open`；點另一條的 `summary` 後它的 `open` 切換、來龍去脈欄換成那一條；編號的 `href` 是 `#/task/N`；沒有子單的主單沒有「張子單」；`flat` 與 `empty` 各有那一行字、沒有 `<table>`；每一列「為什麼」只含編號與標題，內文裡的任意字不出現在畫面；新檔案的原始碼掃描沒有 `<button>`、`fetch`、`localStorage`
+  - _偏離原計畫：`src/web/noDefaultControls.test.ts` 不准直接寫 `<input>`、`<select>`、`<table>`、`<ul>`、`<ol>`。改用 Mantine 的 `TextInput`（`type="search"`）、`NativeSelect`、`Table`、`List`，畫出來的元素一樣；來龍去脈欄不用 `<ol>`，用 `<div>`_
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.2, 2.3, 2.5, 4.1, 4.2, 4.4, 4.5_
   - _Boundary: H4 頁面_
-- [ ] 4.3 搜尋與類型篩選
+- [x] 4.3 搜尋與類型篩選
   - `History.tsx` 加一個搜尋框（`<input type="search">`）與類型下拉（`<select>`：全部加四個類型）。狀態只在這一頁，不進網址、不存
   - 篩出來的每一條脈絡一律展開；自己收合的狀態另存一份，清掉搜尋後還原
   - 新增 `Mark.tsx`，把標題裡命中的字包進 `<mark>`，以文字輸出
@@ -74,7 +76,7 @@
   - 可觀察完成狀態：`history.test.tsx` 斷言並通過：輸入標題的一段字，只剩命中的與它們的保留，命中的字在 `<mark>` 裡；輸入裡帶 `<b>` 之類，畫面上是字面文字不是元素；命中子單時它的主單在、所在脈絡 `open`；選一個類型後只剩那個類型加保留；沒有命中時是那一行字、沒有 `<table>`；清掉之後畫面與一開始的一模一樣，包括先前自己收合的那一條仍是收合；整段過程把 `fetch` 換成會丟例外的，一次都沒被呼叫
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
   - _Boundary: H4 頁面_
-- [ ] 4.4 證據與收尾
+- [x] 4.4 證據與收尾
   - `docs/tech-spec.md` 在目錄結構一節沒有新增路由，不改；如果 `src/web/history/` 該提，加一列
   - 在 PR 寫下目前任務數與 `#/done` 實際載入秒數（design 第 11 節第 3 題）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 全過；PR 內文有任務數與載入秒數

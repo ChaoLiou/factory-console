@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { parseRoute } from "./route.ts";
 
+describe("已完成頁路由", () => {
+  it("#/done、#/done/ 是已完成頁", () => {
+    expect(parseRoute("#/done")).toEqual({ page: "done" });
+    expect(parseRoute("#/done/")).toEqual({ page: "done" });
+  });
+  it("#/doneX、#/done/x 不是", () => {
+    expect(parseRoute("#/doneX")).toEqual({ page: "home" });
+    expect(parseRoute("#/done/x")).toEqual({ page: "home" });
+  });
+});
+
 describe("手機路由", () => {
   it("#/m 是手機首頁，尾斜線也是", () => {
     expect(parseRoute("#/m")).toEqual({ page: "m-home" });

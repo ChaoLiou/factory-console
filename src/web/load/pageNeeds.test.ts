@@ -14,6 +14,9 @@ describe("neededKeys", () => {
   it("任務頁：specs、traces、relations", () => {
     expect(neededKeys({ page: "task", number: 1, raw: "1" })).toEqual(["specs", "traces", "relations"]);
   });
+  it("已完成頁：relations", () => {
+    expect(neededKeys({ page: "done" })).toEqual(["relations"]);
+  });
   it("同輸入同輸出", () => {
     const r = { page: "task", number: null, raw: "x" } as const;
     expect(neededKeys(r)).toEqual(neededKeys(r));
