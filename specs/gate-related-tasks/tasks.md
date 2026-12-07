@@ -2,8 +2,10 @@
 
 依賴順序：R1 → R2 → R3 → R4。R4 是第一個有畫面可錄的塊，R3 的初始資料排在它前面。R4 完成後，#173（`gate-container-log`）的 G4 才開得了工。
 
-- [ ] 1. 關聯與歷史的推導
-- [ ] 1.1 `Task` 多 `label_events`，並寫兩個純函式
+- [x] 1. 關聯與歷史的推導
+- [x] 1.1 `Task` 多 `label_events`，並寫兩個純函式
+  _偏離原計畫：設計稿說停靠點標籤（`fac-needs-info` 等）被 `labelStation` 濾掉，但現在的派工表裡三個停靠點都歸分辨站，真的派工表沒有任何標籤不屬於任何一站。server 測試改用 `tableFromEntries` 多放一個無 skill、不在 KNOWN_STOPS 的狀態標籤來造「不屬於任何一站」。`label_events` 照設計做，取自 `labelEvents` 的完整結果。_
+  _偏離原計畫：`historyOf` 不用 `Date.parse`（完成狀態要求 `related.ts` 沒有 `Date`），改比 UTC ISO 字串。_
   - `src/shared/model.ts`：`Task` 多 `label_events: LabelEvent[]`，沒有事件是 `[]`
   - `src/server/line/derive.ts` 與組 `Task` 的地方：把 `labelEvents(timeline, table)` 已算好的完整事件 map 成 `LabelEvent[]` 放進去，由舊到新。不另寫一份推導，不從 `line.stations` 重組
   - 既有測試與 `src/web/testing.tsx` 手寫 `Task` 的地方補 `label_events: []`，型別才過

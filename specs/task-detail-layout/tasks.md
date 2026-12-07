@@ -15,8 +15,8 @@
   - _Requirements: 5.2, 5.3_
   - _Boundary: D1 初始資料_
 
-- [ ] 2. D2 摘要與時間線的推導
-- [ ] 2.1 寫 `src/web/detail/summary.ts` 與它的測試
+- [x] 2. D2 摘要與時間線的推導
+- [x] 2.1 寫 `src/web/detail/summary.ts` 與它的測試
   - 實作 `traceTotals`、`labelTimeline`、`bodyLineCount`，簽名與規則照 `design.md` 第 6 節 D2
   - 先讀 `src/server/local/trace-stats.ts`，確認 `tokens_missing`、`duration_missing` 是缺的輪數；不是就停下來回報
   - 不接進任何畫面
