@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pendingGates } from "../src/shared/gate-notify.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = resolve(process.argv[2] ?? join(root, "seed"));
@@ -228,7 +229,7 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
 
   // 兩個變化檔：存在、合法、每個編號都在 issues.json 裡。
   const numbers = new Set(issues.map((i) => i.number));
-  for (const name of ["change", "clear"]) {
+  for (const name of ["change", "clear", "arrivals"]) {
     const rel = `poll/${name}.json`;
     if (!existsSync(join(seed, rel))) {
       need(false, `seed/${rel} 不存在`);
@@ -256,6 +257,45 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
       );
     need(valid, `seed/${rel} 的形狀不合法（要有非空的 issues，每筆有整數 number）`);
     if (valid) for (const e of list) need(numbers.has(e.number), `seed/${rel} 的 #${e.number} 不在 seed/issues.json 裡`);
+  }
+
+  // gate-notify：三個變化檔套用後的待決定筆數。數字從 seed/ 算，不寫死。
+  // 套用的方式照 src/server/poll/overlay.ts 的 applyChange：labels 整個取代，沒列到的任務不動。
+  const tasksAfter = (change) => {
+    const byNum = new Map((change?.issues ?? []).map((e) => [e.number, e]));
+    return issues.map((i) => ({
+      number: i.number,
+      title: i.title,
+      state: i.state,
+      status_labels: (byNum.get(i.number)?.labels ?? i.labels).filter(isStatus),
+    }));
+  };
+  const before = pendingGates(tasksAfter(undefined));
+  const loadChange = (name) => {
+    try {
+      return readJson(`poll/${name}.json`);
+    } catch {
+      return undefined; // 不存在或不合法，上面已經報過
+    }
+  };
+  const change = loadChange("change");
+  if (change) {
+    const n = pendingGates(tasksAfter(change)).length;
+    need(n === before.length + 1, `seed/poll/change.json 套用後待決定要比套用前多 1 筆（前 ${before.length}、後 ${n}）`);
+  }
+  const clear = loadChange("clear");
+  if (clear) {
+    const n = pendingGates(tasksAfter(clear)).length;
+    need(n === 0, `seed/poll/clear.json 套用後待決定要是 0 筆（現在 ${n} 筆）`);
+  }
+  const arrivalsDoc = loadChange("arrivals");
+  if (arrivalsDoc) {
+    const after = pendingGates(tasksAfter(arrivalsDoc));
+    need(after.length === before.length + 5, `seed/poll/arrivals.json 套用後待決定要比套用前多 5 筆（前 ${before.length}、後 ${after.length}）`);
+    const beforeKeys = new Set(before.map((p) => p.key));
+    const added = after.filter((p) => !beforeKeys.has(p.key));
+    need(new Set(added.map((p) => p.gate)).size >= 3, "seed/poll/arrivals.json 新到的要涵蓋至少三種不同的關卡");
+    need(added.some((p) => Array.from(p.title).length > 80), "seed/poll/arrivals.json 新到的要有一筆標題超過 80 個字元");
   }
 }
 
@@ -290,6 +330,79 @@ need(
   "沒有「sub_issues 至少 30 個而且每一個編號都在 issues 裡」的任務",
 );
 need(issues.some((i) => typeof i.body === "string" && i.body.split("\n").length > 8), "沒有「內文超過 8 行」的任務");
+
+// 關卡上的任務的關聯（specs/gate-related-tasks design 第 6 節 R3，Requirement 7）：各至少一筆。
+// 一筆任務的關聯 = 它自己列的，加上別筆任務列到它的（算兩個方向）。編號不在 issues 裡的也算，因為那正是「讀不到」的那一種。
+const gateRelCases = [];
+{
+  const GATE_BOXES = ["規格關卡", "審查關卡", "驗證關卡"];
+  const placedBy = new Map(placed.map((p) => [p.number, p]));
+  const raw = (i) => ({
+    parent: rel(i).parent,
+    subs: list(rel(i).sub_issues),
+    blockedBy: list(rel(i).blocked_by),
+    mentionedBy: list(rel(i).mentioned_by),
+  });
+  const relatedOf = (n) => {
+    const out = new Set();
+    const self = byNumber.get(n);
+    if (self !== undefined) {
+      const r = raw(self);
+      for (const m of [r.parent, ...r.subs, ...r.blockedBy, ...r.mentionedBy]) if (typeof m === "number") out.add(m);
+    }
+    for (const o of issues) {
+      const r = raw(o);
+      if (o.number !== n && (r.parent === n || r.subs.includes(n) || r.blockedBy.includes(n) || r.mentionedBy.includes(n))) out.add(o.number);
+    }
+    return out;
+  };
+  const gateIssues = issues.filter((i) => GATE_BOXES.includes(placedBy.get(i.number)?.box));
+  const askIssues = issues.filter((i) => ["補資訊", "待決定"].includes(placedBy.get(i.number)?.box));
+  const boxOf = (i) => placedBy.get(i.number)?.box;
+  const blocksOf = (n) => issues.filter((o) => raw(o).blockedBy.includes(n)).map((o) => o.number);
+  const relatedToGate = new Set(gateIssues.flatMap((i) => [...relatedOf(i.number)]));
+  const relatedIssues = [...relatedToGate].map((n) => byNumber.get(n)).filter((x) => x !== undefined);
+  const labelEvents = (i) => i.timeline.filter((e) => e.type === "labeled" || e.type === "unlabeled");
+  const STOP_LABELS = ["fac-needs-info", "fac-needs-decision"];
+  const LONG_TITLE_REL = 60;
+  const LONG_BODY_REL = 500;
+  const cases = [
+    ["規格關卡：有父任務也有子任務", gateIssues.some((i) => boxOf(i) === "規格關卡" && raw(i).parent !== undefined && raw(i).subs.length > 0)],
+    [
+      "審查關卡：被還開著的任務擋住，也擋住別人",
+      gateIssues.some((i) => boxOf(i) === "審查關卡" && raw(i).blockedBy.some(isOpen) && blocksOf(i.number).length > 0),
+    ],
+    ["驗證關卡：被別的任務提到", gateIssues.some((i) => boxOf(i) === "驗證關卡" && raw(i).mentionedBy.length > 0)],
+    ["補資訊或待決定：有關聯", askIssues.some((i) => relatedOf(i.number).size > 0)],
+    ["關卡上：沒有任何關聯", gateIssues.some((i) => relatedOf(i.number).size === 0)],
+    ["關卡上：關聯超過二十筆", gateIssues.some((i) => relatedOf(i.number).size > 20)],
+    ["關聯裡：編號不在任務清單裡", [...relatedToGate].some((n) => !byNumber.has(n))],
+    ["關聯裡：已關掉", relatedIssues.some((i) => i.state === "closed")],
+    ["關聯裡：沒有內文", relatedIssues.some((i) => String(i.body ?? "").trim() === "")],
+    ["關聯裡：沒有標籤事件", relatedIssues.some((i) => labelEvents(i).length === 0)],
+    [
+      "關聯裡：標題與內文都很長",
+      relatedIssues.some((i) => Array.from(i.title).length >= LONG_TITLE_REL && Array.from(String(i.body ?? "")).length >= LONG_BODY_REL),
+    ],
+    [
+      "關聯裡：時間線有標籤事件，其中有停靠點標籤",
+      relatedIssues.some((i) => i.timeline.some((e) => e.type === "labeled" && STOP_LABELS.includes(e.label))),
+    ],
+    [
+      "一筆互相擋住（既被它擋住、也擋住它）",
+      gateIssues.some((i) => raw(i).blockedBy.some((b) => blocksOf(i.number).includes(b))),
+    ],
+    ["關卡上一筆關係讀不到（relations_fail）", gateIssues.some((i) => i.relations_fail === true)],
+  ];
+  for (const [name, ok] of cases) {
+    need(ok, `關卡上的任務的關聯沒有「${name}」這一種`);
+    if (ok) gateRelCases.push(name);
+  }
+  need(
+    issues.filter((i) => i.relations_fail === true).every((i) => GATE_BOXES.includes(boxOf(i))),
+    "relations_fail 只能放在關卡上的任務",
+  );
+}
 
 // 已完成頁的六種脈絡形狀（specs/task-history design 第 6 節 H3）：各至少一筆。
 // 主單是已關閉而且沒有父任務的任務。衍生自只讀內文第一行，格式照 src/web/history/threads.ts。
@@ -544,6 +657,24 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
   need(all.some((g) => g.some((r) => r.tools.length === 0)), "動作紀錄沒有「一輪沒有工具呼叫」");
 }
 
+// 等級的初始資料（specs/task-severity requirements 第 6 條）。標籤名稱照 src/shared/severity.ts。
+{
+  const SEV = ["sev-normal", "sev-notice", "sev-important", "sev-major"];
+  const sevOf = (i) => i.labels.filter((l) => SEV.includes(l));
+  const openIssues = issues.filter((i) => i.state === "open");
+  for (const l of SEV) need(issues.some((i) => sevOf(i).length === 1 && sevOf(i)[0] === l), `沒有任何一筆任務只帶 ${l}`);
+  const placedBy = new Map(placed.map((p) => [p.number, p]));
+  const majors = openIssues.filter((i) => sevOf(i).length === 1 && sevOf(i)[0] === "sev-major");
+  need(majors.some((i) => placedBy.get(i.number)?.state === "waiting"), "沒有在等廠主的 sev-major 任務");
+  need(majors.some((i) => placedBy.get(i.number)?.state !== "waiting"), "沒有沒在等廠主的 sev-major 任務");
+  need(issues.some((i) => sevOf(i).length === 0), "沒有沒有等級標籤的任務");
+  need(issues.some((i) => sevOf(i).length >= 2), "沒有同時帶兩個等級標籤的任務");
+  need(
+    majors.some((i) => Array.from(i.title).length >= 60 && /\S{40,}/.test(i.title)),
+    "沒有標題很長、含沒有空格的長字串、而且帶 sev-major 的任務",
+  );
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...issues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);
@@ -555,3 +686,5 @@ if (problems.length > 0) {
 }
 console.log("seed 涵蓋 design 第 9 節列的每一種情況。");
 console.log("關卡上的任務五種各至少一筆：容器失敗、讀不到 Docker、最後一輪失敗而沒有容器、容器失敗加最後一輪失敗、三種都不成立。");
+console.log(`關卡上的任務的關聯 ${gateRelCases.length} 種各至少一筆：`);
+for (const name of gateRelCases) console.log(`  ✓ ${name}`);

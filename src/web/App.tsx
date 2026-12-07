@@ -3,6 +3,7 @@ import type { Task } from "../shared/model.ts";
 import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
+import { History } from "./history/History.tsx";
 import { Home } from "./Home.tsx";
 import { loadGaps } from "./load/gaps.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
@@ -81,6 +82,13 @@ export function App(): ReactNode {
     return (
       <Shell info={state.info} route={route}>
         <Home tasks={state.tasks} now={state.info.now} gaps={loadGaps(load.lines)} />
+      </Shell>
+    );
+  }
+  if (route.page === "done") {
+    return (
+      <Shell info={state.info} route={route}>
+        <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }

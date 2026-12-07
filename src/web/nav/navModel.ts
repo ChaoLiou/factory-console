@@ -26,6 +26,8 @@ export function navModel(route: Route): NavView {
       return { current: "specs", crumbs: [] };
     case "spec":
       return { current: "specs", crumbs: [HOME, SPECS, { label: route.name, href: null }] };
+    case "done":
+      return { current: null, crumbs: [HOME, { label: "已完成", href: null }] };
     case "task":
       return {
         current: null,

@@ -4,6 +4,7 @@ export type Route =
   | { page: "specs" }
   | { page: "spec"; name: string }
   | { page: "task"; number: number | null; raw: string }
+  | { page: "done" }
   | { page: "m-home" }
   | { page: "m-spec"; name: string }
   | { page: "m-answer"; number: number | null; raw: string };
@@ -37,6 +38,7 @@ function parseMobile(hash: string): Route | null {
 export function parseRoute(hash: string): Route {
   const mobile = parseMobile(hash);
   if (mobile) return mobile;
+  if (/^#\/done\/?$/.test(hash)) return { page: "done" };
   const t = /^#\/task\/([^/]*)\/?$/.exec(hash);
   if (t) {
     let raw = t[1] as string;

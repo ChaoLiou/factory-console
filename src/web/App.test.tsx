@@ -186,6 +186,23 @@ describe("App 接上 useLoad", () => {
       expect(host.querySelector("aside.shell-side nav a")).not.toBeNull();
     });
 
+    it("已完成頁、關係還在讀：內容區是讀取畫面、不畫表格、導覽列在", async () => {
+      window.location.hash = "#/done";
+      stubOpenLoad([...ready, { type: "run", key: "relations" }]);
+      const host = await mount();
+      expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
+      expect(host.querySelector("table")).toBeNull();
+      expect(host.querySelector("aside.shell-side nav")).not.toBeNull();
+    });
+
+    it("已完成頁、關係讀完：畫已完成頁，沒有讀取畫面", async () => {
+      window.location.hash = "#/done";
+      stubOpenLoad([...ready, ...done("relations"), { type: "relations", body: { status: "ok", relations: {} } }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).toBeNull();
+      expect(host.textContent).toContain("還沒有已完成的任務");
+    });
+
     it("七，不擋類 fail 而網址是首頁：首頁照畫，沒有讀取畫面", async () => {
       stubLoad([...ready, { type: "fail", key: "specs", reason: "壞了" }]);
       const host = await mount();
