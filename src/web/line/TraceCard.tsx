@@ -22,12 +22,12 @@ function Icon({ children }: { children: string }): ReactNode {
   );
 }
 
-function formatTokens(n: number | null): string {
+export function formatTokens(n: number | null): string {
   return n === null ? NONE : n.toLocaleString("en-US");
 }
 
 // 一輪跑了多久。秒向下取整。null 是缺，不是 0。
-function formatDuration(ms: number | null): string {
+export function formatDuration(ms: number | null): string {
   if (ms === null) return NONE;
   if (ms < 1000) return "不到 1 秒";
   const sec = Math.floor(ms / 1000);
@@ -43,7 +43,7 @@ function formatCost(n: number | null): string {
   return `$${n.toFixed(2)}`;
 }
 
-function Missing({ n }: { n: number }): ReactNode {
+export function Missing({ n }: { n: number }): ReactNode {
   return n > 0 ? (
     <MText span size="xs" c="dimmed">
       {" "}
