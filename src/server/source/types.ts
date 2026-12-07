@@ -8,6 +8,8 @@ export interface IssueRef {
   labels: string[];
   created_at: string;
   closed_at?: string;
+  // 輪詢的暫存用它當鍵。沒有就不暫存。
+  updated_at?: string;
 }
 
 export type TimelineEvent =
@@ -41,6 +43,17 @@ export interface PullInfo {
   ci: CiState;
   reviews: Review[];
   comments: PullComment[];
+  updated_at?: string;
+}
+
+// 輪詢讀 PR 時問暫存：這一個 PR 的細節有沒有存過。沒有就呼叫 read，由暫存決定存不存。
+export interface PullMemo {
+  pull(
+    number: number,
+    updatedAt: string | undefined,
+    state: PullInfo["state"],
+    read: () => Promise<PullInfo>,
+  ): Promise<PullInfo>;
 }
 
 export interface SpecFile {
@@ -80,6 +93,10 @@ export interface ReadSource {
   getDiff(number: number): Promise<string | undefined>;
   // 預設分支上 specs/ 底下的檔案
   listSpecFiles(onProgress?: OnProgress): Promise<SpecFile[]>;
+  // 輪詢用。sha 在 known（sha 到內容）裡的不再讀內容。回的 path 與 sha 與 listSpecFiles 一致。
+  listSpecFilesLight?(known: ReadonlyMap<string, string>): Promise<SpecFile[]>;
+  // 輪詢用。PR 清單照打，細節交給 memo 決定要不要重讀。
+  listPullsLight?(memo: PullMemo): Promise<PullInfo[]>;
   // PR head commit 上 .factory/evidence/pr-<編號>/ 底下的檔案
   listEvidence(number: number): Promise<EvidenceFile[]>;
   readEvidence(number: number, path: string): Promise<EvidenceBlob | undefined>;

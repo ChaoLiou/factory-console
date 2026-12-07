@@ -169,7 +169,7 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 125, 126, 127])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
@@ -178,15 +178,15 @@ describe("seed-verify", () => {
     ["實作框的任務不到 7 筆", dropIssues([120, 121, 122])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109])],
-    ["沒有驗證關卡等廠主的任務", dropIssues([110, 125, 126, 127])],
+    ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
     ["沒有補資訊等廠主的任務", dropIssues([104])],
     ["沒有畫面分支等廠主的任務", dropIssues([124])],
     ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114])],
-    ["關卡上的任務沒有「Docker 回報失敗的容器」這一種", dropIssues([125])],
+    ["關卡上的任務沒有「Docker 回報失敗的容器」這一種", dropIssues([160])],
     ["關卡上的任務沒有「讀不到 Docker」這一種", dropIssues([109])],
-    ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([126])],
-    ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([125])],
-    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 127])],
+    ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([161])],
+    ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([160])],
+    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -215,6 +215,7 @@ describe("seed-verify", () => {
       for (const i of issues) {
         const s = i.labels.filter((l) => STATUS.test(l));
         if (s.length === 1 && s[0] !== "fac-needs-spec") state[i.number] = s[0];
+        if (s.length === 0 && i.state === "open") state[i.number] = "（沒有）";
       }
       writeFileSync(join(dir, "dispatch-state.json"), JSON.stringify(state));
       const r = run(dir);
@@ -227,6 +228,27 @@ describe("seed-verify", () => {
 
   it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
     failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
+  });
+
+  it("拿掉有 30 個子任務的父任務就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if ((i.relations?.sub_issues ?? []).length >= 30) delete i.relations.sub_issues;
+      return d;
+    }, "sub_issues 至少 30 個");
+  });
+
+  it("父任務列的子任務編號有一個不在 issues 裡就失敗並指出", () => {
+    failsWith((d) => {
+      d.issues = d.issues.filter((i) => i.relations?.parent === undefined || (i.relations.sub_issues ?? []).length > 0 || i.number !== d.issues.find((p) => (p.relations?.sub_issues ?? []).length >= 30).relations.sub_issues[0]);
+      return d;
+    }, "sub_issues 至少 30 個");
+  });
+
+  it("拿掉內文超過 8 行的任務就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if (i.body.split("\n").length > 8) i.body = "一行";
+      return d;
+    }, "內文超過 8 行");
   });
 
   it("seed/now.txt 不是 ISO 8601 就失敗並寫出檔名", () => {
@@ -243,7 +265,7 @@ describe("seed-verify", () => {
 
   // 動作紀錄的十種情況：把那一種的檔案移走，要失敗並指出缺哪一種。
   const traceCases = [
-    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json", "t126-gate-last-round-failed-no-container.json"]],
+    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json", "t161-gate-last-round-failed-no-container.json"]],
     ["一站至少 12 輪", ["t112-implement-many-rounds.json"]],
     ["失敗至少 2 輪的一站", ["t112-implement-many-rounds.json"]],
     ["token 偏高的一輪", ["t102-high-tokens-and-cost.json", "t126-duration-and-tokens-high.json"]],

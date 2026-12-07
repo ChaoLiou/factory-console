@@ -68,7 +68,7 @@ function Relations({ relation, tasks }: { relation: RelationView | undefined; ta
   );
 }
 
-// 詳細頁：整頁，不是側欄。由上到下九個區塊，按鈕只在「現在」。
+// 詳細頁：整頁，不是側欄。由上到下八個區塊，按鈕只在「現在」。
 export function DetailPage({
   number,
   raw,
@@ -92,22 +92,15 @@ export function DetailPage({
   initialStation?: Station;
 }): ReactNode {
   const task = number === null ? undefined : tasks.find((t) => t.number === number);
-  const back = (
-    <section data-block="back" aria-label="回產線">
-      <a href="#/">回產線</a>
-    </section>
-  );
   if (task === undefined) {
     return (
       <article className="detail" data-detail="not-found">
-        {back}
         <MText role="alert">找不到 #{number ?? raw ?? ""}</MText>
       </article>
     );
   }
   return (
     <article className="detail" data-detail={task.number}>
-      {back}
       <Top task={task} now={now} />
       <Now task={task} spec={spec} onSpecDone={onSpecDone} />
       <FactoryPanel task={task} glossary={glossary} />

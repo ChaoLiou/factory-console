@@ -222,6 +222,16 @@ need(
   "沒有「沒有任何關係」的任務",
 );
 
+// 任務詳細頁的極端量：很多子任務（編號都要在 issues 裡），與很長的內文。
+need(
+  issues.some((i) => {
+    const subs = list(rel(i).sub_issues);
+    return subs.length >= 30 && subs.every((n) => byNumber.has(n));
+  }),
+  "沒有「sub_issues 至少 30 個而且每一個編號都在 issues 裡」的任務",
+);
+need(issues.some((i) => typeof i.body === "string" && i.body.split("\n").length > 8), "沒有「內文超過 8 行」的任務");
+
 // 容器的十一種情況（specs/console-container design C5）。
 const containersPath = join(seed, "containers.json");
 need(existsSync(containersPath), "seed/containers.json 不存在");
