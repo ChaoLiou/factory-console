@@ -1,4 +1,4 @@
-import { Alert, Box, Collapse, Group, Text as MText, Title, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Collapse, Group, Table, Text as MText, Title, UnstyledButton } from "@mantine/core";
 import { useId, useState, type ReactNode } from "react";
 import type { StationTrace, TraceRound, TraceToolCall } from "../../shared/model.ts";
 import { highRule, repeatedFailureRule } from "../../shared/trace-rules.ts";
@@ -189,8 +189,8 @@ function RoundRow({ round, index }: { round: TraceRound; index: number }): React
   const blocked = round.blocked ?? 0;
   return (
     <>
-      <tr data-part="round">
-        <td data-col="index">
+      <Table.Tr data-part="round">
+        <Table.Td data-col="index">
           <UnstyledButton
             type="button"
             aria-expanded={open}
@@ -200,29 +200,29 @@ function RoundRow({ round, index }: { round: TraceRound; index: number }): React
           >
             <Icon>{open ? "▾" : "▸"}</Icon> {index}
           </UnstyledButton>
-        </td>
-        <td data-col="started">{formatTime(round.started_at)}</td>
-        <td data-col="result">
+        </Table.Td>
+        <Table.Td data-col="started">{formatTime(round.started_at)}</Table.Td>
+        <Table.Td data-col="result">
           <MText span size="sm" fw={700} c={r.color} data-result={round.result}>
             <Icon>{r.icon}</Icon> {r.text}
           </MText>
-        </td>
-        <td data-col="model">{round.model ?? NONE}</td>
-        <td data-col="turns">{round.turns === null ? NONE : round.turns}</td>
-        <td data-col="tokens">
+        </Table.Td>
+        <Table.Td data-col="model">{round.model ?? NONE}</Table.Td>
+        <Table.Td data-col="turns">{round.turns === null ? NONE : round.turns}</Table.Td>
+        <Table.Td data-col="tokens">
           {formatTokens(round.tokens)}
           {round.tokens_high ? <High /> : null}
-        </td>
-        <td data-col="duration">
+        </Table.Td>
+        <Table.Td data-col="duration">
           {formatDuration(round.duration_ms)}
           {round.duration_high ? <High /> : null}
-        </td>
-        <td data-col="cost">{formatCost(round.cost)}</td>
-        <td data-col="blocked">{round.blocked === null ? NONE : blocked > 0 ? <Blocked n={blocked} /> : 0}</td>
-        <td data-col="tool-count">{round.tools.length}</td>
-      </tr>
-      <tr data-part="round-tools" hidden={!open}>
-        <td colSpan={COLUMNS.length} id={panel}>
+        </Table.Td>
+        <Table.Td data-col="cost">{formatCost(round.cost)}</Table.Td>
+        <Table.Td data-col="blocked">{round.blocked === null ? NONE : blocked > 0 ? <Blocked n={blocked} /> : 0}</Table.Td>
+        <Table.Td data-col="tool-count">{round.tools.length}</Table.Td>
+      </Table.Tr>
+      <Table.Tr data-part="round-tools" hidden={!open}>
+        <Table.Td colSpan={COLUMNS.length} id={panel}>
           <Collapse expanded={open}>
             <Box ml="md" my="xs">
               {round.tools.length === 0 ? (
@@ -234,8 +234,8 @@ function RoundRow({ round, index }: { round: TraceRound; index: number }): React
               )}
             </Box>
           </Collapse>
-        </td>
-      </tr>
+        </Table.Td>
+      </Table.Tr>
     </>
   );
 }
@@ -267,22 +267,22 @@ export function TraceCard({ trace }: { trace: StationTrace | null }): ReactNode 
       <Summary trace={trace} />
       <Rules />
       <div data-part="rounds" className="trace-table-wrap">
-        <table className="trace-table">
-          <thead>
-            <tr>
+        <Table className="trace-table">
+          <Table.Thead>
+            <Table.Tr>
               {COLUMNS.map((c) => (
-                <th key={c} scope="col">
+                <Table.Th key={c} scope="col">
                   {c}
-                </th>
+                </Table.Th>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {trace.rounds.map((r, i) => (
               <RoundRow key={r.id} round={r} index={i + 1} />
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </div>
     </section>
   );
