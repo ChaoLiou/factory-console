@@ -6,7 +6,8 @@ import type { ReadSource, TimelineEvent } from "../source/types.ts";
 // 規則見 specs/pipeline-standing/design.md 6.1。只有 source 是 seed 時才會被呼叫。
 
 export interface Change {
-  issues: { number: number; labels?: string[]; timeline_add?: TimelineEvent[] }[];
+  // close_spec_gates：true 時，spec.json 的 issue 是這一筆的規格，generated 的那幾道都當作已核准。只有 seed 來源會照做。
+  issues: { number: number; labels?: string[]; timeline_add?: TimelineEvent[]; close_spec_gates?: boolean }[];
 }
 
 type Item = { kind: "ok" } | { kind: "fail" } | { kind: "change"; name: string };
@@ -35,7 +36,8 @@ function loadChange(seedDir: string, name: string): Change | undefined {
     if (!Array.isArray(issues)) return undefined;
     for (const i of issues) {
       if (typeof i !== "object" || i === null || !Number.isInteger((i as { number?: unknown }).number)) return undefined;
-      const { labels, timeline_add } = i as { labels?: unknown; timeline_add?: unknown };
+      const { labels, timeline_add, close_spec_gates } = i as { labels?: unknown; timeline_add?: unknown; close_spec_gates?: unknown };
+      if (close_spec_gates !== undefined && typeof close_spec_gates !== "boolean") return undefined;
       if (labels !== undefined && !(Array.isArray(labels) && labels.every((l) => typeof l === "string"))) return undefined;
       if (timeline_add !== undefined && !Array.isArray(timeline_add)) return undefined;
     }
@@ -66,6 +68,11 @@ export function resolveSeedScript(seedDir: string, rawScript: string | undefined
     if (it?.kind === "change") return { fail: false, change: changes.get(it.name) as Change };
   }
   return NONE;
+}
+
+// 要關規格關卡的任務編號。關的動作在 source/seed.ts（closeSpecGates），這裡不碰規格檔。
+export function gatesToClose(change: Change): Set<number> {
+  return new Set(change.issues.filter((i) => i.close_spec_gates).map((i) => i.number));
 }
 
 // 照 seed 讀，再套變化：labels 取代標籤，timeline_add 接在時間線最後。沒列到的任務不動。

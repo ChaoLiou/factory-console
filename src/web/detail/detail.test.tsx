@@ -50,10 +50,15 @@ const pick = (box: Box): Task => {
 // 動作按鈕的名字。分頁的 tab 與「工廠底層」的開關不算動作按鈕（開關只改畫面，B5）。
 const names = (html: string): string[] =>
   [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)]
-    .filter((m) => !(m[1] as string).includes('role="tab"') && !(m[1] as string).includes("data-factory-toggle"))
+    .filter(
+      (m) =>
+        !(m[1] as string).includes('role="tab"') &&
+        !(m[1] as string).includes("data-factory-toggle") &&
+        !(m[1] as string).includes("data-jump"),
+    )
     .map((m) => (m[2] as string).replace(/<[^>]*>/g, ""));
-// 「現在」那一塊：從它的開頭到下一塊（工廠底層）的開頭。裡面還有別的 section，不能用第一個 </section> 切。
-const nowPart = (html: string): string => /data-block="now"[\s\S]*?(?=data-block="factory")/.exec(html)?.[0] ?? "";
+// 「現在」那一塊：從它的開頭到下一塊（走過的路的外框）的開頭。裡面還有別的 section，不能用第一個 </section> 切。
+const nowPart = (html: string): string => /data-block="now"[\s\S]*?(?=id="detail-walked")/.exec(html)?.[0] ?? "";
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 describe("路由（R4.1、R4.2）", () => {
@@ -73,10 +78,52 @@ describe("路由（R4.1、R4.2）", () => {
 });
 
 describe("詳細頁骨架（R4、R6）", () => {
-  it("#/task/107 畫出八個區塊，由上到下", () => {
+  it("#/task/107 畫出八個區塊：主欄五個由上到下，側欄兩個", () => {
     const html = page(107);
     const blocks = [...html.matchAll(/data-block="([a-z]+)"/g)].map((m) => m[1]);
-    expect(blocks).toEqual(["top", "now", "factory", "walked", "stations", "pull", "relations", "container"]);
+    expect(blocks).toEqual(["top", "now", "walked", "stations", "pull", "container", "relations", "factory"]);
+    const main = /data-column="main"[\s\S]*?(?=data-column="side")/.exec(html)?.[0] ?? "";
+    const side = /data-column="side"[\s\S]*/.exec(html)?.[0] ?? "";
+    const inPart = (s: string): (string | undefined)[] => [...s.matchAll(/data-block="([a-z]+)"/g)].map((m) => m[1]);
+    expect(inPart(main)).toEqual(["now", "walked", "stations", "pull", "container"]);
+    expect(inPart(side)).toEqual(["relations", "factory"]);
+  });
+  it("審查、合併、核准、回答、退回上一個標籤這些按鈕只在「現在」裡", () => {
+    for (const t of tasks.filter((x) => x.state === "open")) {
+      const html = page(t.number);
+      const outside = html.replace(nowPart(html), "");
+      expect(names(outside), `#${t.number}`).toEqual([]);
+    }
+  });
+  it("頂端有跳轉：都是 type=button，沒有 href，每一顆對到主欄一個 id", () => {
+    const html = page(107);
+    const jumps = [...html.matchAll(/<button([^>]*data-jump[^>]*)>/g)].map((m) => m[1] as string);
+    expect(jumps.length).toBe(5);
+    for (const j of jumps) {
+      expect(j).toContain('type="button"');
+      const id = /data-jump="([^"]+)"/.exec(j)?.[1] ?? "";
+      expect(id).toMatch(/^detail-/);
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).not.toMatch(/<a [^>]*href="#/);
+  });
+  it("找不到任務沒有兩欄也沒有跳轉", () => {
+    for (const html of [page(99999), page(null, { raw: "abc" })]) {
+      expect(html).not.toContain("data-column");
+      expect(html).not.toContain("data-jump");
+    }
+  });
+  it("已關掉的任務寫「這筆任務已經關掉。」，沒有退回上一個標籤", () => {
+    const t = tasks.find((x) => x.state === "closed")!;
+    const html = page(t.number);
+    expect(html).toContain("這筆任務已經關掉。");
+    expect(html).not.toContain("退回上一個標籤");
+    expect(names(html)).toEqual([]);
+  });
+  it("窄的時候側欄接在主欄後面：styles.css 有兩欄與窄時單欄的規則", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.detail-columns\s*\{[^}]*grid-template-columns/);
+    expect(css).toMatch(/@media[^{]*max-width[^{]*\{[^@]*\.detail-columns\s*\{[^}]*grid-template-columns:\s*1fr/);
   });
   it("每一個標題都是主加副：標題下面緊接著副標題", () => {
     const html = page(107);

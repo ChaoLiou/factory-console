@@ -235,7 +235,7 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     const ms = [null, 999, 45900, 125000, 3725000];
     const host = await mount(trace(ms.map((d, i) => round({ id: `d${i}`, duration_ms: d }))));
     const cols = [...host.querySelectorAll('[data-part="round"] [data-col="duration"]')].map((e) => e.textContent!.replace(/\s+/g, " ").trim());
-    expect(cols).toEqual(["跑了 沒有", "跑了 不到 1 秒", "跑了 45 秒", "跑了 2 分 5 秒", "跑了 1 時 2 分"]);
+    expect(cols).toEqual(["沒有", "不到 1 秒", "45 秒", "2 分 5 秒", "1 時 2 分"]);
     expect(cols[0]).not.toMatch(/0/);
   });
 
@@ -243,7 +243,7 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     const ms = [0, 1000, 59999, 60000, 3599999, 3600000];
     const host = await mount(trace(ms.map((d, i) => round({ id: `d${i}`, duration_ms: d }))));
     const cols = [...host.querySelectorAll('[data-part="round"] [data-col="duration"]')].map((e) => e.textContent!.replace(/\s+/g, " ").trim());
-    expect(cols).toEqual(["跑了 不到 1 秒", "跑了 1 秒", "跑了 59 秒", "跑了 1 分 0 秒", "跑了 59 分 59 秒", "跑了 1 時 0 分"]);
+    expect(cols).toEqual(["不到 1 秒", "1 秒", "59 秒", "1 分 0 秒", "59 分 59 秒", "1 時 0 分"]);
   });
 
   it("總計：時間加總與缺的輪數", async () => {
@@ -279,8 +279,8 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     const cols = [...row.querySelectorAll("[data-col]")].map((e) => e.getAttribute("data-col"));
     expect(cols.indexOf("tokens")).toBeLessThan(cols.indexOf("duration"));
     expect(cols.indexOf("duration")).toBeLessThan(cols.indexOf("cost"));
-    expect(row.querySelector('[data-col="tokens"]')!.textContent).toContain("token 41,000");
-    expect(row.querySelector('[data-col="cost"]')!.textContent).toContain("費用 $0.50");
+    expect(row.querySelector('[data-col="tokens"]')!.textContent).toBe("41,000");
+    expect(row.querySelector('[data-col="cost"]')!.textContent).toBe("$0.50");
   });
 
   it("被擋大於 0 的列標「被擋 N 次」，0 的不標", async () => {
@@ -321,9 +321,59 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(host.textContent).not.toContain("分鐘前");
   });
 
-  it("每一輪標「對話輪數」", async () => {
+  it("每一輪有「對話輪數」欄，表頭標明", async () => {
     const host = await mount(trace([round({ turns: 7 })]));
-    expect(host.querySelector('[data-part="round"]')!.textContent).toContain("對話輪數 7");
+    expect(host.querySelector('[data-part="round"] [data-col="turns"]')!.textContent).toBe("7");
+    expect(host.querySelector("thead")!.textContent).toContain("對話輪數");
+  });
+});
+
+describe("TraceCard D3：動作紀錄表", () => {
+  it("N 輪就有 N 列，表頭十欄", async () => {
+    const host = await mount(trace(Array.from({ length: 12 }, (_, i) => round({ id: `r${i}` }))));
+    expect(host.querySelectorAll("table tbody tr[data-part='round']")).toHaveLength(12);
+    expect(host.querySelectorAll("thead th")).toHaveLength(10);
+    const first = host.querySelector('[data-part="round"] [data-col="index"]')!;
+    expect(first.textContent).toContain("1");
+  });
+
+  it("偏高在 token 或跑了多久的格子裡，不在結果格", async () => {
+    const host = await mount(trace([round({ tokens_high: true, duration_high: true })]));
+    const flags = [...host.querySelectorAll('[data-flag="high"]')];
+    expect(flags).toHaveLength(2);
+    for (const f of flags) {
+      expect(f.closest("td")!.matches('[data-col="tokens"], [data-col="duration"]')).toBe(true);
+      expect(f.closest("[data-result]")).toBeNull();
+    }
+    expect(host.querySelector('td[data-col="result"] [data-flag]')).toBeNull();
+  });
+
+  it("缺值的格子寫「沒有」", async () => {
+    const host = await mount(
+      trace([round({ model: null, turns: null, tokens: null, duration_ms: null, cost: null, blocked: null })]),
+    );
+    for (const c of ["model", "turns", "tokens", "duration", "cost", "blocked"]) {
+      expect(host.querySelector(`[data-part="round"] [data-col="${c}"]`)!.textContent).toBe("沒有");
+    }
+  });
+
+  it("沒有工具呼叫的列，工具呼叫數寫 0；有的寫個數", async () => {
+    const host = await mount(trace([round({ id: "a" }), round({ id: "b", tools: [tool(), tool()] })]));
+    const counts = [...host.querySelectorAll('[data-part="round"] [data-col="tool-count"]')].map((e) => e.textContent);
+    expect(counts).toEqual(["0", "2"]);
+  });
+
+  it("點列首的按鈕之後看得到那一輪的工具呼叫", async () => {
+    const host = await mount(trace([round({ tools: [tool({ name: "Grep" })] })]));
+    await act(async () => toggle(host).click());
+    const panel = host.querySelector('[data-part="round-tools"]') as HTMLElement;
+    expect(panel.hidden).toBe(false);
+    expect(panel.textContent).toContain("Grep");
+  });
+
+  it("表外框限高可捲動（樣式在 styles.css）", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    expect(css).toMatch(/\.trace-table-wrap\s*\{[^}]*max-height[^}]*overflow:\s*auto/);
   });
 
   it("原始碼沒有寫死色碼", () => {

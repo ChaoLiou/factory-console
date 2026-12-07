@@ -39,6 +39,37 @@ function walk(dir: string, rel = ""): string[] {
   return out;
 }
 
+// 預覽變化檔的 close_spec_gates：把 spec.json 裡 generated 的那幾道改成已核准。
+// 只放在 seed 這一側，github.ts 與真實資料的路徑叫不到它。
+// 不是 spec.json、壞掉、issue 不在名單裡的原樣回。
+function closeGates(files: SpecFile[], numbers: ReadonlySet<number>): SpecFile[] {
+  if (numbers.size === 0) return files;
+  return files.map((f) => {
+    if (!/^specs\/[^/]+\/spec\.json$/.test(f.path)) return f;
+    try {
+      const json = JSON.parse(f.content) as { issue?: unknown; approvals?: Record<string, { generated?: unknown; approved?: unknown } | undefined> };
+      if (typeof json.issue !== "number" || !numbers.has(json.issue) || typeof json.approvals !== "object" || json.approvals === null) return f;
+      for (const a of Object.values(json.approvals)) if (a?.generated === true) a.approved = true;
+      const content = JSON.stringify(json, null, 2);
+      return { ...f, content, sha: sha1(content) };
+    } catch {
+      return f;
+    }
+  });
+}
+
+export function closeSpecGates(reader: ReadSource, numbers: ReadonlySet<number>): ReadSource {
+  if (numbers.size === 0) return reader;
+  const light = reader.listSpecFilesLight?.bind(reader);
+  return {
+    ...reader,
+    async listSpecFiles(onProgress) {
+      return closeGates(await reader.listSpecFiles(onProgress), numbers);
+    },
+    ...(light ? { listSpecFilesLight: async (known: ReadonlyMap<string, string>) => closeGates(await light(known), numbers) } : {}),
+  };
+}
+
 // 讀 seed/ 的來源。回的形狀跟 github.ts 一樣。每一次呼叫重讀。
 // delayMs：預覽用。每讀一筆（PR、規格檔案、時間線、關係）等那麼多毫秒，讀取畫面才錄得到。
 export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {}): ReadSource {
