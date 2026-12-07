@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>任務詳細頁 — 方案（草圖，假資料）</title>
+<style>
+  :root{--bd:#ced4da;--mut:#59636e;--blue:#1971c2;--red:#c92a2a;--grn:#267a35;--org:#b35900}
+  body{margin:0;background:#f1f3f5;font:14px system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529}
+  a{color:var(--blue)}
+  h1,h2,h3{margin:0}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 24px;background:#fff7e6;border-bottom:1px solid #ffd8a8;font-size:13px}
+  .bar select{font:inherit;padding:4px 8px;max-width:100%}
+  .sketch{color:var(--mut)}
+  .top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:16px 24px;background:#fff;border-bottom:1px solid #e9ecef}
+  .top .t{flex:1 1 420px;min-width:0}
+  .top h1{font-size:22px;overflow-wrap:anywhere}
+  .sub{margin:2px 0 0;color:#495057}
+  .chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;margin-right:4px}
+  .st{background:#e7f5ff;color:#0b4f8a}.kd{background:#f3d9fa;color:#5f3dc4}.age{background:#ffc078;color:#5c2b00}
+  .anchors{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px;font-size:13px}
+  .anchors a{padding:6px 12px;border-radius:6px;text-decoration:none;background:#f1f3f5}
+  .wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px 32px;align-items:flex-start}
+  main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:16px}
+  aside{flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:12px}
+  @media (max-width:760px){aside{max-width:none}}
+  section.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:16px 20px}
+  aside section.card{padding:14px 16px;font-size:13px;line-height:1.7}
+  .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:10px}
+  .hd h2{font-size:17px}.hd span{font-size:13px;color:var(--mut)}
+  .now{border:2px solid var(--blue)}
+  .route{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;text-align:center}
+  @media (max-width:760px){.route{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .box{padding:10px 4px;border-radius:8px;background:var(--grn);color:#fff;font-size:13px}
+  .box.no{background:#e9ecef;color:#495057;border:2px solid var(--bd)}
+  .box.cur{background:var(--blue);border:4px solid #000;font-weight:700}
+  .box small{display:block;font-size:11px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 10px;text-align:left;border-top:1px solid #e9ecef;font-variant-numeric:tabular-nums;vertical-align:top}
+  th{font-weight:400;color:var(--mut);font-size:12px;border-top:0}
+  .hi{font-size:11px;color:var(--org);border:1px solid var(--org);border-radius:4px;padding:0 4px;margin-left:4px}
+  .ok{color:var(--grn)}.bad{color:var(--red)}.dim{color:var(--mut)}
+  .tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--bd)}
+  .tabs button{min-height:40px;padding:0 14px;border:0;background:none;font:inherit;color:#495057;cursor:pointer}
+  .tabs button[aria-selected=true]{border-bottom:3px solid var(--blue);font-weight:700;color:#212529}
+  .tabs button.nv{color:#868e96}
+  .cols{display:flex;flex-wrap:wrap;gap:24px;margin-top:14px}
+  .cols>.l{flex:1 1 220px;font-size:13px;line-height:1.7}
+  .cols>.r{flex:3 1 420px;min-width:0;overflow-x:auto}
+  .ev{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.7}
+  .cm{border-top:1px solid #e9ecef;padding:6px 0;font-size:13px;overflow-wrap:anywhere}
+  .warn{color:var(--red);font-size:12px}
+  details>summary{cursor:pointer;color:var(--blue);font-size:13px}
+  pre.log{margin:8px 0 0;padding:10px 12px;border-radius:6px;background:#141517;color:#dee2e6;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;height:200px;overflow:auto}
+  .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media (max-width:760px){.cgrid{grid-template-columns:1fr}}
+  .cc{border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+  .cc.bad{border:3px dashed var(--red)}
+  .mono{font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
+  .body{line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+  .body.clamp{max-height:9em;overflow:hidden}
+  button.act{min-height:40px;padding:0 16px;border:1px solid var(--bd);border-radius:6px;background:#fff;font:inherit;cursor:pointer}
+  button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .kv{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 8px}
+  .kv>span:nth-child(odd){color:var(--mut)}
+  .rel div{overflow-wrap:anywhere}
+  .info{border:1px solid var(--bd);border-radius:50%;width:20px;height:20px;background:#fff;font-size:12px;cursor:pointer;padding:0}
+  .def{margin:4px 0 6px 0;padding:6px 8px;background:#f8f9fa;border-radius:6px;font-size:12px}
+  .gaprow{display:flex;gap:8px;align-items:center}
+  .gaprow>span:first-child{width:84px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>草圖：</strong>
+  <span class="sketch">全部是寫死的假資料，不連任何資料。換一種情況看看版面撐不撐得住：</span>
+  <select id="sc" aria-label="情況"></select>
+</div>
+<div id="app"></div>
+
+<script>
+// ---------- 假資料。形狀照 src/shared/model.ts 的 Task、StationView、TraceRound、PullRequest、Relations ----------
+const ST = ["入口","分辨","規格","實作","審查","驗證","上線","監控"];
+function ev(at,actor,action,label){return {at,actor,action,label}}
+const base = {
+  number:121, title:"動作紀錄顯示耗時", kind:["fac-kind-feature"], status:["fac-review-flagged"],
+  place:{box:"審查關卡",state:"waiting",since:"5 小時"}, closed:false,
+  body:"每一輪動作紀錄要看得到花了多久。超過一般的時間要標出來，但不要跟失敗混在一起。",
+  walked:[["入口",0,0],["分辨",0,0],["規格",0,0,"跳過：簡單"],["實作",0,1],["審查",1,0],["驗證",0,0,"沒走過"],["上線",0,0,"沒走過"],["監控",0,0,"沒走過"]],
+  returns:1,
+  stations:{
+    "入口":{skill:"fac-intake",visited:1,events:[ev("12/06 09:12","owner","貼上","fac-triage")],comments:[],dispatch:null,rounds:[]},
+    "分辨":{skill:"fac-triage",visited:1,events:[ev("12/06 09:40","worker","撕掉","fac-triage"),ev("12/06 09:40","worker","貼上","fac-ready")],comments:[{at:"12/06 09:40",txt:"類型：fac-kind-feature\n路線：簡單，六條檢查都成立",presumed:0,imp:0}],dispatch:"phase triage",rounds:[{r:"ok",model:"sonnet",turns:8,tok:"21k",dur:"2 分 10 秒",tools:9}]},
+    "規格":{skill:"fac-spec",visited:0,events:[],comments:[],dispatch:null,rounds:[],note:"簡單任務不經過規格關卡"},
+    "實作":{skill:"fac-implement",visited:1,events:[ev("12/06 10:05","worker","貼上","fac-in-pr")],comments:[],dispatch:"phase implement",rounds:[{r:"ok",model:"sonnet",turns:20,tok:"88k",dur:"22 分 40 秒",tools:31},{r:"ok",model:"sonnet",turns:14,tok:"30k",dur:"8 分 3 秒",tools:18}]},
+    "審查":{skill:"fac-review",visited:1,current:1,events:[ev("12/07 02:58","worker","撕掉","fac-in-pr"),ev("12/07 02:58","worker","貼上","fac-review-flagged")],comments:[{at:"12/07 02:58",txt:"風險說明：3 點",presumed:1,imp:0}],dispatch:"phase review",rounds:[{r:"bad",model:"sonnet",turns:12,tok:"64k",dur:"1 分 3 秒",tools:14},{r:"ok",model:"sonnet",turns:29,tok:"118k",hiTok:1,dur:"13 分 31 秒",hiDur:1,tools:27}]},
+    "驗證":{skill:"fac-verify",visited:0,events:[],comments:[],dispatch:null,rounds:[],note:"驗證站還沒跑"},
+    "上線":{skill:"fac-ship",visited:0,events:[],comments:[],dispatch:null,rounds:[]},
+    "監控":{skill:"fac-monitor",visited:0,events:[],comments:[],dispatch:null,rounds:[]}
+  },
+  pulls:[{n:203,branch:"claude/trace-duration",state:"開著",ci:"通過",risk:["動作紀錄的檔案格式多了 duration 欄位","耗時門檻寫死 10 分鐘","seed 多了 4 筆動作紀錄"],riskAt:"12/07 02:58 · commit a1b2c3d",evidence:null}],
+  rel:{status:"ok",parent:"#107 加上等待標籤",blocked:["#116 首頁載入順序 · 審查中"],children:[],mentioned:["#118"]},
+  containers:{status:"ok",list:[{name:"fac-worker-121-review-r2",state:"running",station:"審查",elapsed:"3 分 12 秒",log:["02:41:07 npm test -- trace-stats","02:41:52 vitest: 214 passed","02:42:10 ok"]}]},
+  factory:[["狀態標籤","fac-review-flagged","fac-review-flagged"],["類型標籤","fac-kind-feature","fac-kind-feature"],["站","審查關卡","審查關卡"],["現在的 skill","fac-review","fac-review"],["下一個 skill","fac-verify","fac-verify"],["誰在動","廠主","廠主"]],
+  cost:"4 輪 · 301k token · 41 分鐘"
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+const scen = {};
+scen["一般：審查關卡，等廠主"] = base;
+
+(function(){
+  const s = clone(base);
+  s.number=9; s.title="這是一個非常非常長的標題用來測試換行會不會把版面撐開 "+"長".repeat(80);
+  s.pulls=[]; s.rel={status:"ok",parent:null,blocked:[],children:[],mentioned:[]};
+  s.containers={status:"ok",list:[]}; s.body="";
+  s.place={box:"實作",state:"queued",since:null}; s.status=["fac-ready"]; s.kind=["fac-kind-chore"];
+  s.stations["審查"].current=0; s.stations["審查"].visited=0; s.stations["審查"].rounds=[]; s.stations["審查"].events=[]; s.stations["審查"].comments=[];
+  s.stations["實作"].current=1; s.stations["實作"].rounds=[];
+  s.walked=[["入口",0,0],["分辨",0,0],["規格",0,0,"跳過：簡單"],["實作",1,0],["審查",0,0,"沒走過"],["驗證",0,0,"沒走過"],["上線",0,0,"沒走過"],["監控",0,0,"沒走過"]]; s.returns=0;
+  s.cost="沒有動作紀錄";
+  scen["空的：沒有 PR、沒有內文、沒有容器、標題很長"]=s;
+})();
+
+(function(){
+  const s = clone(base);
+  s.number=300; s.title="大功能：控制台主導覽"; s.body=Array.from({length:60},(_,i)=>"第 "+(i+1)+" 行內文。這是一段很長的內文用來測試收合。").join("\n");
+  s.rel={status:"ok",parent:null,blocked:["#301 前一塊 · 實作中","#302 另一塊 · 審查中"],children:Array.from({length:30},(_,i)=>"#"+(310+i)+" 第 "+(i+1)+" 塊 · "+(i<12?"已關掉":"實作")),mentioned:["#118","#120","#122"]};
+  s.stations["審查"].rounds=Array.from({length:12},(_,i)=>({r:i%4==3?"bad":"ok",model:"sonnet",turns:10+i,tok:(40+i*7)+"k",dur:(3+i)+" 分 "+(i*5%60)+" 秒",tools:12+i,hiTok:i==9,hiDur:i==10}));
+  s.pulls=[{n:401,branch:"task/300-a",state:"開著",ci:"跑著",risk:["a","b","c","d","e"].map((x,i)=>"第 "+(i+1)+" 點：很長的風險說明用來測試換行 "+"字".repeat(40)),riskAt:"12/07 02:58 · commit a1b2c3d",evidence:null},{n:402,branch:"task/300-b",state:"已合併",ci:"通過",risk:["—"],riskAt:"12/05 · commit 99aa11b",evidence:"證據：錄影 3 段，截圖 12 張。算數。"}];
+  s.cost="31 輪 · 2.4M token · 3 時 20 分";
+  scen["很多：30 張子任務、12 輪、兩個 PR、內文 60 行"]=s;
+})();
+
+(function(){
+  const s = clone(base);
+  s.rel={status:"unreadable",reason:"GitHub 回 502"};
+  s.containers={status:"unreadable",reason:"Cannot connect to the Docker daemon"};
+  s.stations["審查"].comments=[{at:"12/07 03:00",txt:"風險說明：偽裝的",presumed:0,imp:1}];
+  scen["讀不到：關係與 Docker 都失敗、有冒充的留言"]=s;
+})();
+
+(function(){
+  const s = clone(base);
+  s.closed=true; s.place=null; s.status=[]; s.stations["審查"].current=0;
+  s.walked=s.walked.map(w=>w[0]=="審查"||w[0]=="驗證"||w[0]=="上線"||w[0]=="監控"?[w[0],0,w[2]||0]:w);
+  s.pulls[0].state="已合併"; s.containers={status:"ok",list:[]};
+  s.factory=s.factory.map(r=>r[0]=="站"?["站","沒有","站"]:r[0]=="誰在動"?["誰在動","沒有","工人"]:r);
+  scen["已關掉的任務"]=s;
+})();
+
+(function(){
+  const s = clone(base);
+  s.place={box:"異常",state:"waiting",since:"2 天"}; s.status=["fac-ready","fac-in-pr"];
+  s.anomaly="狀態標籤異常：同時帶 fac-ready 與 fac-in-pr";
+  s.containers={status:"ok",list:[{name:"fac-worker-121-review-r1",state:"failed",station:"審查",elapsed:"1 分 3 秒",log:["02:41:07 npm test -- trace-stats","02:42:10 Killed (OOM) exit 137","02:42:11 token ••••••• 已遮蔽"]},{name:"fac-worker-121-review-r2",state:"running",station:"審查",elapsed:"3 分 12 秒",log:[]}]};
+  scen["異常：狀態標籤互相衝突、一個容器失敗"]=s;
+})();
+
+// ---------- 畫 ----------
+const e = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sel = document.getElementById("sc");
+Object.keys(scen).forEach((k,i)=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o)});
+let station = null, factoryOpen = false, bodyOpen = false;
+const DEF = {"fac-review-flagged":"審查站的產出：風險說明有點要看。","fac-kind-feature":"類型標籤，不是狀態。","審查關卡":"審查是關卡，廠主在上面判斷。","fac-review":"審查站的 skill。","fac-verify":"驗證站的 skill。","廠主":"這座工廠裡只有廠主是人。","工人":"工人不是人。","站":"站是產品產線上的一道工序。"};
+
+function render(){
+  const d = scen[sel.value];
+  const cur = Object.keys(d.stations).find(k=>d.stations[k].current) || "入口";
+  if (station === null || !(station in d.stations)) station = cur;
+  const roundsAll = Object.values(d.stations).reduce((n,x)=>n+x.rounds.length,0);
+  const sub = d.place===null ? "已關掉" : d.place.box+" · "+({running:"工人跑中",waiting:"等廠主",queued:"排隊中"}[d.place.state]);
+  let h = '';
+  h += '<section class="top" aria-label="頂端"><div class="t"><h1>#'+d.number+'　'+e(d.title)+'</h1><p class="sub">'+e(sub)+'</p><p style="margin:8px 0 0">'
+     + d.status.map(l=>'<span class="chip st">'+e(l)+'</span>').join('')+d.kind.map(l=>'<span class="chip kd">'+e(l)+'</span>').join('')
+     + (d.place&&d.place.state=="waiting"&&d.place.since?'<span class="chip age">等了 '+e(d.place.since)+'</span>':'')+'</p></div>'
+     + '<a href="#" onclick="return false">回產線</a>'
+     + '<nav class="anchors" aria-label="這一頁"><a href="#now">現在</a><a href="#route">走過的路</a><a href="#stations">各站</a><a href="#pr">PR</a><a href="#body">內文</a><a href="#containers">容器</a></nav></section>';
+  h += '<div class="wrap"><main>';
+
+  // 現在
+  h += '<section class="card now" id="now"><div class="hd"><h2>現在</h2><span>'+e(sub)+'</span></div>';
+  if (d.anomaly) h += '<p class="bad">'+e(d.anomaly)+'</p>';
+  else if (d.closed) h += '<p>這筆任務已經關掉。</p>';
+  else if (d.place.box=="審查關卡") h += '<p>在「審查關卡」，等廠主。PR #203 的風險說明在下面「PR」。</p><p><button class="act pri" type="button">送審查評論（示意）</button></p>';
+  else h += '<p>實作站排隊中，等派工起工人。</p>';
+  if (!d.closed) h += '<p style="margin:10px 0 0"><button class="act" type="button">↩ 退回上一個標籤（示意）</button></p>';
+  h += '</section>';
+
+  // 走過的路
+  h += '<section class="card" id="route"><div class="hd"><h2>走過的路</h2><span>'+d.walked.filter(w=>w[1]||w[2]).length+' 站 · 退回 '+d.returns+' 次</span></div><div class="route">';
+  d.walked.forEach(w=>{
+    const cls = w[1] ? "box cur" : (d.stations[w[0]].visited ? "box" : "box no");
+    h += '<span class="'+cls+'">'+w[0]+(w[1]?'<small>現在</small>':'')+(w[2]?'<small>退回後</small>':'')+(w[3]?'<small>'+e(w[3])+'</small>':'')+'</span>';
+  });
+  h += '</div>';
+  // 時間線：只用標籤事件
+  const evs = [];
+  Object.keys(d.stations).forEach(k=>d.stations[k].events.forEach(x=>evs.push([x.at,k,x])));
+  evs.sort((a,b)=>a[0]<b[0]?-1:1);
+  h += '<h3 style="margin:14px 0 6px;font-size:14px">時間線 <span class="dim" style="font-weight:400">標籤事件，由舊到新</span></h3>';
+  h += evs.length==0 ? '<p class="dim">沒有標籤事件</p>' : '<ol class="ev">'+evs.map(x=>'<li><span class="dim">'+e(x[0])+'</span>　'+e(x[1])+'　'+e(x[2].actor)+' '+x[2].action+' '+e(x[2].label)+'</li>').join('')+'</ol>';
+  h += '</section>';
+
+  // 各站
+  h += '<section class="card" id="stations"><div class="hd"><h2>各站做過的事</h2><span>點分頁看那一站</span></div><div class="tabs" role="tablist">';
+  ST.forEach(k=>{const s=d.stations[k];h+='<button type="button" role="tab" class="'+(s.visited?'':'nv')+'" aria-selected="'+(k==station)+'" data-st="'+k+'">'+k+(s.visited?'':'（沒走過）')+(s.rounds.length?' · '+s.rounds.length+' 輪':'')+'</button>'});
+  h += '</div>';
+  const s = d.stations[station];
+  h += '<div class="cols"><div class="l"><div class="dim">skill</div><div class="mono">'+e(s.skill)+'</div><div class="dim" style="margin-top:6px">派工紀錄</div><div>'+(s.dispatch?e(s.dispatch):'沒有派工紀錄')+'</div>'
+     + (s.note?'<div class="dim" style="margin-top:6px">'+e(s.note)+'</div>':'')
+     + '<div class="dim" style="margin-top:6px">標籤事件</div>'+(s.events.length?s.events.map(x=>'<div>'+e(x.at)+' '+x.action+' '+e(x.label)+'</div>').join(''):'<div>沒有標籤事件</div>')+'</div>';
+  h += '<div class="r">';
+  h += '<div class="dim" style="font-size:12px;margin-bottom:4px">留言</div>';
+  h += s.comments.length ? s.comments.map(c=>'<div class="cm"><div class="dim" style="font-size:12px">'+e(c.at)+(c.presumed?'　推定':'')+(c.imp?'　<span class="warn">標題像但不是設定的帳號寫的</span>':'')+'</div><div style="white-space:pre-wrap">'+e(c.txt)+'</div></div>').join('') : '<div class="dim">沒有留言</div>';
+  h += '<div class="dim" style="font-size:12px;margin:12px 0 4px">動作紀錄</div>';
+  if (s.rounds.length==0) h += '<div class="dim">沒有動作紀錄</div>';
+  else {
+    h += '<table><thead><tr><th>輪</th><th>結果</th><th>模型</th><th>對話輪數</th><th>token</th><th>跑了</th><th>工具</th></tr></thead><tbody>'
+      + s.rounds.map((r,i)=>'<tr><td>'+(i+1)+'</td><td class="'+(r.r=="ok"?"ok":"bad")+'">'+(r.r=="ok"?"✔ 成功":"✖ 失敗")+'</td><td>'+r.model+'</td><td>'+r.turns+'</td><td>'+r.tok+(r.hiTok?'<span class="hi">偏高</span>':'')+'</td><td>'+r.dur+(r.hiDur?'<span class="hi">偏高</span>':'')+'</td><td>'+r.tools+'</td></tr>').join('')+'</tbody></table>'
+      + '<details style="margin-top:8px"><summary>最後一輪的工具呼叫</summary><div class="dim" style="font-size:12px">（示意）Bash　✔ 完成　npm test</div></details>';
+  }
+  h += '</div></div></section>';
+
+  // PR
+  h += '<section class="card" id="pr"><div class="hd"><h2>PR</h2><span>'+(d.pulls.length?d.pulls.length+' 個':'沒有 PR')+'</span></div>';
+  if (!d.pulls.length) h += '<p class="dim">這筆任務沒有 PR</p>';
+  d.pulls.forEach(p=>{
+    h += '<div style="border-top:1px solid #e9ecef;padding-top:10px;margin-top:10px"><div><strong>#'+p.n+'</strong>　'+e(p.state)+'　<span class="mono">'+e(p.branch)+'</span>　CI '+e(p.ci)+'</div>'
+       + '<div class="cols" style="margin-top:8px"><div style="flex:1 1 280px"><details open><summary>風險說明</summary><div class="dim" style="font-size:12px">'+e(p.riskAt)+'</div><ol style="margin:4px 0 0;padding-left:20px;line-height:1.7;font-size:13px">'+p.risk.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol></details></div>'
+       + '<div style="flex:1 1 280px"><details open><summary>證據（預設展開）</summary><p style="margin:4px 0 0;font-size:13px" class="dim">'+(p.evidence?e(p.evidence):'沒有證據。沒有證據就沒有合併按鈕。')+'</p></details></div></div></div>';
+  });
+  h += '</section>';
+
+  // 內文
+  h += '<section class="card" id="body"><div class="hd"><h2>內文</h2><span>任務上寫的字，當資料顯示</span></div>';
+  if (!d.body) h += '<p class="dim">這筆任務沒有內文</p>';
+  else {
+    const long = d.body.split("\n").length > 8;
+    h += '<div class="body'+(long&&!bodyOpen?' clamp':'')+'">'+e(d.body)+'</div>'+(long?'<p style="margin:6px 0 0"><button class="act" type="button" id="bt">'+(bodyOpen?'收起':'展開全文')+'</button></p>':'');
+  }
+  h += '</section>';
+
+  // 容器
+  const c = d.containers;
+  const running = c.status=="ok" ? c.list.filter(x=>x.state=="running").length : 0;
+  h += '<section class="card" id="containers"><div class="hd"><h2>容器</h2><span>'+(c.status!="ok"?'讀不到 Docker':running?running+' 個容器在跑':'沒有容器在跑')+'</span></div><p class="dim" style="margin:0 0 8px;font-size:12px">來自 Docker，不是 GitHub。只能看，不能啟動或停止。</p>';
+  if (c.status!="ok") h += '<div class="cc bad"><strong>讀不到 Docker</strong><div class="bad">'+e(c.reason)+'</div><div class="dim">這不等於沒有容器在跑。詳細頁其他的塊照常顯示。</div></div>';
+  else if (!c.list.length) h += '<div class="cc"><strong>沒有容器在跑</strong><div class="dim" style="font-size:12px">跑完的容器不留 log。這一輪做了什麼看「各站做過的事」的動作紀錄。</div></div>';
+  else h += '<div class="cgrid">'+c.list.map(x=>'<div class="cc'+(x.state=="failed"?' bad':'')+'"><div class="mono">'+e(x.name)+'</div><div class="'+(x.state=="failed"?'bad':'')+'" style="font-size:13px">'+(x.state=="failed"?'✕ 失敗':'▶ 跑著')+'　站：'+e(x.station)+'　跑了：'+e(x.elapsed)+'</div><pre class="log" role="log" tabindex="0" aria-label="'+e(x.name)+' 的 log">'+(x.log.length?e(x.log.join("\n")):'還沒有輸出')+'</pre></div>').join('')+'</div>';
+  h += '</section>';
+  h += '</main>';
+
+  // 側欄
+  h += '<aside><section class="card"><h2 style="font-size:15px;margin-bottom:6px">這筆任務</h2><div class="kv"><span>狀態</span><span>'+(d.status.length?d.status.map(e).join('、'):'沒有')+'</span><span>類型</span><span>'+d.kind.map(e).join('、')+'</span><span>花費</span><span>'+e(d.cost)+'</span></div><div class="dim" style="font-size:12px;margin-top:4px">花費是各站動作紀錄的合計，缺的不當成 0。</div></section>';
+  const r = d.rel;
+  h += '<section class="card rel"><h2 style="font-size:15px;margin-bottom:6px">關係</h2>';
+  if (r.status!="ok") h += '<div class="bad">關係讀不到：'+e(r.reason)+'。這不等於沒有關係。</div>';
+  else {
+    h += '<div>父任務　'+(r.parent?'<a href="#" onclick="return false">'+e(r.parent)+'</a>':'<span class="dim">沒有</span>')+'</div>';
+    h += '<div>在等　'+(r.blocked.length?r.blocked.map(x=>'<div><a href="#" onclick="return false">'+e(x)+'</a></div>').join(''):'<span class="dim">沒有</span>')+'</div>';
+    h += r.children.length ? '<details><summary>子任務　已關掉 '+r.children.filter(x=>x.includes("已關掉")).length+' ／ '+r.children.length+'</summary><div style="max-height:180px;overflow:auto">'+r.children.map(x=>'<div><a href="#" onclick="return false">'+e(x)+'</a></div>').join('')+'</div></details>' : '<div>子任務　<span class="dim">沒有</span></div>';
+    h += '<div>被提到　'+(r.mentioned.length?r.mentioned.map(x=>'<a href="#" onclick="return false">'+e(x)+'</a>').join('　'):'<span class="dim">沒有</span>')+'</div>';
+  }
+  h += '</section>';
+  h += '<section class="card"><div class="gaprow"><h2 style="font-size:15px;flex:1">工廠底層</h2><button class="act" type="button" id="ft" aria-expanded="'+factoryOpen+'">'+(factoryOpen?'收起':'展開')+'</button></div>';
+  if (factoryOpen) h += d.factory.map(x=>'<div class="gaprow"><span>'+x[0]+'</span><strong>'+e(x[1])+'</strong><button class="info" type="button" data-i="'+e(x[2])+'" aria-label="這是什麼">i</button></div><div class="def" data-d="'+e(x[2])+'" hidden>'+e(DEF[x[2]]||"（示意）")+'</div>').join('');
+  h += '</section></aside></div>';
+  document.getElementById("app").innerHTML = h;
+
+  document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{station=b.dataset.st;render()});
+  const bt=document.getElementById("bt"); if(bt) bt.onclick=()=>{bodyOpen=!bodyOpen;render()};
+  document.getElementById("ft").onclick=()=>{factoryOpen=!factoryOpen;render()};
+  document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const x=document.querySelector('[data-d="'+b.dataset.i+'"]');x.hidden=!x.hidden});
+}
+sel.onchange=()=>{station=null;bodyOpen=false;render()};
+render();
+</script>
+</body>
+</html>
