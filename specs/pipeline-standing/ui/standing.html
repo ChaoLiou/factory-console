@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>草圖：產品產線圖，常駐螢幕</title>
+<style>
+:root{--bg:#f1f3f5;--card:#fff;--line:#ced4da;--ink:#212529;--sub:#59636e;--wait-bg:#fff4e6;--wait:#ffa94d;--wait-ink:#5c2b00;--run:#1971c2;--bad:#c92a2a;--bad-bg:#fff5f5}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--card:#1f2124;--line:#3b3f45;--ink:#e9ecef;--sub:#a5adb5;--wait-bg:#3a2a14;--wait:#e8943a;--wait-ink:#ffd8a8;--run:#74c0fc;--bad:#ff8787;--bad-bg:#3a1c1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;font-size:14px}
+button{font:inherit;color:inherit}
+.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#212529;color:#fff;font-size:12px}
+.sketch select,.sketch button{font:inherit;padding:3px 8px}
+.sketch b{margin-right:4px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{margin:0;line-height:1.2}h1 small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+h1 span{font-size:20px}
+.fresh{font-size:13px;font-variant-numeric:tabular-nums}
+.fresh.ok{color:#267a35}
+.fresh.stale{color:var(--bad);font-weight:700}
+@media (prefers-color-scheme:dark){.fresh.ok{color:#69db7c}}
+.top .btns{margin-left:auto;display:flex;gap:8px}
+.btn{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer}
+.btn.pri{background:#1971c2;border-color:#1971c2;color:#fff}
+.banner{margin:12px 20px 0;padding:10px 14px;border:2px dashed var(--bad);border-radius:8px;background:var(--bad-bg);color:var(--bad);font-weight:700}
+.banner.info{border-color:var(--line);background:var(--card);color:var(--ink);font-weight:400}
+.stats{display:flex;flex-wrap:wrap;gap:12px;padding:14px 20px}
+.stat{flex:1 1 150px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.stat.wait{background:var(--wait-bg);border:2px solid var(--wait);color:var(--wait-ink)}
+.stat.bad{border:3px dashed var(--bad);color:var(--bad)}
+.stat .l{font-size:13px}
+.stat .n{font-size:34px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat .n small{font-size:13px;font-weight:400}
+.main{display:flex;flex-wrap:wrap;gap:16px;padding:0 20px 24px;align-items:flex-start}
+.board{flex:999 1 760px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.board h2,.queue h2{margin:0;font-size:16px}
+.board h2 small,.queue h2 small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+.board>.hd{padding:10px 14px;border-bottom:1px solid var(--line)}
+.band{padding:10px 14px;border-bottom:1px solid var(--line)}
+.band .bn{font-size:12px;color:var(--sub);margin-bottom:6px}
+.row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+.box{min-height:96px;padding:6px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
+.box.has-wait{background:var(--wait-bg);border:2px solid var(--wait)}
+.box.has-run{border:2px solid #74c0fc}
+.box.anom{background:var(--bad-bg);border:3px dashed var(--bad)}
+.box .bh{display:flex;gap:6px;align-items:center;border:0;background:none;cursor:pointer;text-align:left;padding:2px;min-height:28px}
+.box .bh b{font-size:13px}.box .bh i{margin-left:auto;font-style:normal;font-size:11px;color:var(--sub)}
+.chip{display:flex;gap:6px;align-items:center;min-height:30px;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none;font-size:12px;cursor:pointer;width:100%;text-align:left}
+.chip .t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.g{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:10px}
+.g.running{background:#1971c2}.g.waiting{background:#d9480f}.g.queued{background:#868e96}
+.age{flex:none;padding:0 6px;border-radius:9px;font-size:11px;white-space:nowrap}
+.age.gray{background:#e9ecef;color:#495057}.age.orange{background:#ffc078;color:#5c2b00}.age.dark{background:#212529;color:#fff;outline:1px solid #868e96}
+.more{border:1px dashed var(--line);background:none;border-radius:6px;min-height:26px;cursor:pointer;font-size:12px}
+.note{margin-top:auto;font-size:11px;color:var(--sub)}
+.list{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.queue{flex:1 1 340px;max-width:520px;display:flex;flex-direction:column;gap:10px}
+.qscroll{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow:auto;padding-right:2px}
+.card{padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:5px}
+.card .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px}
+.card .ttl{font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.card .ask{font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.card a{align-self:flex-end;display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:6px;background:#1971c2;color:#fff;text-decoration:none;cursor:pointer}
+.empty{padding:16px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);text-align:center}
+.toast{position:fixed;right:16px;bottom:16px;padding:10px 14px;background:#212529;color:#fff;border-radius:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="sketch">
+  <b>草圖（假資料，不連任何東西）</b>
+  <label>情況
+    <select id="scn">
+      <option value="normal">一般：4 筆等你</option>
+      <option value="empty">沒有任何任務</option>
+      <option value="busy">很多：30 筆等你，一框 12 筆</option>
+      <option value="long">很長的標題與說明</option>
+      <option value="nocred">沒有憑證</option>
+    </select>
+  </label>
+  <button id="tick">假裝 30 秒到了：重讀成功</button>
+  <button id="fail">假裝 30 秒到了：重讀失敗</button>
+  <button id="hour">時間過 1 小時（不重讀）</button>
+  <span id="clock"></span>
+</div>
+
+<header class="top">
+  <h1><span>產品產線</span><small id="repo">ChaoLiou/factory-console · 常駐畫面</small></h1>
+  <span id="fresh" class="fresh"></span>
+  <span id="cred" class="fresh"></span>
+  <div class="btns">
+    <button class="btn" type="button" id="dispatch">跑一輪派工</button>
+    <button class="btn pri" type="button">＋ 開新任務</button>
+  </div>
+</header>
+<div id="banner"></div>
+<section class="stats" id="stats" aria-label="現況"></section>
+<div class="main">
+  <section class="board" aria-label="產品產線圖">
+    <div class="hd"><h2>產品產線<small id="boardsub"></small></h2></div>
+    <div id="bands"></div>
+    <div id="boxlist"></div>
+  </section>
+  <aside class="queue" aria-label="等你決定">
+    <h2>等你決定<small id="qsub"></small></h2>
+    <div class="qscroll" id="queue"></div>
+  </aside>
+</div>
+<div id="toast"></div>
+
+<script>
+// 假資料。分鐘數是「在站上等了多久」，t0 是這一版資料的時間。
+var BASE_MIN = 3 * 60 + 20; // 03:20
+var S = {scn:'normal', loadedAt:BASE_MIN, shift:0, failedSince:null, tasks:[], cred:true};
+var ASK = {'規格關卡':'核准或退回 design.md','審查關卡':'讀風險說明，送評論','驗證關卡':'看證據，合併 PR','補資訊':'回答分辨站的提問'};
+var CAP = {'規格關卡':5,'審查關卡':3,'驗證關卡':2,'實作':4,'補資訊':3,'異常':3,'待決定':3,'畫面分支':2};
+var SPAN = {'畫面分支':3,'規格關卡':4,'審查關卡':2,'驗證關卡':3,'入口':1,'分辨':2,'規格':2,'實作':3,'審查':1,'驗證':1,'上線':1,'監控':1,'補資訊':4,'待決定':3,'不做':2,'異常':3};
+var BANDS = [
+  ['等你決定 · 關卡',['畫面分支','規格關卡','審查關卡','驗證關卡']],
+  ['產品產線 · 工人在做',['入口','分辨','規格','實作','審查','驗證','上線','監控']],
+  ['停下來 · 等你補話或決定',['補資訊','待決定','不做','異常']]
+];
+function T(no,title,box,state,min){return {no:no,title:title,box:box,state:state,min:min};}
+function data(scn){
+  var a=[];
+  if(scn==='empty') return a;
+  a.push(T(118,'首頁讀不到資料時的標示','規格關卡','waiting',51*60+0));
+  a.push(T(125,'手機版要不要做','補資訊','waiting',24*60));
+  a.push(T(121,'動作紀錄顯示耗時','審查關卡','waiting',5*60));
+  a.push(T(109,'容器 log 遮蔽權杖','驗證關卡','waiting',40));
+  a.push(T(124,'任務加等級','分辨','queued',60));
+  a.push(T(122,'派工改成排程','規格','running',30));
+  a.push(T(107,'加上等待標籤','實作','running',90));
+  a.push(T(119,'關係圖顯示子任務','實作','queued',200));
+  a.push(T(116,'首頁載入順序','審查','running',15));
+  a.push(T(112,'派工重複起工人','異常','queued',300));
+  if(scn==='busy'){
+    var gates=['規格關卡','審查關卡','驗證關卡','補資訊'];
+    for(var i=0;i<26;i++){a.push(T(200+i,'第 '+(i+1)+' 筆等你的任務',gates[i%4],'waiting',20+i*37));}
+    for(var j=0;j<8;j++){a.push(T(300+j,'實作排隊 '+(j+1),'實作','queued',30+j*10));}
+  }
+  if(scn==='long'){
+    a[0].title='首頁讀不到資料時的標示，包含載入慢、部分讀不到、完全讀不到三種情況，而且每一種都要跟「沒有任務」看起來不一樣 '+Array(8).join('很長的字');
+    a[2].title='VeryLongEnglishTitleWithoutAnySpacesToTestWrappingInsideTheCardAndTheChipBecauseSomeTitlesAreLikeThis';
+  }
+  return a;
+}
+function mm(n){var h=Math.floor(n/60)%24,m=n%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
+function ageText(min){if(min>=1440)return '等了 '+Math.floor(min/1440)+' 天 '+Math.floor(min%1440/60)+' 小時';if(min>=60)return '等了 '+Math.floor(min/60)+' 小時';return '等了 '+min+' 分鐘';}
+function ageTone(min){return min>=1440?'dark':min>=240?'orange':'gray';}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+var GLYPH={running:'▶',waiting:'人',queued:'時'};
+var STATE_TXT={running:'工人跑中',waiting:'等你',queued:'排隊'};
+var shownBox=null;
+
+function nowMin(){return S.loadedAt+S.shift;}
+function waitMin(t){return t.min+S.shift;} // 等了多久在兩次重讀之間照樣往前走
+function sorted(list){
+  var r={running:0,waiting:1,queued:2};
+  return list.slice().sort(function(a,b){if(r[a.state]!==r[b.state])return r[a.state]-r[b.state];if(a.state==='waiting'&&a.min!==b.min)return b.min-a.min;return a.no-b.no;});
+}
+function toast(msg){var t=document.getElementById('toast');t.textContent='';var d=el('div','toast',msg);t.appendChild(d);setTimeout(function(){t.textContent='';},2200);}
+
+function chip(t){
+  var c=el('a','chip');c.setAttribute('href','#');c.title='#'+t.no+' '+t.title+'（'+STATE_TXT[t.state]+'）';
+  c.addEventListener('click',function(e){e.preventDefault();toast('草圖：這裡會換成 #'+t.no+' 的詳細頁');});
+  var g=el('span','g '+t.state,GLYPH[t.state]);g.setAttribute('aria-hidden','true');c.appendChild(g);
+  c.appendChild(el('span','',STATE_TXT[t.state]));c.lastChild.style.cssText='position:absolute;left:-9999px';
+  c.appendChild(el('span','','#'+t.no));
+  c.appendChild(el('span','t',t.title));
+  if(t.state==='waiting'){var w=waitMin(t);c.appendChild(el('span','age '+ageTone(w),ageText(w)));}
+  return c;
+}
+function render(){
+  S.tasks=S.tasks;
+  var open=S.tasks;
+  var waiting=sorted(open.filter(function(t){return t.state==='waiting';}));
+  var running=open.filter(function(t){return t.state==='running';}).length;
+  var queued=open.filter(function(t){return t.state==='queued';}).length;
+  var anom=open.filter(function(t){return t.box==='異常';}).length;
+
+  // 頂端：最後一次成功讀到的時間
+  var f=document.getElementById('fresh');
+  if(S.failedSince===null){f.className='fresh ok';f.textContent='● '+mm(S.loadedAt)+' 更新 · 每 30 秒重讀';}
+  else{f.className='fresh stale';f.textContent='✕ 讀不到 · 顯示的是 '+mm(S.loadedAt)+' 的資料 · 每 30 秒重試';}
+  var cr=document.getElementById('cred');
+  cr.className='fresh '+(S.cred?'ok':'stale');cr.textContent=S.cred?'● 有憑證，按鈕會送出':'✕ 沒有憑證，按鈕不會送出';
+  var bn=document.getElementById('banner');bn.textContent='';
+  if(S.failedSince!==null){var b=el('div','banner','讀不到最新的狀態。下面的圖與清單是 '+mm(S.loadedAt)+' 的，不是現在的。');b.setAttribute('role','alert');bn.appendChild(b);}
+
+  // 現況
+  var st=document.getElementById('stats');st.textContent='';
+  function stat(cls,label,n,small){var d=el('div','stat '+cls);d.appendChild(el('div','l',label));var x=el('div','n',String(n));if(small){x.appendChild(document.createTextNode(' '));x.appendChild(el('small','',small));}d.appendChild(x);st.appendChild(d);}
+  stat('wait','人 等你決定',waiting.length,waiting.length?'筆 · 最久 '+ageText(waitMin(waiting[0])).replace('等了 ',''):'筆');
+  stat('','▶ 工人跑中',running,'');
+  stat('','時 排隊',queued,'');
+  stat('bad','✕ 異常 · 標籤對不上',anom,'');
+
+  document.getElementById('boardsub').textContent=open.length+' 筆開著 · '+waiting.length+' 筆等你';
+  document.getElementById('qsub').textContent=waiting.length?waiting.length+' 筆 · 等最久的在最上面':'';
+
+  // 圖
+  var bands=document.getElementById('bands');bands.textContent='';
+  BANDS.forEach(function(bd){
+    var band=el('div','band');band.appendChild(el('div','bn',bd[0]));
+    var row=el('div','row');
+    bd[1].forEach(function(name){
+      var ts=sorted(open.filter(function(t){return t.box===name;}));
+      var hasW=ts.some(function(t){return t.state==='waiting';}),hasR=ts.some(function(t){return t.state==='running';});
+      var box=el('div','box'+(name==='異常'?' anom':hasW?' has-wait':hasR?' has-run':''));
+      box.style.gridColumn='span '+SPAN[name];
+      var bh=el('button','bh');bh.type='button';bh.setAttribute('aria-expanded',shownBox===name?'true':'false');
+      bh.appendChild(el('b','',name));bh.appendChild(el('i','',hasW?ts.filter(function(t){return t.state==='waiting';}).length+' 筆等你':ts.length+' 筆'));
+      bh.addEventListener('click',function(){shownBox=shownBox===name?null:name;render();});
+      box.appendChild(bh);
+      var cap=CAP[name]||2;
+      ts.slice(0,cap).forEach(function(t){box.appendChild(chip(t));});
+      if(ts.length>cap){var m=el('button','more','＋'+(ts.length-cap)+' 筆');m.type='button';m.addEventListener('click',function(){shownBox=name;render();});box.appendChild(m);}
+      row.appendChild(box);
+    });
+    band.appendChild(row);bands.appendChild(band);
+  });
+  var bl=document.getElementById('boxlist');bl.textContent='';
+  if(shownBox){var l=el('div','list');l.appendChild(el('h2','',shownBox));
+    var ts=sorted(open.filter(function(t){return t.box===shownBox;}));
+    if(!ts.length)l.appendChild(el('div','empty','這一站沒有任務'));
+    ts.forEach(function(t){l.appendChild(chip(t));});bl.appendChild(l);}
+
+  // 等你決定
+  var q=document.getElementById('queue');q.textContent='';
+  if(!waiting.length){q.appendChild(el('div','empty','沒有任務在等你'));}
+  waiting.forEach(function(t){
+    var c=el('article','card');var top=el('div','top');
+    top.appendChild(el('span','tag',t.box));var w=waitMin(t);top.appendChild(el('span','age '+ageTone(w),ageText(w)));c.appendChild(top);
+    c.appendChild(el('div','ttl','#'+t.no+' '+t.title));
+    c.appendChild(el('div','ask',ASK[t.box]||'等你'));
+    var a=el('a','','處理');a.setAttribute('href','#');a.addEventListener('click',function(e){e.preventDefault();toast('草圖：這裡會換成 #'+t.no+' 的詳細頁。這是連結，不送任何事件');});
+    c.appendChild(a);q.appendChild(c);
+  });
+  document.getElementById('clock').textContent='草圖時鐘 '+mm(nowMin());
+}
+function load(scn){S.scn=scn;S.tasks=data(scn);S.loadedAt=BASE_MIN;S.shift=0;S.failedSince=null;S.cred=scn!=='nocred';shownBox=null;render();}
+document.getElementById('scn').addEventListener('change',function(e){load(e.target.value);});
+document.getElementById('tick').addEventListener('click',function(){
+  var s=S.shift; S.loadedAt=nowMin(); S.shift=0;
+  S.tasks.forEach(function(t){t.min+=s;});
+  // 重讀成功：新的一筆到了審查關卡
+  if(!S.tasks.some(function(t){return t.no===150;}) && S.scn!=='empty') S.tasks.push(T(150,'剛到審查關卡的任務','審查關卡','waiting',1));
+  S.failedSince=null;render();toast('重讀成功。圖、清單、時間一起更新，展開的清單留著');
+});
+document.getElementById('fail').addEventListener('click',function(){S.failedSince=nowMin();render();});
+document.getElementById('hour').addEventListener('click',function(){S.shift+=60;render();});
+document.getElementById('dispatch').addEventListener('click',function(){toast('草圖：跑一輪派工');});
+load('normal');
+</script>
+</body>
+</html>
