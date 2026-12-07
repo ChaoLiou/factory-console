@@ -135,4 +135,47 @@ describe("通知接線", () => {
     expect(polls.every((u) => u.startsWith("/api/poll"))).toBe(true);
     expect(document.title).toBe("(1) 控制台");
   });
+
+  it("首頁讀到新筆數、切到別頁：標題仍是新筆數，不退回打開時的舊值", async () => {
+    stub([task(1, "fac-evidence")]);
+    pollAnswers.push(good([task(1, "fac-evidence"), task(2, "fac-needs-spec")]));
+    await mount();
+    await wait(700);
+    expect(document.title).toBe("(2) 控制台");
+    await act(async () => {
+      window.location.hash = "#/specs";
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(document.title).toBe("(2) 控制台");
+    await act(async () => {
+      window.location.hash = "#/done";
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(document.title).toBe("(2) 控制台");
+  });
+
+  it("背景讀取只有一份：非首頁切頁不重複起", async () => {
+    window.location.hash = "#/specs";
+    stub([task(1, null)]);
+    await mount();
+    await wait(700);
+    expect(polls).toHaveLength(1);
+    await act(async () => {
+      window.location.hash = "#/done";
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    await act(async () => {
+      window.location.hash = "#/task/1";
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(polls).toHaveLength(1);
+  });
+
+  it("手機版：背景讀取也只有一份", async () => {
+    mobile = true;
+    stub([task(1, null)]);
+    await mount();
+    await wait(700);
+    expect(polls).toHaveLength(1);
+  });
 });

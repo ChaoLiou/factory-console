@@ -92,7 +92,7 @@
   - _Requirements: 1.3, 1.6, 1.7, 2.3, 3.2, 3.4_
   - _Boundary: C 接線_
 - [x] 4.2 掛進 `App` 與 `Shell`
-  - _偏離原計畫：`src/web/styles.css` 加了 `.shell-tip`（右對齊的容器）。另外 `src/web/poll/App.poll.test.tsx` 的「不在首頁就不重讀」改成「頁面不重讀」，因為非首頁現在有通知觀察者讀 `/api/poll`。_
+  - _偏離原計畫：`src/web/styles.css` 加了 `.shell-tip`（右對齊的容器）。退回一輪後：`src/web/poll/App.poll.test.tsx` 的「不在首頁就不重讀」改回原名與原意，只有一處必須變：觀察者是另一份，會讀一次 `/api/poll`，所以原本的 `polls` 為 0 變成剛好 1（多於 1 就表示頁面也在讀）；「不換 tasks、沒有更新時間」另寫成新測試。`useGateWatch` 離開首頁不再清掉最新一次讀到的任務。_
   - 改 `src/web/App.tsx`：在 `isMobile` 提早回傳之前呼叫 `useGateWatch`，用 `pageTitle` 設 `document.title`
   - 改 `src/web/Shell.tsx`：右上放 `GateTip`
   - 可觀察完成狀態：測試確認手機版（`isMobile` 為真）與電腦版 `document.title` 都跟著筆數變；hook 呼叫的順序在兩種版面下相同

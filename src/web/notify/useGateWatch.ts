@@ -65,9 +65,13 @@ export function useGateWatch(input: {
       stopped = true;
       window.clearTimeout(timer);
       ctl?.abort();
-      setOwn(null);
     };
   }, [onHome, ready, seed, script, intervalMs]);
+
+  // 首頁讀到的也記下來，離開首頁之後筆數不退回打開時的舊值。
+  useEffect(() => {
+    if (onHome && homeTasks !== null) setOwn(homeTasks);
+  }, [onHome, homeTasks]);
 
   const tasks = onHome ? homeTasks : (own ?? homeTasks);
   const pending = useMemo(() => (tasks === null ? [] : pendingGates(tasks)), [tasks]);
