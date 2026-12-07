@@ -40,6 +40,7 @@ const task = (n: number, label: string | null): Task =>
     label_events: [],
     place: { box: "審查關卡", state: "waiting", since: "2026-01-01T00:00:00Z" },
     pulls: [],
+    severity: { level: null, labels: [], conflict: false },
   }) as unknown as Task;
 
 let polls: string[] = [];

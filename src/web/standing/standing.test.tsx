@@ -54,6 +54,7 @@ function task(
     label_events: [],
     place: extra.closed ? null : { box, state, since },
     pulls: [],
+    severity: { level: null, labels: [], conflict: false },
   } as unknown as Task;
 }
 
@@ -150,7 +151,7 @@ describe("StatusRow", () => {
 
   it("四格都在，筆數對得上", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
-    expect(host.querySelectorAll("[data-cell]")).toHaveLength(4);
+    expect(host.querySelectorAll("[data-cell]")).toHaveLength(5);
     expect(cell(host, "waiting").textContent).toContain(`${waitingTasks(sample).length} 筆`);
     expect(cell(host, "running").textContent).toContain("1 筆");
     expect(cell(host, "queued").textContent).toContain("1 筆");

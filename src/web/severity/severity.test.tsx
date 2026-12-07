@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { act } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Box, Task } from "../../shared/model.ts";
+import { deriveSeverity, type SeverityLevel, type SeverityView } from "../../shared/severity.ts";
+import { Top } from "../detail/DetailPage.tsx";
+import { compareSince, PipelineMap, sortInBox } from "../map/PipelineMap.tsx";
+import { TaskLink } from "../map/StationList.tsx";
+import { Providers } from "../Providers.tsx";
+import { StatusRow } from "../standing/StatusRow.tsx";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { SeverityBadge } from "./SeverityBadge.tsx";
+
+const ROOT = resolve(import.meta.dirname, "..", "..", "..");
+const NOW = "2026-01-10T12:00:00Z";
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  document.head.innerHTML = "";
+});
+
+const sev = (level: SeverityLevel | null): SeverityView =>
+  level === null ? deriveSeverity([]) : deriveSeverity([`sev-${level}`]);
+
+function task(
+  number: number,
+  level: SeverityLevel | null,
+  extra: { box?: Box; state?: "running" | "waiting" | "queued"; since?: string | null; closed?: boolean; severity?: SeverityView; title?: string } = {},
+): Task {
+  return {
+    number,
+    title: extra.title ?? `任務 ${number}`,
+    body: "",
+    state: extra.closed ? "closed" : "open",
+    status_labels: [],
+    kind_labels: [],
+    line: { waiting: [] },
+    label_events: [],
+    place: extra.closed ? null : { box: extra.box ?? "審查關卡", state: extra.state ?? "waiting", since: extra.since ?? null },
+    pulls: [],
+    severity: extra.severity ?? sev(level),
+  } as unknown as Task;
+}
+
+async function mount(node: React.ReactNode): Promise<HTMLElement> {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createTestRoot(host).render(<Providers>{node}</Providers>);
+  });
+  return host;
+}
+
+describe("SeverityBadge", () => {
+  it("五種輸入各渲染出不同的文字，每一種都有文字", async () => {
+    const texts: string[] = [];
+    for (const l of ["major", "important", "notice", "normal", null] as const) {
+      const host = await mount(<SeverityBadge severity={sev(l)} />);
+      texts.push(host.querySelector(".sev")?.textContent ?? "");
+      document.body.innerHTML = "";
+    }
+    expect(new Set(texts).size).toBe(5);
+    expect(texts.every((t) => t.length > 0)).toBe(true);
+    expect(texts[0]).toContain("重大");
+    expect(texts[4]).toContain("還沒分級");
+  });
+
+  it("null 與 normal 的文字與 class 都不同", async () => {
+    const a = (await mount(<SeverityBadge severity={sev("normal")} />)).querySelector(".sev")!;
+    const an = { t: a.textContent, c: a.className };
+    document.body.innerHTML = "";
+    const b = (await mount(<SeverityBadge severity={sev(null)} />)).querySelector(".sev")!;
+    expect(b.textContent).not.toBe(an.t);
+    expect(b.className).not.toBe(an.c);
+  });
+
+  it("矛盾的任務也是還沒分級", async () => {
+    const host = await mount(<SeverityBadge severity={deriveSeverity(["sev-normal", "sev-major"])} />);
+    expect(host.textContent).toContain("還沒分級");
+  });
+
+  it("標籤名稱含 <script>：渲染成純文字，DOM 沒有 script 元素", async () => {
+    const view: SeverityView = { level: null, labels: ["<script>alert(1)</script>", "sev-major"], conflict: true };
+    const t = task(1, null, { severity: view });
+    const host = await mount(<Top task={t} now={NOW} />);
+    expect(host.textContent).toContain("<script>alert(1)</script>");
+    expect(host.querySelector("script")).toBeNull();
+  });
+});
+
+describe("sortInBox", () => {
+  it("重大排在一般前面，null 最後", () => {
+    const list = [task(1, null), task(2, "normal"), task(3, "major"), task(4, "important"), task(5, "notice")];
+    expect(list.sort(sortInBox).map((t) => t.number)).toEqual([3, 4, 5, 2, 1]);
+  });
+
+  it("同級照現有順序：跑中、等廠主由久到短、排隊、編號", () => {
+    const list = [
+      task(1, "major", { state: "queued" }),
+      task(2, "major", { state: "waiting", since: "2026-01-10T10:00:00Z" }),
+      task(3, "major", { state: "waiting", since: "2026-01-09T10:00:00Z" }),
+      task(4, "major", { state: "running" }),
+    ];
+    expect(list.sort(sortInBox).map((t) => t.number)).toEqual([4, 3, 2, 1]);
+  });
+
+  it("全部 null 時與只看現有順序一樣", () => {
+    const list = [
+      task(1, null, { state: "queued" }),
+      task(2, null, { since: "2026-01-10T10:00:00Z" }),
+      task(3, null, { since: "2026-01-09T10:00:00Z" }),
+      task(4, null, { state: "running" }),
+    ];
+    expect([...list].sort(sortInBox).map((t) => t.number)).toEqual([...list].sort(compareSince).map((t) => t.number));
+  });
+
+  it("compareSince 不看等級", () => {
+    const a = task(1, "major", { since: "2026-01-10T10:00:00Z" });
+    const b = task(2, "normal", { since: "2026-01-09T10:00:00Z" });
+    expect([a, b].sort(compareSince).map((t) => t.number)).toEqual([2, 1]);
+  });
+});
+
+describe("現況列", () => {
+  const cell = (host: HTMLElement): HTMLElement => host.querySelector<HTMLElement>('[data-cell="major"]')!;
+  const row = (tasks: Task[]): React.ReactNode => <StatusRow tasks={tasks} now={NOW} gaps={[]} />;
+
+  it("最久仍是等最久的那一筆，不因等級而變", async () => {
+    const tasks = [
+      task(1, "major", { since: "2026-01-10T11:00:00Z" }),
+      task(2, "normal", { since: "2026-01-08T12:00:00Z" }),
+    ];
+    const host = await mount(row(tasks));
+    expect(host.querySelector('[data-cell="waiting"] .age-badge')?.textContent).toContain("2");
+  });
+
+  it("重大格：筆數與其中等廠主的筆數，不含 null 與已關掉的", async () => {
+    const tasks = [
+      task(1, "major", { since: NOW }),
+      task(2, "major", { state: "running" }),
+      task(3, null),
+      task(4, "major", { closed: true }),
+      task(5, "normal"),
+      task(6, null, { severity: deriveSeverity(["sev-major", "sev-normal"]) }),
+    ];
+    const text = cell(await mount(row(tasks))).textContent ?? "";
+    expect(text).toContain("重大");
+    expect(text).toContain("2 筆");
+    expect(text).toContain("1 筆等你");
+  });
+
+  it("沒有重大與 tasks 為空：寫 0 筆，格子還在", async () => {
+    for (const tasks of [[task(1, "normal")], []]) {
+      const host = await mount(row(tasks));
+      expect(cell(host).textContent).toContain("0 筆");
+      document.body.innerHTML = "";
+    }
+  });
+});
+
+describe("TaskLink 與產線圖", () => {
+  it("任務卡上最高級有文字「重大」，仍是一個 <a>，沒有 button", async () => {
+    const host = await mount(<TaskLink task={task(1, "major")} now={NOW} compact />);
+    const links = host.querySelectorAll("a");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.textContent).toContain("重大");
+    expect(host.querySelector("button")).toBeNull();
+  });
+
+  it("產線圖：各框的任務卡都帶標示", async () => {
+    const host = await mount(<PipelineMap tasks={[task(1, "major", { box: "實作", state: "running" }), task(2, null, { box: "實作", state: "queued" })]} now={NOW} onPick={() => {}} />);
+    const chips = [...host.querySelectorAll("[data-box='實作'] .task-link")];
+    expect(chips.map((c) => c.querySelector(".sev")?.textContent)).toEqual(["▲ 重大", "？ 還沒分級"]);
+  });
+
+  it("styles.css：標示不縮，標題可縮", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.sev\s*\{[^}]*flex:\s*none/);
+    expect(css).toMatch(/\.task-title\s*\{[^}]*min-width:\s*0/);
+  });
+});
+
+describe("詳細頁", () => {
+  it("重大：寫出「大範圍」與「難撤銷」", async () => {
+    const host = await mount(<Top task={task(1, "major")} now={NOW} />);
+    const top = host.querySelector('[data-block="top"]')!.textContent ?? "";
+    expect(top).toContain("重大");
+    expect(top).toContain("大範圍");
+    expect(top).toContain("難撤銷");
+  });
+
+  it("矛盾：寫出矛盾的標籤名稱，顯示「還沒分級」", async () => {
+    const t = task(1, null, { severity: deriveSeverity(["sev-normal", "sev-major"]) });
+    const host = await mount(<Top task={t} now={NOW} />);
+    const top = host.querySelector('[data-block="top"]')!.textContent ?? "";
+    expect(top).toContain("還沒分級");
+    expect(top).toContain("sev-normal");
+    expect(top).toContain("sev-major");
+  });
+
+  it("沒新增 button：SeverityBadge 原始碼沒有 <button>", () => {
+    expect(readFileSync(join(ROOT, "src/web/severity/SeverityBadge.tsx"), "utf8")).not.toMatch(/<button[\s>/]|UnstyledButton/i);
+  });
+});
