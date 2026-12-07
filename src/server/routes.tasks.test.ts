@@ -96,7 +96,7 @@ describe("GET /api/tasks", () => {
   it("等廠主：四個標籤加規格那一道", async () => {
     const { tasks } = (await (await get(make(), "/api/tasks")).json()) as { tasks: Task[] };
     const waiting = Object.fromEntries(tasks.filter((t) => t.line.waiting.length).map((t) => [t.number, t.line.waiting]));
-    expect(Object.keys(waiting).map(Number)).toEqual([103, 104, 105, 106, 110, 114]);
+    expect(Object.keys(waiting).map(Number)).toEqual([103, 104, 105, 106, 110, 114, 160, 161, 162]);
     expect(waiting[103]).toEqual(["核准或退回 requirements"]);
     expect(waiting[114]).toEqual(["核准或退回 design"]);
   });
