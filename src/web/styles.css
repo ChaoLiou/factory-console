@@ -404,6 +404,9 @@
   min-width: 0;
   position: sticky;
   top: 8px;
+  /* 全文很長時右欄自己捲，不比視窗高，核准與退回按鈕不會被推到視窗外。 */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
 }
 .decision-slot-alert:empty {
   display: none;
@@ -421,6 +424,7 @@
   }
   .decision-right {
     position: static;
+    max-height: 70vh;
   }
 }
 /* 時間線：列很多時限高並可捲動。 */
