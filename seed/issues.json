@@ -19,6 +19,7 @@
     {
       "number": 103, "title": "範例：支援多語系", "body": "要支援英文與日文。", "state": "open",
       "labels": ["fac-needs-spec", "fac-kind-feature"], "created_at": "2026-01-06T09:00:00Z",
+      "relations": { "parent": 211, "sub_issues": [212, 213] },
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-01-06T09:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-needs-spec", "at": "2026-01-06T09:30:00Z", "actor": "seed-owner" },
@@ -28,6 +29,7 @@
     {
       "number": 104, "title": "範例：報表怪怪的", "body": "報表有時候不對。", "state": "open",
       "labels": ["fac-needs-info", "fac-kind-bug"], "created_at": "2026-01-06T10:00:00Z",
+      "relations": { "mentioned_by": [216] },
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-01-06T10:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-needs-info", "at": "2026-01-06T10:30:00Z", "actor": "seed-owner" },
@@ -38,6 +40,7 @@
     {
       "number": 105, "title": "範例：換掉整個樣式框架", "body": "想換框架。", "state": "open",
       "labels": ["fac-needs-decision", "fac-kind-chore"], "created_at": "2026-01-07T09:00:00Z",
+      "relations": { "blocked_by": [215] },
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-01-07T09:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-needs-decision", "at": "2026-01-07T09:20:00Z", "actor": "seed-owner" },
@@ -82,6 +85,7 @@
     {
       "number": 109, "title": "範例：匯出 CSV", "body": "要能匯出。", "state": "open",
       "labels": ["fac-review-flagged", "fac-kind-feature"], "created_at": "2026-01-10T09:00:00Z",
+      "relations": { "blocked_by": [214] },
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-01-10T09:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-ready", "at": "2026-01-10T09:10:00Z", "actor": "seed-owner" },
@@ -95,6 +99,7 @@
     {
       "number": 110, "title": "範例：登入頁文案", "body": "登入頁文案改一下。", "state": "open",
       "labels": ["fac-evidence", "fac-kind-copy"], "created_at": "2026-01-11T09:00:00Z",
+      "relations": { "mentioned_by": [216, 9001] },
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-01-11T09:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-ready", "at": "2026-01-11T09:10:00Z", "actor": "seed-owner" },
@@ -310,6 +315,7 @@
     {
       "number": 167, "title": "範例：審查標記了一點（乙）", "body": "合成資料。", "state": "open",
       "labels": ["fac-review-flagged", "fac-kind-bug"], "created_at": "2026-12-03T05:00:00Z",
+      "relations_fail": true,
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-12-03T05:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-ready", "at": "2026-12-03T05:10:00Z", "actor": "seed-owner" },
@@ -323,6 +329,7 @@
     {
       "number": 168, "title": "範例：審查標記了一點（丙）", "body": "合成資料。", "state": "open",
       "labels": ["fac-review-flagged", "fac-kind-copy"], "created_at": "2026-12-02T05:00:00Z",
+      "relations": { "sub_issues": [217, 218, 219, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 9001] },
       "timeline": [
         { "type": "labeled", "label": "fac-triage", "at": "2026-12-02T05:00:00Z", "actor": "seed-owner" },
         { "type": "labeled", "label": "fac-ready", "at": "2026-12-02T05:10:00Z", "actor": "seed-owner" },
@@ -658,6 +665,123 @@
         { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T09:50:00Z", "actor": "seed-owner" },
         { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T09:50:02Z", "actor": "seed-owner" }
       ]
-    }
+    },
+    {
+      "number": 211, "title": "範例：多語系的總括任務（規格關卡那一筆的父任務）", "body": "合成資料。#103 的父任務，曾停在補資訊。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-feature"], "created_at": "2026-11-20T09:00:00Z",
+      "relations": { "sub_issues": [103] },
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-20T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-11-20T09:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-20T09:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-21T09:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-needs-info", "at": "2026-11-21T09:00:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-11-21T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-21T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    { "number": 212, "title": "範例：多語系的子任務（已關掉）", "body": "合成資料。#103 的子任務之一，已經做完。", "state": "closed", "labels": [], "created_at": "2026-11-22T09:00:00Z", "closed_at": "2026-11-23T09:00:00Z", "relations": { "parent": 103 }, "timeline": [{ "type": "labeled", "label": "fac-triage", "at": "2026-11-22T09:00:00Z", "actor": "seed-owner" }, { "type": "labeled", "label": "fac-ready", "at": "2026-11-22T09:10:00Z", "actor": "seed-owner" }, { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-22T09:10:02Z", "actor": "seed-owner" }, { "type": "closed", "at": "2026-11-23T09:00:00Z", "actor": "seed-owner" }] },
+    {
+      "number": 213, "title": "範例：多語系的子任務（還開著）", "body": "合成資料。#103 的子任務之一，還在做。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-feature"], "created_at": "2026-11-22T09:00:00Z",
+      "relations": { "parent": 103 },
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-22T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-11-22T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-22T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 214, "title": "範例：先做這一筆，審查關卡那一筆才能繼續（兩邊互相擋住）", "body": "合成資料。#109 在等它，它也在等 #109。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-bug"], "created_at": "2026-11-25T09:00:00Z",
+      "relations": { "blocked_by": [109] },
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-25T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-11-25T09:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-25T09:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-26T09:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-needs-info", "at": "2026-11-26T09:00:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-11-26T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-26T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 215, "title": "範例：等審查關卡那一筆做完才能開始", "body": "合成資料。被 #109 擋住。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-chore"], "created_at": "2026-11-27T09:00:00Z",
+      "relations": { "blocked_by": [109] },
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-27T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-11-27T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-27T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 216, "title": "範例：內文提到驗證關卡與補資訊那兩筆", "body": "合成資料。這一筆的內文提到 #110 與 #104。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-copy"], "created_at": "2026-11-28T09:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-28T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-11-28T09:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-28T09:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-29T09:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-needs-info", "at": "2026-11-29T09:00:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-11-29T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-29T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 217, "title": "範例：關聯裡沒有內文的一筆", "body": "", "state": "open",
+      "labels": ["fac-ready", "fac-kind-chore"], "created_at": "2026-11-30T09:00:00Z",
+      "relations": { "parent": 168 },
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-30T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-11-30T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-30T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 218, "title": "範例：關聯裡沒有標籤事件的一筆", "body": "合成資料。時間線上只有一則留言，沒有任何標籤事件。", "state": "open",
+      "labels": ["fac-kind-chore"], "created_at": "2026-11-30T10:00:00Z",
+      "relations": { "parent": 168 },
+      "timeline": [
+        { "type": "commented", "body": "合成留言：這一筆還沒有人貼標籤。", "at": "2026-11-30T10:05:00Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 219, "title": "範例：關聯裡標題與內文都很長的一筆，長到一行放不下，要看左欄的卡片會不會換行而不是把欄位撐開，也要看展開之後內文區是不是自己捲動",
+      "body": "合成資料。第 1 行：這是很長的內文，用來看內文區的高度上限。\n第 2 行：這是很長的內文，用來看內文區的高度上限。\n第 3 行：這是很長的內文，用來看內文區的高度上限。\n第 4 行：這是很長的內文，用來看內文區的高度上限。\n第 5 行：這是很長的內文，用來看內文區的高度上限。\n第 6 行：這是很長的內文，用來看內文區的高度上限。\n第 7 行：這是很長的內文，用來看內文區的高度上限。\n第 8 行：這是很長的內文，用來看內文區的高度上限。\n第 9 行：這是很長的內文，用來看內文區的高度上限。\n第 10 行：這是很長的內文，用來看內文區的高度上限。\n第 11 行：很長的一行沒有空格 ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\n第 12 行：這是很長的內文，用來看內文區的高度上限。\n第 13 行：這是很長的內文，用來看內文區的高度上限。\n第 14 行：這是很長的內文，用來看內文區的高度上限。\n第 15 行：這是很長的內文，用來看內文區的高度上限。\n第 16 行：這是很長的內文，用來看內文區的高度上限。\n第 17 行：這是很長的內文，用來看內文區的高度上限。\n第 18 行：這是很長的內文，用來看內文區的高度上限。\n第 19 行：這是很長的內文，用來看內文區的高度上限。\n第 20 行：這是很長的內文，用來看內文區的高度上限。",
+      "state": "open",
+      "labels": ["fac-ready", "fac-kind-feature"], "created_at": "2026-11-30T11:00:00Z",
+      "relations": { "parent": 168 },
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-30T11:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-11-30T11:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-30T11:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-01T09:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-needs-info", "at": "2026-12-01T09:00:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-01T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-01T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    { "number": 230, "title": "範例：審查關卡那一筆的子任務第 1 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 231, "title": "範例：審查關卡那一筆的子任務第 2 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 232, "title": "範例：審查關卡那一筆的子任務第 3 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 233, "title": "範例：審查關卡那一筆的子任務第 4 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 234, "title": "範例：審查關卡那一筆的子任務第 5 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 235, "title": "範例：審查關卡那一筆的子任務第 6 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 236, "title": "範例：審查關卡那一筆的子任務第 7 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 237, "title": "範例：審查關卡那一筆的子任務第 8 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 238, "title": "範例：審查關卡那一筆的子任務第 9 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 239, "title": "範例：審查關卡那一筆的子任務第 10 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 240, "title": "範例：審查關卡那一筆的子任務第 11 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 241, "title": "範例：審查關卡那一筆的子任務第 12 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 242, "title": "範例：審查關卡那一筆的子任務第 13 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 243, "title": "範例：審查關卡那一筆的子任務第 14 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 244, "title": "範例：審查關卡那一筆的子任務第 15 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 245, "title": "範例：審查關卡那一筆的子任務第 16 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 246, "title": "範例：審查關卡那一筆的子任務第 17 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 247, "title": "範例：審查關卡那一筆的子任務第 18 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 248, "title": "範例：審查關卡那一筆的子任務第 19 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 249, "title": "範例：審查關卡那一筆的子任務第 20 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 250, "title": "範例：審查關卡那一筆的子任務第 21 步（已關掉）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-11-01T09:00:00Z", "closed_at": "2026-11-02T09:00:00Z", "relations": { "parent": 168 }, "timeline": [{ "type": "closed", "at": "2026-11-02T09:00:00Z", "actor": "seed-owner" }] }
   ]
 }

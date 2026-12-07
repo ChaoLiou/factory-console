@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import type { Console, LoadEvent, LoadKey } from "../../shared/model.ts";
+import type { Console, LoadEvent, LoadKey, RelationsResponse } from "../../shared/model.ts";
 import { deriveSeverity } from "../../shared/severity.ts";
 import type { Source } from "../config.ts";
 import type { TraceIndex } from "../local/traces.ts";
@@ -9,12 +9,17 @@ import { assembleTasks, readRelations, readTimelines, type LineContext } from ".
 // 擋住進入的某一類失敗後丟這個，讓其他類停手。事件已經送出，不再有第二個。
 const STOP = Symbol("stop");
 
-// 預覽用的失敗開關只認這兩類，其他值丟掉。
-type SeedFailKey = "specs" | "traces";
+// 預覽用的失敗開關只認這三個值，其他值丟掉。
+// 前端 useLoad.ts 的 SEED_FAIL_VALUES 與 contract.json 的登記要同一組，有測試守。
+export const SEED_FAIL_KEYS = ["specs", "traces", "relations-no-credential"] as const;
+type SeedFailKey = (typeof SEED_FAIL_KEYS)[number];
 
 function seedFailKeys(raw: string | undefined): Set<SeedFailKey> {
   const out = new Set<SeedFailKey>();
-  for (const v of (raw ?? "").split(",")) if (v === "specs" || v === "traces") out.add(v);
+  for (const v of (raw ?? "").split(",")) {
+    const key = SEED_FAIL_KEYS.find((k) => k === v);
+    if (key !== undefined) out.add(key);
+  }
   return out;
 }
 
@@ -126,7 +131,10 @@ export function registerLoadRoutes(
       // tasks 完成後，timeline 與 relations 同時開始。relations 不擋進入。
       const afterTasks = issuesP.then(async (issues) => {
         emit({ type: "run", key: "relations" });
-        const relationsP = readRelations(reader, issues, counter("relations"));
+        // 預覽情境「整份關係沒有憑證」：不讀，直接是 no-credential 的那一種。只有 seed 模式才會進來。
+        const relationsP: Promise<RelationsResponse> = simulated.has("relations-no-credential")
+          ? Promise.resolve({ status: "no-credential", relations: {} })
+          : readRelations(reader, issues, counter("relations"));
         const timelines = await stage(
           "timeline",
           () => readTimelines(reader, issues, counter("timeline")),

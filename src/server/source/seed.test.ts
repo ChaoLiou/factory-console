@@ -1,9 +1,10 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { dispatchStatePath, readDispatchState } from "../local/dispatch-state.ts";
+import { readRelations } from "../routes/read.ts";
 import { createSeedSource } from "./seed.ts";
 
 const SEED = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "seed");
@@ -60,6 +61,49 @@ describe("seed 來源：跟 github 一樣的形狀", () => {
   });
 });
 
+describe("seed 來源：relations_fail（一筆任務的關係讀不到）", () => {
+  const dir = mkdtempSync(join(tmpdir(), "seed-relfail-"));
+  const base = { body: "", state: "open", labels: [], created_at: "2026-01-01T00:00:00Z", timeline: [] };
+  writeFileSync(
+    join(dir, "issues.json"),
+    JSON.stringify({
+      issues: [
+        { ...base, number: 1, title: "範例：壞的一筆", relations_fail: true, relations: { sub_issues: [2] } },
+        { ...base, number: 2, title: "範例：好的一筆", relations: { parent: 1 } },
+      ],
+    }),
+  );
+  const s = createSeedSource(dir);
+
+  it("getRelations 對那一筆丟例外，別筆照常", async () => {
+    await expect(s.getRelations(1)).rejects.toThrow();
+    expect(await s.getRelations(2)).toEqual({ parent: 1, sub_issues: [], blocked_by: [], mentioned_by: [] });
+  });
+
+  it("例外的訊息是寫死的，listTasks 不帶 relations_fail", async () => {
+    await expect(s.getRelations(1)).rejects.toThrow("預覽模擬的關係讀取失敗");
+    for (const t of await s.listTasks()) expect(Object.keys(t)).not.toContain("relations_fail");
+  });
+
+  it("readRelations：壞的是 unreadable、好的是 ok", async () => {
+    const issues = await s.listTasks();
+    const body = await readRelations(s, issues);
+    expect(body.relations[1]?.status).toBe("unreadable");
+    expect(body.relations[2]?.status).toBe("ok");
+  });
+
+  it("真的 seed：恰好有一筆 relations_fail，而且它在關卡上", async () => {
+    const all = JSON.parse(readFileSync(join(SEED, "issues.json"), "utf8")).issues as { number: number; labels: string[]; relations_fail?: boolean }[];
+    const failing = all.filter((i) => i.relations_fail === true);
+    expect(failing).toHaveLength(1);
+    expect(failing[0]!.labels.some((l) => ["fac-review-flagged", "fac-evidence", "fac-needs-spec"].includes(l))).toBe(true);
+    await expect(src.getRelations(failing[0]!.number)).rejects.toThrow();
+    const body = await readRelations(src, await src.listTasks());
+    expect(body.relations[failing[0]!.number]?.status).toBe("unreadable");
+    expect(Object.values(body.relations).filter((r) => r.status === "unreadable")).toHaveLength(1);
+  });
+});
+
 describe("seed 來源：onProgress 與延遲", () => {
   it("listPulls：先 (0, 總數)，最後是 (總數, 總數)", async () => {
     const total = (await src.listPulls()).length;
@@ -94,7 +138,7 @@ describe("seed 來源：onProgress 與延遲", () => {
     const t0 = Date.now();
     for (const t of await slow.listTasks()) {
       await slow.getTimeline(t.number);
-      await slow.getRelations(t.number);
+      await slow.getRelations(t.number).catch(() => undefined);
     }
     expect(Date.now() - t0).toBeGreaterThanOrEqual(n * 2 * 15 - 20);
     const t1 = Date.now();
@@ -133,7 +177,13 @@ describe("seed 來源：關係", () => {
   });
 
   it("現有的 seed 照樣讀得到", async () => {
+    const failing = new Set(
+      (JSON.parse(readFileSync(join(SEED, "issues.json"), "utf8")).issues as { number: number; relations_fail?: boolean }[])
+        .filter((i) => i.relations_fail === true)
+        .map((i) => i.number),
+    );
     for (const t of await src.listTasks()) {
+      if (failing.has(t.number)) continue; // 標了 relations_fail 的那一筆本來就丟例外，見上一節
       const r = await src.getRelations(t.number);
       expect(Array.isArray(r.sub_issues)).toBe(true);
     }
