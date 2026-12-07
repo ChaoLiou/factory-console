@@ -7,7 +7,7 @@
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "design": {
       "generated": false,
@@ -18,5 +18,10 @@
       "approved": false
     }
   },
-  "updated_at": "2026-12-07T02:10:46Z"
+  "updated_at": "2026-12-07T02:50:57Z",
+  "preapproved": {
+    "quote": "確定，後面的都先核准",
+    "source": "Claude Code 對話，2026-12-07，#163（同日已看過預先核准的嚴重性）",
+    "at": "2026-12-07T02:50:57Z"
+  }
 }
