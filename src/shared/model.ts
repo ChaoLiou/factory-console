@@ -150,6 +150,18 @@ export interface Line {
   // 狀態串裡出現、但派工表沒有的標籤。畫面標「表外的標籤」。
   unknown_labels: string[];
   waiting: string[];
+  // 與 waiting 同長同序，手機首頁用它決定卡片連到哪裡。
+  waiting_items: WaitingItem[];
+}
+
+export type WaitingKind = "spec-gate" | "triage-question" | "other";
+
+export interface WaitingItem {
+  kind: WaitingKind;
+  // 同一位置 Line.waiting 的那一句。
+  text: string;
+  // 只有 spec-gate 有。
+  gate?: "requirements" | "design" | "tasks";
 }
 
 export interface PullNote {

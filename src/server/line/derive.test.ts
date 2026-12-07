@@ -36,7 +36,7 @@ function input(over: Partial<LineInput> & { timeline: TimelineEvent[]; labels: s
     ...(over.task?.closed_at ? { closed_at: over.task.closed_at } : {}),
   };
   return {
-    task, timeline: over.timeline, pulls: over.pulls ?? [], table, dispatch: over.dispatch, waiting: [], account: "o",
+    task, timeline: over.timeline, pulls: over.pulls ?? [], table, dispatch: over.dispatch, waiting: [], waiting_items: [], account: "o",
     traces: over.traces ?? { get: () => [] },
   };
 }
