@@ -1066,3 +1066,36 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+/* 動作紀錄表：限高、可捲動，表頭固定 */
+.trace-table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+}
+
+.trace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.trace-table th,
+.trace-table td {
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.trace-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+}
+
+.trace-table [data-part="round-tools"] td {
+  white-space: normal;
+}
