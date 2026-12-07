@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 // 自己算的現在：最近一次 server 給的 now，加上收到之後經過的時間（performance.now() 的差，乘加速）。
 // 不讀 Date.now() 或 new Date()，沿用 model.ts 寫明的規則。
@@ -30,7 +30,8 @@ export function createClock(speed: number): Clock {
 
 // serverNow 換了就對齊；enabled 時每秒更新一次。回傳目前的現在（讀不出來是空字串，AgeBadge 寫「不知道等多久」）。
 export function useClock(serverNow: string | null, enabled: boolean, speed: number): string {
-  const [clock] = useState(() => createClock(speed));
+  // speed 在 ready 之後才定，所以速度變了要重建；重建後下面那個 effect 會重新對齊。
+  const clock = useMemo(() => createClock(speed), [speed]);
   const [now, setNow] = useState<string>(serverNow ?? "");
   useEffect(() => {
     if (serverNow === null) return;
