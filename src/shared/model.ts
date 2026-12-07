@@ -228,6 +228,14 @@ export type LoadEvent =
   | { type: "tasks"; tasks: Task[] } // ready 之後，規格檔案與動作紀錄都讀完，補完整的任務清單
   | { type: "relations"; body: RelationsResponse };
 
+// /api/poll 的回應。首頁每 30 秒重讀一次。
+export interface PollResponse {
+  now: string;
+  tasks: Task[];
+  // 這一次沒讀到的兩類。空的就是都讀到。
+  gaps: { key: "specs" | "traces"; reason: string }[];
+}
+
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };
 
 export interface DispatchRun {
