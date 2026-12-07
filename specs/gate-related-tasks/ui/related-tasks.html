@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>關卡決定頁：關聯任務 — 方案（草圖，假資料）</title>
+<style>
+  :root{--bd:#ced4da;--mut:#59636e;--blue:#1971c2;--red:#c92a2a;--grn:#267a35;--org:#b35900}
+  body{margin:0;background:#f1f3f5;font:14px system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529}
+  a{color:var(--blue)}
+  h1,h2{margin:0}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 24px;background:#fff7e6;border-bottom:1px solid #ffd8a8;font-size:13px}
+  .bar select{font:inherit;padding:4px 8px;max-width:100%}
+  .top{padding:16px 24px;background:#fff;border-bottom:1px solid #e9ecef}
+  .top h1{font-size:22px;overflow-wrap:anywhere}
+  .sub{margin:2px 0 0;color:#495057}
+  .wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px 32px;align-items:flex-start}
+  .left{flex:1 1 280px;max-width:340px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  main{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .right{flex:1 1 300px;max-width:380px;display:flex;flex-direction:column;gap:12px;min-width:0}
+  section.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:16px 20px}
+  .right section.card{padding:14px 16px}
+  .decide{border:2px solid #212529!important}
+  .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:8px}
+  .hd h2{font-size:16px}.hd span{font-size:13px;color:var(--mut)}
+  .rel{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+  .rel summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center;list-style:none}
+  .rel summary::-webkit-details-marker{display:none}
+  .kind{font-size:11px;color:#495057;border:1px solid var(--bd);border-radius:4px;padding:0 5px}
+  .rel strong{flex:1 1 100%;font-size:14px;overflow-wrap:anywhere}
+  .where{font-size:12px;color:#495057}
+  .rbody{margin-top:8px;font-size:13px;line-height:1.6;color:#343a40;white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}
+  .hist{margin:8px 0 0;padding:0 0 0 18px;font-size:12px;line-height:1.7;color:#495057;max-height:12em;overflow:auto}
+  .more{font-size:12px;color:var(--mut)}
+  .notice{border:3px dashed var(--red);border-radius:10px;padding:10px 12px;background:#fff;font-size:13px;line-height:1.6}
+  .empty{border:1px dashed var(--bd);border-radius:10px;padding:10px 12px;color:var(--mut);font-size:13px;background:#fff}
+  .stations{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:13px}
+  .stations li{padding:4px 10px;border:2px solid #343a40;border-radius:6px;background:#e9ecef}
+  .stations li.cur{border:4px solid var(--blue);font-weight:700}
+  textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:6px;padding:8px;font:inherit}
+  button.pri{min-height:44px;width:100%;border:0;border-radius:6px;background:var(--blue);color:#fff;font:inherit;font-size:15px}
+  .doc{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+  .chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#ffc078;color:#5c2b00}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>草圖：</strong>
+  <span>全部是寫死的假資料，不連任何資料。換一種情況看看版面撐不撐得住：</span>
+  <select id="sc" aria-label="情況"></select>
+</div>
+<div id="app"></div>
+<script>
+"use strict";
+var LONG = "這是一個非常非常長的任務標題用來測試換行是否會把版面撐破而且中間還夾著一串沒有空白的字元ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+var KINDS = {parent:"父任務", child:"子任務", blockedBy:"擋住這筆", blocks:"被這筆擋住", mention:"提到這筆"};
+
+function rel(kind, n, title, where, body, hist) {
+  return {kind: kind, n: n, title: title, where: where, body: body, hist: hist};
+}
+var H3 = ["12/04 貼上 fac-needs-spec（廠主）", "12/05 規格關卡：design.md 核准", "12/06 貼上 fac-in-pr"];
+var BODY = "首頁與詳細頁都要看得出等了多久。一天以上要特別明顯。";
+
+var manyKids = [];
+for (var i = 0; i < 30; i++) {
+  manyKids.push(rel("child", 300 + i, "子任務第 " + (i + 1) + " 塊", i < 20 ? "已關掉" : "實作 · 工人跑中", BODY, H3));
+}
+
+var SC = {
+  "審查關卡：三筆關聯": {
+    gate: "審查關卡", n: 121, title: "動作紀錄顯示耗時", state: "等你送評論",
+    rels: [
+      rel("parent", 107, "加上等待標籤", "實作 · 工人跑中", BODY, H3),
+      rel("blockedBy", 116, "首頁載入順序", "審查 · 工人跑中", "首頁先畫骨架，再補資料。", ["12/05 貼上 fac-ready（廠主）"]),
+      rel("mention", 118, "首頁讀不到資料時的標示", "規格關卡 · 等你", "讀不到資料時要有標示。", [])
+    ]
+  },
+  "規格關卡：三十筆子任務（很多筆）": {
+    gate: "規格關卡", n: 140, title: "大功能", state: "等你核准 tasks.md", rels: manyKids
+  },
+  "驗證關卡：沒有任何關聯（空的）": {
+    gate: "驗證關卡", n: 150, title: "文案修正", state: "等你合併", rels: []
+  },
+  "一筆關聯，已關掉，內文是空的": {
+    gate: "審查關卡", n: 151, title: "只有一個父任務", state: "等你送評論",
+    rels: [rel("parent", 90, "舊的父任務", "已關掉", "", [])]
+  },
+  "很長的標題與內文": {
+    gate: "審查關卡", n: 152, title: LONG, state: "等你送評論",
+    rels: [
+      rel("blockedBy", 153, LONG, "審查 · 工人跑中", LONG + "\n" + LONG + "\n第三段\n第四段\n第五段\n第六段\n第七段\n第八段\n第九段\n第十段", [LONG])
+    ]
+  },
+  "關聯的任務不在控制台載入的清單裡": {
+    gate: "審查關卡", n: 154, title: "有一筆讀不到內容", state: "等你送評論",
+    rels: [rel("blocks", 999, null, null, null, null)]
+  },
+  "讀不到關係": { gate: "審查關卡", n: 155, title: "關係讀不到", state: "等你送評論", fail: "unreadable" },
+  "沒有憑證": { gate: "審查關卡", n: 156, title: "沒有憑證", state: "等你送評論", fail: "no-credential" }
+};
+
+function el(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") e.textContent = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+  return e;
+}
+
+function relCard(r) {
+  var d = el("details", {"class": "rel"});
+  var s = el("summary", null, [
+    el("span", {"class": "kind", text: KINDS[r.kind]}),
+    el("strong", {text: "#" + r.n + (r.title === null ? "" : " " + r.title)}),
+    el("span", {"class": "where", text: r.where === null ? "" : r.where})
+  ]);
+  d.appendChild(s);
+  if (r.title === null) {
+    d.appendChild(el("div", {"class": "rbody", text: "這一筆不在控制台載入的清單裡，內容與歷史讀不到。"}));
+    d.appendChild(el("a", {href: "#", text: "在 GitHub 開 #" + r.n + " ↗"}));
+    return d;
+  }
+  d.appendChild(el("div", {"class": "rbody", text: r.body === "" ? "（沒有內文）" : r.body}));
+  var hist = el("ol", {"class": "hist"});
+  if (r.hist.length === 0) hist.appendChild(el("li", {text: "還沒有標籤事件"}));
+  r.hist.forEach(function (h) { hist.appendChild(el("li", {text: h})); });
+  d.appendChild(hist);
+  d.appendChild(el("a", {href: "#", text: "開任務詳細 →"}));
+  return d;
+}
+
+function leftCol(sc) {
+  var col = el("aside", {"aria-label": "關聯的任務", "class": "left"});
+  if (sc.fail) {
+    col.appendChild(el("div", {"class": "hd"}, [el("h2", {text: "關聯的任務"}), el("span", {text: "讀不到"})]));
+    col.appendChild(el("div", {"class": "notice", role: "alert",
+      text: sc.fail === "no-credential" ? "✕ 沒有憑證，讀不到關係。這不等於沒有關聯的任務。" : "✕ 關係讀不到，這不等於沒有關聯的任務。"}));
+    return col;
+  }
+  var n = sc.rels.length;
+  col.appendChild(el("div", {"class": "hd"}, [el("h2", {text: "關聯的任務"}), el("span", {text: n + " 筆 · 點開看內文與歷史"})]));
+  if (n === 0) {
+    col.appendChild(el("div", {"class": "empty", text: "沒有關聯的任務（關係讀得到，確實沒有）。"}));
+    return col;
+  }
+  sc.rels.forEach(function (r) { col.appendChild(relCard(r)); });
+  return col;
+}
+
+function render(name) {
+  var sc = SC[name];
+  var app = document.getElementById("app");
+  app.textContent = "";
+  var stations = ["入口", "分辨", "規格", "實作", "審查"].map(function (s) { return el("li", {text: s}); });
+  stations.push(el("li", {"class": "cur", text: sc.gate}));
+  app.appendChild(el("section", {"class": "top", "aria-label": "任務"}, [
+    el("h1", {text: "#" + sc.n + " " + sc.title}),
+    el("p", {"class": "sub"}, [el("span", {text: sc.gate + " · " + sc.state + " · "}), el("span", {"class": "chip", text: "等了 5 小時"})]),
+    el("ol", {"class": "stations", "aria-label": "走過的站"}, stations)
+  ]));
+  var materialTitle = sc.gate === "規格關卡" ? "規格全文" : sc.gate === "驗證關卡" ? "證據" : "風險說明";
+  var main = el("main", null, [
+    el("section", {"class": "card"}, [
+      el("div", {"class": "hd"}, [el("h2", {text: materialTitle}), el("span", {text: "這一關要看的材料，內容照現有的決定頁，這張草圖不重畫"})]),
+      el("div", {"class": "doc", text: "（材料放這裡。規格關卡是三份文件的全文，審查關卡是風險說明與變更，驗證關卡是證據。）"})
+    ]),
+    el("section", {"class": "card"}, [
+      el("div", {"class": "hd"}, [el("h2", {text: "任務內文"})]),
+      el("div", {"class": "doc", text: "這一筆自己的內文。"})
+    ])
+  ]);
+  var right = el("aside", {"aria-label": "你的決定", "class": "right"}, [
+    el("section", {"class": "card decide"}, [
+      el("h2", {text: "你的決定", style: "font-size:17px"}),
+      el("p", {text: "一次只作用在這一筆。關聯任務只讀，不在這裡改。", style: "font-size:13px;color:#495057"}),
+      el("label", {"for": "rv", text: "評論", style: "display:block;font-size:13px;font-weight:700;margin-bottom:4px"}),
+      el("textarea", {id: "rv", rows: "4"}),
+      el("button", {type: "button", "class": "pri", text: "送出", style: "margin-top:10px"})
+    ])
+  ]);
+  app.appendChild(el("div", {"class": "wrap"}, [leftCol(sc), main, right]));
+}
+
+var sel = document.getElementById("sc");
+Object.keys(SC).forEach(function (k) { sel.appendChild(el("option", {value: k, text: k})); });
+sel.addEventListener("change", function () { render(sel.value); });
+render(sel.value);
+</script>
+</body>
+</html>
