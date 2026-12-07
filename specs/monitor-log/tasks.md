@@ -60,8 +60,8 @@
   - _Boundary: B. 兩個命令_
   - 驗證：沒有可操作的畫面
 
-- [ ] 3. C. 填 `monitor.sources`
-- [ ] 3.1 填兩個 `command`
+- [x] 3. C. 填 `monitor.sources`
+- [x] 3.1 填兩個 `command`
   - 只改 `.factory/factory.json` 的 `monitor.sources`，`errors` 與 `traffic` 各一個 `command`，內容是 B 的命令加 `errors` 或 `traffic`；`outputs` 保持 `"json"`
   - 命令的路徑要讓監控站從工廠根目錄執行得到（`dist/server/monitor-log/cli.js` 相對於控制台根目錄）。若監控站的執行目錄不是控制台根目錄，停下來在任務上回報，不自己改別的零件
   - 廠主確認改工廠零件：確定要改（2026-12-07 對話，回應分辨站寫的嚴重性）
