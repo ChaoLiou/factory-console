@@ -22,7 +22,7 @@ flowchart LR
 
 | 層 | 是什麼 | 在哪 |
 |---|---|---|
-| 腳手架 | 產生工廠的那個東西 | [ChaoLiou/factory-scaffold](https://github.com/ChaoLiou/factory-scaffold) |
+| 腳手架 | 產生工廠的那個東西 | [chaols-factory-kit/factory-scaffold](https://github.com/chaols-factory-kit/factory-scaffold) |
 | 工廠 | 這個 repo。八站、三個關卡、派工、工人 | `.factory/`、`.claude/skills/` |
 | 產品 | 控制台本身 | `src/`、`SPEC.md` |
 
@@ -195,4 +195,4 @@ npm run check:lockfile  # package-lock.json 單獨變動就失敗
 | 資安規則 | `.factory/security.md` |
 | 工廠帳本 | `docs/factory-log.md` |
 
-要改 `fac-*` skill 或共用零件，走外迴圈：回報到 [factory-scaffold](https://github.com/ChaoLiou/factory-scaffold)，不要本地改。
+要改 `fac-*` skill 或共用零件，走外迴圈：回報到 [factory-scaffold](https://github.com/chaols-factory-kit/factory-scaffold)，不要本地改。

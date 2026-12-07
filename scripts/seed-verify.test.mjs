@@ -151,6 +151,13 @@ describe("seed-verify", () => {
 
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
   const STATUS = /^fac-(?!kind-)/;
+  // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
+  const ADDED_QUEUED = [163]; // 實作框，重讀後變跑中
+  const ADDED_REVIEW = [166, 167, 168, 169]; // 審查關卡
+  const ADDED_UI = [170, 171, 172]; // 畫面分支
+  const ADDED_INFO = [173, 174, 175, 176]; // 補資訊
+  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186]; // 待決定
+  const ADDED_ALL = [...ADDED_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186];
   const dropIssues = (numbers) => (d) => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
@@ -169,24 +176,24 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162, ...ADDED_REVIEW, ...ADDED_UI])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
     }],
-    ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106])],
-    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122])],
+    ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
+    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
-    ["沒有審查關卡等廠主的任務", dropIssues([109])],
+    ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
-    ["沒有補資訊等廠主的任務", dropIssues([104])],
-    ["沒有畫面分支等廠主的任務", dropIssues([124])],
-    ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114])],
+    ["沒有補資訊等廠主的任務", dropIssues([104, ...ADDED_INFO])],
+    ["沒有畫面分支等廠主的任務", dropIssues([124, ...ADDED_UI])],
+    ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114, 160, 161, 162, ...ADDED_ALL])],
     ["關卡上的任務沒有「Docker 回報失敗的容器」這一種", dropIssues([160])],
     ["關卡上的任務沒有「讀不到 Docker」這一種", dropIssues([109])],
     ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([161])],
     ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([160])],
-    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162])],
+    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162, ...ADDED_REVIEW])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -196,11 +203,72 @@ describe("seed-verify", () => {
 
   it("沒有等 4 小時到一天的 waiting 就失敗，而且只指出這一項", () => {
     const r = failsWith((d) => {
+      d.issues = d.issues.filter((i) => !ADDED_ALL.includes(i.number));
       for (const i of d.issues) for (const e of i.timeline) if (e.label === "ui-branch") e.at = "2026-01-02T00:00:00Z";
       return d;
     }, "沒有等 4 小時到一天的 waiting");
     expect(r.stderr).not.toContain("沒有等超過一天的 waiting");
   });
+
+  // pipeline-standing：門檻從 seed/standing.json 讀。
+  it("等廠主的任務不到門檻就失敗，門檻改大也失敗（不是寫死的數字）", () => {
+    failsWith((d) => ({ ...d, waiting_min: 1000 }), "等廠主的任務不到 1000 筆", "standing.json");
+  });
+
+  it("沒有等了 4 小時前 10 秒內的 waiting 就失敗", () => {
+    failsWith(dropIssues([165]), "沒有等了 4 小時前 10 秒內的 waiting");
+  });
+
+  it("沒有含長字串的標題就失敗", () => {
+    // #126 是別的任務補的長標題，標題也沒有空格，兩筆要一起拿掉。
+    failsWith(dropIssues([126, 164]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+  });
+
+  it("standing.json 不存在就失敗並指出", () => {
+    const dir = copySeed();
+    try {
+      rmSync(join(dir, "standing.json"));
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("standing.json");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  for (const name of ["change", "clear"]) {
+    it(`缺 seed/poll/${name}.json 就失敗並指出`, () => {
+      const dir = copySeed();
+      try {
+        rmSync(join(dir, "poll", `${name}.json`));
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`seed/poll/${name}.json 不存在`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+
+    it(`seed/poll/${name}.json 不是合法的 JSON 就失敗`, () => {
+      const dir = copySeed();
+      try {
+        writeFileSync(join(dir, "poll", `${name}.json`), "{壞掉");
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`seed/poll/${name}.json 不是合法的 JSON`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+
+    it(`seed/poll/${name}.json 有不在 issues.json 的編號就失敗`, () => {
+      failsWith((d) => ({ issues: [...d.issues, { number: 99999, labels: ["fac-ready"] }] }), `seed/poll/${name}.json 的 #99999`, `poll/${name}.json`);
+    });
+
+    it(`seed/poll/${name}.json 形狀不對就失敗`, () => {
+      failsWith(() => ({ rows: [] }), `seed/poll/${name}.json 的形狀不合法`, `poll/${name}.json`);
+    });
+  }
 
   it("沒有跑中的任務就失敗", () => {
     failsWith(() => ({}), "沒有跑中的任務", "dispatch-state.json");
