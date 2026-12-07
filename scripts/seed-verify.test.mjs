@@ -169,7 +169,7 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 125, 126, 127])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
@@ -178,10 +178,15 @@ describe("seed-verify", () => {
     ["實作框的任務不到 7 筆", dropIssues([120, 121, 122])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109])],
-    ["沒有驗證關卡等廠主的任務", dropIssues([110])],
+    ["沒有驗證關卡等廠主的任務", dropIssues([110, 125, 126, 127])],
     ["沒有補資訊等廠主的任務", dropIssues([104])],
     ["沒有畫面分支等廠主的任務", dropIssues([124])],
     ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114])],
+    ["關卡上的任務沒有「Docker 回報失敗的容器」這一種", dropIssues([125])],
+    ["關卡上的任務沒有「讀不到 Docker」這一種", dropIssues([109])],
+    ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([126])],
+    ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([125])],
+    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 127])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -238,7 +243,7 @@ describe("seed-verify", () => {
 
   // 動作紀錄的十種情況：把那一種的檔案移走，要失敗並指出缺哪一種。
   const traceCases = [
-    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json"]],
+    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json", "t126-gate-last-round-failed-no-container.json"]],
     ["一站至少 12 輪", ["t112-implement-many-rounds.json"]],
     ["失敗至少 2 輪的一站", ["t112-implement-many-rounds.json"]],
     ["token 偏高的一輪", ["t102-high-tokens-and-cost.json", "t126-duration-and-tokens-high.json"]],
