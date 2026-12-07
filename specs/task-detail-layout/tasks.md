@@ -52,8 +52,9 @@
   - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.7, 2.8, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10_
   - _Boundary: D4 版面骨架與跳轉_
 
-- [ ] 5. D5 新區塊
-- [ ] 5.1 「這筆任務」摘要
+- [x] 5. D5 新區塊
+- [x] 5.1 「這筆任務」摘要
+  - _偏離原計畫：沿用 `TraceCard` 的 `Missing` 與格式化函式，所以在 `TraceCard.tsx` 把 `formatTokens`、`formatDuration`、`Missing` 加上 `export`，內容沒改。「走過的路」下面的時間線與 PR、容器之間的內文，各包了 `detail-timeline`、`detail-body` 的外框 id，沒有加進跳轉列。`detail.test.tsx` 的區塊清單與按鈕名單（`data-body-toggle` 不算動作按鈕）跟著改。_
   - 新增 `src/web/detail/TaskSummary.tsx`，放側欄最上面，欄位與缺值寫法照 `design.md` 第 6 節 D5
   - 合計用 D2 的 `traceTotals`；回 `null` 時整塊只寫「沒有動作紀錄」
   - 缺的輪數大於 0 才寫「不含缺的 N 輪」
@@ -62,7 +63,7 @@
   - _Requirements: 2.3, 2.11, 2.12, 1.3_
   - _Boundary: D5 新區塊_
 
-- [ ] 5.2 標籤事件時間線
+- [x] 5.2 標籤事件時間線
   - 新增 `src/web/detail/Timeline.tsx`，放主欄「走過的路」下面；列由 D2 的 `labelTimeline` 來
   - 每一列：時間、站、誰、貼上或撕掉、標籤，「貼上」「撕掉」的字照 `StationPanel` 現有寫法
   - 列很多時限高並可捲動
@@ -71,7 +72,7 @@
   - _Requirements: 2.4, 2.13, 2.9_
   - _Boundary: D5 新區塊_
 
-- [ ] 5.3 任務內文
+- [x] 5.3 任務內文
   - 新增 `src/web/detail/TaskBody.tsx`，放主欄 PR 與容器之間，用現有 `Text` 元件畫純文字
   - 超過 8 行預設收合，用展開與收起的按鈕（`aria-expanded`）；8 行以內不畫按鈕
   - 收合用 CSS 限高，不截斷字串；長字串換行，標題也一樣，不撐寬

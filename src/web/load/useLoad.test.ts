@@ -192,6 +192,14 @@ describe("useLoad：runLoad 轉送 seed-fail", () => {
     expect(await urlFor("?seed-fail=specs")).toBe("/api/load?seed-fail=specs");
   });
 
+  it("?seed-severity=no-major：帶過去；其他值丟掉；與 seed-fail 並存", async () => {
+    expect(await urlFor("?seed-severity=no-major")).toBe("/api/load?seed-severity=no-major");
+    expect(await urlFor("?seed-severity=major")).toBe("/api/load");
+    expect(await urlFor("?seed-severity=")).toBe("/api/load");
+    expect(await urlFor("?seed-severity=no-major,major")).toBe("/api/load");
+    expect(await urlFor("?seed-fail=specs&seed-severity=no-major")).toBe("/api/load?seed-fail=specs&seed-severity=no-major");
+  });
+
   it("不認得的值丟掉：全不認得就打 /api/load，混著只留認得的", async () => {
     expect(await urlFor("?seed-fail=relations")).toBe("/api/load");
     expect(await urlFor("?seed-fail=relations,traces")).toBe("/api/load?seed-fail=traces");

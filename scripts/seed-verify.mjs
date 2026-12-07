@@ -291,6 +291,57 @@ need(
 );
 need(issues.some((i) => typeof i.body === "string" && i.body.split("\n").length > 8), "沒有「內文超過 8 行」的任務");
 
+// 已完成頁的六種脈絡形狀（specs/task-history design 第 6 節 H3）：各至少一筆。
+// 主單是已關閉而且沒有父任務的任務。衍生自只讀內文第一行，格式照 src/web/history/threads.ts。
+{
+  const SOURCE_LINE = /^衍生自 #([1-9][0-9]{0,8})[ \t]*$/;
+  const sourceOf = (i) => {
+    const first = String(i.body ?? "").split("\n")[0].replace(/^﻿/, "").replace(/\r$/, "");
+    const m = SOURCE_LINE.exec(first);
+    return m ? Number(m[1]) : null;
+  };
+  const isMaster = (i) => i !== undefined && i.state === "closed" && rel(i).parent === undefined;
+  const closedChildren = (m) => issues.filter((c) => c.state === "closed" && rel(c).parent === m.number);
+  const masters = issues.filter(isMaster);
+  const derivedBy = new Set(issues.map(sourceOf).filter((n) => n !== null));
+  const LONG_TITLE = 40;
+  const historyCases = [
+    [
+      "主單帶三張以上子單（其中一張標題很長）",
+      masters.some((m) => {
+        const kids = closedChildren(m);
+        return kids.length >= 3 && kids.some((c) => Array.from(c.title).length >= LONG_TITLE);
+      }),
+    ],
+    ["沒有子單的主單", masters.some((m) => closedChildren(m).length === 0)],
+    [
+      "三張主單依序衍生",
+      masters.some((c) => {
+        const b = byNumber.get(sourceOf(c));
+        const a = isMaster(b) ? byNumber.get(sourceOf(b)) : undefined;
+        return isMaster(b) && isMaster(a);
+      }),
+    ],
+    ["衍生自一張開著的任務", masters.some((m) => sourceOf(m) !== null && isOpen(sourceOf(m)))],
+    [
+      "只有一筆的脈絡",
+      masters.some(
+        (m) =>
+          closedChildren(m).length === 0 &&
+          list(rel(m).sub_issues).length + list(rel(m).blocked_by).length + list(rel(m).mentioned_by).length === 0 &&
+          !referenced.has(m.number) &&
+          sourceOf(m) === null &&
+          !derivedBy.has(m.number),
+      ),
+    ],
+    ["已關的子單而主單還開著", issues.some((i) => i.state === "closed" && rel(i).parent !== undefined && isOpen(rel(i).parent))],
+  ];
+  for (const [name, ok] of historyCases) need(ok, `已完成頁的初始資料沒有「${name}」這一種`);
+  for (const i of issues.filter((x) => x.state === "closed")) {
+    need(typeof i.closed_at === "string" && !Number.isNaN(Date.parse(i.closed_at)), `已關閉的 #${i.number} 沒有合法的 closed_at`);
+  }
+}
+
 // 容器的十一種情況（specs/console-container design C5）。
 const containersPath = join(seed, "containers.json");
 need(existsSync(containersPath), "seed/containers.json 不存在");
@@ -491,6 +542,24 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
     "動作紀錄沒有「輸入超過 300 字元並含像 HTML 的字的工具呼叫」",
   );
   need(all.some((g) => g.some((r) => r.tools.length === 0)), "動作紀錄沒有「一輪沒有工具呼叫」");
+}
+
+// 等級的初始資料（specs/task-severity requirements 第 6 條）。標籤名稱照 src/shared/severity.ts。
+{
+  const SEV = ["sev-normal", "sev-notice", "sev-important", "sev-major"];
+  const sevOf = (i) => i.labels.filter((l) => SEV.includes(l));
+  const openIssues = issues.filter((i) => i.state === "open");
+  for (const l of SEV) need(issues.some((i) => sevOf(i).length === 1 && sevOf(i)[0] === l), `沒有任何一筆任務只帶 ${l}`);
+  const placedBy = new Map(placed.map((p) => [p.number, p]));
+  const majors = openIssues.filter((i) => sevOf(i).length === 1 && sevOf(i)[0] === "sev-major");
+  need(majors.some((i) => placedBy.get(i.number)?.state === "waiting"), "沒有在等廠主的 sev-major 任務");
+  need(majors.some((i) => placedBy.get(i.number)?.state !== "waiting"), "沒有沒在等廠主的 sev-major 任務");
+  need(issues.some((i) => sevOf(i).length === 0), "沒有沒有等級標籤的任務");
+  need(issues.some((i) => sevOf(i).length >= 2), "沒有同時帶兩個等級標籤的任務");
+  need(
+    majors.some((i) => Array.from(i.title).length >= 60 && /\S{40,}/.test(i.title)),
+    "沒有標題很長、含沒有空格的長字串、而且帶 sev-major 的任務",
+  );
 }
 
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題

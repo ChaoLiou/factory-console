@@ -17,7 +17,9 @@ import { NavBar } from "./nav/NavBar.tsx";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
+import { MobileShell } from "./mobile/MobileShell.tsx";
 import { useAnchorScroll } from "./useAnchorScroll.ts";
+import { useIsMobile } from "./useIsMobile.ts";
 
 function TaskRoute(props: {
   number: number | null;
@@ -44,7 +46,8 @@ function TaskRoute(props: {
 
 export function App(): ReactNode {
   const load = useLoad();
-  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
+  const isMobile = useIsMobile();
+  const [rawRoute, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
   useEffect(() => {
     const onHash = (): void => setRoute(parseRoute(window.location.hash));
     window.addEventListener("hashchange", onHash);
@@ -52,12 +55,16 @@ export function App(): ReactNode {
   }, []);
   // 關係從串流來，ready 之後才讀完，慢或壞都不拖住任務。
   const { ready, relations } = load;
-  useAnchorScroll(ready === null ? { page: "specs" } : route);
+  useAnchorScroll(ready === null ? { page: "specs" } : rawRoute);
+  // 手機路由在電腦外殼上當首頁。
+  const route: Route = rawRoute.page.startsWith("m-") ? { page: "home" } : rawRoute;
   // 首頁才重讀、才自己算現在。詳細頁與規格頁不用（上面有輸入框，重讀會洗掉字）。
-  const onHome = ready !== null && route.page === "home";
+  const onHome = ready !== null && route.page === "home" && !isMobile;
   const poll = usePoll({ active: onHome, info: ready?.info ?? null });
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, onHome, speed);
+  // 手機外殼。內容區等第 D 塊；現有外殼與行為不動。hook 都在它前面，順序才不會變。
+  if (isMobile) return <MobileShell />;
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (

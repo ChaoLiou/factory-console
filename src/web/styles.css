@@ -381,6 +381,34 @@
     grid-template-columns: 1fr;
   }
 }
+/* 時間線：列很多時限高並可捲動。 */
+.timeline {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline-row {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+/* 內文：收合只是限高，字串不截斷。長字串換行，不撐寬。 */
+.task-body {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.task-body[data-collapsed="true"] {
+  max-height: 12em;
+  overflow: hidden;
+}
+.task-summary {
+  overflow-wrap: anywhere;
+}
+.detail-top {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .walked {
   display: flex;
   gap: 8px;

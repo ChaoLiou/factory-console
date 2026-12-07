@@ -1,6 +1,7 @@
 import "@mantine/core/styles.css";
 import "@xyflow/react/dist/style.css";
 import "./styles.css";
+import "./mobile/mobile.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { Providers } from "./Providers.tsx";

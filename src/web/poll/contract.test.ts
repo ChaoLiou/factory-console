@@ -16,7 +16,7 @@ const mine = contract.preview.scenarios.filter((s) => s.from === "specs/pipeline
 describe("合約宣告登記了重讀與時鐘的預覽情境", () => {
   it("scenarios 多三條，from 是 specs/pipeline-standing/", () => {
     expect(mine).toHaveLength(3);
-    expect(contract.preview.scenarios).toHaveLength(6);
+    expect(contract.preview.scenarios).toHaveLength(7);
   });
 
   it("每一條 how 裡的網址參數名稱都在 poll.ts 或 usePoll.ts 找得到", () => {

@@ -578,6 +578,86 @@
     { "number": 156, "title": "範例：整理資料夾第 27 步（子任務，已關掉）", "body": "子任務之一。", "state": "closed", "labels": [], "created_at": "2026-02-01T09:30:00Z", "closed_at": "2026-02-02T09:00:00Z", "relations": { "parent": 125 }, "timeline": [{ "type": "closed", "at": "2026-02-02T09:00:00Z", "actor": "seed-owner" }] },
     { "number": 157, "title": "範例：整理資料夾第 28 步（子任務，已關掉）", "body": "子任務之一。", "state": "closed", "labels": [], "created_at": "2026-02-01T09:30:00Z", "closed_at": "2026-02-02T09:00:00Z", "relations": { "parent": 125 }, "timeline": [{ "type": "closed", "at": "2026-02-02T09:00:00Z", "actor": "seed-owner" }] },
     { "number": 158, "title": "範例：整理資料夾第 29 步（子任務，已關掉）", "body": "子任務之一。", "state": "closed", "labels": [], "created_at": "2026-02-01T09:30:00Z", "closed_at": "2026-02-02T09:00:00Z", "relations": { "parent": 125 }, "timeline": [{ "type": "closed", "at": "2026-02-02T09:00:00Z", "actor": "seed-owner" }] },
-    { "number": 159, "title": "範例：整理資料夾第 30 步（子任務，已關掉）", "body": "子任務之一。", "state": "closed", "labels": [], "created_at": "2026-02-01T09:30:00Z", "closed_at": "2026-02-02T09:00:00Z", "relations": { "parent": 125 }, "timeline": [{ "type": "closed", "at": "2026-02-02T09:00:00Z", "actor": "seed-owner" }] }
+    { "number": 159, "title": "範例：整理資料夾第 30 步（子任務，已關掉）", "body": "子任務之一。", "state": "closed", "labels": [], "created_at": "2026-02-01T09:30:00Z", "closed_at": "2026-02-02T09:00:00Z", "relations": { "parent": 125 }, "timeline": [{ "type": "closed", "at": "2026-02-02T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 187, "title": "範例：已完成的主單，帶四張子單", "body": "合成資料。已完成頁：主單帶三張以上子單。", "state": "closed", "labels": ["fac-kind-feature"], "created_at": "2026-03-01T09:00:00Z", "closed_at": "2026-03-10T09:00:00Z", "relations": { "sub_issues": [188, 189, 190, 191] }, "timeline": [{ "type": "closed", "at": "2026-03-10T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 188, "title": "範例：已完成的子單（一）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-01T09:30:00Z", "closed_at": "2026-03-04T09:00:00Z", "relations": { "parent": 187 }, "timeline": [{ "type": "closed", "at": "2026-03-04T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 189, "title": "範例：已完成的子單（二）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-01T09:30:00Z", "closed_at": "2026-03-06T09:00:00Z", "relations": { "parent": 187 }, "timeline": [{ "type": "closed", "at": "2026-03-06T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 190, "title": "範例：已完成的子單（三），標題很長很長很長，長到一行放不下，要看這一頁的標題會不會換行而不是把脈絡表撐開，也不能被截斷成看不出是哪一張", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-01T09:30:00Z", "closed_at": "2026-03-08T09:00:00Z", "relations": { "parent": 187 }, "timeline": [{ "type": "closed", "at": "2026-03-08T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 191, "title": "範例：已完成的子單（四）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-01T09:30:00Z", "closed_at": "2026-03-09T09:00:00Z", "relations": { "parent": 187 }, "timeline": [{ "type": "closed", "at": "2026-03-09T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 192, "title": "範例：已完成的主單，沒有子單", "body": "合成資料。已完成頁：沒有子單的主單。", "state": "closed", "labels": ["fac-kind-copy"], "created_at": "2026-03-12T09:00:00Z", "closed_at": "2026-03-13T09:00:00Z", "relations": { "blocked_by": [113] }, "timeline": [{ "type": "closed", "at": "2026-03-13T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 193, "title": "範例：衍生鏈的第一張", "body": "合成資料。已完成頁：三張主單依序衍生的第一張。", "state": "closed", "labels": ["fac-kind-feature"], "created_at": "2026-03-14T09:00:00Z", "closed_at": "2026-03-15T09:00:00Z", "timeline": [{ "type": "closed", "at": "2026-03-15T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 194, "title": "範例：衍生鏈的第二張", "body": "衍生自 #193\n合成資料。已完成頁：衍生自第一張。", "state": "closed", "labels": ["fac-kind-bug"], "created_at": "2026-03-16T09:00:00Z", "closed_at": "2026-03-17T09:00:00Z", "timeline": [{ "type": "closed", "at": "2026-03-17T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 195, "title": "範例：衍生鏈的第三張", "body": "衍生自 #194\n合成資料。已完成頁：衍生自第二張。", "state": "closed", "labels": ["fac-kind-chore"], "created_at": "2026-03-18T09:00:00Z", "closed_at": "2026-03-19T09:00:00Z", "timeline": [{ "type": "closed", "at": "2026-03-19T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 196, "title": "範例：衍生自一張還開著的任務", "body": "衍生自 #112\n合成資料。已完成頁：來源不在這一頁。", "state": "closed", "labels": ["fac-kind-feature"], "created_at": "2026-03-20T09:00:00Z", "closed_at": "2026-03-21T09:00:00Z", "timeline": [{ "type": "closed", "at": "2026-03-21T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 197, "title": "範例：只有這一筆的脈絡", "body": "合成資料。已完成頁：沒有關係，也沒有人衍生自它。", "state": "closed", "labels": ["fac-kind-copy"], "created_at": "2026-03-22T09:00:00Z", "closed_at": "2026-03-23T09:00:00Z", "timeline": [{ "type": "closed", "at": "2026-03-23T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 198, "title": "範例：還開著的主單（它的子單已經關了）", "body": "合成資料。已完成頁：已關的子單而主單還開著。", "state": "open", "labels": ["fac-kind-chore"], "created_at": "2026-03-24T09:00:00Z", "relations": { "sub_issues": [199] }, "timeline": [{ "type": "labeled", "label": "fac-kind-chore", "at": "2026-03-24T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 199, "title": "範例：已關的子單，主單還開著", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-24T09:30:00Z", "closed_at": "2026-03-25T09:00:00Z", "relations": { "parent": 198 }, "timeline": [{ "type": "closed", "at": "2026-03-25T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 200, "title": "範例：已完成的主單，帶三張子單", "body": "合成資料。已完成頁：三張子單的脈絡。", "state": "closed", "labels": ["fac-kind-bug"], "created_at": "2026-03-26T09:00:00Z", "closed_at": "2026-03-30T09:00:00Z", "relations": { "sub_issues": [201, 202, 203] }, "timeline": [{ "type": "closed", "at": "2026-03-30T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 201, "title": "範例：三張子單（一）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-26T09:30:00Z", "closed_at": "2026-03-27T09:00:00Z", "relations": { "parent": 200 }, "timeline": [{ "type": "closed", "at": "2026-03-27T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 202, "title": "範例：三張子單（二）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-26T09:30:00Z", "closed_at": "2026-03-28T09:00:00Z", "relations": { "parent": 200 }, "timeline": [{ "type": "closed", "at": "2026-03-28T09:00:00Z", "actor": "seed-owner" }] },
+    { "number": 203, "title": "範例：三張子單（三）", "body": "合成資料。", "state": "closed", "labels": [], "created_at": "2026-03-26T09:30:00Z", "closed_at": "2026-03-29T09:00:00Z", "relations": { "parent": 200 }, "timeline": [{ "type": "closed", "at": "2026-03-29T09:00:00Z", "actor": "seed-owner" }] },
+    {
+      "number": 204, "title": "範例：等級一般的任務", "body": "合成資料。等級：一般。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-copy", "sev-normal"], "created_at": "2026-12-04T08:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T08:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T08:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T08:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 205, "title": "範例：等級留意的任務", "body": "合成資料。等級：留意。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-feature", "sev-notice"], "created_at": "2026-12-04T08:20:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T08:20:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T08:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T08:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 206, "title": "範例：等級重要的任務", "body": "合成資料。等級：重要。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-bug", "sev-important"], "created_at": "2026-12-04T08:40:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T08:40:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T08:50:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T08:50:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 207, "title": "範例：等級重大而且在等廠主決定", "body": "合成資料。等級：重大，在等廠主。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-chore", "sev-major"], "created_at": "2026-12-03T20:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-03T20:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-03T20:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-03T20:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 208, "title": "範例：等級重大，沒有在等廠主", "body": "合成資料。等級：重大，工人在做。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-feature", "sev-major"], "created_at": "2026-12-04T09:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T09:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T09:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 209, "title": "範例：同時帶兩個等級標籤（一般與重大）", "body": "合成資料。等級標籤互相矛盾，算還沒分級。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-bug", "sev-normal", "sev-major"], "created_at": "2026-12-04T09:20:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T09:20:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T09:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T09:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 210, "title": "範例：等級重大而且標題很長，要看等級標示不被擠掉：SupercalifragilisticexpialidociousNeverEndingEnglishWordWithoutAnySpacesThatMustWrapInsideTheCard", "body": "合成資料。標題很長、含沒有空格的長字串，等級重大。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-feature", "sev-major"], "created_at": "2026-12-04T09:40:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T09:40:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T09:50:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T09:50:02Z", "actor": "seed-owner" }
+      ]
+    }
   ]
 }
