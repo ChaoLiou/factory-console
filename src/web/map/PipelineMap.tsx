@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { BANDS, CELLS, LINES, MAP_HEIGHT, MAP_WIDTH, type Cell } from "./layout.ts";
+import { ScaledMap } from "../standing/ScaledMap.tsx";
 import { TaskLink } from "./StationList.tsx";
 
 // 每一框自己的圖示。SVG path，照定版畫面。
@@ -120,7 +121,7 @@ export function PipelineMap({
           ))}
         </div>
       )}
-      <div className="map-scroll">
+      <ScaledMap>
         <div className="map-canvas" style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
           {BANDS.map((b) => (
             <div key={b.row} className={`map-band ${b.row}`} style={{ top: b.y, height: b.h }}>
@@ -146,7 +147,7 @@ export function PipelineMap({
             <BoxView key={c.box} cell={c} tasks={tasksInBox(tasks, c.box)} now={now} onPick={onPick} />
           ))}
         </div>
-      </div>
+      </ScaledMap>
     </section>
   );
 }

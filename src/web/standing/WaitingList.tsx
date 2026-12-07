@@ -11,6 +11,7 @@ export function WaitingList({ tasks, now }: { tasks: Task[]; now: string }): Rea
   const list = waitingTasks(tasks);
   return (
     <section aria-label="等你決定" className="waiting-col">
+      <div className="waiting-scroll">
       <Heading title="等你決定" sub={`${list.length} 筆 · 等最久的在最上面`} />
       {list.length === 0 ? <p className="waiting-empty">沒有任務在等你</p> : null}
       {list.map((t) => {
@@ -31,6 +32,7 @@ export function WaitingList({ tasks, now }: { tasks: Task[]; now: string }): Rea
           </article>
         );
       })}
+      </div>
     </section>
   );
 }

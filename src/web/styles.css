@@ -539,10 +539,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
+/* 右欄容器不貢獻高度，高度跟著左邊的圖；卡片在裡面一層自己捲。 */
 .waiting-col {
   min-width: 0;
+  position: relative;
+}
+.waiting-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -585,12 +592,27 @@
   }
   .waiting-col {
     order: -1;
+    max-height: 50vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .waiting-scroll {
+    position: static;
+    overflow-y: auto;
   }
 }
 .map-scroll {
   overflow-x: auto;
   border: 1px solid var(--map-idle-border);
   border-radius: 8px;
+}
+.map-scaled {
+  margin: 0 auto;
+  overflow: hidden;
+}
+.map-scale-inner {
+  width: 1400px;
+  height: 970px;
 }
 .map-canvas {
   position: relative;

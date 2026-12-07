@@ -166,8 +166,9 @@
   - _Boundary: D 右欄與現況列_
   - 依賴：4.2、4.3、3.3
 
-- [ ] 5. E 版面適合螢幕
-- [ ] 5.1 縮放層
+- [x] 5. E 版面適合螢幕
+- [x] 5.1 縮放層
+  _偏離原計畫：`ScaledMap` 自己渲染 `.map-scroll`（外層量寬的就是它），`PipelineMap` 只把 `.map-canvas` 當 children 傳進去；多了 `.map-scaled`、`.map-scale-inner` 兩層。量「左欄」寬改量 `.map-scroll` 的寬（它撐滿左欄）。_
   - 新增 `src/web/standing/ScaledMap.tsx` 包住 `.map-canvas`：`k = min(可用寬 / 1400, 可用高 / 970)`，夾在 0.6 到 1；可用寬用 `ResizeObserver` 量左欄；可用高是視窗高減縮放層頂端位置再減 16 像素
   - 外層設成 `1400 × k` 乘 `970 × k`，裡層 `transform: scale(k)`、`transform-origin: top left`；以 React 的 `style` 屬性設，不插 `<style>`
   - 比例到下限時不再縮，外層用既有 `.map-scroll` 橫向捲動
@@ -176,7 +177,8 @@
   - 驗證站證據：1920×1080 截圖，現況列、整張圖、右欄頂端都在第一屏，不用捲動；框名與任務標題讀得出來、沒有疊在一起
   - _Requirements: 5.1, 5.4, 5.5, 7.6_
   - _Boundary: E 版面適合螢幕_
-- [ ] 5.2 右欄高度與捲動
+- [x] 5.2 右欄高度與捲動
+  _偏離原計畫：jsdom 沒有版面，`scrollHeight`、`clientHeight` 都是 0，量不到。測試改驗 `styles.css` 的兩層規則與 DOM 結構（三十張卡都在 `.waiting-scroll` 裡），真實的捲動交給驗證站錄影。右欄高度等於左欄整個區塊（含「產品產線」標題與異常區），不只是縮放後的圖。窄視窗單欄用 `max-height: 50vh`。_
   - 右欄容器 `position: relative`、不貢獻高度，裡面一層 `position: absolute; inset: 0; overflow-y: auto`，高度等於縮放後的圖
   - 窄視窗單欄時右欄改成有自己的最大高度，仍自己捲動，圖與現況列留在原位
   - 可觀察完成狀態：`styles.css` 有這兩層規則；測試顯示三十筆等你時右欄容器的 `scrollHeight` 大於 `clientHeight`、頁面本身的高度不隨筆數增加
