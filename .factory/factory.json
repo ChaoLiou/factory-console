@@ -44,12 +44,12 @@
     "sources": [
       {
         "name": "errors",
-        "command": "{{MONITOR_ERRORS_COMMAND}}",
+        "command": "node dist/server/monitor-log/cli.js errors",
         "outputs": "json"
       },
       {
         "name": "traffic",
-        "command": "{{MONITOR_TRAFFIC_COMMAND}}",
+        "command": "node dist/server/monitor-log/cli.js traffic",
         "outputs": "json"
       }
     ],
