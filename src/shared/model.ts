@@ -185,6 +185,8 @@ export interface Task {
   status_labels: string[];
   kind_labels: string[];
   line: Line;
+  // 這筆任務全部的標籤事件，由舊到新，含不屬於任何一站的停靠點標籤。沒有就是 []。
+  label_events: LabelEvent[];
   // 關掉的任務是 null。
   place: Place | null;
   pulls: PullRequest[];
