@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "280724a",
-    "commit": "280724af8b7a8201a342d2526d23665be8a911cf"
+    "version": "af496d3",
+    "commit": "af496d3bd1778f020024fa69acca3dda8731a89f"
   },
   "tier": "L3",
   "console": {
@@ -13,7 +13,7 @@
   "shared": {
     ".claude/skills/fac-implement/SKILL.md": {
       "mode": "file",
-      "sha256": "41b1ee84af69dfa6184998c7e3b02270e5d14dfe4253b58a974b56f3a4dde028"
+      "sha256": "e511e55d0322c0cceb7f6b08d6e8d493bb71e1bd5ae7571ef8ea51dbfc1ab03b"
     },
     ".claude/skills/fac-improve-implement/SKILL.md": {
       "mode": "file",
@@ -49,19 +49,19 @@
     },
     ".claude/skills/fac-ship/SKILL.md": {
       "mode": "file",
-      "sha256": "8b00b2ca2c3e96cdb602ed1859a21d648877986de08a2af612e43eed63020e46"
+      "sha256": "976c9bd412c7a5298a0d17c36d3591a4ef3394a9668baf78bf94d5e8900062ab"
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
-      "sha256": "c1957a33e02a235bd46c495fbe8d8f53ec1f460b1592ee82c9f748140cfc5de2"
+      "sha256": "89fe04e278941ab64ba2682e188adad388e167559984f805ff43dc5c4c51999d"
     },
     ".claude/skills/fac-triage/SKILL.md": {
       "mode": "file",
-      "sha256": "0b1afabfdb1b8538ae30ae9578b911d232c738b959aae014dd83bdcb2c7934e4"
+      "sha256": "43677e7212ef154de057ec27541980b3d81a906e546820e45c65c832a37f479b"
     },
     ".claude/skills/fac-verify/SKILL.md": {
       "mode": "file",
-      "sha256": "6ae76032627c7a38db4387df3461aa00e068e6bc9ccd178627fbaf87ad47209d"
+      "sha256": "c6038d3ce3e270534692d9a4accb4d7829153be1966b8264666fd5afd77be5f1"
     },
     ".factory/approve-spec.sh": {
       "mode": "file",
@@ -73,7 +73,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "64de54ea20fa9a16d61b8b78b1464b67582a9c871a6eb15ca93d0e12e50390ba"
+      "sha256": "d3ee23015d02263c154a5de211c215227cc476140cbedcf1b12e5334167cc46d"
     },
     ".factory/gh-events.py": {
       "mode": "file",
@@ -101,7 +101,7 @@
     },
     ".factory/tools.json": {
       "mode": "file",
-      "sha256": "9e1f19d68e1bbb516b2b8e7228d6bb35b766191e8a42d8bd1e1b05532b65dfa0"
+      "sha256": "ecea7691ec4699dfeb0fbc3c9747f4e7e9a335dc70e12b2aaa70d8cf265180b6"
     },
     ".factory/trace.py": {
       "mode": "file",
