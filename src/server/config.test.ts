@@ -24,6 +24,23 @@ function factoryWithOrigin(origin: string | null): string {
   return root;
 }
 
+describe("loadConfig lan", () => {
+  const base = { repo: "a/b", local_path: "/x" };
+  const lan = (env: Record<string, string>, raw: Record<string, unknown> = {}) =>
+    loadConfig({ root: "/x", env, raw: { ...base, ...raw } as never }).lan;
+
+  it("預設關", () => expect(lan({})).toBe(false));
+  it("CONSOLE_LAN=1 才開", () => expect(lan({ CONSOLE_LAN: "1" })).toBe(true));
+  it("設定檔 lan: true 才開", () => expect(lan({}, { lan: true })).toBe(true));
+  it.each(["true", "0", "yes", "", " 1"])("環境變數 %j 當關", (v) => expect(lan({ CONSOLE_LAN: v })).toBe(false));
+  it.each(["true", 1, "1", null])("設定檔 lan: %j 當關", (v) => expect(lan({}, { lan: v })).toBe(false));
+  it("seed 模式一律關", () => {
+    expect(lan({ CONSOLE_SOURCE: "seed", CONSOLE_LAN: "1" })).toBe(false);
+    expect(lan({ CONSOLE_SOURCE: "seed" }, { lan: true })).toBe(false);
+    expect(lan({ CONSOLE_LAN: "1" }, { source: "seed" })).toBe(false);
+  });
+});
+
 describe("loadConfig", () => {
   it("沒給 repo 時，從 local_path 的 origin 推出", () => {
     const root = factoryWithOrigin("https://github.com/acme/widget.git");

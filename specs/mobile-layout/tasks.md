@@ -14,22 +14,22 @@
   - _Boundary: A. 不變量修訂_
   - 驗證：沒有可操作的畫面
 
-- [ ] 2. B. 區網模式
-- [ ] 2.1 設定與綁定
+- [x] 2. B. 區網模式
+- [x] 2.1 設定與綁定
   - `config.ts` 加 `lan`：環境變數 `CONSOLE_LAN=1` 或設定檔 `lan: true` 才是開，其他值一律是關；`seed` 模式一律關
   - `main.ts` 關著時只綁 `127.0.0.1`；開著時另外綁第一個私有網段的 IPv4，挑不到就啟動失敗並說原因，不綁 `0.0.0.0`
   - 啟動畫面開著時多印「區網模式已開」、區網網址
   - 可觀察完成狀態：測試顯示沒設 `CONSOLE_LAN` 時只有一個綁定位址 `127.0.0.1`；設了且有私有位址時有兩個；設了但沒有私有位址時啟動失敗，訊息有原因；`CONSOLE_SOURCE=seed` 加 `CONSOLE_LAN=1` 時仍只有一個
   - _Requirements: 4.1, 4.2, 4.9_
   - _Boundary: B. 區網模式_
-- [ ] 2.2 來源位址、Host、Origin
+- [x] 2.2 來源位址、Host、Origin
   - `guard.ts` 區網模式開著時：對端位址要在 `192.168.0.0/16`、`10.0.0.0/8`、`172.16.0.0/12` 或是 `127.0.0.1`，其他回 403；對端位址讀不到當不在
   - Host 集合加入 `<區網位址>:<埠>`，Origin 集合加入對應的 `http://` 位址，Origin 只套 POST
   - 關著時行為與現在完全一樣
   - 可觀察完成狀態：測試涵蓋 `172.15.x`、`172.16.x`、`172.31.x`、`172.32.x`、公網位址、讀不到對端位址；關著時現有 `guard` 測試全數照舊通過，區網位址的 Host 仍是 403
   - _Requirements: 4.3, 4.4_
   - _Boundary: B. 區網模式_
-- [ ] 2.3 配對碼與 session cookie
+- [x] 2.3 配對碼與 session cookie
   - 新增 `pairing.ts`：6 位數字配對碼用 `crypto.randomInt` 產生，只在記憶體；啟動畫面印出
   - `GET /pair` 回配對頁；`POST /pair` 收 `{"code": "..."}`，用 `timingSafeEqual` 比對，對了設 session cookie 並讓這組碼失效
   - cookie 帶 `HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`，值是 32 位元組隨機值，只在記憶體
