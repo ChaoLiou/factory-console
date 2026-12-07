@@ -17,6 +17,9 @@ import { Now, STATE_TEXT, type SpecState } from "./Now.tsx";
 import { JumpBar, type JumpItem } from "./JumpBar.tsx";
 import { PullCard } from "./PullCard.tsx";
 import { StationTabs } from "./StationTabs.tsx";
+import { TaskBody } from "./TaskBody.tsx";
+import { TaskSummary } from "./TaskSummary.tsx";
+import { Timeline } from "./Timeline.tsx";
 import type { GlossaryState } from "./useGlossary.ts";
 import { Walked } from "./Walked.tsx";
 
@@ -121,17 +124,24 @@ export function DetailPage({
           <div id="detail-walked">
             <Walked line={task.line} />
           </div>
+          <div id="detail-timeline">
+            <Timeline task={task} />
+          </div>
           <div id="detail-stations">
             <StationTabs task={task} {...(initialStation ? { initial: initialStation } : {})} />
           </div>
           <div id="detail-pull">
             <PullCard pulls={task.pulls} />
           </div>
+          <div id="detail-body">
+            <TaskBody body={task.body} />
+          </div>
           <div id="detail-container">
             <ContainerSlot task={task} />
           </div>
         </div>
         <div className="detail-side" data-column="side">
+          <TaskSummary task={task} />
           <Relations relation={relation} tasks={tasks} />
           <FactoryPanel task={task} glossary={glossary} />
         </div>

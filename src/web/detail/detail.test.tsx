@@ -54,7 +54,8 @@ const names = (html: string): string[] =>
       (m) =>
         !(m[1] as string).includes('role="tab"') &&
         !(m[1] as string).includes("data-factory-toggle") &&
-        !(m[1] as string).includes("data-jump"),
+        !(m[1] as string).includes("data-jump") &&
+        !(m[1] as string).includes("data-body-toggle"),
     )
     .map((m) => (m[2] as string).replace(/<[^>]*>/g, ""));
 // 「現在」那一塊：從它的開頭到下一塊（走過的路的外框）的開頭。裡面還有別的 section，不能用第一個 </section> 切。
@@ -78,15 +79,15 @@ describe("路由（R4.1、R4.2）", () => {
 });
 
 describe("詳細頁骨架（R4、R6）", () => {
-  it("#/task/107 畫出八個區塊：主欄五個由上到下，側欄兩個", () => {
+  it("#/task/107 畫出十一個區塊：主欄七個由上到下，側欄三個", () => {
     const html = page(107);
     const blocks = [...html.matchAll(/data-block="([a-z]+)"/g)].map((m) => m[1]);
-    expect(blocks).toEqual(["top", "now", "walked", "stations", "pull", "container", "relations", "factory"]);
+    expect(blocks).toEqual(["top", "now", "walked", "timeline", "stations", "pull", "body", "container", "summary", "relations", "factory"]);
     const main = /data-column="main"[\s\S]*?(?=data-column="side")/.exec(html)?.[0] ?? "";
     const side = /data-column="side"[\s\S]*/.exec(html)?.[0] ?? "";
     const inPart = (s: string): (string | undefined)[] => [...s.matchAll(/data-block="([a-z]+)"/g)].map((m) => m[1]);
-    expect(inPart(main)).toEqual(["now", "walked", "stations", "pull", "container"]);
-    expect(inPart(side)).toEqual(["relations", "factory"]);
+    expect(inPart(main)).toEqual(["now", "walked", "timeline", "stations", "pull", "body", "container"]);
+    expect(inPart(side)).toEqual(["summary", "relations", "factory"]);
   });
   it("審查、合併、核准、回答、退回上一個標籤這些按鈕只在「現在」裡", () => {
     for (const t of tasks.filter((x) => x.state === "open")) {
