@@ -38,8 +38,8 @@
   - _Boundary: A. 日誌的寫入_
   - 驗證：沒有可操作的畫面
 
-- [ ] 2. B. 兩個命令
-- [ ] 2.1 摘要
+- [x] 2. B. 兩個命令
+- [x] 2.1 摘要
   - `src/server/config.ts` 匯出 `findFactoryRoot`，不改行為
   - 新增 `summarize.ts`：`summarize(file, { since, until })` 回 `{ log, skipped, lines }`，`errors` 與 `traffic` 各從 `lines` 算；窗是 `since ≤ t < until`
   - `errors` 輸出 `source`、`since`、`until`、`log`、`server_errors`、`exceptions`、`by_kind`、`skipped_lines`；`traffic` 輸出 `source`、`since`、`until`、`log`、`skipped_lines`、`by_route`
@@ -47,7 +47,7 @@
   - 可觀察完成狀態：測試用暫存檔顯示，5xx 算進 `server_errors`；`kind` 非空算進 `exceptions` 與 `by_kind`；5xx 且有例外時兩邊各加一；`t` 等於 `since` 算在窗內、等於 `until` 不算；不合格的行（含多出欄位）不論在不在窗內都計入 `skipped_lines`；日誌不存在時全部零次、`log` 是 `"missing"`；日誌是空檔時 `log` 是 `"present"`、全部零次；窗內沒有任何一行時 `by_kind` 與 `by_route` 是空物件
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
   - _Boundary: B. 兩個命令_
-- [ ] 2.2 命令進入點與建置
+- [x] 2.2 命令進入點與建置
   - 新增 `cli.ts`：`errors` 或 `traffic` 加選填的 `--since <ISO 8601>`，沒給就現在往前 24 小時
   - 日誌路徑與 server 同一個規則：`local_path`，沒寫就往上找有 `.factory/manifest.json` 的目錄，不靠 cwd
   - 只匯入 `node:fs`、`node:path` 與本專案模組
