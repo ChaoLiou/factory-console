@@ -5,7 +5,10 @@ import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { History } from "./history/History.tsx";
 import { Home } from "./Home.tsx";
-import { loadGaps } from "./load/gaps.ts";
+import { parseSeedSpeed } from "../shared/poll.ts";
+import { loadGaps, pollGaps } from "./load/gaps.ts";
+import { useClock } from "./poll/clock.ts";
+import { usePoll } from "./poll/usePoll.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad } from "./load/useLoad.ts";
@@ -25,6 +28,7 @@ function TaskRoute(props: {
   tasks: Task[];
   now: string;
   relations: RelationsState;
+  repo: string;
 }): ReactNode {
   const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
   const spec = useSpec(task);
@@ -38,6 +42,7 @@ function TaskRoute(props: {
       relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
       spec={spec}
       glossary={glossary}
+      repo={props.repo}
     />
   );
 }
@@ -54,10 +59,15 @@ export function App(): ReactNode {
   // 關係從串流來，ready 之後才讀完，慢或壞都不拖住任務。
   const { ready, relations } = load;
   useAnchorScroll(ready === null ? { page: "specs" } : rawRoute);
-  // 手機外殼。內容區等第 D 塊；現有外殼與行為不動。
-  if (isMobile) return <MobileShell />;
   // 手機路由在電腦外殼上當首頁。
   const route: Route = rawRoute.page.startsWith("m-") ? { page: "home" } : rawRoute;
+  // 首頁才重讀、才自己算現在。詳細頁與規格頁不用（上面有輸入框，重讀會洗掉字）。
+  const onHome = ready !== null && route.page === "home" && !isMobile;
+  const poll = usePoll({ active: onHome, info: ready?.info ?? null });
+  const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
+  const clockNow = useClock(poll.lastOk, onHome, speed);
+  // 手機外殼。內容區等第 D 塊；現有外殼與行為不動。hook 都在它前面，順序才不會變。
+  if (isMobile) return <MobileShell />;
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (
@@ -80,8 +90,16 @@ export function App(): ReactNode {
   }
   if (route.page === "home") {
     return (
-      <Shell info={state.info} route={route}>
-        <Home tasks={state.tasks} now={state.info.now} gaps={loadGaps(load.lines)} />
+      <Shell
+        info={state.info}
+        route={route}
+        poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
+      >
+        <Home
+          tasks={poll.tasks ?? state.tasks}
+          now={clockNow}
+          gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
+        />
       </Shell>
     );
   }
@@ -95,7 +113,7 @@ export function App(): ReactNode {
   if (route.page === "task") {
     return (
       <Shell info={state.info} route={route}>
-        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
+        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
       </Shell>
     );
   }

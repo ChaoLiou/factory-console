@@ -381,6 +381,52 @@
     grid-template-columns: 1fr;
   }
 }
+/* 決定框三欄。最小寬度：左 240、中 360、右 280、兩條間距 32，合計 912，窄於這個就堆疊。 */
+.decision-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(360px, 1fr) minmax(280px, 360px);
+  grid-template-areas: "left middle right";
+  gap: 16px;
+  align-items: start;
+}
+.decision-left {
+  grid-area: left;
+  min-width: 0;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.decision-middle {
+  grid-area: middle;
+  min-width: 0;
+}
+.decision-right {
+  grid-area: right;
+  min-width: 0;
+  position: sticky;
+  top: 8px;
+  /* 全文很長時右欄自己捲，不比視窗高，核准與退回按鈕不會被推到視窗外。 */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.decision-slot-alert:empty {
+  display: none;
+}
+@media (max-width: 911px) {
+  .decision-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "right"
+      "left"
+      "middle";
+  }
+  .decision-left {
+    max-height: 60vh;
+  }
+  .decision-right {
+    position: static;
+    max-height: 70vh;
+  }
+}
 /* 時間線：列很多時限高並可捲動。 */
 .timeline {
   max-height: 240px;
@@ -1242,6 +1288,35 @@
 
 .trace-table [data-part="round-tools"] td {
   white-space: normal;
+}
+
+/* 首頁頂端的更新時間與讀不到的橫幅。亮暗共用 --warn；警告用文字、⚠、框線三樣。 */
+.updated-at {
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.updated-at-stale {
+  border: 2px solid var(--warn);
+  color: var(--warn);
+  font-weight: 700;
+}
+.stale-banner {
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--warn);
+  border-left-width: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.stale-reason {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
 }
 
 /* 已完成頁：兩欄，左脈絡表、右來龍去脈。窄的時候疊起來。顏色走 Mantine 變數，亮暗自動跟。 */

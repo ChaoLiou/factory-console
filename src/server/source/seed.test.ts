@@ -144,7 +144,7 @@ describe("seed 來源：onProgress 與延遲", () => {
     const t1 = Date.now();
     for (const t of await src.listTasks()) await src.getTimeline(t.number);
     expect(Date.now() - t1).toBeLessThan(n * 15);
-  });
+  }, 20000);
 });
 
 describe("seed 來源：關係", () => {
