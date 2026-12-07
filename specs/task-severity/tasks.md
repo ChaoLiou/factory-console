@@ -2,15 +2,15 @@
 
 四塊，照依賴順序。每一塊各自走實作、審查、驗證、合併，合併之後 CI 都是綠的。
 
-- [ ] 1. B1 等級的讀取與排序
-- [ ] 1.1 型別、對照表與推導
+- [x] 1. B1 等級的讀取與排序
+- [x] 1.1 型別、對照表與推導
   - 新增 `src/shared/severity.ts`：四級、標籤名稱、兩軸對照、`deriveSeverity`、`compareSeverity`
   - `src/shared/model.ts` 的 `Task` 加 `severity`
   - 可觀察完成狀態：`deriveSeverity` 的單元測試涵蓋四種輸入，結果是：沒有標籤得 `level: null`；一個標籤得那一級；兩個以上得 `level: null` 且 `conflict: true` 且 `labels` 列出全部；`sev-foo` 得 `level: null`。`compareSeverity` 的測試顯示順序是重大、重要、留意、一般、`null`，同級回 0
   - 可觀察完成狀態：全部輸入都是 `null` 時，用 `compareSeverity` 排的結果與不排一樣
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 3.1, 3.3_
   - _Boundary: B1 等級的讀取與排序_
-- [ ] 1.2 `toTask` 帶 `severity`
+- [x] 1.2 `toTask` 帶 `severity`
   - `src/server/routes/read.ts` 的 `toTask` 用 `issue.labels` 呼叫 `deriveSeverity`
   - 可觀察完成狀態：`/api/tasks` 回的每一筆任務都有 `severity`；兩次輸入不同的讀取（先有 `sev-major`、後來拿掉）得到不同的結果，後一次是 `level: null`，沒有快取
   - 可觀察完成狀態：`listTasks` 丟例外時 `/api/tasks` 回 502，回應裡沒有任何任務
@@ -18,7 +18,8 @@
   - 可觀察完成狀態：`severity` 只讀 `labels`；標題或內文寫著「sev-major」的任務，`level` 是 `null`
   - _Requirements: 1.3, 1.4, 1.5, 3.5, 3.6, 4.1, 4.5, 4.6, 4.7_
   - _Boundary: B1 等級的讀取與排序_
-- [ ] 1.3 名詞與技術規格
+  - _偏離原計畫：design 第 5 節寫 `src/server/routes/read.test.ts`，但那個檔案不存在，既有的 `/api/tasks` 測試在 `src/server/routes.tasks.test.ts`。案例加在那裡，沒有新增 `read.test.ts`。_
+- [x] 1.3 名詞與技術規格
   - `CONTEXT.md` 的「這個產品」那一節加「等級」，寫明它是影響範圍與可復原性的交叉，與「防線」無關。**不動「工廠運作」那一節**
   - `docs/tech-spec.md` 資料模型表的 `Task` 那一列加「等級」
   - 可觀察完成狀態：`git diff` 顯示 `CONTEXT.md` 只有「這個產品」那一節有變動，「工廠運作」那一節零變動；`docs/tech-spec.md` 只有 `Task` 那一列變動

@@ -48,9 +48,12 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
   const pulls = () => readJson<{ pulls: SeedPull[] }>(join(seedDir, "pulls.json")).pulls;
   const strip = ({ diff: _diff, ...pull }: SeedPull): PullInfo => pull;
 
-  return {
+  const source: ReadSource = {
     async listTasks() {
-      return issues().map(({ timeline: _t, relations: _r, ...issue }) => issue);
+      return issues().map(({ timeline: _t, relations: _r, ...issue }) => ({
+        ...issue,
+        updated_at: issue.updated_at ?? issue.created_at,
+      }));
     },
     async getRelations(number): Promise<RawRelations> {
       await pause();
@@ -96,6 +99,10 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
       }
       return out;
     },
+    // 輪詢用。讀檔，不暫存，所以不看 known。
+    async listSpecFilesLight(): Promise<SpecFile[]> {
+      return source.listSpecFiles();
+    },
     async listEvidence(number): Promise<EvidenceFile[]> {
       const dir = join(seedDir, "evidence", `pr-${number}`);
       return walk(dir).map((name) => ({ name, size: statSync(join(dir, name)).size }));
@@ -108,4 +115,5 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
       return { name: segments[segments.length - 1] as string, data: new Uint8Array(readFileSync(join(dir, path))) };
     },
   };
+  return source;
 }

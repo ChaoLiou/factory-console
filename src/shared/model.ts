@@ -1,7 +1,9 @@
 // design 第 7 節的十二個模型。server 與前端共用。
 // 控制台不存資料，這些是 server 每一次請求重算的形狀。
 
-export const STATIONS = ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
+import type { SeverityView } from "./severity.ts";
+
+export const STATIONS =["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
 export type Station = (typeof STATIONS)[number];
 
 // 核准或退回時，畫面上那一道文件已經被改過。畫面收到就重新載入那一道文件。
@@ -184,10 +186,16 @@ export interface Task {
   state: "open" | "closed";
   status_labels: string[];
   kind_labels: string[];
+  // 從 sev-* 標籤讀的等級。每一筆都有，每一次請求重算。
+  severity: SeverityView;
   line: Line;
+  // 這筆任務全部的標籤事件，由舊到新，含不屬於任何一站的停靠點標籤。沒有就是 []。
+  label_events: LabelEvent[];
   // 關掉的任務是 null。
   place: Place | null;
   pulls: PullRequest[];
+  // 關掉的任務才有，ISO 字串。開著的任務沒有這個欄位。
+  closed_at?: string;
 }
 
 export interface SpecFeature {
@@ -227,6 +235,14 @@ export type LoadEvent =
   | { type: "ready"; info: Console; tasks: Task[] }
   | { type: "tasks"; tasks: Task[] } // ready 之後，規格檔案與動作紀錄都讀完，補完整的任務清單
   | { type: "relations"; body: RelationsResponse };
+
+// /api/poll 的回應。首頁每 30 秒重讀一次。
+export interface PollResponse {
+  now: string;
+  tasks: Task[];
+  // 這一次沒讀到的兩類。空的就是都讀到。
+  gaps: { key: "specs" | "traces"; reason: string }[];
+}
 
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };
 

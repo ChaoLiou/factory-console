@@ -298,7 +298,7 @@ describe("首頁頂端", () => {
   it("頂端有 repo 名稱與「沒有憑證，按鈕不會送出」", () => {
     const html = renderToStaticMarkup(
       <TestShell>
-        <Shell info={info}>
+        <Shell info={info} route={{ page: "home" }}>
           <Home tasks={[]} now={info.now} />
         </Shell>
       </TestShell>,
@@ -310,7 +310,7 @@ describe("首頁頂端", () => {
   it("有憑證時不標沒有憑證", () => {
     const html = renderToStaticMarkup(
       <TestShell>
-        <Shell info={{ ...info, has_credential: true }}>
+        <Shell info={{ ...info, has_credential: true }} route={{ page: "home" }}>
           <Home tasks={[]} now={info.now} />
         </Shell>
       </TestShell>,
