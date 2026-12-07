@@ -4,3 +4,10 @@ export function formatTime(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso;
   return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
+
+// 只有時與分，UTC。頂端的更新時間用：「03:20 UTC」。
+export function formatClock(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toISOString().slice(11, 16)} UTC`;
+}

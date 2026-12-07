@@ -82,8 +82,8 @@
   - _Boundary: B 預覽情境與初始資料_
   - 依賴：2.1、2.2
 
-- [ ] 3. C 前端重讀與時鐘
-- [ ] 3.1 自己算的現在
+- [x] 3. C 前端重讀與時鐘
+- [x] 3.1 自己算的現在
   - 新增 `src/web/poll/clock.ts`：輸入 server 的 `now` 與收到那刻的 `performance.now()`，輸出每秒更新的 ISO 字串
   - 不讀 `Date.now()` 或 `new Date()`；新的 `now` 比算出來的小就保留算出來的；`now` 讀不懂就不更新；`seed` 模式讀 `seed-speed`（1 到 3600，其他丟掉，預設 1）
   - `src/web/time.ts` 加 `formatClock`：只有時與分，UTC，寫成「03:20 UTC」
@@ -91,7 +91,8 @@
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: C 前端重讀與時鐘_
-- [ ] 3.2 重讀狀態機
+- [x] 3.2 重讀狀態機
+  - _偏離原計畫：`seed-speed`、`seed-poll-ms`、`seed-poll-script` 的名稱與範圍解析放在 `src/shared/poll.ts`（design 5 就列它放模擬參數的解析），`usePoll.ts` 與 `clock.ts` 的呼叫端引用。`App.tsx` 同時接 `useClock`，首頁的 `now` 改用它算的。_
   - 新增 `src/web/poll/usePoll.ts`：`fresh`、`reading`、`stale`、`off`；請求結束才排下一次 30 秒；同時只有一個請求；離開首頁中止並取消排程；回首頁立刻發一次
   - 成功整份換 `tasks`、換 `gaps`、清 `stale`、對齊時鐘；失敗 `tasks` 不動、記下原因與最後一次成功的 `now`；回應壞掉當失敗
   - `seed` 模式讀網址的 `seed-poll-ms`（500 到 60000，其他丟掉）與 `seed-poll-script`，帶 `step` 打 `/api/poll`；GitHub 模式一律不帶
@@ -103,7 +104,7 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 7.8, 8.8_
   - _Boundary: C 前端重讀與時鐘_
   - 依賴：3.1、1.5
-- [ ] 3.3 頂端時間與舊畫面標示
+- [x] 3.3 頂端時間與舊畫面標示
   - 新增 `src/web/poll/UpdatedAt.tsx`：「03:20 UTC 更新 · 每 30 秒重讀」；`stale` 時換成「⚠ 讀不到，顯示的是 03:20 UTC 的資料」，警告色
   - 新增 `src/web/poll/StaleBanner.tsx`：`stale` 時頁面上方一條橫幅，同樣的字加原因；原因當文字放，不轉成 HTML
   - `src/web/Shell.tsx` 內容區頂端放 `UpdatedAt`，只有首頁；標示用文字、圖示、框線三樣，亮暗兩種色彩模式都要
@@ -114,7 +115,8 @@
   - _Requirements: 1.5, 1.6, 1.10, 6.1, 6.2, 6.3, 6.4_
   - _Boundary: C 前端重讀與時鐘_
   - 依賴：3.2
-- [ ] 3.4 登記進合約宣告
+- [x] 3.4 登記進合約宣告
+  - _偏離原計畫：既有的 `src/server/contract.test.ts` 寫死 `allowance` 三項與「三項」，加一項之後必須改成四項，只動那兩個數字。_
   - 改 `.factory/contract.json` 的 `preview.scenarios`：加三條，`name`、`how`、`from` 照 `design.md` 6.3 那張表，`from` 是 `specs/pipeline-standing/`
   - 改 `.factory/contract.json` 的 `allowance`：加選擇器 `.age-badge`，`why` 寫「等了多久每秒會變」；更新 `allowance_why`
   - 這一筆任務內文寫明：改 `contract.json` 的 `preview.scenarios` 與 `allowance`

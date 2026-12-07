@@ -1,0 +1,252 @@
+// @vitest-environment jsdom
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Console, PollResponse, Task } from "../../shared/model.ts";
+import { usePoll, type PollView } from "./usePoll.ts";
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+const seedInfo: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
+const ghInfo: Console = { ...seedInfo, source: "github" };
+const task = (n: number): Task => ({ number: n, title: `t${n}`, state: "open" }) as Task;
+const T0: Task[] = [task(1)];
+const T1: Task[] = [task(2)];
+
+let root: Root | null = null;
+let host: HTMLElement | null = null;
+let view: PollView;
+let calls: { url: string; init?: RequestInit }[] = [];
+let answers: (() => Promise<Response>)[] = [];
+let abortedSignals: AbortSignal[] = [];
+
+const okBody = (now: string, tasks: Task[] = T1): PollResponse => ({ now, tasks, gaps: [] });
+const ok = (b: unknown): (() => Promise<Response>) => async () => new Response(JSON.stringify(b));
+const bad = (status = 502, text = "讀取失敗：x"): (() => Promise<Response>) => async () => new Response(text, { status });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  calls = [];
+  answers = [];
+  abortedSignals = [];
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    if (init?.signal) abortedSignals.push(init.signal);
+    const next = answers.shift() ?? bad();
+    return next();
+  });
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+  root = null;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function Probe(p: { active: boolean; info: Console | null; search: string }): ReactNode {
+  view = usePoll({ active: p.active, info: p.info, search: p.search });
+  return null;
+}
+
+async function mount(p: { active?: boolean; info?: Console | null; search?: string } = {}): Promise<(next: Partial<{ active: boolean }>) => Promise<void>> {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  const cur = { active: p.active ?? true, info: p.info === undefined ? seedInfo : p.info, search: p.search ?? "" };
+  await act(async () => {
+    root!.render(<Probe {...cur} />);
+  });
+  return async (next) => {
+    Object.assign(cur, next);
+    await act(async () => {
+      root!.render(<Probe {...cur} />);
+    });
+  };
+}
+
+const advance = async (ms: number): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+};
+
+describe("重讀狀態機", () => {
+  it("剛打開不發；30 秒後打一次 /api/poll", async () => {
+    await mount({ info: ghInfo });
+    expect(calls).toHaveLength(0);
+    await advance(29_999);
+    expect(calls).toHaveLength(0);
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+    await advance(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe("/api/poll");
+  });
+
+  it("沒有任何請求用 POST", async () => {
+    await mount({ info: ghInfo });
+    for (let i = 0; i < 3; i++) {
+      answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+      await advance(30_000);
+    }
+    expect(calls.length).toBeGreaterThanOrEqual(3);
+    for (const c of calls) expect((c.init?.method ?? "GET").toUpperCase()).toBe("GET");
+  });
+
+  it("請求還沒回來，不發第二個；回來之後才排下一次 30 秒", async () => {
+    await mount({ info: ghInfo });
+    let release: (r: Response) => void = () => {};
+    answers.push(() => new Promise<Response>((r) => (release = r)));
+    await advance(30_000);
+    expect(calls).toHaveLength(1);
+    expect(view.status).toBe("reading");
+    await advance(90_000);
+    expect(calls).toHaveLength(1);
+    answers.push(ok(okBody("2026-01-01T00:02:00Z")));
+    await act(async () => {
+      release(new Response(JSON.stringify(okBody("2026-01-01T00:02:00Z"))));
+    });
+    await advance(29_000);
+    expect(calls).toHaveLength(1);
+    await advance(1_000);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("成功：整份換 tasks、清 stale、lastOk 是回應的 now", async () => {
+    await mount({ info: ghInfo });
+    expect(view.tasks).toBeNull();
+    answers.push(ok(okBody("2026-01-01T00:00:30Z", T1)));
+    await advance(30_000);
+    expect(view.tasks).toEqual(T1);
+    expect(view.status).toBe("fresh");
+    expect(view.stale).toBeNull();
+    expect(view.lastOk).toBe("2026-01-01T00:00:30Z");
+  });
+
+  it("成功帶回的 gaps 換掉舊的", async () => {
+    await mount({ info: ghInfo });
+    answers.push(ok({ now: "2026-01-01T00:00:30Z", tasks: T1, gaps: [{ key: "specs", reason: "壞了" }] }));
+    await advance(30_000);
+    expect(view.gaps).toEqual([{ key: "specs", reason: "壞了" }]);
+    answers.push(ok(okBody("2026-01-01T00:01:00Z")));
+    await advance(30_000);
+    expect(view.gaps).toEqual([]);
+  });
+
+  it("失敗：tasks 不動、stale 記原因與最後一次成功的時間；之後成功就清掉；持續失敗每 30 秒再試", async () => {
+    await mount({ info: ghInfo });
+    answers.push(ok(okBody("2026-01-01T00:00:30Z", T1)));
+    await advance(30_000);
+    const before = view.tasks;
+    answers.push(bad(502, "讀取失敗：額度用完"));
+    await advance(30_000);
+    expect(view.tasks).toBe(before);
+    expect(view.status).toBe("stale");
+    expect(view.stale).toEqual({ at: "2026-01-01T00:00:30Z", reason: "讀取失敗：額度用完" });
+    answers.push(bad());
+    await advance(30_000);
+    expect(calls).toHaveLength(3);
+    answers.push(bad());
+    await advance(30_000);
+    expect(calls).toHaveLength(4);
+    expect(view.stale?.at).toBe("2026-01-01T00:00:30Z");
+    answers.push(ok(okBody("2026-01-01T00:02:30Z", T0)));
+    await advance(30_000);
+    expect(view.stale).toBeNull();
+    expect(view.tasks).toEqual(T0);
+  });
+
+  it("第一次就失敗：stale 的時間是打開時的 now", async () => {
+    await mount({ info: ghInfo });
+    answers.push(bad());
+    await advance(30_000);
+    expect(view.stale?.at).toBe(ghInfo.now);
+  });
+
+  it("回應壞掉（不是 JSON、缺欄位）當失敗", async () => {
+    await mount({ info: ghInfo });
+    answers.push(async () => new Response("<html>"));
+    await advance(30_000);
+    expect(view.status).toBe("stale");
+    answers.push(ok({ now: "2026-01-01T00:01:00Z" }));
+    await advance(30_000);
+    expect(view.status).toBe("stale");
+    expect(view.tasks).toBeNull();
+    answers.push(ok({ now: "2026-01-01T00:01:00Z", tasks: [], gaps: [{ key: "x", reason: "y" }] }));
+    await advance(30_000);
+    expect(view.status).toBe("stale");
+  });
+
+  it("網路斷掉也當失敗，原因是錯誤訊息", async () => {
+    await mount({ info: ghInfo });
+    answers.push(async () => {
+      throw new Error("斷線了");
+    });
+    await advance(30_000);
+    expect(view.stale?.reason).toContain("斷線了");
+  });
+
+  it("離開首頁：中止在路上的請求、取消排程；回首頁立刻發一次", async () => {
+    const set = await mount({ info: ghInfo });
+    answers.push(() => new Promise<Response>(() => {}));
+    await advance(30_000);
+    expect(calls).toHaveLength(1);
+    await set({ active: false });
+    expect(abortedSignals[0]!.aborted).toBe(true);
+    expect(view.status).toBe("off");
+    await advance(120_000);
+    expect(calls).toHaveLength(1);
+    answers.push(ok(okBody("2026-01-01T00:03:00Z")));
+    await set({ active: true });
+    await advance(0);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("沒有 info（還沒 ready）不發", async () => {
+    await mount({ info: null });
+    await advance(120_000);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("預覽模擬參數", () => {
+  it("GitHub 模式的網址不含 step 與 seed-script，間隔也不看 seed-poll-ms", async () => {
+    await mount({ info: ghInfo, search: "?seed-poll-ms=2000&seed-poll-script=ok,fail,ok" });
+    await advance(2_000);
+    expect(calls).toHaveLength(0);
+    await advance(28_000);
+    expect(calls[0]!.url).toBe("/api/poll");
+    expect(calls[0]!.url).not.toContain("step");
+    expect(calls[0]!.url).not.toContain("seed-script");
+  });
+
+  it("seed 模式 ?seed-poll-ms=2000：每 2 秒打一次，帶 step 與 seed-script", async () => {
+    await mount({ search: "?seed-poll-ms=2000&seed-poll-script=ok,fail,ok" });
+    for (let i = 1; i <= 3; i++) {
+      answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+      await advance(2_000);
+      expect(calls).toHaveLength(i);
+      const u = new URL(calls[i - 1]!.url, "http://x");
+      expect(u.pathname).toBe("/api/poll");
+      expect(u.searchParams.get("step")).toBe(String(i));
+      expect(u.searchParams.get("seed-script")).toBe("ok,fail,ok");
+    }
+  });
+
+  it("?seed-poll-ms=100 超出範圍：用預設 30 秒", async () => {
+    await mount({ search: "?seed-poll-ms=100" });
+    await advance(29_000);
+    expect(calls).toHaveLength(0);
+    await advance(1_000);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("seed 模式沒帶 seed-poll-script：網址沒有 seed-script", async () => {
+    await mount({ search: "?seed-poll-ms=2000" });
+    await advance(2_000);
+    expect(calls[0]!.url).not.toContain("seed-script");
+  });
+});

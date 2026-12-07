@@ -1,0 +1,162 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Box, Console, LoadEvent, PollResponse, Task } from "../../shared/model.ts";
+import { App } from "../App.tsx";
+import { Providers } from "../Providers.tsx";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+});
+
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z" };
+const task = (n: number, box: Box, title = `任務${n}`): Task =>
+  ({
+    number: n,
+    title,
+    body: "",
+    state: "open",
+    status_labels: [],
+    kind_labels: [],
+    line: { waiting: [] },
+    label_events: [],
+    place: { box, state: "waiting", since: "2026-01-01T00:00:00Z" },
+    pulls: [],
+  }) as unknown as Task;
+
+let polls: string[] = [];
+let pollAnswers: (() => Response)[] = [];
+
+function stub(initial: Task[]): void {
+  const events: LoadEvent[] = [
+    { type: "ready", info, tasks: initial },
+    { type: "done", key: "specs", total: null },
+    { type: "done", key: "traces", total: null },
+    { type: "relations", body: { status: "ok", relations: {} } },
+  ];
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/load") return new Response(events.map((e) => `${JSON.stringify(e)}\n`).join(""));
+    if (url.startsWith("/api/poll")) {
+      polls.push(url);
+      return (pollAnswers.shift() ?? (() => new Response("讀取失敗：沒有答案", { status: 502 })))();
+    }
+    return new Response("nope", { status: 500 });
+  });
+}
+
+const good = (tasks: Task[], now: string): (() => Response) => () => new Response(JSON.stringify({ now, tasks, gaps: [] } satisfies PollResponse));
+
+beforeEach(() => {
+  polls = [];
+  pollAnswers = [];
+  window.location.hash = "";
+  window.history.replaceState(null, "", "/?seed-poll-ms=500");
+});
+
+afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const wait = (ms: number): Promise<void> => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+async function mount(): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createTestRoot(host).render(
+      <Providers forceColorScheme="light">
+        <App />
+      </Providers>,
+    );
+  });
+  await wait(20);
+  return host;
+}
+
+const box = (host: HTMLElement, name: string): HTMLElement => host.querySelector<HTMLElement>(`[data-box="${name}"]`)!;
+
+describe("首頁自己重讀（R1）", () => {
+  it("重讀成功：任務換框、頂端時間更新；展開的清單、輸入框的字、元件都沒有重新掛載", async () => {
+    stub([task(7, "審查關卡")]);
+    for (let i = 0; i < 5; i++) pollAnswers.push(good([task(7, "驗證關卡")], "2026-01-01T03:20:30Z"));
+    const host = await mount();
+    expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新 · 每 0.5 秒重讀");
+    expect(box(host, "審查關卡").textContent).toContain("任務7");
+
+    const input = host.querySelector<HTMLInputElement>(".new-task input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "寫到一半");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const head = box(host, "審查關卡").querySelector<HTMLButtonElement>(".box-head")!;
+    await act(async () => head.click());
+    const mapBefore = box(host, "審查關卡");
+    const listBefore = host.querySelector(".station-list");
+    expect(listBefore).not.toBeNull();
+
+    await wait(700);
+    expect(polls.length).toBeGreaterThanOrEqual(1);
+    expect(polls[0]).toContain("step=1");
+    expect(box(host, "驗證關卡").textContent).toContain("任務7");
+    expect(box(host, "審查關卡").textContent).not.toContain("任務7");
+    expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新");
+    // 沒有重新掛載：同一個 DOM 節點、字還在
+    expect(host.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
+    expect(input.value).toBe("寫到一半");
+    expect(box(host, "審查關卡")).toBe(mapBefore);
+    expect(host.querySelector(".station-list")).toBe(listBefore);
+    expect(listBefore!.getAttribute("data-list")).toBe("審查關卡");
+    expect(host.querySelector(".stale-banner")).toBeNull();
+  });
+
+  it("重讀失敗：圖不動、頂端與橫幅標明；下一次成功就拿掉", async () => {
+    stub([task(7, "審查關卡")]);
+    pollAnswers.push(() => new Response("讀取失敗：額度用完", { status: 502 }));
+    pollAnswers.push(good([task(7, "驗證關卡")], "2026-01-01T03:21:00Z"));
+    const host = await mount();
+    await wait(600);
+    expect(host.querySelector(".updated-at-stale")!.textContent).toContain("⚠ 讀不到，顯示的是 03:20 UTC 的資料");
+    expect(host.querySelector(".stale-banner")!.textContent).toContain("讀取失敗：額度用完");
+    expect(box(host, "審查關卡").textContent).toContain("任務7");
+    await wait(600);
+    expect(host.querySelector(".stale-banner")).toBeNull();
+    expect(host.querySelector(".updated-at-stale")).toBeNull();
+    expect(box(host, "驗證關卡").textContent).toContain("任務7");
+  });
+
+  it("重讀回來的 gaps 換掉打開那一次的", async () => {
+    stub([task(7, "審查關卡")]);
+    pollAnswers.push(() => new Response(JSON.stringify({ now: "2026-01-01T03:20:30Z", tasks: [task(7, "審查關卡")], gaps: [{ key: "traces", reason: "目錄不見了" }] })));
+    const host = await mount();
+    expect(host.querySelector(".load-gap")).toBeNull();
+    await wait(700);
+    expect(host.querySelector(".load-gap")!.textContent).toContain("1 類資料沒讀到");
+  });
+
+  it("不在首頁就不重讀", async () => {
+    window.location.hash = "#/specs";
+    stub([task(7, "審查關卡")]);
+    await mount();
+    await wait(700);
+    expect(polls).toHaveLength(0);
+  });
+});

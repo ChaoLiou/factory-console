@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import type { Console } from "../shared/model.ts";
 import { Top } from "./Home.tsx";
 import { NavBar } from "./nav/NavBar.tsx";
+import { StaleBanner } from "./poll/StaleBanner.tsx";
+import { UpdatedAt } from "./poll/UpdatedAt.tsx";
+import type { Stale } from "./poll/usePoll.ts";
 import type { Route } from "./route.ts";
 
 // 側欄的三個連結只跳同一頁的錨點，不新增路由，不送事件。
@@ -33,7 +36,18 @@ function ColorSwitch(): ReactNode {
 }
 
 // 每一頁同一個版面：左側欄、右內容區。內容區頂端是 repo 與沒有憑證的標記。
-export function Shell({ info, route, children }: { info: Console; route: Route; children: ReactNode }): ReactNode {
+// poll 只有首頁用：頂端的更新時間與讀不到的橫幅。其他頁不重讀，不畫。
+export function Shell({
+  info,
+  route,
+  poll,
+  children,
+}: {
+  info: Console;
+  route: Route;
+  poll?: { lastOk: string | null; intervalMs: number; stale: Stale | null };
+  children: ReactNode;
+}): ReactNode {
   return (
     <div className="shell">
       <aside className="shell-side">
@@ -50,6 +64,12 @@ export function Shell({ info, route, children }: { info: Console; route: Route; 
         <ColorSwitch />
       </aside>
       <main className="shell-main">
+        {poll !== undefined && route.page === "home" ? (
+          <>
+            <UpdatedAt lastOk={poll.lastOk} intervalMs={poll.intervalMs} stale={poll.stale} />
+            <StaleBanner stale={poll.stale} />
+          </>
+        ) : null}
         <Top info={info} />
         <NavBar route={route} />
         {children}
