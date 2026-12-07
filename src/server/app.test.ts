@@ -87,6 +87,50 @@ describe("POST 檢查", () => {
   });
 });
 
+describe("非 POST 的 Origin 檢查", () => {
+  it("GET 的 Origin 是別的網站回 403", async () => {
+    const { app } = make();
+    expect((await get(app, "/api/health", { Origin: "http://evil.example" })).status).toBe(403);
+  });
+
+  it("GET 的 Origin 是 127.0.0.1:埠 與 localhost:埠 都放行", async () => {
+    const { app } = make();
+    expect((await get(app, "/api/health", { Origin: ORIGIN })).status).toBe(200);
+    expect((await get(app, "/api/health", { Origin: `http://localhost:${PORT}` })).status).toBe(200);
+  });
+
+  it("GET 沒有 Origin 放行", async () => {
+    const { app } = make();
+    expect((await get(app, "/api/health")).status).toBe(200);
+  });
+
+  it("GET 的 Origin 是空字串回 403", async () => {
+    const { app } = make();
+    expect((await get(app, "/api/health", { Origin: "" })).status).toBe(403);
+  });
+
+  it("GET 的 Origin 是 null 回 403", async () => {
+    const { app } = make();
+    expect((await get(app, "/api/health", { Origin: "null" })).status).toBe(403);
+  });
+
+  it("OPTIONS 的 Origin 是別的網站回 403", async () => {
+    const { app } = make();
+    const res = await app.request("/api/tasks", { method: "OPTIONS", headers: { Host: HOST, Origin: "http://evil.example" } });
+    expect(res.status).toBe(403);
+  });
+
+  it("GET Origin 被拒的 403 帶安全標頭、沒有 Access-Control-Allow-*", async () => {
+    const { app } = make();
+    const res = await get(app, "/api/health", { Origin: "http://evil.example" });
+    expect(res.status).toBe(403);
+    expect(res.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+    for (const [k] of res.headers) expect(k.toLowerCase().startsWith("access-control-allow-")).toBe(false);
+  });
+});
+
 describe("回應標頭", () => {
   it("任何回應都沒有 Access-Control-Allow-*", async () => {
     const { app } = make();
