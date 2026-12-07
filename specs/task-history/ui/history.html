@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>已完成：回顧（方案草圖，假資料）</title>
+<style>
+body{margin:0;background:#f1f3f5;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;font-size:14px}
+a{color:#1971c2}
+header{display:flex;gap:16px;align-items:center;padding:12px 24px;background:#fff;border-bottom:1px solid #ced4da}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px 24px 8px}
+.bar input,.bar select{min-height:40px;padding:0 12px;border:1px solid #ced4da;border-radius:6px;font:inherit;font-size:15px;background:#fff}
+.wrap{display:flex;flex-wrap:wrap;gap:16px;padding:8px 24px 32px;align-items:flex-start}
+main{flex:999 1 720px;min-width:0;background:#fff;border:1px solid #ced4da;border-radius:10px;overflow-x:auto}
+aside{flex:1 1 320px;max-width:400px;background:#fff;border:1px solid #ced4da;border-radius:10px;padding:16px}
+table{width:100%;border-collapse:collapse}
+th{padding:8px 10px;text-align:left;font-weight:400;font-size:12px;color:#59636e;background:#f8f9fa;white-space:nowrap}
+td{padding:7px 10px;border-top:1px solid #e9ecef;vertical-align:top}
+.grp td{border-top:2px solid #ced4da;padding:0}
+.grp button{display:flex;gap:8px;align-items:center;width:100%;min-height:36px;padding:0 10px;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.tag{font-size:11px;border-radius:4px;padding:0 5px;border:1px solid #ced4da;color:#495057}
+.tag.d{color:#862e9c;border-color:#9c36b5}
+.tag.m{background:#e9ecef;border:0}
+.tag.x{color:#b35900;border-color:#e8a96b}
+.mut{color:#59636e;font-size:12px}
+mark{background:#ffe066;padding:0 1px}
+tr.sel td{background:#e7f5ff}
+.step{display:grid;grid-template-columns:20px 1fr;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:#267a35;margin-top:4px}
+.line{width:2px;background:#ced4da;margin:2px 5px;min-height:20px}
+button.chip{min-height:32px;padding:0 12px;border:1px solid #ced4da;border-radius:16px;background:#fff;font:inherit}
+button.chip[aria-pressed=true]{background:#e7f5ff;border-color:#1971c2;color:#1864ab}
+.note{margin:0;padding:12px 16px;border-top:1px solid #e9ecef;color:#59636e;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <strong style="font-size:18px">工廠控制台</strong>
+  <span class="mut">產線 · 等你決定 · <b style="color:#1864ab">已完成</b>（草圖：只畫這一頁）</span>
+</header>
+
+<section class="bar">
+  <div style="flex:1 1 320px">
+    <h1 style="margin:0;font-size:22px">已完成</h1>
+    <p id="sum" style="margin:2px 0 0;color:#495057"></p>
+  </div>
+  <label class="mut" style="display:flex;flex-direction:column;gap:4px;flex:0 1 360px">搜尋標題、編號
+    <input id="q" type="search" placeholder="例如：缺值、#73">
+  </label>
+</section>
+<div class="bar" style="padding-top:0;align-items:center">
+  <span class="mut">篩選</span>
+  <button class="chip" data-k="all" aria-pressed="true">類型：全部</button>
+  <button class="chip" data-k="feature" aria-pressed="false">feature</button>
+  <button class="chip" data-k="bug" aria-pressed="false">bug</button>
+  <button class="chip" data-k="copy" aria-pressed="false">copy</button>
+  <button class="chip" data-k="chore" aria-pressed="false">chore</button>
+  <span id="hint" class="mut" style="margin-left:auto"></span>
+</div>
+
+<div class="wrap">
+  <main>
+    <table>
+      <thead><tr><th style="width:56%">任務</th><th>類型</th><th>PR</th><th>關閉</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note">再往前：11 月 9 條脈絡 · <a href="#" onclick="return false">載入更多</a></p>
+  </main>
+  <aside aria-label="來龍去脈">
+    <h2 style="margin:0;font-size:17px">來龍去脈</h2>
+    <p id="ltitle" class="mut" style="margin:2px 0 12px"></p>
+    <div id="steps"></div>
+    <div id="ltotal" style="margin-top:4px;padding:10px 12px;border-radius:8px;background:#f1f3f5;font-size:13px"></div>
+  </aside>
+</div>
+
+<script>
+// 全部是寫死的假資料。極端量：1 筆的脈絡、30 張子單、很長的標題、沒有子單的主單、衍生鏈 4 層、來源不在清單裡。
+const T=(no,title,kind,pr,closed,o={})=>({no,title,kind,pr,closed,kids:[],...o});
+const many=[];for(let i=0;i<30;i++)many.push(T(300+i,'批次子單 '+(i+1),i%5===0?'bug':'chore','#'+(400+i),'12/0'+(1+i%7)));
+const G=[
+ {id:'B',title:'動作紀錄',span:'11/24 – 12/05',mains:[
+  T(63,'每一站看得到動作紀錄','feature','#140','11/27',{why:'你想知道工人怎麼做到的。',kids:[T(66,'讀 OpenTelemetry span','feature','#141','11/25'),T(71,'每一輪的花費','feature','#146','11/26'),T(73,'缺值是 null 不是 0','bug','#149','11/27')]}),
+  T(92,'動作紀錄顯示耗時','feature','#171','12/04',{from:63,why:'監控站發現：只有 token，看不出卡多久。',kids:[T(95,'seed 補四筆動作紀錄','chore','#172','12/03')]}),
+  T(115,'耗時偏高的門檻讀設定','feature','#190','12/05',{from:92,why:'審查時你留言：門檻不要寫死。'}),
+  T(120,'門檻設定檔加註解','copy','#191','12/05',{from:115,why:'第四層衍生，測縮排。'}) ]},
+ {id:'C',title:'讀取畫面',span:'11/29 – 12/06',mains:[
+  T(88,'打開時的讀取畫面','feature','#160','11/30',{why:'打開要等十幾秒，不知道在做什麼。',kids:[T(90,'小提示倒數與暫停','feature','#162','11/30'),T(91,'讀失敗時停住','bug','#163','11/30')]}),
+  T(101,'換頁只讀這一頁要的','feature','#178','12/02',{from:88,why:'換頁時又整個重讀。'}),
+  T(110,'首頁有資料沒讀到時的標示','bug','#186','12/06',{from:101,why:'部分讀失敗時首頁看起來是完整的。'}) ]},
+ {id:'E',title:'一次拆三十張的大功能，標題很長很長很長很長很長很長很長很長很長很長很長很長很長很長',span:'12/01 – 12/07',mains:[
+  T(200,'大功能：把所有畫面搬到新的元件庫並且逐頁驗證證據與初始資料與預覽與容器與紀錄','feature','#299','12/07',{why:'',kids:many}) ]},
+ {id:'F',title:'來源不在這一頁的衍生',span:'12/06',mains:[
+  T(130,'接續 #9 的收尾','chore','#198','12/06',{from:9,fromMissing:true,why:'來源 #9 關在更早之前，不在這一頁範圍。'}) ]},
+ {id:'D',title:'修字',span:'12/01',mains:[ T(97,'名詞表的錯字','copy','#175','12/01') ]},
+];
+let sel='B',q='',kind='all';const closed={};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hl=(s)=>{const i=q?s.toLowerCase().indexOf(q):-1;return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))};
+const hit=t=>(!q||('#'+t.no).includes(q)||t.title.toLowerCase().includes(q))&&(kind==='all'||t.kind===kind);
+function render(){
+  const rows=[];let shown=0,fams=0,all=0;
+  G.forEach(g=>g.mains.forEach(m=>all+=1+m.kids.length));
+  for(const g of G){
+    if(!g.mains.some(m=>hit(m)||m.kids.some(hit)))continue;fams++;
+    const open=(q||kind!=='all')?true:!closed[g.id];
+    const nk=g.mains.reduce((a,m)=>a+m.kids.length,0);
+    rows.push(`<tr class="grp ${sel===g.id?'sel':''}"><td colspan="4"><button data-g="${g.id}" aria-expanded="${open}"><span>${open?'▾':'▸'}</span><strong>脈絡：${esc(g.title)}</strong><span class="mut">${g.mains.length} 張主單 · ${nk} 張子單</span><span class="mut" style="margin-left:auto">${g.span}</span></button></td></tr>`);
+    if(!open)continue;
+    g.mains.forEach((m,mi)=>{
+      if(!(hit(m)||m.kids.some(hit)))return;
+      const pad=12+Math.min(mi,3)*16;
+      rows.push(`<tr><td style="padding-left:${pad}px"><span class="mut">${mi?'↳':''}</span> ${m.from?`<span class="tag d">衍生自 #${m.from}${m.fromMissing?'（不在這一頁）':''}</span> `:''}<span class="tag m">主單</span> <a href="#" onclick="return false"><b>#${m.no} ${hl(m.title)}</b></a> ${m.kids.length?`<span class="mut">${m.kids.length} 張子單</span>`:''}</td><td class="mut">${m.kind}</td><td class="mut">${m.pr}</td><td class="mut">${m.closed}</td></tr>`);shown++;
+      m.kids.forEach((k,ki)=>{if(!hit(k))return;rows.push(`<tr><td style="padding-left:${pad+22}px;font-size:13px"><span class="mut">${ki===m.kids.length-1?'└':'├'}</span> <a href="#" onclick="return false">#${k.no} ${hl(k.title)}</a></td><td class="mut">${k.kind}</td><td class="mut">${k.pr}</td><td class="mut">${k.closed}</td></tr>`);shown++});
+    });
+  }
+  if(!rows.length)rows.push('<tr><td colspan="4" style="padding:32px;text-align:center;color:#59636e">沒有符合的已完成任務。清掉搜尋或篩選看全部。</td></tr>');
+  document.getElementById('rows').innerHTML=rows.join('');
+  document.getElementById('sum').textContent=`${all} 筆，串成 ${G.length} 條脈絡。主單帶子單，衍生的主單接在它的來源後面。`;
+  document.getElementById('hint').textContent=(q||kind!=='all')?`找到 ${shown} 筆，保留它們的主單與脈絡`:'點脈絡標題收合，右邊同步顯示來龍去脈';
+  const g=G.find(x=>x.id===sel)||G[0];
+  document.getElementById('ltitle').textContent='脈絡：'+g.title;
+  document.getElementById('steps').innerHTML=g.mains.map((m,i)=>`<div class="step"><div style="display:flex;flex-direction:column"><span class="dot"></span><span class="line"></span></div><div style="padding-bottom:12px"><div class="mut">${m.closed} 關閉 · ${i===0&&!m.from?'起點主單':'衍生自 #'+m.from}</div><div><b>#${m.no} ${esc(m.title)}</b></div><div style="font-size:13px;color:#495057">${esc(m.why||'（沒有寫原因）')}</div><div class="mut">${m.kids.length?'子單 '+m.kids.slice(0,6).map(k=>'#'+k.no).join('、')+(m.kids.length>6?' …共 '+m.kids.length+' 張':''):'沒有子單'}</div></div></div>`).join('');
+  document.getElementById('ltotal').textContent=`${g.mains.length} 張主單、${g.mains.reduce((a,m)=>a+m.kids.length,0)} 張子單 · ${g.span}`;
+}
+document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const id=b.dataset.g;closed[id]=!closed[id]?(sel===id?true:closed[id]):false;sel=id;if(closed[id]===undefined)closed[id]=false;render()});
+document.getElementById('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.k;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));render()}));
+render();
+</script>
+</body>
+</html>
