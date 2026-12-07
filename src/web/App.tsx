@@ -10,6 +10,7 @@ import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
+import { NavBar } from "./nav/NavBar.tsx";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
@@ -50,38 +51,41 @@ export function App(): ReactNode {
   const { ready, relations } = load;
   useAnchorScroll(ready === null ? { page: "specs" } : route);
   // 還沒 ready，或讀失敗：停在讀取畫面。
-  if (ready === null) return <LoadingScreen state={load} />;
+  if (ready === null) {
+    return (
+      <>
+        <NavBar route={route} />
+        <LoadingScreen state={load} />
+      </>
+    );
+  }
   const state = ready;
   // 這一頁要的類逐類看：全部 done 畫那一頁；否則內容區畫讀取畫面，導覽列照舊。
   const waiting = neededKeys(route).filter((k) => load.lines.find((l) => l.key === k)?.state !== "done");
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info}>
+      <Shell info={state.info} route={route}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
   }
   if (route.page === "home") {
     return (
-      <Shell info={state.info}>
+      <Shell info={state.info} route={route}>
         <Home tasks={state.tasks} now={state.info.now} gaps={loadGaps(load.lines)} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info}>
+      <Shell info={state.info} route={route}>
         <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info}>
-      <nav>
-        <a href="#/">首頁</a>
-        {route.page === "spec" ? <a href="#/specs">　規格列表</a> : null}
-      </nav>
+    <Shell info={state.info} route={route}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );

@@ -47,9 +47,6 @@ export function Home({ tasks, now = "", gaps = [] }: { tasks: Task[]; now?: stri
   return (
     <Stack gap="md">
       <LoadGapBanner gaps={gaps} />
-      <nav aria-label="規格">
-        <a href="#/specs">規格</a>
-      </nav>
       <NewTask />
       <DispatchButton />
       <section id="waiting" aria-label="等廠主" className="map-stats">

@@ -17,17 +17,19 @@
   - _Requirements: 1.2, 1.3, 1.5, 1.10, 3.3, 3.4, 4.1_
   - _Boundary: A. 導覽元件_
 
-- [ ] 2. B. 接進各頁（依賴 1，等 A 合併）
-- [ ] 2.1 `Shell` 與讀取中的畫面放導覽
+- [x] 2. B. 接進各頁（依賴 1，等 A 合併）
+- [x] 2.1 `Shell` 與讀取中的畫面放導覽
   - `src/web/Shell.tsx` 收 `route`，在 `Top` 下方、`children` 上方放 `NavBar`
   - `src/web/App.tsx`：每個 `Shell` 傳 `route`；`ready === null` 的分支在讀取畫面上方放 `NavBar`
   - 可觀察完成狀態：測試渲染首頁、規格列表、規格內頁、任務詳細、找不到任務、內容區讀取中、`ready === null` 七種情況，每一種輸出都含 `aria-label="主導覽"`；規格內頁的主導覽「規格列表」帶 `aria-current="page"`；導覽被點的時候沒有 `fetch` 被呼叫
   - 驗證站證據：在預覽裡從首頁點到規格列表、點一份規格、再點首頁，並按一次瀏覽器上一頁，錄到導覽標出的那一格跟著換；窄視窗加很長的規格名稱，錄到導覽與麵包屑換行、沒有橫向捲軸
   - _Requirements: 1.1, 1.4, 1.8, 1.9, 2.1, 2.2, 5.1, 5.2_
   - _Boundary: B. 接進各頁_
-- [ ] 2.2 拿掉各頁舊連結，更新受影響的測試
+  - _偏離原計畫：`Shell` 的 `route` 是必填，所以 `Home.test.tsx`、`useAnchorScroll.test.tsx` 的 `Shell` 呼叫補了 `route`（只加 prop，斷言不動）。App.test 的七種情況裡「任務詳細」改由 `detail.test.tsx` 用 seed 任務包 `Shell` 驗，App.test 的假任務欄位不夠畫 Top_
+- [x] 2.2 拿掉各頁舊連結，更新受影響的測試
   - `src/web/App.tsx` 拿掉規格頁的 `<nav>`；`src/web/Home.tsx` 拿掉 `<nav aria-label="規格">`；`src/web/detail/DetailPage.tsx` 拿掉「回產線」那一塊
   - 改 `src/web/specs/entry.test.tsx`、`src/web/detail/detail.test.tsx`：舊斷言改成導覽仍在、舊連結不在
   - 可觀察完成狀態：渲染首頁、規格頁、任務詳細頁、找不到任務的輸出裡，沒有「回產線」，也沒有首頁內容區單獨的 `<nav aria-label="規格">`；側欄的 `aria-label="頁內"` 三個錨點與 `useAnchorScroll.test.tsx` 原樣通過；`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 都通過
   - _Requirements: 3.5, 4.2, 4.3, 4.4_
   - _Boundary: B. 接進各頁_
+  - _偏離原計畫：`src/web/load/LoadGapBanner.test.tsx` 有一條斷言寫死首頁的 `#/specs` 連結，跟著舊連結一起改成「首頁內容區沒有規格連結」_
