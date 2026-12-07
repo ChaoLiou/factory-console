@@ -1,0 +1,44 @@
+{
+  "issues": [
+    {
+      "number": 112,
+      "labels": ["fac-needs-spec", "fac-kind-feature"],
+      "timeline_add": [
+        { "type": "labeled", "label": "fac-needs-spec", "at": "2026-12-04T11:59:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T11:59:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 118,
+      "labels": ["fac-evidence", "fac-kind-chore"],
+      "timeline_add": [
+        { "type": "labeled", "label": "fac-evidence", "at": "2026-12-04T11:59:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T11:59:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 119,
+      "labels": ["fac-needs-info", "fac-kind-feature"],
+      "timeline_add": [
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-12-04T11:59:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T11:59:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 120,
+      "labels": ["fac-needs-decision", "fac-kind-feature"],
+      "timeline_add": [
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T11:59:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T11:59:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 210,
+      "labels": ["fac-needs-decision", "fac-kind-feature", "sev-major"],
+      "timeline_add": [
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T11:59:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T11:59:02Z", "actor": "seed-owner" }
+      ]
+    }
+  ]
+}
