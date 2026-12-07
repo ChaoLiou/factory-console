@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import type { AddressInfo } from "node:net";
+import { networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveAccount } from "./account.ts";
@@ -8,6 +9,8 @@ import { loadConfig, readConfigFile } from "./config.ts";
 import { hasCredential, initCredential } from "./credential.ts";
 import { createDispatchRunner } from "./dispatch/run.ts";
 import { createEventContext } from "./events/context.ts";
+import type { LanGuard } from "./guard.ts";
+import { createPairing, pickLanAddress } from "./pairing.ts";
 import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
 import { readSeedNow } from "./local/now.ts";
@@ -21,16 +24,59 @@ import { createSeedSource } from "./source/seed.ts";
 export const BIND_HOSTNAME = "127.0.0.1";
 export const DEFAULT_PORT = 4870;
 
-export function startServer(
-  opts: AppOptions,
-): Promise<{ address: AddressInfo; close: () => void }> {
-  const app = createApp(opts);
-  return new Promise((resolve, reject) => {
-    const server = serve({ fetch: app.fetch, hostname: BIND_HOSTNAME, port: opts.port }, (address) => {
+function listen(app: ReturnType<typeof createApp>, hostname: string, port: number) {
+  return new Promise<{ address: AddressInfo; close: () => void }>((resolve, reject) => {
+    const server = serve({ fetch: app.fetch, hostname, port }, (address) => {
       resolve({ address, close: () => server.close() });
     });
     server.once("error", reject);
   });
+}
+
+// 關著只綁 127.0.0.1。開著另外綁區網位址（opts.lan.address），不綁 0.0.0.0。
+export async function startServer(
+  opts: AppOptions,
+): Promise<{ address: AddressInfo; addresses: AddressInfo[]; close: () => void }> {
+  const app = createApp(opts);
+  const local = await listen(app, BIND_HOSTNAME, opts.port);
+  if (!opts.lan) return { address: local.address, addresses: [local.address], close: local.close };
+  try {
+    // 埠 0 時兩個位址要同一個埠，所以用本機實際拿到的埠。
+    const lan = await listen(app, opts.lan.address, local.address.port);
+    return {
+      address: local.address,
+      addresses: [local.address, lan.address],
+      close: () => {
+        local.close();
+        lan.close();
+      },
+    };
+  } catch (e) {
+    local.close();
+    throw e;
+  }
+}
+
+// 區網模式開著才有東西。挑不到私有位址就丟錯，讓啟動失敗。
+export function planLan(opts: {
+  lan: boolean;
+  interfaces: Parameters<typeof pickLanAddress>[0];
+  print: (line: string) => void;
+}): LanGuard | undefined {
+  if (!opts.lan) return undefined;
+  const address = pickLanAddress(opts.interfaces);
+  return { address, pairing: createPairing({ print: opts.print }) };
+}
+
+export function startupLines(o: {
+  local: string;
+  repo: string;
+  source: string;
+  lan?: { url: string };
+}): string[] {
+  const lines = [`控制台在 ${o.local}，看 ${o.repo}（${o.source}）`];
+  if (o.lan) lines.push(`區網模式已開，區網網址 ${o.lan.url}`);
+  return lines;
 }
 
 // 派工表啟動時讀一次，讀不到就丟錯，讓啟動失敗。派工紀錄每一次請求重讀。
@@ -82,7 +128,11 @@ async function main(): Promise<void> {
   const events =
     octokit && reader ? createEventContext({ octokit, owner, repo: name, reader, account: line.account }) : undefined;
 
-  const { address } = await startServer({
+  // 配對碼在這裡就印（createPairing 產生時），啟動失敗時不會有碼。
+  const lan = planLan({ lan: config.lan, interfaces: networkInterfaces(), print: (l) => console.log(l) });
+
+  const { address, addresses } = await startServer({
+    ...(lan ? { lan } : {}),
     ...(reader ? { reader } : {}),
     ...(events ? { events } : {}),
     line,
@@ -97,7 +147,15 @@ async function main(): Promise<void> {
     hasCredential,
     webRoot: join(root, "dist", "web"),
   });
-  console.log(`控制台在 http://${address.address}:${address.port}，看 ${config.repo}（${config.source}）`);
+  const lanAddress = addresses[1];
+  for (const line of startupLines({
+    local: `http://${address.address}:${address.port}`,
+    repo: config.repo,
+    source: config.source,
+    ...(lanAddress ? { lan: { url: `http://${lanAddress.address}:${lanAddress.port}` } } : {}),
+  })) {
+    console.log(line);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

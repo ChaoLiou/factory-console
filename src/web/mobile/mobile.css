@@ -1,0 +1,72 @@
+/* 手機外殼的樣式。建置時由 main.tsx 的 import 產成靜態 CSS，執行時不插 <style>。 */
+.m-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+
+.m-shell *,
+.m-shell *::before,
+.m-shell *::after {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.m-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ced4da;
+}
+
+.m-header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.m-main {
+  flex: 1;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.m-footer {
+  border-top: 1px solid #ced4da;
+}
+
+.m-shell a,
+.m-shell button,
+.m-shell select,
+.m-shell summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.m-desktop {
+  justify-content: center;
+  font-size: 13px;
+}
+
+.m-nav {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.m-nav a {
+  justify-content: center;
+  min-height: 56px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.m-nav a[aria-current="page"] {
+  font-weight: 700;
+  border-top: 3px solid #1971c2;
+}

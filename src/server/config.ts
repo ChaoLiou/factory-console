@@ -11,6 +11,8 @@ export interface Config {
   source: Source;
   // 預覽讀慢一點用。只在 seed 模式生效，github 模式一律是 0。
   seed_delay_ms: number;
+  // 區網模式。只有明確開才開；seed 模式一律關。
+  lan: boolean;
   // 工廠的工人留言用的帳號。沒寫就問 gh。
   account?: string;
 }
@@ -21,6 +23,7 @@ export interface RawConfig {
   local_path?: string;
   port?: number;
   source?: string;
+  lan?: unknown;
 }
 
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -81,6 +84,7 @@ export function loadConfig(opts: {
     port: raw.port ?? 4870,
     source,
     seed_delay_ms: source === "seed" ? parseDelay(env.CONSOLE_SEED_DELAY_MS) : 0,
+    lan: source !== "seed" && (env.CONSOLE_LAN === "1" || raw.lan === true),
     ...(raw.account ? { account: raw.account } : {}),
   };
 }
