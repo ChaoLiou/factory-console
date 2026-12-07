@@ -4,7 +4,12 @@
   "preview": {
     "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
     "address": "http://127.0.0.1:4870",
-    "ready_timeout_seconds": 600
+    "ready_timeout_seconds": 600,
+    "scenarios": [
+      {"name": "一類資料讀取失敗：規格", "how": "seed 模式，網址加 ?seed-fail=specs", "from": "specs/home-load-failed/"},
+      {"name": "一類資料讀取失敗：動作紀錄", "how": "seed 模式，網址加 ?seed-fail=traces", "from": "specs/home-load-failed/"},
+      {"name": "兩類都讀取失敗", "how": "seed 模式，網址加 ?seed-fail=specs,traces", "from": "specs/home-load-failed/"}
+    ]
   },
   "seed": {
     "reset_command": "npm run seed:verify",
