@@ -4,21 +4,21 @@
 
 順序：A 先。B 與 D 在 A 之後，兩者互相獨立。C 最後。C 依賴 A、B、D 與 #211（`specs/pipeline-standing/` 第 3 塊，前端重讀）。
 
-- [ ] 1. A 待決定與新到判斷
-- [ ] 1.1 待決定的判斷
+- [x] 1. A 待決定與新到判斷
+- [x] 1.1 待決定的判斷
   - 新增 `src/shared/gate-notify.ts` 的 `pendingGates`，規則照 `design.md` 6.1 的表
   - 加 `src/shared/gate-notify.test.ts`
   - 可觀察完成狀態：測試涵蓋五種標籤各落在哪一關；`fac-in-pr` 沒有審查標籤不算；關著的任務不算；空陣列回 `[]`；輸出照任務編號由小到大
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.1_
   - _Boundary: A 待決定與新到判斷_
-- [ ] 1.2 新到偵測
+- [x] 1.2 新到偵測
   - 同一個檔案加 `arrivals`，不改傳入的已知集合
   - 可觀察完成狀態：測試涵蓋已知集合是空的（全部是新到）、滿的（沒有新到）、一部分（只回不在集合裡的，順序不變）；呼叫前後已知集合的內容相同；同一個 `key` 在已知集合裡就不再回
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.6_
   - _Boundary: A 待決定與新到判斷_
-- [ ] 1.3 不丟既有的保證（A）
+- [x] 1.3 不丟既有的保證（A）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過
   - _Requirements: 3.5_
   - _Boundary: A 待決定與新到判斷_
