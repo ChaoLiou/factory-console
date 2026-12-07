@@ -33,7 +33,7 @@ function parseDelay(v: string | undefined): number {
   return v !== undefined && /^\d+$/.test(v) ? Number(v) : 0;
 }
 
-function findFactoryRoot(from: string): string | undefined {
+export function findFactoryRoot(from: string): string | undefined {
   let dir = resolve(from);
   for (;;) {
     if (existsSync(join(dir, ".factory", "manifest.json"))) return dir;

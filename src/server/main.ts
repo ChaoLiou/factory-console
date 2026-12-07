@@ -10,6 +10,8 @@ import { hasCredential, initCredential } from "./credential.ts";
 import { createDispatchRunner } from "./dispatch/run.ts";
 import { createEventContext } from "./events/context.ts";
 import type { LanGuard } from "./guard.ts";
+import { monitorLogPath, RETENTION_DAYS } from "./monitor-log/record.ts";
+import { createMonitorLogWriter } from "./monitor-log/writer.ts";
 import { createPairing, pickLanAddress } from "./pairing.ts";
 import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
@@ -128,6 +130,16 @@ async function main(): Promise<void> {
   const events =
     octokit && reader ? createEventContext({ octokit, owner, repo: name, reader, account: line.account }) : undefined;
 
+  // 日誌只在 github 模式寫。seed（預覽）不建 writer，中介層根本不存在。
+  const monitorLogWriter =
+    config.source === "github"
+      ? createMonitorLogWriter({
+          file: monitorLogPath(config.local_path),
+          retentionDays: RETENTION_DAYS,
+          now: () => Date.now(),
+        })
+      : undefined;
+
   // 配對碼在這裡就印（createPairing 產生時），啟動失敗時不會有碼。
   const lan = planLan({ lan: config.lan, interfaces: networkInterfaces(), print: (l) => console.log(l) });
 
@@ -135,6 +147,7 @@ async function main(): Promise<void> {
     ...(lan ? { lan } : {}),
     ...(reader ? { reader } : {}),
     ...(events ? { events } : {}),
+    ...(monitorLogWriter ? { monitorLog: monitorLogWriter } : {}),
     line,
     seedDir: join(root, "seed"),
     // github 讀 local_path，seed 讀控制台自己的 repo 根目錄。
