@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Task } from "../shared/model.ts";
@@ -12,7 +13,7 @@ const PORT = 4870;
 const HOST = `127.0.0.1:${PORT}`;
 const table = loadDispatchTable(ROOT);
 // 等廠主的任務：原本的 103–106、110、114，加上補的 126、127（決定）、135–138（補資訊）、139–148（決定）。
-const WAITING_NUMBERS = [103, 104, 105, 106, 110, 114, 126, 127, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148];
+const WAITING_NUMBERS = [103, 104, 105, 106, 110, 114, 160, 161, 162, 164, 165, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186];
 const seedDir = join(ROOT, "seed");
 
 function make(over: { reader?: ReadSource; withLine?: boolean } = {}) {
@@ -43,8 +44,8 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    // 101 到 124 是原本的，125 到 148 是預覽情境補的，共 48 筆。
-    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 48 }, (_, i) => 101 + i));
+    const seeded = (JSON.parse(readFileSync(join(seedDir, "issues.json"), "utf8")) as { issues: { number: number }[] }).issues;
+    expect(tasks.map((t) => t.number)).toEqual(seeded.map((i) => i.number));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
   });
 
@@ -132,6 +133,78 @@ describe("GET /api/tasks", () => {
     const res = await get(make({ reader: bad }), "/api/tasks");
     expect(res.status).toBe(502);
     expect(await res.text()).toContain("GitHub 說不行");
+  });
+});
+
+describe("GET /api/tasks 的 severity", () => {
+  const issue = (over: { labels?: string[]; title?: string; body?: string } = {}) => ({
+    number: 5,
+    title: over.title ?? "一筆任務",
+    body: over.body ?? "",
+    state: "open" as const,
+    labels: over.labels ?? ["fac-ready"],
+    created_at: "2026-01-01T00:00:00Z",
+  });
+  const readerWith = (listTasks: ReadSource["listTasks"]): ReadSource =>
+    ({ ...createSeedSource(seedDir), listTasks, getTimeline: async () => [] }) as ReadSource;
+  const tasksOf = async (reader: ReadSource) =>
+    ((await (await get(make({ reader }), "/api/tasks")).json()) as { tasks: Task[] }).tasks;
+
+  it("每一筆任務都有 severity", async () => {
+    const { tasks } = (await (await get(make(), "/api/tasks")).json()) as { tasks: Task[] };
+    for (const t of tasks) {
+      expect(t.severity).toBeDefined();
+      expect(typeof t.severity.conflict).toBe("boolean");
+      expect(Array.isArray(t.severity.labels)).toBe(true);
+    }
+  });
+
+  it("標籤拿掉之後下一次讀取變回 null，沒有快取", async () => {
+    let labels = ["fac-ready", "sev-major"];
+    const reader = readerWith(async () => [issue({ labels })]);
+    const app = make({ reader });
+    const read = async () => ((await (await get(app, "/api/tasks")).json()) as { tasks: Task[] }).tasks[0] as Task;
+    expect((await read()).severity).toEqual({ level: "major", labels: ["sev-major"], conflict: false });
+    labels = ["fac-ready"];
+    expect((await read()).severity).toEqual({ level: null, labels: [], conflict: false });
+  });
+
+  it("單筆的 /api/tasks/:number 也帶 severity", async () => {
+    const reader = readerWith(async () => [issue({ labels: ["fac-ready", "sev-notice"] })]);
+    const t = (await (await get(make({ reader }), "/api/tasks/5")).json()) as Task;
+    expect(t.severity.level).toBe("notice");
+  });
+
+  it("listTasks 丟例外：502，回應裡沒有任何任務", async () => {
+    const reader = readerWith(async () => {
+      throw new Error("讀不到標籤");
+    });
+    const res = await get(make({ reader }), "/api/tasks");
+    expect(res.status).toBe(502);
+    const text = await res.text();
+    expect(text).not.toContain("severity");
+    expect(text).not.toContain("tasks");
+  });
+
+  it("sev-major 不進 status_labels、kind_labels、unknown_labels，anomaly 不變", async () => {
+    const [plain] = await tasksOf(readerWith(async () => [issue({ labels: ["fac-ready"] })]));
+    const [marked] = await tasksOf(readerWith(async () => [issue({ labels: ["fac-ready", "sev-major"] })]));
+    expect(marked?.status_labels).not.toContain("sev-major");
+    expect(marked?.kind_labels).not.toContain("sev-major");
+    expect(marked?.line.unknown_labels).not.toContain("sev-major");
+    expect(marked?.line.anomaly).toBe(plain?.line.anomaly);
+    expect(marked?.status_labels).toEqual(plain?.status_labels);
+    expect(marked?.severity.level).toBe("major");
+  });
+
+  it("標題或內文寫著 sev-major：level 是 null", async () => {
+    const [t] = await tasksOf(readerWith(async () => [issue({ title: "sev-major", body: "這筆是 sev-major" })]));
+    expect(t?.severity).toEqual({ level: null, labels: [], conflict: false });
+  });
+
+  it("兩個等級標籤：null 加 conflict", async () => {
+    const [t] = await tasksOf(readerWith(async () => [issue({ labels: ["sev-normal", "sev-major"] })]));
+    expect(t?.severity).toEqual({ level: null, labels: ["sev-normal", "sev-major"], conflict: true });
   });
 });
 

@@ -619,6 +619,27 @@
 :root[data-mantine-color-scheme="dark"] .container-err {
   color: var(--mantine-color-red-4);
 }
+.gate-alert {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 2px dashed var(--mantine-color-red-8);
+  border-radius: 8px;
+}
+:root[data-mantine-color-scheme="dark"] .gate-alert {
+  border-color: var(--mantine-color-red-4);
+}
+.gate-alert-title {
+  margin: 0;
+  font-size: 1.05em;
+}
+.gate-alert-sub {
+  margin: 2px 0 8px;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.gate-alert-row {
+  margin-bottom: 8px;
+}
 .log-view {
   margin-top: 8px;
   padding: 8px 10px;
@@ -1057,6 +1078,67 @@
   grid-column: 2;
   font-size: 13px;
 }
+.related-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.related-header {
+  display: flex;
+  flex-direction: column;
+}
+.related-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.related-frame {
+  padding: 8px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--mantine-color-gray-6);
+}
+.related-frame[data-frame="unreadable"],
+.related-frame[data-frame="no-credential"] {
+  border: 3px dashed var(--mantine-color-red-filled);
+}
+.related-card {
+  border: 1px solid var(--mantine-color-default-border);
+  padding: 6px 8px;
+}
+.related-card-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.related-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.related-kind {
+  border: 1px solid var(--mantine-color-default-border);
+  padding: 0 4px;
+  font-size: 12px;
+}
+.related-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.related-scroll {
+  max-height: 10em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--mantine-color-default-border);
+  padding: 4px;
+}
+.related-body-text {
+  white-space: pre-wrap;
+}
 .count-warn {
   margin-left: 8px;
   padding: 1px 6px;
@@ -1065,4 +1147,37 @@
   color: var(--warn);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* 動作紀錄表：限高、可捲動，表頭固定 */
+.trace-table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+}
+
+.trace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.trace-table th,
+.trace-table td {
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.trace-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+}
+
+.trace-table [data-part="round-tools"] td {
+  white-space: normal;
 }

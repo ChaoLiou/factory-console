@@ -281,6 +281,16 @@ need(
   "沒有「沒有任何關係」的任務",
 );
 
+// 任務詳細頁的極端量：很多子任務（編號都要在 issues 裡），與很長的內文。
+need(
+  issues.some((i) => {
+    const subs = list(rel(i).sub_issues);
+    return subs.length >= 30 && subs.every((n) => byNumber.has(n));
+  }),
+  "沒有「sub_issues 至少 30 個而且每一個編號都在 issues 裡」的任務",
+);
+need(issues.some((i) => typeof i.body === "string" && i.body.split("\n").length > 8), "沒有「內文超過 8 行」的任務");
+
 // 容器的十一種情況（specs/console-container design C5）。
 const containersPath = join(seed, "containers.json");
 need(existsSync(containersPath), "seed/containers.json 不存在");
@@ -371,6 +381,13 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
         ...(groups.get(key) ?? []),
         {
           duration_ms: durationMs(s),
+          start: (() => {
+            try {
+              return BigInt(s.startTimeUnixNano);
+            } catch {
+              return 0n;
+            }
+          })(),
           failed: a.get("fac.result") === "error" || (a.get("fac.result") === "success" && a.get("fac.exit_code") !== undefined && a.get("fac.exit_code") !== 0),
           tokens: a.get("llm.token_count.total"),
           cost: a.get("llm.cost.total"),
@@ -406,6 +423,31 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
     [...withRounds].some((t) => issues.some((i) => String(i.number) === t) && (okEntries.find(([k]) => k === t)?.[1].containers.length ?? 0) === 0 && !containerEntries.some(([k, e]) => k === t && e.status !== "ok")),
     "containers.json 沒有「沒有容器」這一種（要掛在 seed/traces/ 已有輪的任務上）",
   );
+  // 關卡上的任務五種情況（specs/gate-container-log design 第 6 節 G3）：容器失敗、讀不到 Docker、
+  // 現在的站最後一輪失敗而沒有容器、容器失敗加最後一輪失敗（兩種同時）、三種都不成立。
+  // 第三種狀況的 stale 是 useContainers 輪詢時才有的，靜態的 seed 放不進去，由單元測試覆蓋。
+  const GATE_SKILL = { 規格關卡: "fac-spec", 審查關卡: "fac-verify", 驗證關卡: "fac-verify" };
+  const gateFacts = placed
+    .filter((p) => p.box in GATE_SKILL)
+    .map((p) => {
+      const entry = containersData[String(p.number)];
+      const rounds = [...(groups.get(`${p.number}|${GATE_SKILL[p.box]}`) ?? [])].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+      return {
+        failedContainer: entry?.status === "ok" && Array.isArray(entry.containers) && entry.containers.some((c) => c.state === "failed"),
+        unreadable: entry?.status === "unreadable",
+        noContainer: entry === undefined || (entry.status === "ok" && entry.containers.length === 0),
+        roundFailed: rounds.length > 0 && rounds.at(-1).failed,
+      };
+    });
+  const gateCases = [
+    ["Docker 回報失敗的容器", gateFacts.some((f) => f.failedContainer)],
+    ["讀不到 Docker", gateFacts.some((f) => f.unreadable)],
+    ["最後一輪失敗而 Docker 上沒有容器", gateFacts.some((f) => f.roundFailed && f.noContainer)],
+    ["容器失敗加最後一輪失敗（兩種同時）", gateFacts.some((f) => f.failedContainer && f.roundFailed)],
+    ["三種都不成立", gateFacts.some((f) => !f.failedContainer && !f.unreadable && !f.roundFailed)],
+  ];
+  for (const [name, ok] of gateCases) need(ok, `關卡上的任務沒有「${name}」這一種`);
+
   const stationsOf = (task) => new Set([...groups.keys()].filter((k) => k.startsWith(`${task}|`)).map((k) => k.split("|")[1]));
   need(
     [...withRounds].some((t) => issues.some((i) => String(i.number) === t) && stationsOf(t).size < STATION_SKILLS.length),
@@ -461,3 +503,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log("seed 涵蓋 design 第 9 節列的每一種情況。");
+console.log("關卡上的任務五種各至少一筆：容器失敗、讀不到 Docker、最後一輪失敗而沒有容器、容器失敗加最後一輪失敗、三種都不成立。");

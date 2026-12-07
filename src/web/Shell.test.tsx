@@ -5,6 +5,7 @@ import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 import type { Console } from "../shared/model.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
+import type { Route } from "./route.ts";
 import { Shell } from "./Shell.tsx";
 
 beforeAll(() => {
@@ -36,13 +37,13 @@ afterEach(() => {
 
 const info: Console = { repo: "seed/example", has_credential: false } as Console;
 
-async function render(i: Console, scheme?: "light" | "dark"): Promise<void> {
+async function render(i: Console, scheme?: "light" | "dark", route: Route = { page: "home" }): Promise<void> {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
     createTestRoot(host).render(
       <Providers forceColorScheme={scheme}>
-        <Shell info={i}>
+        <Shell info={i} route={route}>
           <Home tasks={[]} />
         </Shell>
       </Providers>,
@@ -95,6 +96,37 @@ describe("版面與側欄（R1.2、R4.7、R6.1）", () => {
   it("有憑證時不標沒有憑證", async () => {
     await render({ ...info, has_credential: true });
     expect(document.body.textContent).not.toContain("沒有憑證");
+  });
+
+  it("內容區頂端的順序：repo 標記、主導覽、內容", async () => {
+    await render(info);
+    const main = document.querySelector("main")!;
+    const nav = main.querySelector('nav[aria-label="主導覽"]')!;
+    expect(nav).not.toBeNull();
+    expect(document.querySelector("aside")!.querySelector('nav[aria-label="主導覽"]')).toBeNull();
+    const top = main.textContent!.indexOf("seed/example");
+    expect(top).toBeGreaterThanOrEqual(0);
+    const before = nav.compareDocumentPosition(main.querySelector("#waiting")!);
+    expect(before & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("規格內頁：主導覽「規格列表」帶 aria-current，有麵包屑", async () => {
+    await render(info, undefined, { page: "spec", name: "alpha" });
+    const cur = [...document.querySelectorAll('nav[aria-label="主導覽"] [aria-current="page"]')];
+    expect(cur.map((a) => a.textContent)).toEqual(["規格列表"]);
+    expect(document.querySelector('nav[aria-label="麵包屑"]')).not.toBeNull();
+  });
+
+  it("點導覽不呼叫 fetch", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    await render(info, undefined, { page: "specs" });
+    f.mockClear();
+    const a = document.querySelector<HTMLAnchorElement>('nav[aria-label="主導覽"] a')!;
+    await act(async () => {
+      a.click();
+    });
+    expect(f).not.toHaveBeenCalled();
   });
 
   it("執行時不插 <style>", async () => {

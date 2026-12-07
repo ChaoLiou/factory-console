@@ -49,16 +49,16 @@ describe("seed/poll 的變化檔", () => {
     }
   });
 
-  it("不套變化檔：#109 在審查關卡、#125 在排隊", async () => {
+  it("不套變化檔：#109 在審查關卡、#163 在排隊", async () => {
     const tasks = await poll();
     expect(byNumber(tasks, 109).place).toMatchObject({ box: "審查關卡", state: "waiting" });
-    expect(byNumber(tasks, 125).place).toMatchObject({ box: "實作", state: "queued" });
+    expect(byNumber(tasks, 163).place).toMatchObject({ box: "實作", state: "queued" });
   });
 
-  it("套 change.json：#109 到驗證關卡、#125 從排隊變跑中", async () => {
+  it("套 change.json：#109 到驗證關卡、#163 從排隊變跑中", async () => {
     const tasks = await poll("change:change");
     expect(byNumber(tasks, 109).place).toMatchObject({ box: "驗證關卡", state: "waiting" });
-    expect(byNumber(tasks, 125).place?.state).toBe("running");
+    expect(byNumber(tasks, 163).place?.state).toBe("running");
   });
 
   it("套 clear.json：等廠主的任務數是 0", async () => {

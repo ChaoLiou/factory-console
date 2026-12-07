@@ -151,13 +151,13 @@ describe("seed-verify", () => {
 
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
   const STATUS = /^fac-(?!kind-)/;
-  // #125–#148 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
-  const ADDED_QUEUED = [125]; // 實作框，重讀後變跑中
-  const ADDED_REVIEW = [128, 129, 130, 131]; // 審查關卡
-  const ADDED_UI = [132, 133, 134]; // 畫面分支
-  const ADDED_INFO = [135, 136, 137, 138]; // 補資訊
-  const ADDED_DECIDE = [126, 127, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148]; // 待決定
-  const ADDED_ALL = [...ADDED_QUEUED, 126, 127, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148];
+  // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
+  const ADDED_QUEUED = [163]; // 實作框，重讀後變跑中
+  const ADDED_REVIEW = [166, 167, 168, 169]; // 審查關卡
+  const ADDED_UI = [170, 171, 172]; // 畫面分支
+  const ADDED_INFO = [173, 174, 175, 176]; // 補資訊
+  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186]; // 待決定
+  const ADDED_ALL = [...ADDED_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186];
   const dropIssues = (numbers) => (d) => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
@@ -176,7 +176,7 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, ...ADDED_REVIEW, ...ADDED_UI])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162, ...ADDED_REVIEW, ...ADDED_UI])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
@@ -185,10 +185,15 @@ describe("seed-verify", () => {
     ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
-    ["沒有驗證關卡等廠主的任務", dropIssues([110])],
+    ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
     ["沒有補資訊等廠主的任務", dropIssues([104, ...ADDED_INFO])],
     ["沒有畫面分支等廠主的任務", dropIssues([124, ...ADDED_UI])],
-    ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114, ...ADDED_ALL])],
+    ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114, 160, 161, 162, ...ADDED_ALL])],
+    ["關卡上的任務沒有「Docker 回報失敗的容器」這一種", dropIssues([160])],
+    ["關卡上的任務沒有「讀不到 Docker」這一種", dropIssues([109])],
+    ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([161])],
+    ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([160])],
+    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162, ...ADDED_REVIEW])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -211,11 +216,12 @@ describe("seed-verify", () => {
   });
 
   it("沒有等了 4 小時前 10 秒內的 waiting 就失敗", () => {
-    failsWith(dropIssues([127]), "沒有等了 4 小時前 10 秒內的 waiting");
+    failsWith(dropIssues([165]), "沒有等了 4 小時前 10 秒內的 waiting");
   });
 
   it("沒有含長字串的標題就失敗", () => {
-    failsWith(dropIssues([126]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+    // #126 是別的任務補的長標題，標題也沒有空格，兩筆要一起拿掉。
+    failsWith(dropIssues([126, 164]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
   });
 
   it("standing.json 不存在就失敗並指出", () => {
@@ -277,6 +283,7 @@ describe("seed-verify", () => {
       for (const i of issues) {
         const s = i.labels.filter((l) => STATUS.test(l));
         if (s.length === 1 && s[0] !== "fac-needs-spec") state[i.number] = s[0];
+        if (s.length === 0 && i.state === "open") state[i.number] = "（沒有）";
       }
       writeFileSync(join(dir, "dispatch-state.json"), JSON.stringify(state));
       const r = run(dir);
@@ -289,6 +296,27 @@ describe("seed-verify", () => {
 
   it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
     failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
+  });
+
+  it("拿掉有 30 個子任務的父任務就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if ((i.relations?.sub_issues ?? []).length >= 30) delete i.relations.sub_issues;
+      return d;
+    }, "sub_issues 至少 30 個");
+  });
+
+  it("父任務列的子任務編號有一個不在 issues 裡就失敗並指出", () => {
+    failsWith((d) => {
+      d.issues = d.issues.filter((i) => i.relations?.parent === undefined || (i.relations.sub_issues ?? []).length > 0 || i.number !== d.issues.find((p) => (p.relations?.sub_issues ?? []).length >= 30).relations.sub_issues[0]);
+      return d;
+    }, "sub_issues 至少 30 個");
+  });
+
+  it("拿掉內文超過 8 行的任務就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if (i.body.split("\n").length > 8) i.body = "一行";
+      return d;
+    }, "內文超過 8 行");
   });
 
   it("seed/now.txt 不是 ISO 8601 就失敗並寫出檔名", () => {
@@ -305,7 +333,7 @@ describe("seed-verify", () => {
 
   // 動作紀錄的十種情況：把那一種的檔案移走，要失敗並指出缺哪一種。
   const traceCases = [
-    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json"]],
+    ["一站一輪", ["t101-triage-one-round.json", "t104-missing-fields.json", "t105-long-input.json", "t106-no-tool-calls.json", "t103-blocked-round.json", "t161-gate-last-round-failed-no-container.json"]],
     ["一站至少 12 輪", ["t112-implement-many-rounds.json"]],
     ["失敗至少 2 輪的一站", ["t112-implement-many-rounds.json"]],
     ["token 偏高的一輪", ["t102-high-tokens-and-cost.json", "t126-duration-and-tokens-high.json"]],
