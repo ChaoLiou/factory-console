@@ -1,6 +1,7 @@
 import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
 import type { DispatchRecord, RelationsResponse, Task } from "../../shared/model.ts";
+import { deriveSeverity } from "../../shared/severity.ts";
 import { readGlossary } from "../glossary/glossary.ts";
 import { deriveLine } from "../line/derive.ts";
 import { derivePlace } from "../line/place.ts";
@@ -53,6 +54,7 @@ function toTask(
     state: issue.state,
     status_labels: statusLabels,
     kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
+    severity: deriveSeverity(issue.labels),
     line: derived,
     place: derivePlace({
       task: issue,

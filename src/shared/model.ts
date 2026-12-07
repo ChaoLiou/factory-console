@@ -1,7 +1,9 @@
 // design 第 7 節的十二個模型。server 與前端共用。
 // 控制台不存資料，這些是 server 每一次請求重算的形狀。
 
-export const STATIONS = ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
+import type { SeverityView } from "./severity.ts";
+
+export const STATIONS =["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
 export type Station = (typeof STATIONS)[number];
 
 // 核准或退回時，畫面上那一道文件已經被改過。畫面收到就重新載入那一道文件。
@@ -184,6 +186,8 @@ export interface Task {
   state: "open" | "closed";
   status_labels: string[];
   kind_labels: string[];
+  // 從 sev-* 標籤讀的等級。每一筆都有，每一次請求重算。
+  severity: SeverityView;
   line: Line;
   // 關掉的任務是 null。
   place: Place | null;
