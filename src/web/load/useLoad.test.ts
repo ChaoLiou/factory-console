@@ -170,3 +170,30 @@ describe("useLoad：runLoad", () => {
     expect(line(s, "console")).toMatchObject({ state: "fail", reason: "連線中斷：offline" });
   });
 });
+
+describe("useLoad：runLoad 轉送 seed-fail", () => {
+  async function urlFor(search: string | undefined): Promise<string> {
+    let url = "";
+    const doFetch = (async (u: string) => {
+      url = u;
+      return new Response(streamOf(lines([{ type: "run", key: "console" }])));
+    }) as unknown as typeof fetch;
+    await runLoad(doFetch, () => undefined, undefined, search);
+    return url;
+  }
+
+  it("沒有參數：打 /api/load", async () => {
+    expect(await urlFor("")).toBe("/api/load");
+    expect(await urlFor("?other=1")).toBe("/api/load");
+  });
+
+  it("?seed-fail=specs,traces：帶過去", async () => {
+    expect(await urlFor("?seed-fail=specs,traces")).toBe("/api/load?seed-fail=specs,traces");
+    expect(await urlFor("?seed-fail=specs")).toBe("/api/load?seed-fail=specs");
+  });
+
+  it("不認得的值丟掉：全不認得就打 /api/load，混著只留認得的", async () => {
+    expect(await urlFor("?seed-fail=relations")).toBe("/api/load");
+    expect(await urlFor("?seed-fail=relations,traces")).toBe("/api/load?seed-fail=traces");
+  });
+});

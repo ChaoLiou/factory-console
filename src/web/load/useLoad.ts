@@ -103,10 +103,22 @@ export function reduceLoad(s: LoadState, a: LoadAction, at: number): LoadState {
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-// 讀 /api/load，一行一個 JSON。每個事件交給 emit。
-export async function runLoad(doFetch: typeof fetch, emit: (a: LoadAction) => void, signal?: AbortSignal): Promise<void> {
+// 預覽造失敗的開關：網址的 seed-fail 只放行 specs、traces，其餘丟掉。沒有就跟今天一樣。
+// 見 specs/home-load-failed/design.md 6.3。
+export function loadUrl(search: string): string {
+  const keep = (new URLSearchParams(search).get("seed-fail") ?? "").split(",").filter((v) => v === "specs" || v === "traces");
+  return keep.length === 0 ? "/api/load" : `/api/load?seed-fail=${keep.join(",")}`;
+}
+
+// 讀 /api/load，一行一個 JSON。每個事件交給 emit。search 預設取目前網址，測試才傳。
+export async function runLoad(
+  doFetch: typeof fetch,
+  emit: (a: LoadAction) => void,
+  signal?: AbortSignal,
+  search: string = globalThis.location?.search ?? "",
+): Promise<void> {
   try {
-    const res = await doFetch("/api/load", { signal });
+    const res = await doFetch(loadUrl(search), { signal });
     if (!res.ok) {
       emit({ type: "http-fail", reason: `讀取失敗：${res.status} ${await res.text()}` });
       return;

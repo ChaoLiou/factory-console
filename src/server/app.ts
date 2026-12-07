@@ -87,7 +87,7 @@ export function createApp(opts: AppOptions): Hono {
   app.get("/api/console", (c) => c.json(consoleInfo()));
 
   registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir);
-  registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo });
+  registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo, source: opts.source });
   // 容器：不依賴 reader，沒有 GitHub 憑證也註冊。掛在 guard 之後。
   registerContainerRoutes(app, {
     source: opts.source,

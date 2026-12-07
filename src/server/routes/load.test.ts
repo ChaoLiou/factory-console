@@ -383,6 +383,72 @@ describe("GET /api/load：內容跟既有三條路由一樣", () => {
   });
 });
 
+describe("GET /api/load：seed-fail（預覽造失敗）", () => {
+  const MSG = "預覽模擬的讀取失敗";
+  const get = async (source: "seed" | "github", query: string): Promise<LoadEvent[]> => {
+    const app = new Hono();
+    registerLoadRoutes(app, {
+      reader: fakeReader(),
+      line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z" }),
+      source,
+    });
+    const text = await (await app.request(`/api/load${query}`)).text();
+    return text.split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as LoadEvent);
+  };
+
+  it("seed 模式 seed-fail=specs：specs 是 fail、串流不中斷、仍有 ready，traces 照常", async () => {
+    const evs = await get("seed", "?seed-fail=specs");
+    expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: MSG }]);
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "relations")).toBeGreaterThan(-1);
+    expect(idx(evs, "done", "traces")).toBeGreaterThan(-1);
+  });
+
+  it("seed 模式 seed-fail=traces：只有 traces 是 fail", async () => {
+    const evs = await get("seed", "?seed-fail=traces");
+    expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "traces", reason: MSG }]);
+    expect(idx(evs, "done", "specs")).toBeGreaterThan(-1);
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+  });
+
+  it("seed 模式 seed-fail=specs,traces：兩類都是 fail，仍有 ready", async () => {
+    const evs = await get("seed", "?seed-fail=specs,traces");
+    expect(evs.filter((e) => e.type === "fail")).toEqual([
+      { type: "fail", key: "specs", reason: MSG },
+      { type: "fail", key: "traces", reason: MSG },
+    ]);
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+  });
+
+  it("不認得的值等同沒帶", async () => {
+    for (const q of ["?seed-fail=relations", "?seed-fail=pulls,tasks", "?seed-fail="]) {
+      const evs = await get("seed", q);
+      expect(evs.some((e) => e.type === "fail")).toBe(false);
+    }
+    const mixed = await get("seed", "?seed-fail=relations,specs");
+    expect(mixed.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: MSG }]);
+  });
+
+  it("github 模式帶同一個參數：沒有任何 fail，事件跟不帶時一樣", async () => {
+    const withParam = await get("github", "?seed-fail=specs,traces");
+    const without = await get("github", "");
+    expect(withParam.some((e) => e.type === "fail")).toBe(false);
+    expect(withParam.map((e) => e.type).sort()).toEqual(without.map((e) => e.type).sort());
+  });
+
+  it("沒有傳 source：不看參數", async () => {
+    const app = new Hono();
+    registerLoadRoutes(app, {
+      reader: fakeReader(),
+      line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source: "seed", now: "2026-02-01T00:00:00Z" }),
+    });
+    const text = await (await app.request("/api/load?seed-fail=specs")).text();
+    expect(text).not.toContain('"type":"fail"');
+  });
+});
+
 describe("GET /api/load：守衛", () => {
   it("Host 不是本機：擋掉", async () => {
     const res = await call(make(fakeReader()), "/api/load", { Host: "evil.example" });

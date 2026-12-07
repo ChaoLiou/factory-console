@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { Console, LoadEvent, LoadKey } from "../../shared/model.ts";
+import type { Source } from "../config.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import type { OnProgress, ReadSource, SpecFile } from "../source/types.ts";
 import { assembleTasks, readRelations, readTimelines, type LineContext } from "./read.ts";
@@ -7,14 +8,30 @@ import { assembleTasks, readRelations, readTimelines, type LineContext } from ".
 // 擋住進入的某一類失敗後丟這個，讓其他類停手。事件已經送出，不再有第二個。
 const STOP = Symbol("stop");
 
+// 預覽用的失敗開關只認這兩類，其他值丟掉。
+type SeedFailKey = "specs" | "traces";
+
+function seedFailKeys(raw: string | undefined): Set<SeedFailKey> {
+  const out = new Set<SeedFailKey>();
+  for (const v of (raw ?? "").split(",")) if (v === "specs" || v === "traces") out.add(v);
+  return out;
+}
+
+// 訊息寫死，不含路徑與憑證。
+const simFail = (): never => {
+  throw new Error("預覽模擬的讀取失敗");
+};
+
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 // 打開控制台那一次的讀取。一行一個 LoadEvent。順序與規則見 specs/console-loading/design.md 6.1。
 export function registerLoadRoutes(
   app: Hono,
-  opts: { reader: ReadSource | undefined; line: LineContext | undefined; consoleInfo: () => Console },
+  opts: { reader: ReadSource | undefined; line: LineContext | undefined; consoleInfo: () => Console; source?: Source },
 ): void {
-  app.get("/api/load", () => {
+  app.get("/api/load", (c) => {
+    // 預覽造失敗的開關。只有 seed 模式才讀，github 模式連看都不看。見 specs/home-load-failed/design.md 6.3。
+    const simulated = opts.source === "seed" ? seedFailKeys(c.req.query("seed-fail")) : new Set<SeedFailKey>();
     const enc = new TextEncoder();
     let stopped = false;
     let controller: ReadableStreamDefaultController<Uint8Array>;
@@ -83,11 +100,15 @@ export function registerLoadRoutes(
       const pullsP = stage("pulls", () => reader.listPulls(counter("pulls")), (r) => r.length);
       // 不擋進入的兩類：丟例外只送那一類的 fail，不關串流。結果記在 late 裡，ready 時看有沒有讀完。
       const late: { specs?: { ok: true; v: SpecFile[] } | { ok: false }; traces?: { ok: true; v: TraceIndex } | { ok: false } } = {};
-      const specsP = lateStage("specs", () => reader.listSpecFiles(counter("specs")), (r) => r.length).then((r) => {
+      const specsP = lateStage(
+        "specs",
+        () => (simulated.has("specs") ? simFail() : reader.listSpecFiles(counter("specs"))),
+        (r) => r.length,
+      ).then((r) => {
         late.specs = r;
         return r;
       });
-      const tracesP = lateStage("traces", () => line.traces(), () => null).then((r) => {
+      const tracesP = lateStage("traces", () => (simulated.has("traces") ? simFail() : line.traces()), () => null).then((r) => {
         late.traces = r;
         return r;
       });
