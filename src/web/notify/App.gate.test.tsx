@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Console, LoadEvent, PollResponse, Task } from "../../shared/model.ts";
+import { App } from "../App.tsx";
+import { Providers } from "../Providers.tsx";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+
+let mobile = false;
+
+beforeAll(() => {
+  window.matchMedia = ((query: string) => ({
+    matches: mobile && query.includes("max-width"),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+});
+
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z" };
+const task = (n: number, label: string | null): Task =>
+  ({
+    number: n,
+    title: `任務${n}`,
+    body: "",
+    state: "open",
+    status_labels: label === null ? [] : [label],
+    kind_labels: [],
+    line: { waiting: [] },
+    label_events: [],
+    place: { box: "審查關卡", state: "waiting", since: "2026-01-01T00:00:00Z" },
+    pulls: [],
+  }) as unknown as Task;
+
+let polls: string[] = [];
+let pollAnswers: (() => Response)[] = [];
+
+function stub(initial: Task[]): void {
+  const events: LoadEvent[] = [
+    { type: "ready", info, tasks: initial },
+    { type: "done", key: "specs", total: null },
+    { type: "done", key: "traces", total: null },
+    { type: "relations", body: { status: "ok", relations: {} } },
+  ];
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/load") return new Response(events.map((e) => `${JSON.stringify(e)}\n`).join(""));
+    if (url.startsWith("/api/poll")) {
+      polls.push(url);
+      return (pollAnswers.shift() ?? (() => new Response("x", { status: 502 })))();
+    }
+    return new Response("nope", { status: 500 });
+  });
+}
+
+const good = (tasks: Task[]): (() => Response) => () =>
+  new Response(JSON.stringify({ now: "2026-01-01T03:20:30Z", tasks, gaps: [] } satisfies PollResponse));
+
+beforeEach(() => {
+  polls = [];
+  pollAnswers = [];
+  mobile = false;
+  document.title = "";
+  window.location.hash = "";
+  window.history.replaceState(null, "", "/?seed-poll-ms=500");
+});
+
+afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const wait = (ms: number): Promise<void> => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+async function mount(): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createTestRoot(host).render(
+      <Providers forceColorScheme="light">
+        <App />
+      </Providers>,
+    );
+  });
+  await wait(20);
+  return host;
+}
+
+describe("通知接線", () => {
+  it("電腦版：第一次打開沒有提示、標題帶筆數；新到一筆後提示出現、筆數加一", async () => {
+    stub([task(1, "fac-evidence")]);
+    const host = await mount();
+    expect(document.title).toBe("(1) 控制台");
+    expect(host.querySelector(".gate-tip")).toBeNull();
+    pollAnswers.push(good([task(1, "fac-evidence"), task(2, "fac-needs-spec")]));
+    await wait(700);
+    expect(document.title).toBe("(2) 控制台");
+    const tip = host.querySelector(".gate-tip")!;
+    expect(tip.textContent).toContain("#2");
+    expect(tip.textContent).toContain("規格關卡");
+  });
+
+  it("0 筆：標題只有「控制台」", async () => {
+    stub([task(1, null)]);
+    await mount();
+    expect(document.title).toBe("控制台");
+  });
+
+  it("手機版：標題照樣跟著筆數，hook 順序沒壞", async () => {
+    mobile = true;
+    stub([task(1, "fac-evidence"), task(2, "fac-needs-info")]);
+    await mount();
+    expect(document.title).toBe("(2) 控制台");
+  });
+
+  it("非首頁：只打 /api/poll，讀到新的就更新標題，頁面的 tasks 不被換", async () => {
+    window.location.hash = "#/task/1";
+    stub([task(1, null)]);
+    pollAnswers.push(good([task(1, "fac-evidence")]));
+    await mount();
+    expect(document.title).toBe("控制台");
+    await wait(700);
+    expect(polls.length).toBeGreaterThanOrEqual(1);
+    expect(polls.every((u) => u.startsWith("/api/poll"))).toBe(true);
+    expect(document.title).toBe("(1) 控制台");
+  });
+});

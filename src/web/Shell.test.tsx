@@ -2,6 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
+import type { PendingGate } from "../shared/gate-notify.ts";
 import type { Console } from "../shared/model.ts";
 import { Home } from "./Home.tsx";
 import { Providers } from "./Providers.tsx";
@@ -50,6 +51,38 @@ async function render(i: Console, scheme?: "light" | "dark", route: Route = { pa
     );
   });
 }
+
+describe("右上的通知提示（gate-notify）", () => {
+  async function renderGate(gate?: PendingGate[]): Promise<void> {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(
+        <Providers forceColorScheme="light">
+          <Shell info={info} route={{ page: "home" }} gate={gate}>
+            <Home tasks={[]} />
+          </Shell>
+        </Providers>,
+      );
+    });
+  }
+
+  it("batch 是空的或沒給：不畫提示", async () => {
+    await renderGate([]);
+    expect(document.querySelector(".gate-tip")).toBeNull();
+    document.body.innerHTML = "";
+    await renderGate();
+    expect(document.querySelector(".gate-tip")).toBeNull();
+  });
+
+  it("有 batch：畫出 GateTip，寫編號、標題、關卡", async () => {
+    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡" }]);
+    const tip = document.querySelector<HTMLElement>('main .gate-tip[role="status"]')!;
+    expect(tip.textContent).toContain("#7");
+    expect(tip.textContent).toContain("範例");
+    expect(tip.textContent).toContain("驗證關卡");
+  });
+});
 
 describe("版面與側欄（R1.2、R4.7、R6.1）", () => {
   it("側欄有標題、三個頁內錨點連結，目標都在頁面上", async () => {

@@ -152,11 +152,13 @@ describe("首頁自己重讀（R1）", () => {
     expect(host.querySelector(".load-gap")!.textContent).toContain("1 類資料沒讀到");
   });
 
-  it("不在首頁就不重讀", async () => {
+  it("不在首頁：頁面不重讀（沒有更新時間、不換 tasks）；只有通知觀察者讀 /api/poll", async () => {
     window.location.hash = "#/specs";
     stub([task(7, "審查關卡")]);
-    await mount();
+    const host = await mount();
     await wait(700);
-    expect(polls).toHaveLength(0);
+    expect(polls.every((u) => u.startsWith("/api/poll"))).toBe(true);
+    expect(host.querySelector(".updated-at")).toBeNull();
+    expect(host.querySelector(".stale-banner")).toBeNull();
   });
 });
