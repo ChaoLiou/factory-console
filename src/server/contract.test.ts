@@ -22,8 +22,9 @@ describe(".factory/contract.json：讀取畫面", () => {
       value: ".loading-screen",
       why: "讀取畫面的秒數與百分比每次都不同",
     });
-    expect(contract.allowance).toHaveLength(3);
+    // 第四項 .age-badge 是 pipeline-standing 3.4 加的。
+    expect(contract.allowance).toHaveLength(4);
     for (const a of contract.allowance) expect(a.why).not.toBe("");
-    expect(contract.allowance_why).toContain("三項");
+    expect(contract.allowance_why).toContain("四項");
   });
 });

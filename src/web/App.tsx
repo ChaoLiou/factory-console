@@ -4,7 +4,10 @@ import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { Home } from "./Home.tsx";
-import { loadGaps } from "./load/gaps.ts";
+import { parseSeedSpeed } from "../shared/poll.ts";
+import { loadGaps, pollGaps } from "./load/gaps.ts";
+import { useClock } from "./poll/clock.ts";
+import { usePoll } from "./poll/usePoll.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad } from "./load/useLoad.ts";
@@ -50,6 +53,11 @@ export function App(): ReactNode {
   // 關係從串流來，ready 之後才讀完，慢或壞都不拖住任務。
   const { ready, relations } = load;
   useAnchorScroll(ready === null ? { page: "specs" } : route);
+  // 首頁才重讀、才自己算現在。詳細頁與規格頁不用（上面有輸入框，重讀會洗掉字）。
+  const onHome = ready !== null && route.page === "home";
+  const poll = usePoll({ active: onHome, info: ready?.info ?? null });
+  const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
+  const clockNow = useClock(poll.lastOk, onHome, speed);
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (
@@ -72,8 +80,16 @@ export function App(): ReactNode {
   }
   if (route.page === "home") {
     return (
-      <Shell info={state.info} route={route}>
-        <Home tasks={state.tasks} now={state.info.now} gaps={loadGaps(load.lines)} />
+      <Shell
+        info={state.info}
+        route={route}
+        poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
+      >
+        <Home
+          tasks={poll.tasks ?? state.tasks}
+          now={clockNow}
+          gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
+        />
       </Shell>
     );
   }

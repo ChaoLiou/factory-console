@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from "react";
+import type { Console, PollResponse, Task } from "../../shared/model.ts";
+import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
+
+export type PollStatus = "fresh" | "reading" | "stale" | "off";
+
+export interface Stale {
+  at: string; // 最後一次成功的 now
+  reason: string;
+}
+
+export interface PollView {
+  status: PollStatus;
+  // 還沒有任何一次重讀成功：null，呼叫端用打開那一次的。
+  tasks: Task[] | null;
+  gaps: PollResponse["gaps"] | null;
+  stale: Stale | null;
+  lastOk: string | null; // 最後一次成功讀到的 now（沒有重讀過就是打開那一次的）
+  intervalMs: number;
+}
+
+const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+function parseBody(raw: unknown): PollResponse {
+  const b = raw as Partial<PollResponse> | null;
+  const gapsOk =
+    Array.isArray(b?.gaps) &&
+    b.gaps.every((g) => g !== null && typeof g === "object" && (g.key === "specs" || g.key === "traces") && typeof g.reason === "string");
+  if (b === null || typeof b !== "object" || typeof b.now !== "string" || !Array.isArray(b.tasks) || !gapsOk) {
+    throw new Error("回應讀不懂");
+  }
+  return b as PollResponse;
+}
+
+// 首頁每 30 秒重讀一次 /api/poll。只在首頁（active）而且已經 ready（info 不是 null）時跑。
+// 請求結束才排下一次；同時只有一個請求；離開首頁中止並取消排程；回首頁立刻發一次。
+// 失敗不動 tasks，只記 stale。seed 模式才讀網址的 seed-poll-ms 與 seed-poll-script，GitHub 模式連看都不看。
+export function usePoll(input: { active: boolean; info: Console | null; search?: string }): PollView {
+  const { active, info } = input;
+  const search = input.search ?? globalThis.location?.search ?? "";
+  const seed = info?.source === "seed";
+  const intervalMs = seed ? parseSeedPollMs(search) : POLL_INTERVAL_MS;
+  const script = seed ? parseSeedPollScript(search) : null;
+  const ready = info !== null;
+  const openedNow = info?.now ?? null;
+
+  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: string } | null>(null);
+  const [stale, setStale] = useState<Stale | null>(null);
+  const [reading, setReading] = useState(false);
+  const lastOk = useRef<string | null>(null);
+  const leftHome = useRef(false);
+  const step = useRef(0);
+
+  useEffect(() => {
+    if (!active || !ready) return;
+    let stopped = false;
+    let timer: number | undefined;
+    let ctl: AbortController | null = null;
+
+    const schedule = (): void => {
+      timer = window.setTimeout(() => void run(), intervalMs);
+    };
+    const run = async (): Promise<void> => {
+      if (ctl !== null || stopped) return;
+      const mine = new AbortController();
+      ctl = mine;
+      step.current += 1;
+      setReading(true);
+      try {
+        const url = seed
+          ? `/api/poll?step=${step.current}${script === null ? "" : `&seed-script=${encodeURIComponent(script)}`}`
+          : "/api/poll";
+        const res = await fetch(url, { signal: mine.signal });
+        if (!res.ok) {
+          const text = await res.text().catch(() => "");
+          throw new Error(text === "" ? `HTTP ${res.status}` : text);
+        }
+        let body: PollResponse;
+        try {
+          body = parseBody(await res.json());
+        } catch (e) {
+          throw e instanceof SyntaxError ? new Error("回應讀不懂") : e;
+        }
+        if (stopped) return;
+        lastOk.current = body.now;
+        setData({ tasks: body.tasks, gaps: body.gaps, now: body.now });
+        setStale(null);
+      } catch (e) {
+        if (stopped || mine.signal.aborted) return;
+        setStale({ at: lastOk.current ?? openedNow ?? "", reason: errorText(e) });
+      } finally {
+        if (ctl === mine) ctl = null;
+        if (!stopped) {
+          setReading(false);
+          schedule();
+        }
+      }
+    };
+
+    if (leftHome.current) {
+      leftHome.current = false;
+      void run();
+    } else {
+      schedule();
+    }
+    return () => {
+      stopped = true;
+      leftHome.current = true;
+      window.clearTimeout(timer);
+      ctl?.abort();
+      setReading(false);
+    };
+  }, [active, ready, seed, script, intervalMs, openedNow]);
+
+  const status: PollStatus = !active ? "off" : reading ? "reading" : stale !== null ? "stale" : "fresh";
+  return {
+    status,
+    tasks: data?.tasks ?? null,
+    gaps: data?.gaps ?? null,
+    stale,
+    lastOk: data?.now ?? openedNow,
+    intervalMs,
+  };
+}
