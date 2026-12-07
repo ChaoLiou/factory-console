@@ -1,13 +1,12 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ReadSource, SpecFile, TimelineEvent } from "../source/types.ts";
+import type { ReadSource, TimelineEvent } from "../source/types.ts";
 
 // 預覽用：seed 模式的 /api/poll 照 step 與 seed-script 造「變了」「讀不到」。
 // 規則見 specs/pipeline-standing/design.md 6.1。只有 source 是 seed 時才會被呼叫。
 
 export interface Change {
-  // close_spec_gates：true 時，spec.json 的 issue 是這一筆的規格，generated 的那幾道都當作已核准。
+  // close_spec_gates：true 時，spec.json 的 issue 是這一筆的規格，generated 的那幾道都當作已核准。只有 seed 來源會照做。
   issues: { number: number; labels?: string[]; timeline_add?: TimelineEvent[]; close_spec_gates?: boolean }[];
 }
 
@@ -71,34 +70,16 @@ export function resolveSeedScript(seedDir: string, rawScript: string | undefined
   return NONE;
 }
 
-// 把 spec.json 裡 generated 的那幾道改成已核准。不是 spec.json、壞掉、issue 不在名單裡的原樣回。
-function closeGates(files: SpecFile[], numbers: Set<number>): SpecFile[] {
-  if (numbers.size === 0) return files;
-  return files.map((f) => {
-    if (!/^specs\/[^/]+\/spec\.json$/.test(f.path)) return f;
-    try {
-      const json = JSON.parse(f.content) as { issue?: unknown; approvals?: Record<string, { generated?: unknown; approved?: unknown } | undefined> };
-      if (typeof json.issue !== "number" || !numbers.has(json.issue) || typeof json.approvals !== "object" || json.approvals === null) return f;
-      for (const a of Object.values(json.approvals)) if (a?.generated === true) a.approved = true;
-      const content = JSON.stringify(json, null, 2);
-      return { ...f, content, sha: createHash("sha1").update(content).digest("hex") };
-    } catch {
-      return f;
-    }
-  });
+// 要關規格關卡的任務編號。關的動作在 source/seed.ts（closeSpecGates），這裡不碰規格檔。
+export function gatesToClose(change: Change): Set<number> {
+  return new Set(change.issues.filter((i) => i.close_spec_gates).map((i) => i.number));
 }
 
-// 照 seed 讀，再套變化：labels 取代標籤，timeline_add 接在時間線最後，close_spec_gates 關掉規格關卡。沒列到的任務不動。
+// 照 seed 讀，再套變化：labels 取代標籤，timeline_add 接在時間線最後。沒列到的任務不動。
 export function applyChange(reader: ReadSource, change: Change): ReadSource {
   const byNumber = new Map(change.issues.map((i) => [i.number, i]));
-  const closing = new Set(change.issues.filter((i) => i.close_spec_gates).map((i) => i.number));
-  const light = reader.listSpecFilesLight?.bind(reader);
   return {
     ...reader,
-    async listSpecFiles(onProgress) {
-      return closeGates(await reader.listSpecFiles(onProgress), closing);
-    },
-    ...(light ? { listSpecFilesLight: async (known: ReadonlyMap<string, string>) => closeGates(await light(known), closing) } : {}),
     async listTasks() {
       return (await reader.listTasks()).map((t) => {
         const c = byNumber.get(t.number);

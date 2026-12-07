@@ -5,8 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { PollResponse } from "../../shared/model.ts";
 import { createApp } from "../app.ts";
 import { loadDispatchTable } from "../line/table.ts";
-import { createSeedSource } from "../source/seed.ts";
-import { applyChange, resolveSeedScript } from "./overlay.ts";
+import { closeSpecGates, createSeedSource } from "../source/seed.ts";
+import { applyChange, gatesToClose, resolveSeedScript } from "./overlay.ts";
 
 const PORT = 4870;
 const HOST = `127.0.0.1:${PORT}`;
@@ -138,7 +138,10 @@ describe("applyChange", () => {
     const r = resolveSeedScript(dir, "change:gates", "1");
     if (r.fail || !r.change) throw new Error("應該有變化");
     const before = await createSeedSource(dir).listSpecFiles();
-    const after = await applyChange(createSeedSource(dir), r.change).listSpecFiles();
+    // applyChange 本身不碰規格檔；關卡由 seed 那一側的 closeSpecGates 關。
+    expect(await applyChange(createSeedSource(dir), r.change).listSpecFiles()).toEqual(before);
+    const closed = closeSpecGates(applyChange(createSeedSource(dir), r.change), gatesToClose(r.change));
+    const after = await closed.listSpecFiles();
     const json = (files: typeof before, feature: string) =>
       JSON.parse(files.find((f) => f.path === `specs/${feature}/spec.json`)?.content ?? "null");
     expect(json(before, "f1").approvals.requirements.approved).toBe(false);
@@ -146,7 +149,7 @@ describe("applyChange", () => {
     expect(json(after, "f1").approvals.tasks).toEqual({ generated: false, approved: false });
     expect(json(after, "f2")).toEqual(json(before, "f2"));
     expect(after.find((f) => f.path === "specs/f1/design.md")?.content).toBe("# 設計");
-    const light = await applyChange(createSeedSource(dir), r.change).listSpecFilesLight?.(new Map());
+    const light = await closed.listSpecFilesLight?.(new Map());
     expect(json(light ?? [], "f1").approvals.requirements.approved).toBe(true);
   });
 
@@ -200,6 +203,14 @@ describe("/api/poll 的模擬", () => {
     const res = await poll(a, "?step=1&seed-script=fail,change:nope");
     expect(res.status).toBe(200);
     expect(await labels(res)).toEqual(["fac-ready", "fac-triage"]);
+  });
+
+  it("GitHub 模式套帶 close_spec_gates 的變化檔，規格關卡照舊開著", async () => {
+    const a = app("github");
+    const plain = await (await poll(a, "")).text();
+    const res = await poll(a, "?step=1&seed-script=change:gates");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(plain);
   });
 
   it("GitHub 模式帶同樣參數，結果與不帶相同", async () => {

@@ -11,6 +11,8 @@ const ROOT = resolve(import.meta.dirname, "..", "..");
 const PORT = 4870;
 const HOST = `127.0.0.1:${PORT}`;
 const table = loadDispatchTable(ROOT);
+// 等廠主的任務：原本的 103–106、110、114，加上補的 126、127（決定）、135–138（補資訊）、139–148（決定）。
+const WAITING_NUMBERS = [103, 104, 105, 106, 110, 114, 126, 127, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148];
 const seedDir = join(ROOT, "seed");
 
 function make(over: { reader?: ReadSource; withLine?: boolean } = {}) {
@@ -41,9 +43,8 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    // #125 起是預覽情境補的初始資料；原本的 101 到 124 一筆不少，補的接在後面。
-    expect(tasks.map((t) => t.number).filter((n) => n < 125)).toEqual(Array.from({ length: 24 }, (_, i) => 101 + i));
-    expect(tasks.length).toBeGreaterThanOrEqual(24);
+    // 101 到 124 是原本的，125 到 148 是預覽情境補的，共 48 筆。
+    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 48 }, (_, i) => 101 + i));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
   });
 
@@ -95,9 +96,8 @@ describe("GET /api/tasks", () => {
 
   it("等廠主：四個標籤加規格那一道", async () => {
     const { tasks } = (await (await get(make(), "/api/tasks")).json()) as { tasks: Task[] };
-    // 只看原本的 101 到 124；#125 起補的任務有一大批在等，不在這條要看的範圍。
-    const waiting = Object.fromEntries(tasks.filter((t) => t.number < 125 && t.line.waiting.length).map((t) => [t.number, t.line.waiting]));
-    expect(Object.keys(waiting).map(Number)).toEqual([103, 104, 105, 106, 110, 114]);
+    const waiting = Object.fromEntries(tasks.filter((t) => t.line.waiting.length).map((t) => [t.number, t.line.waiting]));
+    expect(Object.keys(waiting).map(Number)).toEqual(WAITING_NUMBERS);
     expect(waiting[103]).toEqual(["核准或退回 requirements"]);
     expect(waiting[114]).toEqual(["核准或退回 design"]);
   });

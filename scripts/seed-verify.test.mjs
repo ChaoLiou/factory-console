@@ -151,10 +151,15 @@ describe("seed-verify", () => {
 
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
   const STATUS = /^fac-(?!kind-)/;
-  // #125 起是 pipeline-standing 補的初始資料，每一格都有。要測「缺」就連它們一起拿掉。
-  const ADDED_FROM = 125;
+  // #125–#148 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
+  const ADDED_QUEUED = [125]; // 實作框，重讀後變跑中
+  const ADDED_REVIEW = [128, 129, 130, 131]; // 審查關卡
+  const ADDED_UI = [132, 133, 134]; // 畫面分支
+  const ADDED_INFO = [135, 136, 137, 138]; // 補資訊
+  const ADDED_DECIDE = [126, 127, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148]; // 待決定
+  const ADDED_ALL = [...ADDED_QUEUED, 126, 127, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148];
   const dropIssues = (numbers) => (d) => {
-    d.issues = d.issues.filter((i) => !numbers.includes(i.number) && i.number < ADDED_FROM);
+    d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
   };
   const failsWith = (mutate, expected, file = "issues.json") => {
@@ -171,19 +176,19 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, ...ADDED_REVIEW, ...ADDED_UI])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
     }],
-    ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106])],
-    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122])],
+    ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
+    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
-    ["沒有審查關卡等廠主的任務", dropIssues([109])],
+    ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110])],
-    ["沒有補資訊等廠主的任務", dropIssues([104])],
-    ["沒有畫面分支等廠主的任務", dropIssues([124])],
-    ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114])],
+    ["沒有補資訊等廠主的任務", dropIssues([104, ...ADDED_INFO])],
+    ["沒有畫面分支等廠主的任務", dropIssues([124, ...ADDED_UI])],
+    ["沒有等超過一天的 waiting", dropIssues([103, 104, 105, 106, 109, 110, 114, ...ADDED_ALL])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -193,7 +198,7 @@ describe("seed-verify", () => {
 
   it("沒有等 4 小時到一天的 waiting 就失敗，而且只指出這一項", () => {
     const r = failsWith((d) => {
-      d.issues = d.issues.filter((i) => i.number < ADDED_FROM);
+      d.issues = d.issues.filter((i) => !ADDED_ALL.includes(i.number));
       for (const i of d.issues) for (const e of i.timeline) if (e.label === "ui-branch") e.at = "2026-01-02T00:00:00Z";
       return d;
     }, "沒有等 4 小時到一天的 waiting");

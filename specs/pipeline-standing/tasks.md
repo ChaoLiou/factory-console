@@ -64,7 +64,7 @@
   - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.7, 8.9_
   - _Boundary: B 預覽情境與初始資料_
 - [x] 2.2 兩個變化檔
-  - _偏離原計畫：`computeWaiting` 看規格關卡，只換標籤清不掉 #103、#114。廠主決定（見任務 #210 內文「決定」）擴充 `overlay.ts` 變化檔，加 `close_spec_gates`，`clear.json` 用它。只加格式，不改既有欄位的意思。_
+  - _偏離原計畫：`computeWaiting` 看規格關卡，只換標籤清不掉 #103、#114。廠主決定（見任務 #210 內文「決定」）擴充 `overlay.ts` 變化檔，加 `close_spec_gates`，`clear.json` 用它。只加格式，不改既有欄位的意思。退回一輪後，關規格關卡的動作放在 `source/seed.ts` 的 `closeSpecGates`，`overlay.ts` 只留格式與編號（`gatesToClose`），真實資料的路徑叫不到它。_
   - 新增 `seed/poll/change.json`：一筆任務從審查關卡移到驗證關卡（標籤與時間線事件一致）、另一筆從排隊變跑中
   - 新增 `seed/poll/clear.json`：讓每一筆等廠主的任務都換成不等廠主的狀態
   - 可觀察完成狀態：測試用 A 的 `overlay.ts` 套 `change.json` 之後，那兩筆的 `place` 如上；套 `clear.json` 之後，`waitingTasks` 對應的任務數是 0；兩個檔案的每一個任務編號都在 `seed/issues.json` 裡
