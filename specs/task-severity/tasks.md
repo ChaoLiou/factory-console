@@ -1,0 +1,88 @@
+# 實作任務 — task-severity
+
+四塊，照依賴順序。每一塊各自走實作、審查、驗證、合併，合併之後 CI 都是綠的。
+
+- [ ] 1. B1 等級的讀取與排序
+- [ ] 1.1 型別、對照表與推導
+  - 新增 `src/shared/severity.ts`：四級、標籤名稱、兩軸對照、`deriveSeverity`、`compareSeverity`
+  - `src/shared/model.ts` 的 `Task` 加 `severity`
+  - 可觀察完成狀態：`deriveSeverity` 的單元測試涵蓋四種輸入，結果是：沒有標籤得 `level: null`；一個標籤得那一級；兩個以上得 `level: null` 且 `conflict: true` 且 `labels` 列出全部；`sev-foo` 得 `level: null`。`compareSeverity` 的測試顯示順序是重大、重要、留意、一般、`null`，同級回 0
+  - 可觀察完成狀態：全部輸入都是 `null` 時，用 `compareSeverity` 排的結果與不排一樣
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 3.1, 3.3_
+  - _Boundary: B1 等級的讀取與排序_
+- [ ] 1.2 `toTask` 帶 `severity`
+  - `src/server/routes/read.ts` 的 `toTask` 用 `issue.labels` 呼叫 `deriveSeverity`
+  - 可觀察完成狀態：`/api/tasks` 回的每一筆任務都有 `severity`；兩次輸入不同的讀取（先有 `sev-major`、後來拿掉）得到不同的結果，後一次是 `level: null`，沒有快取
+  - 可觀察完成狀態：`listTasks` 丟例外時 `/api/tasks` 回 502，回應裡沒有任何任務
+  - 可觀察完成狀態：一筆帶 `sev-major` 的任務，它的 `status_labels` 與 `kind_labels` 都不含 `sev-major`，`line.unknown_labels` 不含它，`line.anomaly` 與不帶時相同
+  - 可觀察完成狀態：`severity` 只讀 `labels`；標題或內文寫著「sev-major」的任務，`level` 是 `null`
+  - _Requirements: 1.3, 1.4, 1.5, 3.5, 3.6, 4.1, 4.5, 4.6, 4.7_
+  - _Boundary: B1 等級的讀取與排序_
+- [ ] 1.3 名詞與技術規格
+  - `CONTEXT.md` 的「這個產品」那一節加「等級」，寫明它是影響範圍與可復原性的交叉，與「防線」無關。**不動「工廠運作」那一節**
+  - `docs/tech-spec.md` 資料模型表的 `Task` 那一列加「等級」
+  - 可觀察完成狀態：`git diff` 顯示 `CONTEXT.md` 只有「這個產品」那一節有變動，「工廠運作」那一節零變動；`docs/tech-spec.md` 只有 `Task` 那一列變動
+  - _Requirements: 1.1_
+  - _Boundary: B1 等級的讀取與排序_
+
+- [ ] 2. B2 初始資料與預覽情境
+- [ ] 2.1 初始資料與 `seed:verify`
+  - `seed/issues.json` 補任務：四級各一筆以上，其中 `sev-major` 有在等廠主的與沒在等的各一筆；沒有等級標籤的一筆以上；同時帶兩個等級標籤的一筆；標題很長、含沒有空格的長字串、而且帶 `sev-major` 的一筆
+  - 新增的任務標題都以「範例：」開頭，不從真實任務複製
+  - `scripts/seed-verify.mjs` 檢查上面每一種
+  - 可觀察完成狀態：`npm run seed:verify` 通過；把 `seed/issues.json` 裡任一種情況拿掉再跑，會印出「seed 缺：…」並以非零結束
+  - 可觀察完成狀態：新增的任務都以「範例：」開頭，`seed:verify` 現有的合成檢查通過
+  - 可觀察完成狀態：既有的測試不因新增任務而變紅（測試從 `seed/` 讀，不寫死筆數）
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.7, 6.8_
+  - _Boundary: B2 初始資料與預覽情境_
+- [ ] 2.2 預覽情境：沒有任何重大
+  - `src/server/routes/load.ts`：seed 模式下，`seed-severity=no-major` 把帶 `sev-major` 的任務從任務清單拿掉；github 模式不讀這個參數；其他值當沒帶
+  - `src/web/load/useLoad.ts`：網址的 `seed-severity` 只放行 `no-major`，帶到 `/api/load`
+  - `.factory/contract.json` 的 `preview.scenarios` 加一條：`name` 是「沒有任何重大的任務」，`how` 是「seed 模式，網址加 ?seed-severity=no-major」，`from` 是 `specs/task-severity/`。**任務內文要寫明改 `contract.json` 的 `preview.scenarios`**
+  - 可觀察完成狀態：測試顯示：seed 模式帶 `seed-severity=no-major` 時 `/api/load` 的任務清單沒有任何 `severity.level` 為 `major` 的，其他任務都還在；不帶、帶別的值、或 github 模式時，帶 `sev-major` 的任務都在
+  - 可觀察完成狀態：`contract.json` 是合法的 JSON，`preview.scenarios` 多一條，另外三條沒變
+  - _Requirements: 6.6_
+  - _Boundary: B2 初始資料與預覽情境_
+
+- [ ] 3. B3 等級標示
+- [ ] 3.1 `SeverityBadge` 與排序
+  - 新增 `src/web/severity/SeverityBadge.tsx`：吃 `SeverityView`，畫圖示加名字；`null` 寫「還沒分級」，與「一般」的文字、外框都不同
+  - `src/web/map/PipelineMap.tsx` 的 `sortInBox`：先 `compareSeverity`，再用現有的順序；匯出一個只看 `since` 的比較
+  - `src/web/Home.tsx` 的 `oldest` 改用只看 `since` 的比較
+  - `src/web/styles.css`：每一級的外框粗細與線型，亮暗兩種模式
+  - 可觀察完成狀態：`SeverityBadge` 的測試，五種輸入（四級與 `null`）各渲染出不同的文字；`null` 與 `normal` 的文字與 class 都不同；每一種都同時有文字，不只靠 class
+  - 可觀察完成狀態：`sortInBox` 的測試：重大排在一般前面；同級時照現有順序（跑中、等廠主由久到短、編號）；全部 `null` 時結果與改動前一樣
+  - 可觀察完成狀態：測試顯示 `oldest`（現況列的「最久」）仍是等最久的那一筆，不因等級而變
+  - 可觀察完成狀態：標籤名稱含 `<script>` 的 `SeverityView.labels` 渲染成純文字，DOM 裡沒有 `script` 元素
+  - _Requirements: 2.4, 3.2, 3.3, 4.4, 5.2, 5.3, 5.5_
+  - _Boundary: B3 等級標示_
+- [ ] 3.2 產線圖任務卡、現況列、詳細頁
+  - `TaskLink` 帶 `SeverityBadge`，標示佔固定一格，標題長時標題縮、標示不縮
+  - `Home.tsx` 現況列加「重大」格：筆數與其中等廠主的筆數，標題是主標題加副標題
+  - `DetailPage.tsx` 的 `Top` 加等級與兩軸說明；矛盾時列出 `severity.labels`
+  - 可觀察完成狀態：元件測試：任務卡上最高級有文字「重大」；現況列「重大」格在沒有任何重大時寫「0 筆」，格子還在；`tasks` 是空陣列時同樣寫 0 筆
+  - 可觀察完成狀態：元件測試：現況列的重大筆數不含 `level: null`（沒標籤與矛盾的）與已關掉的任務
+  - 可觀察完成狀態：元件測試：詳細頁對 `level: major` 的任務寫出「大範圍」與「難撤銷」；對矛盾的任務寫出矛盾的標籤名稱並顯示「還沒分級」
+  - 可觀察完成狀態：沒有任何新的 `<button>`；`TaskLink` 仍是一個 `<a>`
+  - 驗證站證據：預覽首頁錄到產線圖上有重大的任務卡（紫色粗框與「▲ 重大」）、有還沒分級的任務卡、現況列的「重大」格，亮與暗兩種模式各一張
+  - 驗證站證據：預覽加 `?seed-severity=no-major`，錄到現況列「重大」格寫 0 筆
+  - 驗證站證據：預覽裡那筆標題很長、帶最高級的任務，等級標示仍看得到
+  - 驗證站證據：詳細頁錄到一筆重大的任務與那筆矛盾的任務
+  - _Requirements: 1.6, 2.1, 2.3, 2.5, 2.7, 2.8, 2.9, 3.1, 3.2, 3.4, 4.3, 5.1, 5.4_
+  - _Boundary: B3 等級標示_
+
+- [ ] 4. B4 兩份清單
+- [ ] 4.1 「等你決定」清單帶等級並依等級排序
+  - 在 #170 做出來的「等你決定」清單，每一張卡加 `SeverityBadge`
+  - 它的排序改成與 `sortInBox` 同一個比較，不另寫一份
+  - 可觀察完成狀態：元件測試：清單每一張卡都有等級標示；清單的順序是等級由高到低、同級等最久的在前、還沒分級的在所有已分級之後
+  - 可觀察完成狀態：清單沒有任何任務時，與 #170 現有的空狀態一樣，沒有因為等級而壞掉
+  - 驗證站證據：預覽首頁錄到「等你決定」清單裡重大的在最上面，還沒分級的在最下面
+  - _Requirements: 2.2, 2.4, 3.3, 5.5_
+  - _Boundary: B4 兩份清單_
+- [ ] 4.2 已完成清單每一列顯示等級
+  - 在 #176 做出來的已完成清單，每一列加 `SeverityBadge`，排序照 #176 現有的，不動
+  - 可觀察完成狀態：元件測試：已完成清單每一列都有等級標示，順序與加之前一樣
+  - 驗證站證據：預覽的已完成清單錄到各列的等級
+  - _Requirements: 2.6, 5.5_
+  - _Boundary: B4 兩份清單_
