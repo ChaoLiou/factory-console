@@ -23,14 +23,14 @@
   - _Requirements: 3.5_
   - _Boundary: A 待決定與新到判斷_
 
-- [ ] 2. B 通知的呈現
-- [ ] 2.1 分頁標題
+- [x] 2. B 通知的呈現
+- [x] 2.1 分頁標題
   - 新增 `src/web/notify/title.ts` 的 `pageTitle`
   - 可觀察完成狀態：測試確認 0 筆回「控制台」，1 筆回「(1) 控制台」，128 筆回「(128) 控制台」
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 2.1, 2.2_
   - _Boundary: B 通知的呈現_
-- [ ] 2.2 頁內提示
+- [x] 2.2 頁內提示
   - 新增 `src/web/notify/GateTip.tsx` 與 `src/web/styles.css` 的樣式
   - 欄位來源照 `design.md` 6.2 那張表；「知道了」與「允許桌面通知」兩顆控制項不改任何任務
   - 可觀察完成狀態：測試確認一筆時寫出編號、標題、關卡；四筆時列三筆並寫「另外 1 筆」；標題空字串時寫「（沒有標題）」；容器有 `role="status"`
@@ -39,14 +39,14 @@
   - 驗證：沒有可操作的畫面（C 才掛上去），證據指向測試
   - _Requirements: 1.2, 1.4, 1.5, 2.4, 2.5, 3.3_
   - _Boundary: B 通知的呈現_
-- [ ] 2.3 桌面通知
+- [x] 2.3 桌面通知
   - 新增 `src/web/notify/desktop.ts` 的 `desktopState` 與 `sendDesktop`
   - 可觀察完成狀態：測試確認權限不是 `granted` 時不呼叫 `Notification`；建構丟錯時不往外丟；一筆時標題是「#編號 到了關卡」、內文是任務標題；多筆時只送一則；選項帶 `silent: true`，沒有圖示、`requireInteraction`、網址資源
   - 可觀察完成狀態：測試確認通知內容只有任務編號、任務標題與關卡名
   - 驗證：沒有可操作的畫面，證據指向測試。桌面通知本身驗證站錄不到
   - _Requirements: 1.3, 3.1_
   - _Boundary: B 通知的呈現_
-- [ ] 2.4 不丟既有的保證（B）
+- [x] 2.4 不丟既有的保證（B）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過；`src/web/notify/` 底下沒有 `fetch`、`localStorage`、`sessionStorage`
   - _Requirements: 3.1, 3.3, 3.5_
   - _Boundary: B 通知的呈現_
