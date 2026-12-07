@@ -126,15 +126,15 @@
   - _Boundary: C 前端重讀與時鐘_
   - 依賴：3.2、2.1
 
-- [ ] 4. D 右欄與現況列
-- [ ] 4.1 `waitingTasks`
+- [x] 4. D 右欄與現況列
+- [x] 4.1 `waitingTasks`
   - `src/web/map/PipelineMap.tsx` 匯出 `waitingTasks(tasks)`：開著、`place.state === "waiting"`，照 `sortInBox` 排
   - `Home` 的等廠主筆數與最久等多久、`PipelineMap` 的「N 筆等你」改用它或同一個條件
   - 可觀察完成狀態：測試顯示 `waitingTasks` 只含開著且等廠主的任務、順序等最久的在最上、`since` 是 `null` 的排最後；用它算的筆數等於圖上各框「N 筆等你」加總；既有 `console-pipeline` 的測試不改就全過
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 3.3, 3.4, 4.1_
   - _Boundary: D 右欄與現況列_
-- [ ] 4.2 右欄清單
+- [x] 4.2 右欄清單
   - 新增 `src/web/standing/WaitingList.tsx`，只收 `tasks` 與 `now`，不收函式 prop，沒有任何 `<button>`
   - 每一張卡：`Task.place.box`、`#Task.number`、`Task.title`（純文字）、`Task.line.waiting` 用「；」接起來（空的寫「在<框名>等你」）、`AgeBadge`、連到 `#/task/<編號>` 的「處理」`<a>`
   - 欄標題主標題「等你決定」，副標題「N 筆 · 等最久的在最上面」；沒有任務在等時欄裡寫「沒有任務在等你」
@@ -144,7 +144,8 @@
   - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.9, 3.10, 3.11, 3.12, 6.1, 6.2, 6.3, 6.4, 7.2, 7.3_
   - _Boundary: D 右欄與現況列_
   - 依賴：4.1
-- [ ] 4.3 現況列
+- [x] 4.3 現況列
+  _偏離原計畫：現況列從三格變四格（加異常），`LoadGapBanner.test.tsx` 寫死 `.map-stats-row > span` 三格，只把那個 3 改成 4。_
   - 新增 `src/web/standing/StatusRow.tsx`：等你決定（筆數、最久等多久）、跑中、排隊、異常；每格圖示（既有 `StateIcon`）加文字
   - 異常的筆數用 `tasksInBox(tasks, "異常").length`；`gaps` 含 `specs` 時等你決定那一格標「可能少算」
   - 等你決定那一格字最大、有框線；沒有任務在等時寫「0 筆」，不隱藏
@@ -154,7 +155,8 @@
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 6.1, 6.2, 6.3, 6.4_
   - _Boundary: D 右欄與現況列_
   - 依賴：4.1
-- [ ] 4.4 首頁順序與並排
+- [x] 4.4 首頁順序與並排
+  _偏離原計畫：首頁現在沒有規格連結（`LoadGapBanner.test.tsx` 已斷言它不在首頁），所以順序只排缺口標示、現況列、圖與右欄、「開新任務」、「跑一輪派工」、關掉的任務。`Home.test.tsx` 的「等待標籤」那條原本找 `a[href="#/task/N"]`，右欄的「處理」也符合，改成限定在產線圖裡。_
   - `src/web/Home.tsx`：缺口標示、現況列、圖與右欄並排，**之後**才是規格連結、「開新任務」、「跑一輪派工」、關掉的任務；那幾樣的內容不改
   - 寬視窗圖在左、右欄在右；視窗不夠寬時單欄，右欄排在圖前面；門檻與右欄寬度寫在 `src/web/styles.css`（媒體查詢）
   - 可觀察完成狀態：測試顯示 DOM 順序是缺口標示、現況列、圖與右欄、規格連結、「開新任務」、「跑一輪派工」、關掉的任務；既有 `Home` 的測試不改（除了順序）就全過；`styles.css` 裡有並排與單欄兩組規則，單欄時右欄的 `order` 在圖之前；`index.html` 與建置輸出沒有內嵌的 `<style>`

@@ -189,7 +189,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
   it("等廠主的任務帶等待標籤，跑中與排隊沒有", async () => {
     const host = await mount();
     for (const t of open) {
-      const a = host.querySelector(`a[href="#/task/${t.number}"]`);
+      const a = host.querySelector(`section[aria-label="產線圖"] a[href="#/task/${t.number}"]`);
       if (a === null) continue; // 收進「＋N 筆」的不在圖上
       expect(a.querySelector(".age-badge") !== null, `#${t.number}`).toBe(t.place!.state === "waiting");
     }
