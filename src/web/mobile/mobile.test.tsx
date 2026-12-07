@@ -146,8 +146,8 @@ describe("手機外殼", () => {
     expect(host.querySelector(".m-main")!.textContent).toBe("沒有等你決定的");
   });
 
-  it("規格關卡與回答畫面（E、F 塊）還沒有，內容區寫建置中", async () => {
-    window.location.hash = "#/m/spec/x";
+  it("回答畫面（F 塊）還沒有，內容區寫建置中", async () => {
+    window.location.hash = "#/m/answer/5";
     const host = await mount(390);
     expect(host.querySelector(".m-main")!.textContent).toBe("手機版建置中");
   });

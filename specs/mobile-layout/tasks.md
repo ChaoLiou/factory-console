@@ -84,8 +84,8 @@
   - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
   - _Boundary: D. 等你決定清單_
 
-- [ ] 5. E. 手機規格關卡
-- [ ] 5.1 規格關卡畫面
+- [x] 5. E. 手機規格關卡
+- [x] 5.1 規格關卡畫面
   - 新增 `MobileSpec.tsx`，用 `ApprovalBar.tsx` 匯出的 `approvableGate`、`gateStates`、`gateRequest`、`isDocStale`、`GATES` 與 `sendAction`，不另寫送出邏輯，不新增路由
   - 顯示任務編號與標題、這一道是哪一道、三道各自的狀態、字數、全文（純文字）；全文在核准與退回按鈕的上方
   - 關聯預設收起，展開列出 `Relations` 的父、子、擋住它的、它擋住的；`Relations.status` 不是 `ok` 就寫沒有憑證或讀不到，不列清單
