@@ -3,7 +3,8 @@ import { createServer } from "node:net";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { startServer, createLineContext, BIND_HOSTNAME, DEFAULT_PORT } from "./main.ts";
+import { startServer, createLineContext, planLan, startupLines, BIND_HOSTNAME, DEFAULT_PORT } from "./main.ts";
+import { createPairing } from "./pairing.ts";
 
 describe("main", () => {
   it("local_path 指到沒有 dispatch.py 的目錄，啟動失敗", () => {
@@ -91,6 +92,50 @@ describe("main", () => {
   it("綁上時只聽 127.0.0.1", async () => {
     const s = await startServer({ port: 0, repo: "a/b", source: "seed", hasCredential: () => false, webRoot: "/x" });
     expect(s.address.address).toBe("127.0.0.1");
+    expect(s.addresses.map((a) => a.address)).toEqual(["127.0.0.1"]);
     s.close();
+  });
+
+  it("區網模式開著：多一個綁定位址，不是 0.0.0.0", async () => {
+    const pairing = createPairing({ print: () => {} });
+    const s = await startServer({
+      port: 0, repo: "a/b", source: "seed", hasCredential: () => false, webRoot: "/x",
+      lan: { address: "127.0.0.2", pairing },
+    });
+    expect(s.addresses.map((a) => a.address)).toEqual(["127.0.0.1", "127.0.0.2"]);
+    expect(s.addresses.map((a) => a.address)).not.toContain("0.0.0.0");
+    s.close();
+  });
+});
+
+describe("planLan", () => {
+  const priv = { eth0: [{ address: "192.168.1.9", family: "IPv4", internal: false }] } as never;
+  const none = { eth0: [{ address: "8.8.8.8", family: "IPv4", internal: false }] } as never;
+
+  it("沒開：沒有區網", () => {
+    expect(planLan({ lan: false, interfaces: priv, print: () => {} })).toBeUndefined();
+  });
+  it("開著且有私有位址：回位址與配對", () => {
+    const out: string[] = [];
+    const lan = planLan({ lan: true, interfaces: priv, print: (s) => out.push(s) })!;
+    expect(lan.address).toBe("192.168.1.9");
+    expect(out.join("\n")).toContain(lan.pairing.currentCode()!);
+  });
+  it("開著但沒有私有位址：啟動失敗，訊息有原因", () => {
+    expect(() => planLan({ lan: true, interfaces: none, print: () => {} })).toThrow(/私有網段/);
+  });
+});
+
+describe("啟動畫面", () => {
+  it("區網模式開著多印「區網模式已開」、區網網址", () => {
+    const lines = startupLines({
+      local: "http://127.0.0.1:4870", repo: "a/b", source: "github", lan: { url: "http://192.168.1.9:4870" },
+    });
+    expect(lines.join("\n")).toContain("區網模式已開");
+    expect(lines.join("\n")).toContain("http://192.168.1.9:4870");
+  });
+  it("關著不印", () => {
+    const lines = startupLines({ local: "http://127.0.0.1:4870", repo: "a/b", source: "github" });
+    expect(lines.join("\n")).not.toContain("區網");
   });
 });

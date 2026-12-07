@@ -4,7 +4,8 @@ import { Hono } from "hono";
 import type { Source } from "./config.ts";
 import type { DispatchRunner } from "./dispatch/run.ts";
 import type { DockerRun } from "./docker/docker.ts";
-import { guard, securityHeaders } from "./guard.ts";
+import { guard, securityHeaders, type LanGuard } from "./guard.ts";
+import { registerPairRoutes } from "./pairing.ts";
 import { registerContainerRoutes } from "./routes/containers.ts";
 import type { EventContext } from "./events/context.ts";
 import { registerDispatchRoutes } from "./routes/dispatch.ts";
@@ -38,6 +39,8 @@ export interface AppOptions {
   seedDir?: string;
   // 跑 docker 唯讀指令。測試注入假的；沒給就用 execFile 的預設。
   docker?: DockerRun;
+  // 區網模式。由 main.ts 注入；沒給就是關。
+  lan?: LanGuard;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
 }
@@ -75,7 +78,8 @@ export function createApp(opts: AppOptions): Hono {
   const app = new Hono();
 
   app.use("*", securityHeaders());
-  app.use("*", guard(opts.port));
+  app.use("*", guard(opts.port, opts.lan));
+  if (opts.lan) registerPairRoutes(app, opts.lan.pairing);
 
   app.get("/api/health", (c) => c.text("ok"));
 
