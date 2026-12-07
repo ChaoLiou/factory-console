@@ -200,6 +200,65 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
   need(waiting.some((p) => p.box === box), `沒有${name}等廠主的任務`);
 }
 
+// pipeline-standing 的預覽情境：門檻放在 seed/standing.json，這裡不寫死。
+{
+  let standing = {};
+  try {
+    standing = readJson("standing.json");
+  } catch {
+    need(false, "seed/standing.json 讀不到或不是合法的 JSON");
+  }
+  const positive = (k) => Number.isInteger(standing[k]) && standing[k] > 0;
+  for (const k of ["waiting_min", "long_word_min", "near_four_hours_sec"]) need(positive(k), `seed/standing.json 的 ${k} 要是正整數`);
+
+  if (positive("waiting_min")) {
+    need(waiting.length >= standing.waiting_min, `等廠主的任務不到 ${standing.waiting_min} 筆（現在 ${waiting.length} 筆），右欄不會超過一屏`);
+  }
+  if (positive("near_four_hours_sec")) {
+    const lo = 4 * HOUR - standing.near_four_hours_sec * 1000;
+    need(
+      waiting.some((p) => age(p) !== null && age(p) >= lo && age(p) < 4 * HOUR),
+      `沒有等了 4 小時前 ${standing.near_four_hours_sec} 秒內的 waiting`,
+    );
+  }
+  if (positive("long_word_min")) {
+    const re = new RegExp(`\\S{${standing.long_word_min},}`);
+    need(issues.some((i) => re.test(i.title)), `沒有標題含 ${standing.long_word_min} 字元以上沒有空格的長字串的任務`);
+  }
+
+  // 兩個變化檔：存在、合法、每個編號都在 issues.json 裡。
+  const numbers = new Set(issues.map((i) => i.number));
+  for (const name of ["change", "clear"]) {
+    const rel = `poll/${name}.json`;
+    if (!existsSync(join(seed, rel))) {
+      need(false, `seed/${rel} 不存在`);
+      continue;
+    }
+    let doc;
+    try {
+      doc = readJson(rel);
+    } catch {
+      need(false, `seed/${rel} 不是合法的 JSON`);
+      continue;
+    }
+    const list = doc?.issues;
+    const valid =
+      Array.isArray(list) &&
+      list.length > 0 &&
+      list.every(
+        (e) =>
+          e !== null &&
+          typeof e === "object" &&
+          Number.isInteger(e.number) &&
+          (e.labels === undefined || (Array.isArray(e.labels) && e.labels.every((l) => typeof l === "string"))) &&
+          (e.timeline_add === undefined || Array.isArray(e.timeline_add)) &&
+          (e.close_spec_gates === undefined || typeof e.close_spec_gates === "boolean"),
+      );
+    need(valid, `seed/${rel} 的形狀不合法（要有非空的 issues，每筆有整數 number）`);
+    if (valid) for (const e of list) need(numbers.has(e.number), `seed/${rel} 的 #${e.number} 不在 seed/issues.json 裡`);
+  }
+}
+
 // 關係的五種情況：各至少一筆
 const byNumber = new Map(issues.map((i) => [i.number, i]));
 const rel = (i) => i.relations ?? {};

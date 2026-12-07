@@ -3,7 +3,8 @@ import type { PollResponse } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
 import { lightRead } from "../poll/light-read.ts";
 import { createMemo } from "../poll/memo.ts";
-import { applyChange, resolveSeedScript } from "../poll/overlay.ts";
+import { applyChange, gatesToClose, resolveSeedScript } from "../poll/overlay.ts";
+import { closeSpecGates } from "../source/seed.ts";
 import type { ReadSource } from "../source/types.ts";
 import type { LineContext } from "./read.ts";
 
@@ -37,7 +38,10 @@ export function registerPollRoutes(
 
     try {
       const now = opts.now();
-      const source = "change" in sim && sim.change ? applyChange(reader, sim.change) : reader;
+      const source =
+        "change" in sim && sim.change
+          ? closeSpecGates(applyChange(reader, sim.change), gatesToClose(sim.change))
+          : reader;
       const read = await lightRead(source, line, now, opts.source === "seed" ? undefined : memo);
       const body: PollResponse = { now, ...read };
       c.header("Cache-Control", "no-store");
