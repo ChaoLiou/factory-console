@@ -7,6 +7,7 @@ import type {
   IssueRef,
   OnProgress,
   PullInfo,
+  PullMemo,
   RawRelations,
   ReadSource,
   SpecFile,
@@ -109,6 +110,7 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
         at: String(c.created_at),
         actor: String(c.user?.login ?? ""),
       })),
+      ...(p.updated_at ? { updated_at: String(p.updated_at) } : {}),
     };
   }
 
@@ -151,7 +153,7 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
     return `.factory/evidence/pr-${number}`;
   }
 
-  return {
+  const source: ReadSource = {
     async listTasks(): Promise<IssueRef[]> {
       const issues = await getPaged("GET /repos/{owner}/{repo}/issues", { state: "all" });
       return issues
@@ -164,6 +166,7 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
           labels: ((i.labels ?? []) as (string | Json)[]).map((l) => (typeof l === "string" ? l : String(l.name))),
           created_at: String(i.created_at),
           ...(i.closed_at ? { closed_at: String(i.closed_at) } : {}),
+          ...(i.updated_at ? { updated_at: String(i.updated_at) } : {}),
         }));
     },
 
@@ -245,6 +248,21 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
       );
     },
 
+    // 輪詢用：清單照打，細節問 memo。開著的 PR 的細節 memo 不存（CI 狀態不會動 updated_at）。
+    async listPullsLight(memo: PullMemo): Promise<PullInfo[]> {
+      const pulls = await getPaged("GET /repos/{owner}/{repo}/pulls", { state: "all" });
+      return Promise.all(
+        pulls.map((p) =>
+          memo.pull(
+            p.number as number,
+            p.updated_at ? String(p.updated_at) : undefined,
+            p.merged_at ? "merged" : p.state === "open" ? "open" : "closed",
+            () => toPull(p),
+          ),
+        ),
+      );
+    },
+
     async getPull(number: number): Promise<PullInfo | undefined> {
       const p = await getPullRaw(number);
       return p ? toPull(p) : undefined;
@@ -281,6 +299,30 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
       return out;
     },
 
+    // 輪詢用：預設分支一次、git/trees 遞迴一次。sha 在 known 裡的不再讀內容，其餘各讀一次。
+    async listSpecFilesLight(known: ReadonlyMap<string, string>): Promise<SpecFile[]> {
+      const ref = await defaultBranch();
+      const tree = (await get("GET /repos/{owner}/{repo}/git/trees/{tree_sha}", {
+        tree_sha: ref,
+        recursive: "1",
+      })) as Json;
+      if (tree.truncated) return source.listSpecFiles();
+      const entries = ((tree.tree ?? []) as Json[]).filter(
+        (e) => e.type === "blob" && String(e.path).startsWith("specs/"),
+      );
+      const out: SpecFile[] = [];
+      for (const e of entries) {
+        const sha = String(e.sha);
+        let content = known.get(sha);
+        if (content === undefined) {
+          const blob = (await get("GET /repos/{owner}/{repo}/git/blobs/{file_sha}", { file_sha: sha })) as Json;
+          content = Buffer.from(String(blob.content ?? ""), "base64").toString("utf8");
+        }
+        out.push({ path: String(e.path), content, sha });
+      }
+      return out;
+    },
+
     async listEvidence(number: number): Promise<EvidenceFile[]> {
       const p = await getPullRaw(number);
       if (!p) return [];
@@ -304,4 +346,5 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
       return { name, data: new Uint8Array(Buffer.from(String(blob.content ?? ""), "base64")) };
     },
   };
+  return source;
 }
