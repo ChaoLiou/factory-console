@@ -598,6 +598,46 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
   });
 });
 
+describe("GET /api/load：seed-severity（預覽情境：沒有任何重大）", () => {
+  const sev = (number: number, labels: string[]): IssueRef => ({ ...issue(number), labels });
+  const tasks = [
+    sev(1, ["sev-major"]),
+    sev(2, ["sev-normal"]),
+    sev(3, []),
+    sev(4, ["sev-normal", "sev-major"]),
+    sev(5, ["sev-major", "fac-ready"]),
+  ];
+  const get = async (source: "seed" | "github", query: string): Promise<number[]> => {
+    const app = new Hono();
+    registerLoadRoutes(app, {
+      reader: fakeReader({ tasks }),
+      line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z" }),
+      source,
+    });
+    const text = await (await app.request(`/api/load${query}`)).text();
+    const evs = text.split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as LoadEvent);
+    const ready = evs.find((e) => e.type === "ready");
+    if (ready?.type !== "ready") throw new Error("沒有 ready");
+    const later = evs.find((e) => e.type === "tasks");
+    return (later?.type === "tasks" ? later.tasks : ready.tasks).map((t) => t.number);
+  };
+
+  it("seed 模式 seed-severity=no-major：拿掉 level 為 major 的，其他都在（矛盾的 level 是 null，留著）", async () => {
+    expect(await get("seed", "?seed-severity=no-major")).toEqual([2, 3, 4]);
+  });
+
+  it("不帶、帶別的值：任務都在", async () => {
+    for (const q of ["", "?seed-severity=", "?seed-severity=major", "?seed-severity=No-Major", "?seed-severity=no-major,x"]) {
+      expect(await get("seed", q)).toEqual([1, 2, 3, 4, 5]);
+    }
+  });
+
+  it("github 模式帶 no-major：不讀這個參數，任務都在", async () => {
+    expect(await get("github", "?seed-severity=no-major")).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
 describe("GET /api/load：守衛", () => {
   it("Host 不是本機：擋掉", async () => {
     const res = await call(make(fakeReader()), "/api/load", { Host: "evil.example" });

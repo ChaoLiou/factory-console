@@ -105,9 +105,14 @@ const errorText = (e: unknown): string => (e instanceof Error ? e.message : Stri
 
 // 預覽造失敗的開關：網址的 seed-fail 只放行 specs、traces，其餘丟掉。沒有就跟今天一樣。
 // 見 specs/home-load-failed/design.md 6.3。
+// seed-severity 只放行 no-major（specs/task-severity/design.md B2）。
 export function loadUrl(search: string): string {
-  const keep = (new URLSearchParams(search).get("seed-fail") ?? "").split(",").filter((v) => v === "specs" || v === "traces");
-  return keep.length === 0 ? "/api/load" : `/api/load?seed-fail=${keep.join(",")}`;
+  const params = new URLSearchParams(search);
+  const keep = (params.get("seed-fail") ?? "").split(",").filter((v) => v === "specs" || v === "traces");
+  const parts: string[] = [];
+  if (keep.length > 0) parts.push(`seed-fail=${keep.join(",")}`);
+  if (params.get("seed-severity") === "no-major") parts.push("seed-severity=no-major");
+  return parts.length === 0 ? "/api/load" : `/api/load?${parts.join("&")}`;
 }
 
 // 讀 /api/load，一行一個 JSON。每個事件交給 emit。search 預設取目前網址，測試才傳。
