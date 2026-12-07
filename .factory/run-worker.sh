@@ -44,16 +44,15 @@ for pattern in station["allow"]:
 
 [[ ${#allowed[@]} -gt 0 ]] || { echo "$skill 的允許清單是空的或查不到。停下來。" >&2; exit 1; }
 
-# 監控站的來源指令由 factory.json 的 monitor.sources 宣告，tools.json 管不到，所以在這裡加（#268）。
-# 只加那幾條完全一樣的指令，不開 node 整個。dist/ 沒建的話指令會失敗，監控站記「沒有來源」。
+# 監控站的兩條來源指令，tools.json 管不到，所以在這裡寫死（#268）。
+# 只寫這兩條完全一樣的指令，不開 node 整個，也不從 factory.json 動態讀。
+# 要加來源就另開任務改這裡，每次都經過廠主確認。
+# dist/ 沒建的話指令會失敗，監控站記「沒有來源」。
 if [[ $skill == fac-monitor ]]; then
-  mapfile -t sources < <(python3 -c '
-import json, sys
-d = json.load(open(sys.argv[1], encoding="utf-8"))
-for s in (d.get("monitor") or {}).get("sources", []):
-    print("Bash(" + s["command"] + ")")
-' "$here/factory.json")
-  allowed+=("${sources[@]}")
+  allowed+=(
+    "Bash(node dist/server/monitor-log/cli.js errors)"
+    "Bash(node dist/server/monitor-log/cli.js traffic)"
+  )
 fi
 
 # 不要加 --permission-mode acceptEdits。它會讓工人在工作目錄裡寫任何檔案，
