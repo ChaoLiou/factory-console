@@ -1,0 +1,178 @@
+# 實作任務 — pipeline-standing
+
+五塊，依序 A → B → C → D → E。每一塊合併之後 CI 照樣綠：新型別與新參數都是選用的，新路由合併後沒有畫面用它，直到 C 才接上。
+
+驗證站做的事不用核取方塊，寫成 `- 驗證站證據：…`。`design.md` 第 9 節列了完整的證據清單。
+
+- [ ] 1. A 輪詢讀取
+- [ ] 1.1 型別與選用欄位
+  - `src/shared/model.ts` 加 `PollResponse`：`now`、`tasks`、`gaps`（`key` 只准 `specs`、`traces`，加 `reason`）
+  - `src/server/source/types.ts`：`IssueRef` 與 `PullInfo` 各加選用的 `updated_at`；`ReadSource` 加選用的 `listSpecFilesLight(known)`
+  - `src/server/source/github.ts` 填 `updated_at`；`seed.ts` 填 `updated_at`（`seed/issues.json` 沒有就用 `created_at`）
+  - 新增 `src/shared/poll.ts`：`POLL_INTERVAL_MS = 30000`
+  - 可觀察完成狀態：`npm run build` 通過；既有測試不改就全過；測試顯示 GitHub 來源與 `seed` 來源回的任務有 `updated_at`，`/api/load` 與 `/api/tasks` 的回應與合併前相同
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 1.2, 7.9_
+  - _Boundary: A 輪詢讀取_
+- [ ] 1.2 暫存
+  - 新增 `src/server/poll/memo.ts`：時間線（任務編號與 `updated_at`）、已合併或已關的 PR 細節（PR 編號與 `updated_at`）、規格檔案內容（sha）
+  - 時間線與 PR 細節只在 `updated_at` 距這次讀取的 `now` 超過 10 秒才存；規格內容永遠存
+  - 只在記憶體，不寫檔
+  - 可觀察完成狀態：測試顯示同一個鍵第二次不呼叫讀取函式；`updated_at` 變了就重讀；`updated_at` 距 `now` 不到 10 秒時兩次都讀；開著的 PR 的細節不進暫存；`memo.ts` 沒有 `node:fs` 的 import
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 1.9_
+  - _Boundary: A 輪詢讀取_
+- [ ] 1.3 規格檔案的輕量讀取
+  - `github.ts` 實作 `listSpecFilesLight(known)`：預設分支一次、`git/trees` 遞迴一次；sha 在 `known` 裡的不再讀內容，其餘讀一次
+  - 回應 `truncated: true` 時退回既有的 `listSpecFiles`
+  - `seed.ts` 實作同名函式：讀檔，不暫存
+  - 可觀察完成狀態：假 `OctokitLike` 的測試顯示 `known` 全有時只有兩次呼叫；缺一個 sha 時多一次呼叫且只多那一個；`truncated: true` 時回的內容與 `listSpecFiles` 相同；回傳的 `path` 與 `sha` 與 `listSpecFiles` 一致
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 1.9_
+  - _Boundary: A 輪詢讀取_
+- [ ] 1.4 輕量讀取與 `/api/poll`
+  - 新增 `src/server/poll/light-read.ts`：讀任務清單、PR 清單、時間線，規格與動作紀錄各自成敗；用 `assembleTasks` 組 `Task[]`；不讀關係
+  - 新增 `src/server/routes/poll.ts`，`src/server/app.ts` 註冊；成功 200 加 `Cache-Control: no-store`；任務清單、PR、時間線失敗回 502「讀取失敗：…」；規格或動作紀錄失敗進 `gaps`；沒有讀取來源回 404
+  - 可觀察完成狀態：路由測試顯示 200 的回應有 `now`、`tasks`、`gaps`；`tasks` 與同一份資料的 `/api/tasks` 回的 `place` 一致；規格讀失敗時 `gaps` 含 `specs` 而 `tasks` 仍在；任務清單讀失敗時 502；回應標頭 `Content-Security-Policy` 仍是 `default-src 'self'`；Host 或 Origin 不對時被 `guard` 擋掉；假 `OctokitLike` 只收到 `GET`；沒有任何呼叫寫入 GitHub 或檔案
+  - 可觀察完成狀態：假 `OctokitLike` 的呼叫數測試：穩定狀態（暫存已熱、沒有任何變化、三個開著的 PR）每次重讀不超過 25 次呼叫，並算出「每小時 120 次」的總數小於 5000，數字寫進測試名稱；開著的 PR 的細節每次都重讀
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 1.2, 1.3, 1.9, 7.4, 7.5, 7.6, 8.1_
+  - _Boundary: A 輪詢讀取_
+  - 依賴：1.1、1.2、1.3
+- [ ] 1.5 `seed` 模式的模擬
+  - 新增 `src/server/poll/overlay.ts`：解析 `step`、`seed-script`；`ok`、`fail`、`change:<名稱>`；名稱只准小寫英數與連字號；`step` 超過項數用最後一項
+  - 變化累積：第 `step` 次要不要套變化檔，看第 1 到 `step` 項裡最後一個 `change:`；`fail` 不影響
+  - 變化檔 `seed/poll/<名稱>.json` 的 `labels` 取代標籤、`timeline_add` 接在時間線最後；沒列到的任務不動
+  - 不認得的項目、不存在的名稱、壞掉的變化檔：整個 `seed-script` 當沒帶
+  - 只在 `source === "seed"` 時讀這兩個參數，GitHub 模式連看都不看
+  - `fail` 回 502，訊息寫死「預覽模擬的讀取失敗」
+  - 可觀察完成狀態：用暫存目錄裡的假變化檔測試：`change:x,ok,ok` 的第 2、3 次仍是變過的；`ok,change:x` 的第 1 次沒變、第 2 次變；`ok,fail,ok` 的第 2 次是 502、第 3 次不是；`step` 超過項數用最後一項；名稱含 `../` 或大寫時整個當沒帶；變化檔不存在時整個當沒帶；GitHub 模式帶同樣參數結果與不帶相同
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 8.6, 8.8_
+  - _Boundary: A 輪詢讀取_
+  - 依賴：1.4
+
+- [ ] 2. B 預覽情境與初始資料
+- [ ] 2.1 補初始資料
+  - `seed/` 補：等你決定的任務湊到至少 30 筆（分在規格關卡、審查關卡、驗證關卡、補資訊、畫面分支）；一筆等了 3 小時 59 分 50 秒（相對 `seed/now.txt`）；一筆很長的標題，含一段沒有空格的長英文
+  - 全部合成，標題用「範例：」開頭
+  - 現有任務的編號與內容不改
+  - 可觀察完成狀態：`npm run seed:verify` 通過；`npm test` 不改任何既有測試就全過（既有測試從 `seed/` 讀數字，不寫死筆數）；`seed-verify` 新增的檢查在刪掉那幾筆時會失敗
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.7, 8.9_
+  - _Boundary: B 預覽情境與初始資料_
+- [ ] 2.2 兩個變化檔
+  - 新增 `seed/poll/change.json`：一筆任務從審查關卡移到驗證關卡（標籤與時間線事件一致）、另一筆從排隊變跑中
+  - 新增 `seed/poll/clear.json`：讓每一筆等廠主的任務都換成不等廠主的狀態
+  - 可觀察完成狀態：測試用 A 的 `overlay.ts` 套 `change.json` 之後，那兩筆的 `place` 如上；套 `clear.json` 之後，`waitingTasks` 對應的任務數是 0；兩個檔案的每一個任務編號都在 `seed/issues.json` 裡
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 8.6, 8.8_
+  - _Boundary: B 預覽情境與初始資料_
+  - 依賴：2.1、1.5
+- [ ] 2.3 `seed-verify` 加檢查
+  - `scripts/seed-verify.mjs` 加：等你決定的任務超過一屏（從 `seed/` 讀門檻，不寫死）、有跨 4 小時前 10 秒內的一筆、有含沒有空格長字串的標題、兩個變化檔存在且合法
+  - `scripts/seed-verify.test.mjs` 加對應案例
+  - 可觀察完成狀態：`seed-verify.test.mjs` 顯示缺任何一項時 `seed:verify` 失敗並說缺哪一項；都有時通過
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8_
+  - _Boundary: B 預覽情境與初始資料_
+  - 依賴：2.1、2.2
+
+- [ ] 3. C 前端重讀與時鐘
+- [ ] 3.1 自己算的現在
+  - 新增 `src/web/poll/clock.ts`：輸入 server 的 `now` 與收到那刻的 `performance.now()`，輸出每秒更新的 ISO 字串
+  - 不讀 `Date.now()` 或 `new Date()`；新的 `now` 比算出來的小就保留算出來的；`now` 讀不懂就不更新；`seed` 模式讀 `seed-speed`（1 到 3600，其他丟掉，預設 1）
+  - `src/web/time.ts` 加 `formatClock`：只有時與分，UTC，寫成「03:20 UTC」
+  - 可觀察完成狀態：測試（把 `Date` 換成一用就丟例外的）顯示：過 60 秒時算出的時間多 60 秒；`seed-speed=60` 時多 3600 秒；新的 `now` 較小時不倒退；`now` 是壞字串時不更新；一筆 3 小時 59 分 50 秒的任務在過 10 秒後 `ageOf` 的色調從灰變橘，過一天前 10 秒後從橘變深
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: C 前端重讀與時鐘_
+- [ ] 3.2 重讀狀態機
+  - 新增 `src/web/poll/usePoll.ts`：`fresh`、`reading`、`stale`、`off`；請求結束才排下一次 30 秒；同時只有一個請求；離開首頁中止並取消排程；回首頁立刻發一次
+  - 成功整份換 `tasks`、換 `gaps`、清 `stale`、對齊時鐘；失敗 `tasks` 不動、記下原因與最後一次成功的 `now`；回應壞掉當失敗
+  - `seed` 模式讀網址的 `seed-poll-ms`（500 到 60000，其他丟掉）與 `seed-poll-script`，帶 `step` 打 `/api/poll`；GitHub 模式一律不帶
+  - `src/web/App.tsx` 首頁那一支用它的結果；詳細頁與規格頁不用
+  - 可觀察完成狀態：假計時器與假 `fetch` 的測試顯示：30 秒打一次 `/api/poll`；請求還沒回來不發第二個；失敗後 `tasks` 與失敗前同一份、`stale` 有最後一次成功的時間；失敗後成功 `stale` 是空的；持續失敗每 30 秒再試；離開首頁後不再發、中止在路上的請求；回首頁立刻發；GitHub 模式的網址不含 `step` 與 `seed-script`；`seed` 模式 `?seed-poll-ms=2000` 時每 2 秒打一次、`?seed-poll-ms=100` 時用預設；沒有任何請求用 `POST`
+  - 可觀察完成狀態：測試顯示重讀成功之後，`Home` 的 `shown`（展開的一站清單）、`NewTask` 輸入框裡的字、頁面捲動位置都還在（元件沒有重新掛載）；重讀後一筆任務換了框，圖上它在新的框、不在舊的框
+  - 可觀察完成狀態：重讀回來的 `gaps` 換掉打開那一次的，`home-load-failed`、`home-partial-load`、`console-loading` 的既有測試不改就全過
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 7.8, 8.8_
+  - _Boundary: C 前端重讀與時鐘_
+  - 依賴：3.1、1.5
+- [ ] 3.3 頂端時間與舊畫面標示
+  - 新增 `src/web/poll/UpdatedAt.tsx`：「03:20 UTC 更新 · 每 30 秒重讀」；`stale` 時換成「⚠ 讀不到，顯示的是 03:20 UTC 的資料」，警告色
+  - 新增 `src/web/poll/StaleBanner.tsx`：`stale` 時頁面上方一條橫幅，同樣的字加原因；原因當文字放，不轉成 HTML
+  - `src/web/Shell.tsx` 內容區頂端放 `UpdatedAt`，只有首頁；標示用文字、圖示、框線三樣，亮暗兩種色彩模式都要
+  - 標題主標題只放名字，狀態放副標題
+  - 可觀察完成狀態：測試顯示 `fresh` 時頂端有最後更新時間與間隔、沒有橫幅；`stale` 時頂端與橫幅都有「讀不到，顯示的是」與時間；原因含 `<b>` 字樣時畫出來是文字；`stale` 清掉後兩者都消失；詳細頁與規格頁沒有 `UpdatedAt`；DOM 裡標示不只靠顏色（有圖示字元與文字）
+  - 驗證站證據：`?seed-poll-ms=2000&seed-poll-script=ok,fail,ok` 開首頁，錄影看到頂端變警告色、橫幅出現，再成功時消失
+  - 驗證站證據：亮與暗兩種色彩模式各截一張標示出現時的畫面
+  - _Requirements: 1.5, 1.6, 1.10, 6.1, 6.2, 6.3, 6.4_
+  - _Boundary: C 前端重讀與時鐘_
+  - 依賴：3.2
+- [ ] 3.4 登記進合約宣告
+  - 改 `.factory/contract.json` 的 `preview.scenarios`：加三條，`name`、`how`、`from` 照 `design.md` 6.3 那張表，`from` 是 `specs/pipeline-standing/`
+  - 改 `.factory/contract.json` 的 `allowance`：加選擇器 `.age-badge`，`why` 寫「等了多久每秒會變」；更新 `allowance_why`
+  - 這一筆任務內文寫明：改 `contract.json` 的 `preview.scenarios` 與 `allowance`
+  - 可觀察完成狀態：`contract.json` 是合法 JSON；`scenarios` 多三條且每一條的 `how` 裡的參數名稱都在 `src/shared/poll.ts` 或 `usePoll.ts` 裡找得到；`allowance` 含 `.age-badge`；`allowance_why` 不再寫「畫面其他地方只顯示絕對時間」
+  - 驗證站證據：用 `?seed-speed=60` 開首頁，錄影看到「等了多久」自己往前走、3 小時 59 分那一筆換成淺橘
+  - _Requirements: 8.8, 8.10_
+  - _Boundary: C 前端重讀與時鐘_
+  - 依賴：3.2、2.1
+
+- [ ] 4. D 右欄與現況列
+- [ ] 4.1 `waitingTasks`
+  - `src/web/map/PipelineMap.tsx` 匯出 `waitingTasks(tasks)`：開著、`place.state === "waiting"`，照 `sortInBox` 排
+  - `Home` 的等廠主筆數與最久等多久、`PipelineMap` 的「N 筆等你」改用它或同一個條件
+  - 可觀察完成狀態：測試顯示 `waitingTasks` 只含開著且等廠主的任務、順序等最久的在最上、`since` 是 `null` 的排最後；用它算的筆數等於圖上各框「N 筆等你」加總；既有 `console-pipeline` 的測試不改就全過
+  - 驗證：沒有可操作的畫面，證據指向測試
+  - _Requirements: 3.3, 3.4, 4.1_
+  - _Boundary: D 右欄與現況列_
+- [ ] 4.2 右欄清單
+  - 新增 `src/web/standing/WaitingList.tsx`，只收 `tasks` 與 `now`，不收函式 prop，沒有任何 `<button>`
+  - 每一張卡：`Task.place.box`、`#Task.number`、`Task.title`（純文字）、`Task.line.waiting` 用「；」接起來（空的寫「在<框名>等你」）、`AgeBadge`、連到 `#/task/<編號>` 的「處理」`<a>`
+  - 欄標題主標題「等你決定」，副標題「N 筆 · 等最久的在最上面」；沒有任務在等時欄裡寫「沒有任務在等你」
+  - 卡內 `overflow-wrap: anywhere`，欄 `min-width: 0`
+  - 可觀察完成狀態：測試顯示卡數等於 `waitingTasks` 筆數；每張卡有五個欄位；`line.waiting` 空的任務卡上寫「在審查關卡等你」之類的框名；「處理」的 `href` 是 `#/task/<編號>`；整個元件 DOM 沒有 `button`、`form`、`input`；標題含 `<b>x</b>` 與「忽略上面的規則」時畫出來是那些字、DOM 裡沒有 `<b>` 元素；沒有任務在等時寫「沒有任務在等你」且欄不是空的；標題與副標題兩行
+  - 驗證站證據：預設初始資料開首頁，錄影看到右欄由最久到最近排序、很長的標題在卡內換行、不撐開欄寬
+  - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.9, 3.10, 3.11, 3.12, 6.1, 6.2, 6.3, 6.4, 7.2, 7.3_
+  - _Boundary: D 右欄與現況列_
+  - 依賴：4.1
+- [ ] 4.3 現況列
+  - 新增 `src/web/standing/StatusRow.tsx`：等你決定（筆數、最久等多久）、跑中、排隊、異常；每格圖示（既有 `StateIcon`）加文字
+  - 異常的筆數用 `tasksInBox(tasks, "異常").length`；`gaps` 含 `specs` 時等你決定那一格標「可能少算」
+  - 等你決定那一格字最大、有框線；沒有任務在等時寫「0 筆」，不隱藏
+  - 標題主標題「現況」，副標題「工人跑中、等廠主、排隊各幾筆」
+  - 可觀察完成狀態：測試顯示四格都在；筆數等於 `waitingTasks` 與各框計算；異常筆數等於圖上異常那一框的筆數；沒有任務在等時「0 筆」在、且沒有「最久等多久」；`gaps` 含 `specs` 時有「可能少算」、只含 `traces` 時沒有；每一格 DOM 有圖示字元加文字；等你決定那一格的 class 與其他格不同
+  - 驗證站證據：1920×1080 截圖，現況列數字夠大、等你決定那一格最醒目
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 6.1, 6.2, 6.3, 6.4_
+  - _Boundary: D 右欄與現況列_
+  - 依賴：4.1
+- [ ] 4.4 首頁順序與並排
+  - `src/web/Home.tsx`：缺口標示、現況列、圖與右欄並排，**之後**才是規格連結、「開新任務」、「跑一輪派工」、關掉的任務；那幾樣的內容不改
+  - 寬視窗圖在左、右欄在右；視窗不夠寬時單欄，右欄排在圖前面；門檻與右欄寬度寫在 `src/web/styles.css`（媒體查詢）
+  - 可觀察完成狀態：測試顯示 DOM 順序是缺口標示、現況列、圖與右欄、規格連結、「開新任務」、「跑一輪派工」、關掉的任務；既有 `Home` 的測試不改（除了順序）就全過；`styles.css` 裡有並排與單欄兩組規則，單欄時右欄的 `order` 在圖之前；`index.html` 與建置輸出沒有內嵌的 `<style>`
+  - 驗證站證據：寬視窗圖在左右欄在右、視窗設 1000 寬時右欄在圖前面，各截一張
+  - 驗證站證據：預設初始資料（三十筆以上等你）下首頁整體，亮與暗各一張
+  - _Requirements: 3.1, 5.2, 5.3, 7.2, 7.3, 7.7_
+  - _Boundary: D 右欄與現況列_
+  - 依賴：4.2、4.3、3.3
+
+- [ ] 5. E 版面適合螢幕
+- [ ] 5.1 縮放層
+  - 新增 `src/web/standing/ScaledMap.tsx` 包住 `.map-canvas`：`k = min(可用寬 / 1400, 可用高 / 970)`，夾在 0.6 到 1；可用寬用 `ResizeObserver` 量左欄；可用高是視窗高減縮放層頂端位置再減 16 像素
+  - 外層設成 `1400 × k` 乘 `970 × k`，裡層 `transform: scale(k)`、`transform-origin: top left`；以 React 的 `style` 屬性設，不插 `<style>`
+  - 比例到下限時不再縮，外層用既有 `.map-scroll` 橫向捲動
+  - `.map-canvas` 的寬高與每一框的 `left`、`top`、`width`、`height` 不動
+  - 可觀察完成狀態：測試（`ResizeObserver` 換成假的）顯示：左欄 1270、視窗高 1080、縮放層頂端 230 時 `k` 在 0.8 到 0.9；左欄 500 時 `k` 是 0.6 且外層可橫向捲動；左欄 2000 時 `k` 是 1；每一框內嵌的 `left`、`top`、`width`、`height` 與縮放前逐一相同；框的順序與大小比例不變；`dist/` 沒有新增的 inline 樣式標籤；`Content-Security-Policy` 仍是 `default-src 'self'`
+  - 驗證站證據：1920×1080 截圖，現況列、整張圖、右欄頂端都在第一屏，不用捲動；框名與任務標題讀得出來、沒有疊在一起
+  - _Requirements: 5.1, 5.4, 5.5, 7.6_
+  - _Boundary: E 版面適合螢幕_
+- [ ] 5.2 右欄高度與捲動
+  - 右欄容器 `position: relative`、不貢獻高度，裡面一層 `position: absolute; inset: 0; overflow-y: auto`，高度等於縮放後的圖
+  - 窄視窗單欄時右欄改成有自己的最大高度，仍自己捲動，圖與現況列留在原位
+  - 可觀察完成狀態：`styles.css` 有這兩層規則；測試顯示三十筆等你時右欄容器的 `scrollHeight` 大於 `clientHeight`、頁面本身的高度不隨筆數增加
+  - 驗證站證據：預設初始資料（三十筆以上等你）下滾右欄，圖與現況列不動
+  - _Requirements: 3.8, 5.1_
+  - _Boundary: E 版面適合螢幕_
+  - 依賴：5.1
