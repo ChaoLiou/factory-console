@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>方案：關卡決定頁右欄的「容器有狀況」</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#d9dde3; --text:#1b1f24; --sub:#5b6470; --bad:#c92a2a; --warn:#e8590c; --gray:#868e96;
+    --log-bg:#11151a; --log-text:#d5dbe3; --log-dim:#7d8794; --log-bad:#ff8787; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171b; --card:#1d2227; --line:#343b43; --text:#e6e9ed; --sub:#9aa3ae; --log-bg:#0b0e11; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,"Noto Sans TC",sans-serif; }
+  .demo { background:#fff3bf; color:#5f3dc4; padding:8px 16px; font-size:12px; }
+  .demo b { margin-right:8px; }
+  .demo button { margin:2px 6px 2px 0; padding:3px 10px; border:1px solid #5f3dc4; background:#fff; color:#5f3dc4; border-radius:4px; cursor:pointer; font:inherit; }
+  .demo button[aria-pressed="true"] { background:#5f3dc4; color:#fff; }
+  .page { display:flex; flex-wrap:wrap; gap:16px; max-width:1100px; margin:20px auto; padding:0 16px; align-items:flex-start; }
+  .ghost { flex:1 1 420px; border:1px dashed var(--line); border-radius:8px; padding:14px; color:var(--sub); font-size:12px; min-height:360px; }
+  aside { flex:1 1 340px; max-width:400px; display:flex; flex-direction:column; gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .decide { border:2px solid var(--text); }
+  .decide h2 { margin:0 0 4px; font-size:17px; }
+  .decide button { width:100%; min-height:44px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); font:inherit; margin-top:8px; }
+  .decide button.primary { background:#1971c2; color:#fff; border:0; }
+  .alert { border:3px dashed var(--bad); }
+  .alert.warn { border-color:var(--warn); }
+  .head { display:flex; align-items:center; gap:8px; }
+  .dot { width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; color:#fff; font-size:12px; flex:none; background:var(--bad); }
+  .alert.warn .dot { background:var(--warn); }
+  h3 { margin:0; font-size:15px; }
+  .sub { color:var(--sub); font-size:12px; margin:0; }
+  .src { font-size:11px; color:var(--sub); border-left:3px solid var(--gray); padding-left:8px; margin:8px 0; }
+  .why { margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--bad); }
+  .alert.warn .why { color:var(--warn); }
+  .name { font-family:ui-monospace,Menlo,monospace; font-size:13px; word-break:break-all; margin-top:8px; }
+  .meta { color:var(--sub); font-size:12px; }
+  .log { background:var(--log-bg); color:var(--log-text); border-radius:6px; margin-top:6px; height:180px; overflow:auto; padding:8px 10px;
+    font:12px/1.45 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .log .dim { color:var(--log-dim); } .log .bad { color:var(--log-bad); }
+  .none { color:var(--sub); padding:6px 0; font-size:13px; }
+  a { color:#1971c2; font-size:13px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>方案頁的控制項，不是畫面的一部分：</b>
+  <span id="btns"></span>
+</div>
+
+<div class="page">
+  <div class="ghost">中間材料（#172 的事，這裡只是示意位置）。左欄是關聯任務。決定頁在審查、規格、驗證關卡與分辨站提問都是同一個排法。</div>
+  <aside>
+    <section class="card decide" aria-label="你的決定">
+      <h2>你的決定</h2>
+      <p class="sub">一次只作用在 PR #203。送出會在 GitHub 留一則 review。</p>
+      <button class="primary" type="button">送出評論</button>
+      <button type="button">↩ 退回實作，讓它重跑</button>
+    </section>
+    <section id="alert" class="card alert" aria-label="容器有狀況"></section>
+  </aside>
+</div>
+
+<script>
+const T = (m)=>`<span class="dim">${m}</span>`;
+const base = [
+  T("02:41:07")+" npm test -- trace-stats",
+  T("02:41:52")+" vitest: 214 passed",
+  T("02:42:10")+' <span class="bad">process exited, status failed</span>',
+  T("02:44:31")+" retry round 2",
+  T("02:58:02")+" risk note posted &lt;script&gt;alert(1)&lt;/script&gt; （顯示成純文字）",
+];
+const long = [];
+for (let i=1;i<=200;i++) long.push(T("03:"+String(i%60).padStart(2,"0")+":00")+" step "+i+" "+(i===120?"x".repeat(260):"ok"));
+const S = {
+  "容器失敗": { warn:false, sub:"容器失敗 · 1 個容器", src:true, why:["容器失敗：Docker 回報 fac-worker-203-review 是失敗"],
+    cs:[{n:"fac-worker-203-review",m:"審查 · 跑了 17 分鐘 · ✕ 失敗",log:base}] },
+  "讀不到 Docker": { warn:true, sub:"讀不到 Docker", src:true, why:["讀不到 Docker：socket 不存在。這不等於容器正常"], cs:[], note:"讀不到，所以不知道有沒有容器、有沒有失敗。" },
+  "只有上一輪失敗": { warn:true, sub:"第 1 輪失敗 · 沒有容器在跑", src:false, why:["第 1 輪失敗（取自動作紀錄）"], cs:[], note:"這一輪的容器已經不在，跑完的容器不留 log。" },
+  "三種同時": { warn:false, sub:"3 種狀況", src:true, why:["容器失敗：fac-worker-203-review","讀不到 Docker：只讀到上一次的畫面","第 1 輪失敗（取自動作紀錄）"],
+    cs:[{n:"fac-worker-203-review",m:"審查 · 跑了 17 分鐘 · ✕ 失敗",log:base}] },
+  "log 很長": { warn:false, sub:"容器失敗 · 1 個容器", src:true, why:["容器失敗：fac-worker-203-review"],
+    cs:[{n:"fac-worker-203-review-with-a-very-long-name-to-check-wrapping",m:"審查 · 跑了 2 小時 · ✕ 失敗",log:long,cut:"只顯示最後 200 行，共 4312 行"}] },
+  "還沒有輸出": { warn:false, sub:"容器失敗 · 1 個容器", src:true, why:["容器失敗：fac-worker-203-review"],
+    cs:[{n:"fac-worker-203-review",m:"審查 · 跑了 3 秒 · ✕ 失敗",log:null,empty:"還沒有輸出"}] },
+  "log 讀不到": { warn:false, sub:"容器失敗 · 1 個容器", src:true, why:["容器失敗：fac-worker-203-review"],
+    cs:[{n:"fac-worker-203-review",m:"審查 · 跑了 17 分鐘 · ✕ 失敗",log:null,empty:"log 讀不到：容器已被移除"}] },
+  "沒有狀況": null,
+};
+const el = document.getElementById("alert"), btns = document.getElementById("btns");
+function show(k){
+  [...btns.children].forEach(b=>b.setAttribute("aria-pressed", b.textContent===k));
+  const s = S[k];
+  if (!s) { el.classList.add("hidden"); el.innerHTML=""; return; }
+  el.classList.remove("hidden");
+  el.className = "card alert"+(s.warn?" warn":"");
+  const esc = x=>x.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  el.innerHTML =
+    `<div class="head"><span class="dot" aria-hidden="true">${s.warn?"!":"✕"}</span><div><h3>容器有狀況</h3><p class="sub">${esc(s.sub)}</p></div></div>`+
+    (s.src?`<p class="src">來自 Docker，不是 GitHub。只能看，不能啟動或停止。</p>`:"")+
+    `<ul class="why">${s.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`+
+    (s.note?`<p class="none">${esc(s.note)}</p>`:"")+
+    s.cs.map(c=>`<div class="name">${esc(c.n)}</div><div class="meta">${esc(c.m)}</div>`+
+      (c.cut?`<div class="meta">${c.cut}</div>`:"")+
+      (c.log?`<div class="log" tabindex="0" aria-label="log">${c.log.join("\n")}</div>`:`<div class="none">${esc(c.empty)}</div>`)).join("")+
+    `<a href="#">完整容器與動作紀錄 →</a>`;
+  const lg = el.querySelector(".log"); if (lg) lg.scrollTop = lg.scrollHeight;
+}
+Object.keys(S).forEach(k=>{ const b=document.createElement("button"); b.type="button"; b.textContent=k; b.onclick=()=>show(k); btns.appendChild(b); });
+show("容器失敗");
+</script>
+</body>
+</html>
