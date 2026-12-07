@@ -210,6 +210,7 @@ describe("seed-verify", () => {
       for (const i of issues) {
         const s = i.labels.filter((l) => STATUS.test(l));
         if (s.length === 1 && s[0] !== "fac-needs-spec") state[i.number] = s[0];
+        if (s.length === 0 && i.state === "open") state[i.number] = "（沒有）";
       }
       writeFileSync(join(dir, "dispatch-state.json"), JSON.stringify(state));
       const r = run(dir);
@@ -222,6 +223,27 @@ describe("seed-verify", () => {
 
   it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
     failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
+  });
+
+  it("拿掉有 30 個子任務的父任務就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if ((i.relations?.sub_issues ?? []).length >= 30) delete i.relations.sub_issues;
+      return d;
+    }, "sub_issues 至少 30 個");
+  });
+
+  it("父任務列的子任務編號有一個不在 issues 裡就失敗並指出", () => {
+    failsWith((d) => {
+      d.issues = d.issues.filter((i) => i.relations?.parent === undefined || (i.relations.sub_issues ?? []).length > 0 || i.number !== d.issues.find((p) => (p.relations?.sub_issues ?? []).length >= 30).relations.sub_issues[0]);
+      return d;
+    }, "sub_issues 至少 30 個");
+  });
+
+  it("拿掉內文超過 8 行的任務就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if (i.body.split("\n").length > 8) i.body = "一行";
+      return d;
+    }, "內文超過 8 行");
   });
 
   it("seed/now.txt 不是 ISO 8601 就失敗並寫出檔名", () => {
