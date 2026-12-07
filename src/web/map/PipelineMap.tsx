@@ -1,8 +1,10 @@
 import { UnstyledButton } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Box, Task } from "../../shared/model.ts";
+import { compareSeverity } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { BANDS, CELLS, LINES, MAP_HEIGHT, MAP_WIDTH, type Cell } from "./layout.ts";
+import { ScaledMap } from "../standing/ScaledMap.tsx";
 import { TaskLink } from "./StationList.tsx";
 
 // 每一框自己的圖示。SVG path，照定版畫面。
@@ -26,8 +28,8 @@ const ICON: Record<Exclude<Box, "異常">, string> = {
 
 const RANK = { running: 0, waiting: 1, queued: 2 } as const;
 
-// 框內順序：跑中、等廠主、排隊。等廠主照 since 由早到晚，找不到 since 的排最後。
-export function sortInBox(a: Task, b: Task): number {
+// 現有的順序，不看等級：跑中、等廠主、排隊。等廠主照 since 由早到晚，找不到 since 的排最後。
+export function compareSince(a: Task, b: Task): number {
   const pa = a.place;
   const pb = b.place;
   if (pa === null || pb === null) return a.number - b.number;
@@ -40,8 +42,19 @@ export function sortInBox(a: Task, b: Task): number {
   return a.number - b.number;
 }
 
+// 框內順序：先等級由高到低，同級再照 compareSince。
+export function sortInBox(a: Task, b: Task): number {
+  return compareSeverity(a.severity, b.severity) || compareSince(a, b);
+}
+
 export function tasksInBox(tasks: Task[], box: Box): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.box === box).sort(sortInBox);
+}
+
+// 等廠主的任務：開著、place.state 是 waiting，照 compareSince 排（等最久的在最上，不看等級）。
+// 右欄清單、現況列、圖的標題都用它，筆數因此一定相同。
+export function waitingTasks(tasks: Task[]): Task[] {
+  return tasks.filter((t) => t.state === "open" && t.place?.state === "waiting").sort(compareSince);
 }
 
 function BoxView({
@@ -102,7 +115,7 @@ export function PipelineMap({
 }): ReactNode {
   const anomaly = tasksInBox(tasks, "異常");
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
-  const waiting = open.filter((t) => t.place?.state === "waiting").length;
+  const waiting = waitingTasks(tasks).length;
   return (
     <section id="open" aria-label="產線圖" className="pipeline-map">
       <Heading title="產品產線" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} />
@@ -114,7 +127,7 @@ export function PipelineMap({
           ))}
         </div>
       )}
-      <div className="map-scroll">
+      <ScaledMap>
         <div className="map-canvas" style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
           {BANDS.map((b) => (
             <div key={b.row} className={`map-band ${b.row}`} style={{ top: b.y, height: b.h }}>
@@ -140,7 +153,7 @@ export function PipelineMap({
             <BoxView key={c.box} cell={c} tasks={tasksInBox(tasks, c.box)} now={now} onPick={onPick} />
           ))}
         </div>
-      </div>
+      </ScaledMap>
     </section>
   );
 }

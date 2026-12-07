@@ -15,6 +15,8 @@ import type {
 interface SeedIssue extends IssueRef {
   timeline: TimelineEvent[];
   relations?: Partial<RawRelations>;
+  // 預覽用：getRelations 對這一筆丟例外，別筆不受影響。
+  relations_fail?: boolean;
 }
 interface SeedPull extends PullInfo {
   diff: string;
@@ -81,14 +83,17 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
 
   const source: ReadSource = {
     async listTasks() {
-      return issues().map(({ timeline: _t, relations: _r, ...issue }) => ({
+      return issues().map(({ timeline: _t, relations: _r, relations_fail: _f, ...issue }) => ({
         ...issue,
         updated_at: issue.updated_at ?? issue.created_at,
       }));
     },
     async getRelations(number): Promise<RawRelations> {
       await pause();
-      const r = issues().find((i) => i.number === number)?.relations;
+      const found = issues().find((i) => i.number === number);
+      // 訊息寫死，不含路徑與憑證。
+      if (found?.relations_fail === true) throw new Error("預覽模擬的關係讀取失敗");
+      const r = found?.relations;
       const nums = (v: unknown): number[] => (Array.isArray(v) ? v.filter((n): n is number => typeof n === "number") : []);
       return {
         ...(typeof r?.parent === "number" ? { parent: r.parent } : {}),

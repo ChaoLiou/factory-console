@@ -157,7 +157,8 @@ describe("seed-verify", () => {
     ["三張主單依序衍生", [195]],
     ["衍生自一張開著的任務", [196]],
     ["只有一筆的脈絡", [197]],
-    ["已關的子單而主單還開著", [117, 199, ...Array.from({ length: 30 }, (_, k) => 130 + k)]],
+    // #212、#230–#250 是 gate-related-tasks 補的關聯，也是已關的子單而主單還開著。
+    ["已關的子單而主單還開著", [117, 199, 212, ...Array.from({ length: 30 }, (_, k) => 130 + k), ...Array.from({ length: 21 }, (_, k) => 230 + k)]],
   ];
   for (const [name, numbers] of historyCases) {
     it(`缺已完成頁的「${name}」就失敗並指出缺哪一種`, () => {
@@ -201,7 +202,9 @@ describe("seed-verify", () => {
   // #204–#210 是 task-severity 補的等級初始資料：207 在待決定框，其餘在實作框。
   const ADDED_SEV_QUEUED = [204, 205, 206, 208, 209, 210];
   const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207]; // 待決定
-  const ADDED_ALL = [...ADDED_QUEUED, ...ADDED_SEV_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+  // #211–#219 是 gate-related-tasks 補的關聯任務：帶 fac-ready 的在實作框。
+  const ADDED_RELATED_QUEUED = [211, 213, 214, 215, 216, 217, 219];
+  const ADDED_ALL = [...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
   const dropIssues = (numbers) => (d) => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
@@ -226,7 +229,7 @@ describe("seed-verify", () => {
       return d;
     }],
     ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
-    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED, ...ADDED_SEV_QUEUED])],
+    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
@@ -264,8 +267,8 @@ describe("seed-verify", () => {
   });
 
   it("沒有含長字串的標題就失敗", () => {
-    // #126、#190、#210 是別的任務補的長標題，標題也沒有空格，四筆要一起拿掉。
-    failsWith(dropIssues([126, 164, 190, 210]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+    // #126、#190、#210、#219 是別的任務補的長標題，標題也沒有空格，五筆要一起拿掉。
+    failsWith(dropIssues([126, 164, 190, 210, 219]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
   });
 
   // task-severity B2：等級的初始資料。拿掉一種，要失敗並指出缺哪一種。
@@ -389,6 +392,90 @@ describe("seed-verify", () => {
     }, "內文超過 8 行");
   });
 
+  // 關卡上的任務的關聯（specs/gate-related-tasks R3）：每一種拿掉都要失敗並指出。
+  const byNum = (d, n) => d.issues.find((i) => i.number === n);
+  const ALL_RELATED = [211, 212, 213, 214, 215, 216, 217, 218, 219, ...Array.from({ length: 21 }, (_, k) => 230 + k)];
+  const relCases = [
+    ["規格關卡：有父任務也有子任務", (d) => void delete byNum(d, 103).relations.parent],
+    ["審查關卡：被還開著的任務擋住，也擋住別人", (d) => void delete byNum(d, 109).relations.blocked_by],
+    ["驗證關卡：被別的任務提到", (d) => void delete byNum(d, 110).relations.mentioned_by],
+    [
+      "補資訊或待決定：有關聯",
+      (d) => {
+        delete byNum(d, 104).relations;
+        delete byNum(d, 105).relations;
+      },
+    ],
+    [
+      "關卡上：沒有任何關聯",
+      (d) => {
+        // 關卡上沒有關聯的不只 #166：#114、#160–#162、#167、#169 也沒有，一起補上。
+        for (const n of [114, 160, 161, 162, 166, 167, 169]) byNum(d, n).relations = { mentioned_by: [101] };
+      },
+    ],
+    [
+      "關卡上：關聯超過二十筆",
+      (d) => {
+        d.issues = d.issues.filter((i) => !(i.number >= 230 && i.number <= 250));
+        byNum(d, 168).relations.sub_issues = [217, 218, 219, 9001];
+      },
+    ],
+    [
+      "關聯裡：編號不在任務清單裡",
+      (d) => {
+        for (const i of d.issues) {
+          for (const k of ["sub_issues", "blocked_by", "mentioned_by"]) if (i.relations?.[k]) i.relations[k] = i.relations[k].filter((n) => n !== 9001);
+        }
+      },
+    ],
+    [
+      "關聯裡：已關掉",
+      (d) => {
+        for (const i of d.issues) if (ALL_RELATED.includes(i.number)) i.state = "open";
+      },
+    ],
+    ["關聯裡：沒有內文", (d) => void (byNum(d, 217).body = "有內文")],
+    [
+      "關聯裡：沒有標籤事件",
+      (d) => {
+        // #230–#250 的時間線也只有「關掉」，一起補一筆標籤事件。
+        for (const n of [218, ...Array.from({ length: 21 }, (_, k) => 230 + k)]) {
+          byNum(d, n).timeline.push({ type: "labeled", label: "fac-ready", at: "2026-11-30T10:10:00Z", actor: "seed-owner" });
+        }
+      },
+    ],
+    ["關聯裡：標題與內文都很長", (d) => void (byNum(d, 219).title = "範例：短標題")],
+    [
+      "關聯裡：時間線有標籤事件，其中有停靠點標籤",
+      (d) => {
+        for (const n of [211, 214, 216, 219]) for (const e of byNum(d, n).timeline) if (e.label === "fac-needs-info" || e.label === "fac-needs-decision") e.label = "fac-triage";
+      },
+    ],
+    ["一筆互相擋住（既被它擋住、也擋住它）", (d) => void delete byNum(d, 214).relations.blocked_by],
+    ["關卡上一筆關係讀不到（relations_fail）", (d) => void delete byNum(d, 167).relations_fail],
+  ];
+  for (const [name, mutate] of relCases) {
+    it(`缺關卡上關聯的「${name}」就失敗並指出`, () => {
+      failsWith((d) => {
+        mutate(d);
+        return d;
+      }, `關卡上的任務的關聯沒有「${name}」這一種`);
+    });
+  }
+
+  it("通過時輸出列出關卡上關聯的各種情況", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    for (const [name] of relCases) expect(r.stdout).toContain(`✓ ${name}`);
+  });
+
+  it("relations_fail 放在不是關卡上的任務就失敗", () => {
+    failsWith((d) => {
+      byNum(d, 102).relations_fail = true;
+      return d;
+    }, "relations_fail 只能放在關卡上的任務");
+  });
+
   it("seed/now.txt 不是 ISO 8601 就失敗並寫出檔名", () => {
     const dir = copySeed();
     try {
@@ -407,7 +494,7 @@ describe("seed-verify", () => {
     ["一站至少 12 輪", ["t112-implement-many-rounds.json"]],
     ["失敗至少 2 輪的一站", ["t112-implement-many-rounds.json"]],
     ["token 偏高的一輪", ["t102-high-tokens-and-cost.json", "t126-duration-and-tokens-high.json"]],
-    ["被擋過的一輪", ["t103-blocked-round.json"]],
+    ["被擋過的一輪", ["t103-blocked-round.json", "t112-implement-many-rounds.json"]],
     ["時間偏高但 token 不高的一輪", ["t125-duration-high-tokens-normal.json"]],
     ["token 與時間都偏高的一輪", ["t126-duration-and-tokens-high.json"]],
     ["缺時間的一輪", ["t127-duration-missing.json"]],

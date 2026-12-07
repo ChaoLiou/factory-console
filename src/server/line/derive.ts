@@ -1,4 +1,4 @@
-import { STATIONS, type DispatchRecord, type Line, type LabelEvent, type PathNode, type Station, type StationView } from "../../shared/model.ts";
+import { STATIONS, type DispatchRecord, type Line, type LabelEvent, type PathNode, type Station, type StationView, type WaitingItem } from "../../shared/model.ts";
 import { summarize } from "../local/trace-stats.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import type { IssueRef, PullInfo, TimelineEvent } from "../source/types.ts";
@@ -14,6 +14,7 @@ export interface LineInput {
   table: DispatchTable;
   dispatch: DispatchRecord | undefined;
   waiting: string[];
+  waiting_items: WaitingItem[];
   // 工廠的工人留言用的帳號。認不出來就是 null，沒有人的留言算證據。
   account: string | null;
   // 這一次請求讀好的動作紀錄索引。同一次請求的每一筆任務共用一份。
@@ -170,5 +171,6 @@ export function deriveLine(input: LineInput): Line {
     anomaly_reasons: reasons,
     unknown_labels: unknown,
     waiting,
+    waiting_items: input.waiting_items,
   };
 }

@@ -2,8 +2,8 @@
 
 依賴順序：G1 → G2 → G3 → G4。G4 另外要等 #172 關掉（決定頁做完）。
 
-- [ ] 1. 判斷狀況
-- [ ] 1.1 寫 `gateAlerts` 純函式
+- [x] 1. 判斷狀況
+- [x] 1.1 寫 `gateAlerts` 純函式
   - 新增 `src/shared/gate-alert.ts`：`gateAlerts(task, state)`，`state` 是 `useContainers` 的 `ContainersState`；回傳 `GateAlert[]`，順序固定：容器失敗、讀不到 Docker、第 N 輪失敗
   - 第 N 輪失敗只看 `task.line.stations` 裡 `current` 為真的那一站；`trace` 為 `null`、`rounds` 為空、最後一輪是 `success` 或 `other`，都不成立
   - `stale` 不是 `null` 時當成讀不到 Docker；`loading` 時只判第三種
@@ -46,12 +46,13 @@
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
   - _Boundary: G3 初始資料_
 
-- [ ] 4. 掛上決定頁右欄
-- [ ] 4.1 把 `GateContainerAlert` 放進「你的決定」下面
+- [x] 4. 掛上決定頁右欄
+- [x] 4.1 把 `GateContainerAlert` 放進「你的決定」下面
   - 先找 #172 的決定頁右欄檔案；找不到右欄就停下來回報，不猜
   - 在「你的決定」下面放 `<GateContainerAlert task={task} />`；規格、審查、驗證三個關卡與分辨站提問都放
   - 不動產線圖
   - 可觀察完成狀態：決定頁的元件測試確認四種決定頁都渲染這一塊，且它在「你的決定」之後；無狀況的任務，決定頁的 DOM 裡沒有「容器有狀況」；產線圖相關檔案 `git diff` 為空；`npm test`、`npm run build`、`npm run check:secrets` 通過
   - 驗證站證據：開三種狀況各一筆、三種同時一筆、都沒有的一筆；切暗色模式；log 往上捲不被拉回；決定按鈕在這一塊出現與消失之間位置不動
+  - _偏離原計畫：#172 已在 `DecisionLayout` 右欄留好 `data-slot="alert"`，所以給 `DecisionLayout` 加可選的 `alert` 屬性，由 `DetailPage` 傳入 `<GateContainerAlert task={task} />`，沒有另找右欄檔案。「待決定」「補資訊」框也走同一個版面，一併掛上_
   - _Requirements: 2.1, 2.2, 2.3, 2.5, 5.6, 5.8_
   - _Boundary: G4 掛上決定頁右欄_

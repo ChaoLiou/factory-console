@@ -46,8 +46,8 @@
   - _Requirements: 6.6_
   - _Boundary: B2 初始資料與預覽情境_
 
-- [ ] 3. B3 等級標示
-- [ ] 3.1 `SeverityBadge` 與排序
+- [x] 3. B3 等級標示
+- [x] 3.1 `SeverityBadge` 與排序
   - 新增 `src/web/severity/SeverityBadge.tsx`：吃 `SeverityView`，畫圖示加名字；`null` 寫「還沒分級」，與「一般」的文字、外框都不同
   - `src/web/map/PipelineMap.tsx` 的 `sortInBox`：先 `compareSeverity`，再用現有的順序；匯出一個只看 `since` 的比較
   - `src/web/Home.tsx` 的 `oldest` 改用只看 `since` 的比較
@@ -58,7 +58,8 @@
   - 可觀察完成狀態：標籤名稱含 `<script>` 的 `SeverityView.labels` 渲染成純文字，DOM 裡沒有 `script` 元素
   - _Requirements: 2.4, 3.2, 3.3, 4.4, 5.2, 5.3, 5.5_
   - _Boundary: B3 等級標示_
-- [ ] 3.2 產線圖任務卡、現況列、詳細頁
+  - _偏離原計畫：任務與 design 寫 `Home.tsx` 的 `oldest`，實際在 `src/web/standing/StatusRow.tsx`。`oldest` 取自 `waitingTasks()`，所以 `waitingTasks` 改用 `compareSince`（右欄「等你決定」清單順序因此不變，等級排序留給 B4）；`sortInBox` 只給框內用。_
+- [x] 3.2 產線圖任務卡、現況列、詳細頁
   - `TaskLink` 帶 `SeverityBadge`，標示佔固定一格，標題長時標題縮、標示不縮
   - `Home.tsx` 現況列加「重大」格：筆數與其中等廠主的筆數，標題是主標題加副標題
   - `DetailPage.tsx` 的 `Top` 加等級與兩軸說明；矛盾時列出 `severity.labels`
@@ -72,9 +73,10 @@
   - 驗證站證據：詳細頁錄到一筆重大的任務與那筆矛盾的任務
   - _Requirements: 1.6, 2.1, 2.3, 2.5, 2.7, 2.8, 2.9, 3.1, 3.2, 3.4, 4.3, 5.1, 5.4_
   - _Boundary: B3 等級標示_
+  - _偏離原計畫：「重大」格在 `StatusRow.tsx`，不在 `Home.tsx`。現況列從四格變五格，`standing.test.tsx` 與 `LoadGapBanner.test.tsx` 的格數斷言與 `Home.test.tsx` 的框內順序期望照新規格改，舊測試的任務資料補 `severity`。為了測 `Top`，把它從 `DetailPage.tsx` 匯出。_
 
-- [ ] 4. B4 兩份清單
-- [ ] 4.1 「等你決定」清單帶等級並依等級排序
+- [x] 4. B4 兩份清單
+- [x] 4.1 「等你決定」清單帶等級並依等級排序
   - 在 #170 做出來的「等你決定」清單，每一張卡加 `SeverityBadge`
   - 它的排序改成與 `sortInBox` 同一個比較，不另寫一份
   - 可觀察完成狀態：元件測試：清單每一張卡都有等級標示；清單的順序是等級由高到低、同級等最久的在前、還沒分級的在所有已分級之後
@@ -82,9 +84,11 @@
   - 驗證站證據：預覽首頁錄到「等你決定」清單裡重大的在最上面，還沒分級的在最下面
   - _Requirements: 2.2, 2.4, 3.3, 5.5_
   - _Boundary: B4 兩份清單_
-- [ ] 4.2 已完成清單每一列顯示等級
+  - _偏離原計畫：「等你決定」清單是 `src/web/standing/WaitingList.tsx`。`waitingTasks` 仍照 `compareSince`（現況列的「最久」要用），清單自己再用 `sortInBox` 排一次，沒有另寫比較。_
+- [x] 4.2 已完成清單每一列顯示等級
   - 在 #176 做出來的已完成清單，每一列加 `SeverityBadge`，排序照 #176 現有的，不動
   - 可觀察完成狀態：元件測試：已完成清單每一列都有等級標示，順序與加之前一樣
   - 驗證站證據：預覽的已完成清單錄到各列的等級
   - _Requirements: 2.6, 5.5_
   - _Boundary: B4 兩份清單_
+  - _偏離原計畫：已完成清單是 `src/web/history/ThreadTable.tsx`。`SourceTask` 與 `HistoryTask` 多帶 `severity`，排序沒動。_

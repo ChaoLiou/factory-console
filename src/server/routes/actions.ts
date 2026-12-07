@@ -3,6 +3,7 @@
 // 跑派工（B8）不在這裡。
 import type { Context, Hono } from "hono";
 import type { EventResult, Task } from "../../shared/model.ts";
+import { RETRIAGE_LABELS } from "../../shared/triage-labels.ts";
 import type { EventContext } from "../events/context.ts";
 import { KIND_LABELS, STALE } from "../events/labels.ts";
 import * as writer from "../events/writer.ts";
@@ -12,14 +13,8 @@ import { loadTask, type LineContext } from "./read.ts";
 
 export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 
-// 分辨站貼得出的五個狀態標籤。改判只認這五個。
-export const RETRIAGE_LABELS: readonly string[] = [
-  "fac-ready",
-  "fac-needs-spec",
-  "fac-needs-info",
-  "fac-needs-decision",
-  "fac-wont-do",
-];
+// RETRIAGE_LABELS 搬到 src/shared/，前端共用同一份。這裡照舊匯出。
+export { RETRIAGE_LABELS };
 // fac-needs-decision 的任務只給這兩個。照 fac-triage 第 4 節的狀態轉換表。
 export const DECISION_LABELS: readonly string[] = ["fac-triage", "fac-wont-do"];
 

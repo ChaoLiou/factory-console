@@ -121,6 +121,30 @@ describe("seed/traces 在預覽（seed 模式）裡", () => {
     expect(trace((await tasks()).get(106), "分辨")?.rounds[0]?.tools).toEqual([]);
   });
 
+  it("#112 實作站 13 輪裡，3 輪帶工具呼叫（1、2、3 筆），其餘 10 輪是空的，輪的其他欄位不變", async () => {
+    const rounds = trace((await tasks()).get(112), "實作")?.rounds ?? [];
+    expect(rounds).toHaveLength(13);
+    const counts = rounds.map((r) => r.tools.length);
+    expect(counts.some((n) => n === 1)).toBe(true);
+    expect(counts.some((n) => n >= 2)).toBe(true);
+    expect(counts.some((n) => n === 0)).toBe(true);
+    expect(counts.filter((n) => n > 0)).toHaveLength(3);
+    const tools = rounds.flatMap((r) => r.tools);
+    expect(tools).toHaveLength(6);
+    expect(tools.some((x) => x.denied)).toBe(true);
+    expect(tools.some((x) => x.input_truncated)).toBe(true);
+    for (const r of rounds) expect(r.blocked).toBe(r.tools.filter((x) => x.denied).length);
+
+    expect(rounds.map((r) => r.tokens)).toEqual([82000, 91000, 76000, 88000, 70000, 95000, 83000, 79000, 90000, 85000, 77000, 92000, 81000]);
+    expect(rounds.map((r) => r.cost)).toEqual([0.55, 0.61, 0.5, 0.58, 0.48, 0.64, 0.56, 0.52, 0.6, 0.57, 0.51, 0.62, 0.54]);
+    expect(rounds.map((r) => r.result)).toEqual([
+      "success", "success", "success", "failure", "failure", "success", "other",
+      "success", "failure", "success", "success", "success", "success",
+    ]);
+    expect(rounds.map((r) => r.model)).toEqual(rounds.map((_, i) => (i === 6 ? "example-model-b" : "example-model-a")));
+    expect(rounds.map((r) => r.duration_ms)).toEqual(rounds.map(() => 300_000));
+  });
+
   it("不屬於八站的 skill 被丟掉，壞檔不出現在任何一站", async () => {
     const all = await tasks();
     for (const s of all.get(107)?.line.stations ?? []) expect(s.trace).toBeNull();

@@ -1,0 +1,23 @@
+import type { ReactNode } from "react";
+import { formatClock } from "../time.ts";
+import type { Stale } from "./usePoll.ts";
+
+export const staleText = (at: string): string => `⚠ 讀不到，顯示的是 ${formatClock(at)} 的資料`;
+
+// 首頁頂端一行：最後一次成功讀到的時間與重讀間隔；讀不到時換成警告。
+// 文字、圖示、框線三樣一起，不只靠顏色。
+export function UpdatedAt({ lastOk, intervalMs, stale }: { lastOk: string | null; intervalMs: number; stale: Stale | null }): ReactNode {
+  if (stale !== null) {
+    return (
+      <p className="updated-at updated-at-stale" role="status">
+        {staleText(stale.at)}
+      </p>
+    );
+  }
+  const secs = intervalMs / 1000;
+  return (
+    <p className="updated-at" role="status">
+      {lastOk === null ? "還沒有讀到時間" : `${formatClock(lastOk)} 更新`} · 每 {secs} 秒重讀
+    </p>
+  );
+}

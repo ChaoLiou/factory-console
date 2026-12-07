@@ -9,8 +9,14 @@
       {"name": "一類資料讀取失敗：規格", "how": "seed 模式，網址加 ?seed-fail=specs", "from": "specs/home-load-failed/"},
       {"name": "一類資料讀取失敗：動作紀錄", "how": "seed 模式，網址加 ?seed-fail=traces", "from": "specs/home-load-failed/"},
       {"name": "兩類都讀取失敗", "how": "seed 模式，網址加 ?seed-fail=specs,traces", "from": "specs/home-load-failed/"},
+      {"name": "重讀的間隔縮短", "how": "seed 模式，網址加 ?seed-poll-ms=2000", "from": "specs/pipeline-standing/"},
+      {"name": "重讀變了、讀不到、變回來", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,fail,ok；沒有任務在等你用 change:clear", "from": "specs/pipeline-standing/"},
+      {"name": "等了多久加速往前走", "how": "seed 模式，網址加 ?seed-speed=60", "from": "specs/pipeline-standing/"},
       {"name": "沒有任何重大的任務", "how": "seed 模式，網址加 ?seed-severity=no-major", "from": "specs/task-severity/"},
-      {"name": "通知：新到好幾筆", "how": "`seed` 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:arrivals`", "from": "specs/gate-notify/"}
+      {"name": "一筆任務的關係讀不到", "how": "seed 模式，開那一筆（見 seed/ 裡標 relations_fail 的任務）", "from": "specs/gate-related-tasks/"},
+      {"name": "整份關係沒有憑證", "how": "seed 模式，網址加 ?seed-fail=relations-no-credential", "from": "specs/gate-related-tasks/"},
+      {"name": "通知：新到好幾筆", "how": "`seed` 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:arrivals`", "from": "specs/gate-notify/"},
+      {"name": "#112 有帶工具呼叫的輪次", "how": "seed 模式，開 #112 的詳細頁，實作站的動作紀錄表：第 2 輪 1 筆、第 4 輪 2 筆（1 筆被擋）、第 6 輪 3 筆（1 筆輸入很長），展開那幾列。第 1 輪展開是空的", "from": "specs/seed-tool-calls/"}
     ]
   },
   "seed": {
@@ -37,7 +43,12 @@
       "kind": "selector",
       "value": ".loading-screen",
       "why": "讀取畫面的秒數與百分比每次都不同"
+    },
+    {
+      "kind": "selector",
+      "value": ".age-badge",
+      "why": "等了多久每秒會變"
     }
   ],
-  "allowance_why": "三項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比。畫面其他地方只顯示絕對時間，沒有動畫與隨機排序"
+  "allowance_why": "四項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比、等了多久的標籤（每秒會變）。頂端的更新時間在 seed 模式是固定的 seed/now.txt，不用列。沒有動畫與隨機排序"
 }

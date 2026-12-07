@@ -200,6 +200,12 @@ describe("useLoad：runLoad 轉送 seed-fail", () => {
     expect(await urlFor("?seed-fail=specs&seed-severity=no-major")).toBe("/api/load?seed-fail=specs&seed-severity=no-major");
   });
 
+  it("?seed-fail=relations-no-credential：帶過去，可與其他值並存", async () => {
+    expect(await urlFor("?seed-fail=relations-no-credential")).toBe("/api/load?seed-fail=relations-no-credential");
+    expect(await urlFor("?seed-fail=specs,relations-no-credential")).toBe("/api/load?seed-fail=specs,relations-no-credential");
+    expect(await urlFor("?seed-fail=relations-no-credential,pulls")).toBe("/api/load?seed-fail=relations-no-credential");
+  });
+
   it("不認得的值丟掉：全不認得就打 /api/load，混著只留認得的", async () => {
     expect(await urlFor("?seed-fail=relations")).toBe("/api/load");
     expect(await urlFor("?seed-fail=relations,traces")).toBe("/api/load?seed-fail=traces");

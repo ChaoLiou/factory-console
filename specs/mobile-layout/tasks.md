@@ -58,32 +58,34 @@
   - _Requirements: 1.4, 1.6_
   - _Boundary: C. 手機外殼_
 
-- [ ] 4. D. 等你決定清單
-- [ ] 4.1 初始資料補長標題
+- [x] 4. D. 等你決定清單
+- [x] 4.1 初始資料補長標題
   - `seed/issues.json` 補一筆在等廠主的開著的任務，標題 80 字以上；已經有這樣的一筆就不補
+  - _偏離原計畫：沒有補。#164 已經是開著、帶 `fac-needs-decision`、標題 80 字以上的一筆，照「已經有就不補」略過_
   - 不改別筆；`npm run seed:verify` 與現有「從 `seed/` 讀、不寫死筆數」的測試通過
   - 可觀察完成狀態：`seed/issues.json` 有一筆開著、`line.waiting` 不空、標題 80 字以上的任務；`npm run seed:verify` 通過
   - _Requirements: 2.9_
   - _Boundary: D. 等你決定清單_
-- [ ] 4.2 `waiting_items` 欄位
+- [x] 4.2 `waiting_items` 欄位
   - `src/shared/model.ts` 加 `WaitingItem`（`kind`、`text`、`gate?`）與 `Line.waiting_items`
   - `waiting.ts` 同時產出 `waiting_items`，與 `waiting` 同長同序；`fac-needs-info` 是 `triage-question`，規格有一道 generated 為 true 且 approved 為 false 是 `spec-gate` 並帶 `gate`，其他一律 `other`
   - `derive.ts` 把它放進 `Line`；電腦版畫面不改
   - 可觀察完成狀態：測試顯示每一筆任務的 `waiting_items` 與 `waiting` 長度相同、`text` 逐一相同；三種 kind 各有一個例子；沒見過的標籤得到 `other`；`npm test` 與 `npm run build` 通過
   - _Requirements: 2.1, 2.2_
   - _Boundary: D. 等你決定清單_
-- [ ] 4.3 手機首頁
+- [x] 4.3 手機首頁
   - 新增 `MobileHome.tsx`，用電腦版首頁同一份 `tasks`、同一個過濾（`line.waiting.length > 0`）、`PipelineMap.tsx` 的 `sortInBox` 排序
   - 卡片：種類、等待時間（`src/web/time.ts`）、編號與標題、一句要做什麼；標題折行
   - `spec-gate` 連 `#/m/spec/<功能名稱>`，找不到對應的 `SpecFeature` 就當 `other`；`triage-question` 連 `#/m/answer/<任務編號>`；`other` 寫「回電腦做」，沒有連結也沒有按鈕
   - 沒有任何一筆寫「沒有等你決定的」；`tasks` 那一類讀取失敗寫失敗與原因，不畫成空清單
   - 可觀察完成狀態：元件測試顯示卡片數量等於電腦版 `line.waiting.length > 0` 的任務數；順序與 `sortInBox` 相同；`other` 卡片沒有 `a` 與 `button`；空清單文字、讀取失敗文字（含原因）、長標題完整出現在畫面上
   - 驗證站證據：視窗設成 390 像素寬，錄首頁：有卡片、點規格關卡卡片、點提問卡片、「回電腦做」卡片、長標題那一筆
+  - _偏離原計畫：`spec-gate` 要連的功能名稱，從 `/api/specs` 列表的 `name` 與 `issue` 對（同 `useSpec`），不是讀每個 `SpecFeature` 全文；對不到或讀不到列表就當 `other`_
   - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
   - _Boundary: D. 等你決定清單_
 
-- [ ] 5. E. 手機規格關卡
-- [ ] 5.1 規格關卡畫面
+- [x] 5. E. 手機規格關卡
+- [x] 5.1 規格關卡畫面
   - 新增 `MobileSpec.tsx`，用 `ApprovalBar.tsx` 匯出的 `approvableGate`、`gateStates`、`gateRequest`、`isDocStale`、`GATES` 與 `sendAction`，不另寫送出邏輯，不新增路由
   - 顯示任務編號與標題、這一道是哪一道、三道各自的狀態、字數、全文（純文字）；全文在核准與退回按鈕的上方
   - 關聯預設收起，展開列出 `Relations` 的父、子、擋住它的、它擋住的；`Relations.status` 不是 `ok` 就寫沒有憑證或讀不到，不列清單
@@ -95,8 +97,8 @@
   - _Requirements: 1.3, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10_
   - _Boundary: E. 手機規格關卡_
 
-- [ ] 6. F. 手機回答畫面
-- [ ] 6.1 回答畫面
+- [x] 6. F. 手機回答畫面
+- [x] 6.1 回答畫面
   - 新增 `MobileAnswer.tsx`，送出走既有的 `POST /api/tasks/:number/answer` 與 `POST /api/tasks/:number/status`，不新增路由
   - 顯示任務編號與標題、`Task.body` 全文、分辨站最後一則留言的問題與時間（`StationView.comments`）；提示歷史與關係在電腦版看
   - 回答空的不送，提示要填回答；失敗顯示原文；成功顯示成功與回等你決定的連結

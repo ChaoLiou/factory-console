@@ -3,13 +3,12 @@ import { useState, type ReactNode } from "react";
 import type { Box as MapBox, Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
 import { DispatchButton } from "./dispatch/DispatchButton.tsx";
-import { Heading } from "./heading/Heading.tsx";
 import type { LoadGap } from "./load/gaps.ts";
 import { LoadGapBanner } from "./load/LoadGapBanner.tsx";
-import { PipelineMap, sortInBox, tasksInBox } from "./map/PipelineMap.tsx";
+import { PipelineMap, tasksInBox } from "./map/PipelineMap.tsx";
 import { StationList } from "./map/StationList.tsx";
-import { AgeBadge } from "./state/AgeBadge.tsx";
-import { StateIcon } from "./state/StateIcon.tsx";
+import { StatusRow } from "./standing/StatusRow.tsx";
+import { WaitingList } from "./standing/WaitingList.tsx";
 
 export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 
@@ -39,34 +38,19 @@ export function Home({ tasks, now = "", gaps = [] }: { tasks: Task[]; now?: stri
   const [shown, setShown] = useState<MapBox | typeof CLOSED | null>(null);
   const toggle = (what: MapBox | typeof CLOSED): void => setShown((cur) => (cur === what ? null : what));
 
-  const open = tasks.filter((t) => t.state === "open" && t.place !== null);
   const closed = tasks.filter((t) => t.state === "closed");
-  const count = (s: "running" | "waiting" | "queued"): number => open.filter((t) => t.place?.state === s).length;
-  const oldest = open.filter((t) => t.place?.state === "waiting").sort(sortInBox)[0];
 
   return (
     <Stack gap="md">
       <LoadGapBanner gaps={gaps} />
+      <StatusRow tasks={tasks} now={now} gaps={gaps} />
+      <div className="standing-grid">
+        <PipelineMap tasks={tasks} now={now} onPick={toggle} />
+        <WaitingList tasks={tasks} now={now} />
+      </div>
+      {shown === null || shown === CLOSED ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
       <NewTask />
       <DispatchButton />
-      <section id="waiting" aria-label="等廠主" className="map-stats">
-        <Heading title="現況" sub="工人跑中、等廠主、排隊各幾筆" />
-        <div className="map-stats-row">
-          <span>
-            <StateIcon state="waiting" /> {count("waiting")} 筆
-            {oldest?.place ? <AgeBadge now={now} since={oldest.place.since} /> : null}
-            {gaps.some((g) => g.key === "specs") ? <span className="count-warn">可能少算</span> : null}
-          </span>
-          <span>
-            <StateIcon state="running" /> {count("running")} 筆
-          </span>
-          <span>
-            <StateIcon state="queued" /> {count("queued")} 筆
-          </span>
-        </div>
-      </section>
-      <PipelineMap tasks={tasks} now={now} onPick={toggle} />
-      {shown === null || shown === CLOSED ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
       <section id="closed" aria-label={CLOSED} className="map-closed">
         {closed.length === 0 ? (
           <MText>沒有關掉的任務</MText>
