@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手機：等你決定</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1971c2}a:hover{color:#0b4f8a}
+</style>
+</helmet>
+<div style="width:390px;min-height:1100px;box-sizing:border-box;background:#f1f3f5;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;font-size:15px;display:flex;flex-direction:column">
+
+<header style="display:flex;align-items:center;gap:8px;padding:14px 16px;background:#ffffff;border-bottom:1px solid #ced4da">
+  <h1 style="margin:0;font-size:18px">工廠控制台</h1>
+  <span style="margin-left:auto;font-size:12px;color:#59636e;font-variant-numeric:tabular-nums">03:20 更新</span>
+</header>
+
+<section aria-label="產線一行" style="padding:12px 16px;background:#ffffff;border-bottom:1px solid #e9ecef">
+  <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;text-align:center;font-size:11px">
+    <span style="padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057">入口<br>0</span>
+    <span style="padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057">分辨<br>1</span>
+    <span style="padding:4px 0;border-radius:6px;background:#fff4e6;border:2px solid #ffa94d;color:#5c2b00;font-weight:700">規格<br>1</span>
+    <span style="padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057">實作<br>3</span>
+    <span style="padding:4px 0;border-radius:6px;background:#fff4e6;border:2px solid #ffa94d;color:#5c2b00;font-weight:700">審查<br>1</span>
+    <span style="padding:4px 0;border-radius:6px;background:#fff4e6;border:2px solid #ffa94d;color:#5c2b00;font-weight:700">驗證<br>1</span>
+    <span style="padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057">上線<br>0</span>
+    <span style="padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057">監控<br>0</span>
+  </div>
+  <p style="margin:8px 0 0;font-size:12px;color:#495057">▶ 跑中 3 · 🕒 排隊 5 · <span style="color:#c92a2a">✕ 異常 1</span> · 有框的是等你的站</p>
+</section>
+
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;align-items:baseline;gap:8px">
+    <h2 style="margin:0;font-size:20px">等你決定 4</h2>
+    <span style="font-size:13px;color:#59636e">重大優先</span>
+  </div>
+
+  <a href="MobileSpec.dc.html" style="display:flex;flex-direction:column;gap:6px;padding:14px;background:#ffffff;border:2px solid #6741d9;border-radius:10px;color:#212529;text-decoration:none">
+    <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <span style="font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px">規格關卡</span>
+      <span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span>
+      <span style="margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:#212529;color:#ffffff">2 天 3 小時</span>
+    </span>
+    <strong style="font-size:16px;line-height:1.4">#118 首頁讀不到資料時的標示</strong>
+    <span style="font-size:13px;color:#495057">核准或退回 design.md · 約 4 分鐘讀完</span>
+  </a>
+
+  <a href="MobileAnswer.dc.html" style="display:flex;flex-direction:column;gap:6px;padding:14px;background:#ffffff;border:1px solid #ced4da;border-radius:10px;color:#212529;text-decoration:none">
+    <span style="display:flex;gap:6px;align-items:center">
+      <span style="font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px">補資訊</span>
+      <span style="margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:#212529;color:#ffffff">1 天</span>
+    </span>
+    <strong style="font-size:16px;line-height:1.4">#125 手機版要不要做</strong>
+    <span style="font-size:13px;color:#495057">分辨站問你一個問題 · 手機可以回</span>
+  </a>
+
+  <a href="#" style="display:flex;flex-direction:column;gap:6px;padding:14px;background:#ffffff;border:1px solid #ced4da;border-radius:10px;color:#212529;text-decoration:none">
+    <span style="display:flex;gap:6px;align-items:center">
+      <span style="font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px">審查關卡</span>
+      <span style="margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:#ffc078;color:#5c2b00">5 小時</span>
+    </span>
+    <strong style="font-size:16px;line-height:1.4">#121 動作紀錄顯示耗時</strong>
+    <span style="font-size:13px;color:#495057">難撤銷 × 小範圍：簽名認帳 · 手機可以做</span>
+  </a>
+
+  <div style="display:flex;flex-direction:column;gap:6px;padding:14px;background:#ffffff;border:1px solid #ced4da;border-radius:10px">
+    <span style="display:flex;gap:6px;align-items:center">
+      <span style="font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px">審查關卡</span>
+      <span style="margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:#e9ecef;color:#495057">40 分鐘</span>
+    </span>
+    <strong style="font-size:16px;line-height:1.4">#126 換掉 session 的存法</strong>
+    <span style="font-size:13px;color:#495057">🖥 難撤銷 × 大範圍：要逐行讀 diff，回電腦再做</span>
+    <a href="#" style="font-size:13px">只看風險說明</a>
+  </div>
+
+  <h2 style="margin:8px 0 0;font-size:16px">有狀況</h2>
+  <div style="display:flex;flex-direction:column;gap:6px;padding:14px;background:#ffffff;border:3px dashed #c92a2a;border-radius:10px">
+    <strong style="font-size:15px">#112 派工重複起工人</strong>
+    <span style="font-size:13px;color:#c92a2a">✕ 容器 exit 137，連續兩輪失敗</span>
+    <pre style="margin:0;padding:8px;border-radius:6px;background:#f1f3f5;font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;line-height:1.45">02:42:10 Killed (OOM) exit 137</pre>
+    <button type="button" style="min-height:44px;border:1px solid #ced4da;border-radius:6px;background:#ffffff;font:inherit;font-size:14px;color:#212529">↩ 退回上一個標籤，讓它重跑</button>
+  </div>
+</div>
+
+<nav aria-label="快速動作" id="new" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px 16px">
+  <button type="button" style="min-height:48px;border:0;border-radius:8px;background:#1971c2;color:#ffffff;font:inherit;font-size:15px">＋ 記一筆新任務</button>
+  <button type="button" style="min-height:48px;border:1px solid #ced4da;border-radius:8px;background:#ffffff;color:#212529;font:inherit;font-size:15px">跑派工</button>
+</nav>
+<nav aria-label="主要" style="margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ced4da;background:#ffffff"><a href="MobileHome.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#1864ab;font-weight:700;border-top:3px solid #1971c2"><span style="font-size:11px;padding:0 6px;border-radius:9px;background:#ffa94d;color:#5c2b00;font-weight:700">4</span>等你決定</a><a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#495057;border-top:3px solid transparent"><span style="font-size:11px">&nbsp;</span>產線</a><a href="History.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#495057;border-top:3px solid transparent"><span style="font-size:11px">&nbsp;</span>已完成</a><a href="MobileHome.dc.html#new" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#495057;border-top:3px solid transparent"><span style="font-size:11px">&nbsp;</span>＋ 新任務</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

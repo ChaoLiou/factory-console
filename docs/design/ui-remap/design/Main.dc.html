@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>產線總覽</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f1f3f5}
+a{color:#1971c2}a:hover{color:#0b4f8a}
+.chip{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 8px;border-radius:6px;background:#ffffff;color:#212529;text-decoration:none;font-size:13px;box-sizing:border-box}
+.chip:hover{background:#f8f9fa}
+.ttl{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="min-height:1000px;box-sizing:border-box;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;display:flex;flex-direction:column">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#ffffff;border-bottom:1px solid #ced4da">
+  <h1 style="margin:0;font-size:20px">工廠控制台</h1>
+  <nav aria-label="主要" style="display:flex;gap:4px;flex-wrap:wrap"><a href="Main.dc.html" aria-current="page" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;background:#e7f5ff;color:#1864ab;font-weight:700">產線</a><a href="Decision.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">等你決定 <span style="display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#ffa94d;color:#5c2b00;font-size:12px;font-weight:700;text-align:center">4</span></a><a href="History.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">已完成</a></nav>
+  <span style="font-size:14px;color:#495057">ChaoLiou/factory-console</span>
+  <span style="font-size:13px;color:#267a35">● 有憑證，按鈕會送出</span>
+  <span style="font-size:13px;color:#59636e;font-variant-numeric:tabular-nums">03:20 更新 · 每 30 秒重讀</span>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" style="min-height:40px;padding:0 16px;border:1px solid #ced4da;border-radius:6px;background:#ffffff;font:inherit;font-size:14px;color:#212529">跑派工</button>
+    <button type="button" style="min-height:40px;padding:0 16px;border:0;border-radius:6px;background:#1971c2;font:inherit;font-size:14px;color:#ffffff">＋ 開新任務</button>
+  </div>
+</header>
+
+<section aria-label="現況" style="display:flex;flex-wrap:wrap;gap:12px;padding:16px 24px">
+  <div style="flex:1 1 180px;padding:12px 16px;background:#fff4e6;border:2px solid #ffa94d;border-radius:10px">
+    <div style="font-size:13px;color:#5c2b00">👤 等你決定</div>
+    <div style="font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;color:#5c2b00">4 <span style="font-size:14px;font-weight:400">筆 · 最久 2 天 3 小時</span></div>
+  </div>
+  <div style="flex:1 1 180px;padding:12px 16px;background:#ffffff;border:2px solid #6741d9;border-radius:10px">
+    <div style="font-size:13px;color:#6741d9">▲ 重大</div>
+    <div style="font-size:34px;font-weight:700;color:#6741d9">2 <span style="font-size:14px;font-weight:400">筆，1 筆在等你</span></div>
+  </div>
+  <div style="flex:1 1 140px;padding:12px 16px;background:#ffffff;border:1px solid #ced4da;border-radius:10px">
+    <div style="font-size:13px;color:#495057">▶ 工人跑中</div>
+    <div style="font-size:34px;font-weight:700;color:#1971c2">3</div>
+  </div>
+  <div style="flex:1 1 140px;padding:12px 16px;background:#ffffff;border:1px solid #ced4da;border-radius:10px">
+    <div style="font-size:13px;color:#495057">🕒 排隊</div>
+    <div style="font-size:34px;font-weight:700;color:#495057">5</div>
+  </div>
+  <div style="flex:1 1 140px;padding:12px 16px;background:#ffffff;border:3px dashed #c92a2a;border-radius:10px">
+    <div style="font-size:13px;color:#c92a2a">✕ 異常 · 容器失敗</div>
+    <div style="font-size:34px;font-weight:700;color:#c92a2a">1</div>
+  </div>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;padding:0 24px 24px;align-items:flex-start">
+
+<main style="flex:999 1 720px;min-width:0;display:flex;flex-direction:column;gap:0;background:#ffffff;border:1px solid #ced4da;border-radius:10px;overflow:hidden">
+  <sc-for list="{{ bands }}" as="band" hint-placeholder-count="3">
+    <section style="{{ band.style }}">
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
+        <h2 style="margin:0;font-size:15px">{{ band.name }}</h2>
+        <span style="font-size:13px;color:#59636e">{{ band.sub }}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px">
+        <sc-for list="{{ band.boxes }}" as="box" hint-placeholder-count="8">
+          <div style="{{ box.style }}">
+            <div style="display:flex;align-items:center;gap:6px;min-height:24px">
+              <span style="font-size:14px;font-weight:700">{{ box.name }}</span>
+              <sc-if value="{{ box.sev }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲{{ box.sev }}</span></sc-if>
+              <span style="margin-left:auto;font-size:12px;color:#59636e;font-variant-numeric:tabular-nums">{{ box.count }}</span>
+            </div>
+            <sc-for list="{{ box.tasks }}" as="t" hint-placeholder-count="1">
+              <a class="chip" href="TaskDetail.dc.html" style="{{ t.chipStyle }}">
+                <span style="{{ t.glyphStyle }}" aria-hidden="true">{{ t.glyph }}</span>
+                <span style="font-variant-numeric:tabular-nums;color:#495057">#{{ t.no }}</span>
+                <span class="ttl">{{ t.title }}</span>
+              </a>
+              <sc-if value="{{ t.meta }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:4px">
+                <sc-if value="{{ t.sev }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span></sc-if>
+                <sc-if value="{{ t.age }}" hint-placeholder-val="{{ false }}"><span style="{{ t.ageStyle }}">{{ t.age }}</span></sc-if>
+              </div></sc-if>
+            </sc-for>
+            <sc-if value="{{ box.note }}" hint-placeholder-val="{{ false }}"><span style="margin-top:auto;font-size:11px;color:#59636e">{{ box.note }}</span></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;padding:10px 16px;border-top:1px solid #ced4da;font-size:12px;color:#495057">
+    <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#fff4e6;border:2px solid #ffa94d;vertical-align:-2px"></span> 有任務等你</span>
+    <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid #74c0fc;vertical-align:-2px"></span> 工人跑中</span>
+    <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:3px dashed #c92a2a;vertical-align:-2px"></span> 異常</span>
+    <span>▲ 重大：紫色外框與標籤</span>
+    <a href="History.dc.html" style="margin-left:auto">已完成 37 筆，依脈絡回顧 →</a>
+  </div>
+</main>
+
+<aside aria-label="等你決定" style="flex:1 1 320px;display:flex;flex-direction:column;gap:10px">
+  <div role="status" style="padding:12px 14px;border-radius:10px;background:#212529;color:#ffffff;font-size:13px;line-height:1.5">
+    <strong>新的：#121 到了審查關卡</strong><br>03:18 · 已送桌面通知
+  </div>
+  <div style="display:flex;align-items:baseline;gap:8px">
+    <h2 style="margin:0;font-size:17px">等你決定</h2>
+    <span style="font-size:13px;color:#59636e">重大優先，再依等待時間</span>
+  </div>
+  <sc-for list="{{ queue }}" as="q" hint-placeholder-count="4">
+    <article style="{{ q.style }}">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px">{{ q.gate }}</span>
+        <sc-if value="{{ q.sev }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span></sc-if>
+        <span style="{{ q.ageStyle }}">{{ q.age }}</span>
+      </div>
+      <div style="font-size:15px;font-weight:700;line-height:1.4">#{{ q.no }} {{ q.title }}</div>
+      <div style="font-size:13px;color:#495057;line-height:1.5">{{ q.ask }}</div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#59636e">
+        <span>{{ q.rel }}</span>
+        <a href="Decision.dc.html" style="margin-left:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:6px;background:#1971c2;color:#ffffff;text-decoration:none;font-size:14px">處理</a>
+      </div>
+    </article>
+  </sc-for>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const G = { running: ['▶', '#1971c2'], waiting: ['👤', '#d9480f'], queued: ['🕒', '#868e96'] };
+    const AGE = { gray: 'background:#e9ecef;color:#495057', orange: 'background:#ffc078;color:#5c2b00', dark: 'background:#212529;color:#ffffff' };
+    const ageCss = (tone) => 'display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;white-space:nowrap;' + AGE[tone];
+    const t = (no, title, st, opts = {}) => ({
+      no, title, sev: !!opts.sev, age: opts.age || '', meta: !!(opts.sev || opts.age),
+      ageStyle: ageCss(opts.tone || 'gray'),
+      glyph: G[st][0],
+      glyphStyle: 'flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;color:#ffffff;background:' + G[st][1],
+      chipStyle: opts.sev ? 'border:2px solid #6741d9' : st === 'waiting' ? 'border:1px solid #ffa94d' : 'border:1px solid #ced4da',
+    });
+    const base = 'display:flex;flex-direction:column;gap:6px;min-height:120px;padding:8px;border-radius:10px;box-sizing:border-box;';
+    const box = (name, tasks, o = {}) => {
+      const sevN = tasks.filter((x) => x.sev).length;
+      const waiting = tasks.some((x) => x.glyph === '👤');
+      const running = tasks.some((x) => x.glyph === '▶');
+      let look = 'background:#ffffff;border:1px solid #ced4da;';
+      if (o.empty) look = 'background:transparent;border:1px dashed #ced4da;';
+      if (running) look = 'background:#ffffff;border:2px solid #74c0fc;';
+      if (waiting) look = 'background:#fff4e6;border:2px solid #ffa94d;';
+      if (o.anomaly) look = 'background:#fff5f5;border:3px dashed #c92a2a;';
+      return { name, tasks, note: o.note || '', sev: sevN || '', count: tasks.length ? tasks.length + ' 筆' : '', style: base + look + (o.span ? 'grid-column:' + o.span + ';' : '') };
+    };
+    const band = (bg) => 'padding:14px 16px;background:' + bg + ';border-bottom:1px solid #e9ecef';
+    return {
+      bands: [
+        { name: '等你決定', sub: '關卡：工人做完，停下來等你', style: band('#fffaf3'), boxes: [
+          box('畫面分支', [], { empty: true, span: '1 / 3' }),
+          box('規格關卡', [t(118, '首頁讀不到資料時的標示', 'waiting', { sev: true, age: '等了 2 天 3 小時', tone: 'dark' })], { span: '3 / 4' }),
+          box('審查關卡', [t(121, '動作紀錄顯示耗時', 'waiting', { age: '等了 5 小時', tone: 'orange' })], { span: '5 / 6', note: '↩ 可退回實作' }),
+          box('驗證關卡', [t(109, '容器 log 遮蔽權杖', 'waiting', { age: '等了 40 分鐘' })], { span: '6 / 7', note: '↩ 可退回實作' }),
+        ] },
+        { name: '產線', sub: '工人在做', style: band('#ffffff'), boxes: [
+          box('入口', []), box('分辨', [t(124, '任務加等級', 'queued')]),
+          box('規格', [t(122, '派工改成排程', 'running')]),
+          box('實作', [t(107, '加上等待標籤', 'running', { sev: true }), t(119, '關係圖顯示子任務', 'queued'), t(120, '暗色模式對比', 'queued')]),
+          box('審查', [t(116, '首頁載入順序', 'running')]),
+          box('驗證', [t(103, '證據圖片放大', 'queued')]),
+          box('上線', []), box('監控', [], { note: '↩ 開新任務' }),
+        ] },
+        { name: '停下來', sub: '等你補話或決定', style: band('#fffaf3'), boxes: [
+          box('補資訊', [t(125, '手機版要不要做', 'waiting', { age: '等了 1 天', tone: 'dark' })], { span: '1 / 3' }),
+          box('待決定', [], { empty: true, span: '3 / 5' }),
+          box('不做', [], { empty: true, span: '5 / 6', note: '任務留著' }),
+          box('異常', [t(112, '派工重複起工人', 'queued')], { span: '6 / 8', anomaly: true, note: '容器 exit 137，連續兩輪失敗' }),
+        ] },
+      ],
+      queue: [
+        { gate: '規格關卡', sev: true, no: 118, title: '首頁讀不到資料時的標示', ask: '核准或退回 design.md', rel: '關聯 3 筆 · 擋住 #119', age: '等了 2 天 3 小時', ageStyle: ageCss('dark'), style: 'display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:#ffffff;border:2px solid #6741d9;border-radius:10px' },
+        { gate: '補資訊', sev: false, no: 125, title: '手機版要不要做', ask: '回答分辨站的提問', rel: '關聯 1 筆', age: '等了 1 天', ageStyle: ageCss('dark'), style: 'display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:#ffffff;border:1px solid #ced4da;border-radius:10px' },
+        { gate: '審查關卡', sev: false, no: 121, title: '動作紀錄顯示耗時', ask: '讀風險說明，送評論。落在「難撤銷 × 小範圍」', rel: '關聯 2 筆 · PR #203', age: '等了 5 小時', ageStyle: ageCss('orange'), style: 'display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:#ffffff;border:1px solid #ced4da;border-radius:10px' },
+        { gate: '驗證關卡', sev: false, no: 109, title: '容器 log 遮蔽權杖', ask: '看證據，合併 PR #202', rel: '關聯 0 筆 · CI 通過', age: '等了 40 分鐘', ageStyle: ageCss('gray'), style: 'display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:#ffffff;border:1px solid #ced4da;border-radius:10px' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
