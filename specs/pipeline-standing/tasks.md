@@ -4,8 +4,8 @@
 
 驗證站做的事不用核取方塊，寫成 `- 驗證站證據：…`。`design.md` 第 9 節列了完整的證據清單。
 
-- [ ] 1. A 輪詢讀取
-- [ ] 1.1 型別與選用欄位
+- [x] 1. A 輪詢讀取
+- [x] 1.1 型別與選用欄位
   - `src/shared/model.ts` 加 `PollResponse`：`now`、`tasks`、`gaps`（`key` 只准 `specs`、`traces`，加 `reason`）
   - `src/server/source/types.ts`：`IssueRef` 與 `PullInfo` 各加選用的 `updated_at`；`ReadSource` 加選用的 `listSpecFilesLight(known)`
   - `src/server/source/github.ts` 填 `updated_at`；`seed.ts` 填 `updated_at`（`seed/issues.json` 沒有就用 `created_at`）
@@ -14,7 +14,7 @@
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.2, 7.9_
   - _Boundary: A 輪詢讀取_
-- [ ] 1.2 暫存
+- [x] 1.2 暫存
   - 新增 `src/server/poll/memo.ts`：時間線（任務編號與 `updated_at`）、已合併或已關的 PR 細節（PR 編號與 `updated_at`）、規格檔案內容（sha）
   - 時間線與 PR 細節只在 `updated_at` 距這次讀取的 `now` 超過 10 秒才存；規格內容永遠存
   - 只在記憶體，不寫檔
@@ -22,7 +22,7 @@
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.9_
   - _Boundary: A 輪詢讀取_
-- [ ] 1.3 規格檔案的輕量讀取
+- [x] 1.3 規格檔案的輕量讀取
   - `github.ts` 實作 `listSpecFilesLight(known)`：預設分支一次、`git/trees` 遞迴一次；sha 在 `known` 裡的不再讀內容，其餘讀一次
   - 回應 `truncated: true` 時退回既有的 `listSpecFiles`
   - `seed.ts` 實作同名函式：讀檔，不暫存
@@ -30,7 +30,8 @@
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.9_
   - _Boundary: A 輪詢讀取_
-- [ ] 1.4 輕量讀取與 `/api/poll`
+- [x] 1.4 輕量讀取與 `/api/poll`
+  _偏離原計畫：design 7 沒列 PR 細節怎麼問暫存。`ReadSource` 加選用的 `listPullsLight(memo)`、`types.ts` 加 `PullMemo`；PR 清單照打，細節由 memo 決定要不要重讀，否則每次要為每個 PR 讀四次，額度會超。`light-read` 的 memo 是選用的，`seed` 模式不傳（讀檔，不暫存）。_
   - 新增 `src/server/poll/light-read.ts`：讀任務清單、PR 清單、時間線，規格與動作紀錄各自成敗；用 `assembleTasks` 組 `Task[]`；不讀關係
   - 新增 `src/server/routes/poll.ts`，`src/server/app.ts` 註冊；成功 200 加 `Cache-Control: no-store`；任務清單、PR、時間線失敗回 502「讀取失敗：…」；規格或動作紀錄失敗進 `gaps`；沒有讀取來源回 404
   - 可觀察完成狀態：路由測試顯示 200 的回應有 `now`、`tasks`、`gaps`；`tasks` 與同一份資料的 `/api/tasks` 回的 `place` 一致；規格讀失敗時 `gaps` 含 `specs` 而 `tasks` 仍在；任務清單讀失敗時 502；回應標頭 `Content-Security-Policy` 仍是 `default-src 'self'`；Host 或 Origin 不對時被 `guard` 擋掉；假 `OctokitLike` 只收到 `GET`；沒有任何呼叫寫入 GitHub 或檔案
@@ -39,7 +40,7 @@
   - _Requirements: 1.2, 1.3, 1.9, 7.4, 7.5, 7.6, 8.1_
   - _Boundary: A 輪詢讀取_
   - 依賴：1.1、1.2、1.3
-- [ ] 1.5 `seed` 模式的模擬
+- [x] 1.5 `seed` 模式的模擬
   - 新增 `src/server/poll/overlay.ts`：解析 `step`、`seed-script`；`ok`、`fail`、`change:<名稱>`；名稱只准小寫英數與連字號；`step` 超過項數用最後一項
   - 變化累積：第 `step` 次要不要套變化檔，看第 1 到 `step` 項裡最後一個 `change:`；`fail` 不影響
   - 變化檔 `seed/poll/<名稱>.json` 的 `labels` 取代標籤、`timeline_add` 接在時間線最後；沒列到的任務不動

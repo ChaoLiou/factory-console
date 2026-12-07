@@ -185,6 +185,8 @@ export interface Task {
   status_labels: string[];
   kind_labels: string[];
   line: Line;
+  // 這筆任務全部的標籤事件，由舊到新，含不屬於任何一站的停靠點標籤。沒有就是 []。
+  label_events: LabelEvent[];
   // 關掉的任務是 null。
   place: Place | null;
   pulls: PullRequest[];
@@ -229,6 +231,14 @@ export type LoadEvent =
   | { type: "ready"; info: Console; tasks: Task[] }
   | { type: "tasks"; tasks: Task[] } // ready 之後，規格檔案與動作紀錄都讀完，補完整的任務清單
   | { type: "relations"; body: RelationsResponse };
+
+// /api/poll 的回應。首頁每 30 秒重讀一次。
+export interface PollResponse {
+  now: string;
+  tasks: Task[];
+  // 這一次沒讀到的兩類。空的就是都讀到。
+  gaps: { key: "specs" | "traces"; reason: string }[];
+}
 
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };
 
