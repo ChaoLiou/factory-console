@@ -2,7 +2,7 @@
 
 來源任務：#171。需求見 `requirements.md`，設計見 `design.md`。`_Requirements: 1.2_` 指 Requirement 1 第 2 條驗收條件。
 
-順序：A、B、D 互相獨立，C 最後。C 依賴 A、B、D 與 #211（`specs/pipeline-standing/` 第 3 塊，前端重讀）。
+順序：A 先。B 與 D 在 A 之後，兩者互相獨立。C 最後。C 依賴 A、B、D 與 #211（`specs/pipeline-standing/` 第 3 塊，前端重讀）。
 
 - [ ] 1. A 待決定與新到判斷
 - [ ] 1.1 待決定的判斷
