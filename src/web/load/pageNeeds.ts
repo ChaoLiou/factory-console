@@ -5,6 +5,9 @@ import type { Route } from "../route.ts";
 export function neededKeys(route: Route): LoadKey[] {
   switch (route.page) {
     case "home":
+    case "m-home":
+    case "m-spec":
+    case "m-answer":
       return [];
     case "specs":
     case "spec":
