@@ -149,6 +149,48 @@ describe("seed-verify", () => {
     }
   });
 
+  // 已完成頁的六種脈絡形狀（task-history H3）：拿掉一種，要失敗並指出缺哪一種。
+  // 每一種拿掉的是「符合那一種的全部」，編號寫明：別的任務補的資料也可能符合。
+  const historyCases = [
+    ["主單帶三張以上子單（其中一張標題很長）", [187, 188, 189, 190, 191]],
+    ["沒有子單的主單", [113, 192, 193, 194, 195, 196, 197]],
+    ["三張主單依序衍生", [195]],
+    ["衍生自一張開著的任務", [196]],
+    ["只有一筆的脈絡", [197]],
+    ["已關的子單而主單還開著", [117, 199, ...Array.from({ length: 30 }, (_, k) => 130 + k)]],
+  ];
+  for (const [name, numbers] of historyCases) {
+    it(`缺已完成頁的「${name}」就失敗並指出缺哪一種`, () => {
+      const dir = copySeed();
+      try {
+        edit(dir, "issues.json", (d) => {
+          d.issues = d.issues.filter((i) => !numbers.includes(i.number));
+          return d;
+        });
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`已完成頁的初始資料沒有「${name}」這一種`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+  }
+
+  it("已關閉的任務沒有 closed_at 就失敗並指出編號", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", (d) => {
+        delete d.issues.find((i) => i.number === 187).closed_at;
+        return d;
+      });
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("#187 沒有合法的 closed_at");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
   const STATUS = /^fac-(?!kind-)/;
   // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
@@ -220,8 +262,8 @@ describe("seed-verify", () => {
   });
 
   it("沒有含長字串的標題就失敗", () => {
-    // #126 是別的任務補的長標題，標題也沒有空格，兩筆要一起拿掉。
-    failsWith(dropIssues([126, 164]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+    // #126、#190 是別的任務補的長標題，標題也沒有空格，三筆要一起拿掉。
+    failsWith(dropIssues([126, 164, 190]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
   });
 
   it("standing.json 不存在就失敗並指出", () => {

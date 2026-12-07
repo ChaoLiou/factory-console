@@ -291,6 +291,57 @@ need(
 );
 need(issues.some((i) => typeof i.body === "string" && i.body.split("\n").length > 8), "沒有「內文超過 8 行」的任務");
 
+// 已完成頁的六種脈絡形狀（specs/task-history design 第 6 節 H3）：各至少一筆。
+// 主單是已關閉而且沒有父任務的任務。衍生自只讀內文第一行，格式照 src/web/history/threads.ts。
+{
+  const SOURCE_LINE = /^衍生自 #([1-9][0-9]{0,8})[ \t]*$/;
+  const sourceOf = (i) => {
+    const first = String(i.body ?? "").split("\n")[0].replace(/^﻿/, "").replace(/\r$/, "");
+    const m = SOURCE_LINE.exec(first);
+    return m ? Number(m[1]) : null;
+  };
+  const isMaster = (i) => i !== undefined && i.state === "closed" && rel(i).parent === undefined;
+  const closedChildren = (m) => issues.filter((c) => c.state === "closed" && rel(c).parent === m.number);
+  const masters = issues.filter(isMaster);
+  const derivedBy = new Set(issues.map(sourceOf).filter((n) => n !== null));
+  const LONG_TITLE = 40;
+  const historyCases = [
+    [
+      "主單帶三張以上子單（其中一張標題很長）",
+      masters.some((m) => {
+        const kids = closedChildren(m);
+        return kids.length >= 3 && kids.some((c) => Array.from(c.title).length >= LONG_TITLE);
+      }),
+    ],
+    ["沒有子單的主單", masters.some((m) => closedChildren(m).length === 0)],
+    [
+      "三張主單依序衍生",
+      masters.some((c) => {
+        const b = byNumber.get(sourceOf(c));
+        const a = isMaster(b) ? byNumber.get(sourceOf(b)) : undefined;
+        return isMaster(b) && isMaster(a);
+      }),
+    ],
+    ["衍生自一張開著的任務", masters.some((m) => sourceOf(m) !== null && isOpen(sourceOf(m)))],
+    [
+      "只有一筆的脈絡",
+      masters.some(
+        (m) =>
+          closedChildren(m).length === 0 &&
+          list(rel(m).sub_issues).length + list(rel(m).blocked_by).length + list(rel(m).mentioned_by).length === 0 &&
+          !referenced.has(m.number) &&
+          sourceOf(m) === null &&
+          !derivedBy.has(m.number),
+      ),
+    ],
+    ["已關的子單而主單還開著", issues.some((i) => i.state === "closed" && rel(i).parent !== undefined && isOpen(rel(i).parent))],
+  ];
+  for (const [name, ok] of historyCases) need(ok, `已完成頁的初始資料沒有「${name}」這一種`);
+  for (const i of issues.filter((x) => x.state === "closed")) {
+    need(typeof i.closed_at === "string" && !Number.isNaN(Date.parse(i.closed_at)), `已關閉的 #${i.number} 沒有合法的 closed_at`);
+  }
+}
+
 // 容器的十一種情況（specs/console-container design C5）。
 const containersPath = join(seed, "containers.json");
 need(existsSync(containersPath), "seed/containers.json 不存在");
