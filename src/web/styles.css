@@ -43,8 +43,11 @@
   --age-orange-fg: #5c2b00;
   --age-gray-bg: #e9ecef;
   --age-gray-fg: #495057;
+  /* 首頁「有資料沒讀到」標示的警告色。不用紅色，紅色留給整個畫面停住的失敗。 */
+  --warn: #b35900;
 }
 :root[data-mantine-color-scheme="dark"] {
+  --warn: #d29922;
   --line-visited: #51cf66;
   --line-current: #4dabf7;
   --line-unvisited: #2c2e33;
@@ -961,4 +964,61 @@
   padding: 0 0.3em;
   border-radius: 4px;
   background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* 首頁最上面的「有資料沒讀到」標示。照 specs/home-load-failed/ui/b-banner-detail.html。 */
+.load-gap {
+  min-width: 0;
+  border: 1px solid var(--warn);
+  border-left-width: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.load-gap-toggle {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  font-weight: 700;
+  text-align: left;
+}
+.load-gap-toggle::after {
+  content: "▸";
+  margin-left: auto;
+}
+.load-gap-toggle[aria-expanded="true"]::after {
+  transform: rotate(90deg);
+}
+.load-gap-toggle:focus-visible {
+  outline: 2px solid var(--warn);
+}
+.load-gap-list {
+  max-height: 240px;
+  overflow: auto;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.load-gap-row {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.load-gap-row + .load-gap-row {
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.load-gap-row .gap-k {
+  font-weight: 700;
+}
+.load-gap-row .gap-why {
+  overflow-wrap: anywhere;
+  max-height: 6em;
+  overflow: auto;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  opacity: 0.8;
+}
+.load-gap-row .gap-eff {
+  grid-column: 2;
+  font-size: 13px;
 }

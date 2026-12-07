@@ -4,6 +4,8 @@ import type { Box as MapBox, Console, Task } from "../shared/model.ts";
 import { NewTask } from "./actions/NewTask.tsx";
 import { DispatchButton } from "./dispatch/DispatchButton.tsx";
 import { Heading } from "./heading/Heading.tsx";
+import type { LoadGap } from "./load/gaps.ts";
+import { LoadGapBanner } from "./load/LoadGapBanner.tsx";
 import { PipelineMap, sortInBox, tasksInBox } from "./map/PipelineMap.tsx";
 import { StationList } from "./map/StationList.tsx";
 import { AgeBadge } from "./state/AgeBadge.tsx";
@@ -31,7 +33,8 @@ const CLOSED = "關掉的";
 
 // 首頁：一張產品產線圖，任務放在框裡。按鈕只有「開新任務」與「跑一輪派工」。
 // now 是 server 給的現在；沒給就算不出等了多久（AgeBadge 寫「不知道等多久」）。
-export function Home({ tasks, now = "" }: { tasks: Task[]; now?: string }): ReactNode {
+// gaps 是規格檔案、動作紀錄讀失敗的那幾類；有的話最上面多一條標示。
+export function Home({ tasks, now = "", gaps = [] }: { tasks: Task[]; now?: string; gaps?: LoadGap[] }): ReactNode {
   // 圖下面列出哪一框。再點一次收起來。
   const [shown, setShown] = useState<MapBox | typeof CLOSED | null>(null);
   const toggle = (what: MapBox | typeof CLOSED): void => setShown((cur) => (cur === what ? null : what));
@@ -43,6 +46,7 @@ export function Home({ tasks, now = "" }: { tasks: Task[]; now?: string }): Reac
 
   return (
     <Stack gap="md">
+      <LoadGapBanner gaps={gaps} />
       <nav aria-label="規格">
         <a href="#/specs">規格</a>
       </nav>

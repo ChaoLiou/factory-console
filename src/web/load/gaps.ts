@@ -1,0 +1,27 @@
+import { TEXT } from "./Details.tsx";
+import { LOAD_KEYS, type LoadLine } from "./useLoad.ts";
+
+export type GapKey = "specs" | "traces";
+export interface LoadGap {
+  key: GapKey;
+  name: string;
+  reason: string;
+  effect: string;
+}
+
+// 影響首頁哪一塊。寫死在畫面，跟 TEXT 同一種做法。見 specs/home-load-failed/design.md 6.1。
+export const GAP_EFFECT: Record<GapKey, string> = {
+  specs: "可能少列「等你核准規格」的任務",
+  traces: "任務走過哪幾站可能不完整",
+};
+
+const isGapKey = (k: string): k is GapKey => k in GAP_EFFECT;
+
+// 規格檔案與動作紀錄裡讀失敗的那幾類，照 LOAD_KEYS 的順序。其他類與其他狀態都不算。
+export function loadGaps(lines: LoadLine[]): LoadGap[] {
+  return LOAD_KEYS.flatMap((key) => {
+    const line = lines.find((l) => l.key === key);
+    if (!isGapKey(key) || line?.state !== "fail") return [];
+    return [{ key, name: TEXT[key].name, reason: line.reason ?? "沒有原因文字", effect: GAP_EFFECT[key] }];
+  });
+}

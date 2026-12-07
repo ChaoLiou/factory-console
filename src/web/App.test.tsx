@@ -208,6 +208,68 @@ describe("App 接上 useLoad", () => {
     expect(host.textContent).not.toContain("產品產線");
   });
 
+  describe("首頁標示「有資料沒讀到」", () => {
+    const ready: LoadEvent = { type: "ready", info, tasks: [] };
+    const gapBtn = (host: HTMLElement): HTMLButtonElement | null => host.querySelector(".load-gap button[aria-expanded]");
+
+    it("沒有失敗（讀完、還在讀）：首頁沒有標示", async () => {
+      stubLoad([ready, { type: "done", key: "specs", total: null }, { type: "done", key: "traces", total: null }]);
+      expect((await mount()).querySelector(".load-gap")).toBeNull();
+      document.body.innerHTML = "";
+      stubOpenLoad([ready, { type: "run", key: "specs" }, { type: "run", key: "traces" }]);
+      expect((await mount()).querySelector(".load-gap")).toBeNull();
+    });
+
+    it("specs、traces fail：首頁最上面有標示，預設收起，寫兩類", async () => {
+      stubLoad([ready, { type: "fail", key: "specs", reason: "規格讀不了" }, { type: "fail", key: "traces", reason: "紀錄讀不了" }]);
+      const host = await mount();
+      expect(gapBtn(host)!.textContent).toContain("有 2 類資料沒讀到");
+      expect(gapBtn(host)!.getAttribute("aria-expanded")).toBe("false");
+      expect(host.textContent).not.toContain("規格讀不了");
+    });
+
+    it("relations fail：沒有標示", async () => {
+      stubOpenLoad([ready, { type: "fail", key: "relations", reason: "關係讀不了" }]);
+      expect((await mount()).querySelector(".load-gap")).toBeNull();
+    });
+
+    it("擋住進入的類 fail 且 ready 是 null：讀取畫面，沒有標示", async () => {
+      stubLoad([{ type: "fail", key: "tasks", reason: "任務讀不了" }, { type: "fail", key: "specs", reason: "規格讀不了" }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).not.toBeNull();
+      expect(host.querySelector(".load-gap")).toBeNull();
+    });
+
+    it("標示出現後再進來的事件不讓它消失，展開狀態保留", async () => {
+      let push: (e: LoadEvent) => void = () => {};
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (url !== "/api/load") return new Response("nope", { status: 500 });
+        const enc = new TextEncoder();
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(c) {
+              push = (e) => c.enqueue(enc.encode(`${JSON.stringify(e)}\n`));
+              push(ready);
+              push({ type: "fail", key: "specs", reason: "規格讀不了" });
+            },
+          }),
+        );
+      });
+      const host = await mount();
+      await act(async () => {
+        gapBtn(host)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      expect(host.textContent).toContain("規格讀不了");
+      await act(async () => {
+        push({ type: "tasks", tasks: [] });
+        push({ type: "done", key: "traces", total: null });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(gapBtn(host)!.getAttribute("aria-expanded")).toBe("true");
+      expect(host.textContent).toContain("規格讀不了");
+    });
+  });
+
   it("main.tsx 裡沒有「讀取中」三個字", () => {
     expect(readFileSync(join(import.meta.dirname, "main.tsx"), "utf8")).not.toContain("讀取中");
   });
