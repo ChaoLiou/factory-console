@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { Console, LoadEvent, LoadKey } from "../../shared/model.ts";
+import { deriveSeverity } from "../../shared/severity.ts";
 import type { Source } from "../config.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import type { OnProgress, ReadSource, SpecFile } from "../source/types.ts";
@@ -32,6 +33,8 @@ export function registerLoadRoutes(
   app.get("/api/load", (c) => {
     // 預覽造失敗的開關。只有 seed 模式才讀，github 模式連看都不看。見 specs/home-load-failed/design.md 6.3。
     const simulated = opts.source === "seed" ? seedFailKeys(c.req.query("seed-fail")) : new Set<SeedFailKey>();
+    // 預覽情境「沒有任何重大」。只有 seed 模式才讀，只認 no-major。見 specs/task-severity/design.md B2。
+    const noMajor = opts.source === "seed" && c.req.query("seed-severity") === "no-major";
     const enc = new TextEncoder();
     let stopped = false;
     let controller: ReadableStreamDefaultController<Uint8Array>;
@@ -96,7 +99,14 @@ export function registerLoadRoutes(
         return;
       }
 
-      const issuesP = stage("tasks", () => reader.listTasks(), (r) => r.length);
+      const issuesP = stage(
+        "tasks",
+        async () => {
+          const all = await reader.listTasks();
+          return noMajor ? all.filter((i) => deriveSeverity(i.labels).level !== "major") : all;
+        },
+        (r) => r.length,
+      );
       const pullsP = stage("pulls", () => reader.listPulls(counter("pulls")), (r) => r.length);
       // 不擋進入的兩類：丟例外只送那一類的 fail，不關串流。結果記在 late 裡，ready 時看有沒有讀完。
       const late: { specs?: { ok: true; v: SpecFile[] } | { ok: false }; traces?: { ok: true; v: TraceIndex } | { ok: false } } = {};
