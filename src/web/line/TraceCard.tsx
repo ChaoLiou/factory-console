@@ -1,4 +1,4 @@
-import { Alert, Box, Collapse, Group, Text as MText, Title, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Collapse, Group, Table, Text as MText, Title, UnstyledButton } from "@mantine/core";
 import { useId, useState, type ReactNode } from "react";
 import type { StationTrace, TraceRound, TraceToolCall } from "../../shared/model.ts";
 import { highRule, repeatedFailureRule } from "../../shared/trace-rules.ts";
@@ -180,59 +180,63 @@ function ToolRow({ tool }: { tool: TraceToolCall }): ReactNode {
   );
 }
 
-function RoundRow({ round }: { round: TraceRound }): ReactNode {
+const COLUMNS = ["輪", "開始時間", "結果", "模型", "對話輪數", "token", "跑了多久", "費用", "被擋", "工具呼叫數"];
+
+function RoundRow({ round, index }: { round: TraceRound; index: number }): ReactNode {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const r = RESULT[round.result];
   const blocked = round.blocked ?? 0;
   return (
-    <Box data-part="round" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }} py="xs">
-      <UnstyledButton
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen((v) => !v)}
-        style={{ width: "100%", textAlign: "left" }}
-      >
-        <Group gap="md" wrap="wrap">
-          <MText span size="sm">
-            {formatTime(round.started_at)}
-          </MText>
+    <>
+      <Table.Tr data-part="round">
+        <Table.Td data-col="index">
+          <UnstyledButton
+            type="button"
+            aria-expanded={open}
+            aria-controls={panel}
+            aria-label={`第 ${index} 輪，展開看工具呼叫`}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Icon>{open ? "▾" : "▸"}</Icon> {index}
+          </UnstyledButton>
+        </Table.Td>
+        <Table.Td data-col="started">{formatTime(round.started_at)}</Table.Td>
+        <Table.Td data-col="result">
           <MText span size="sm" fw={700} c={r.color} data-result={round.result}>
             <Icon>{r.icon}</Icon> {r.text}
           </MText>
-          <MText span size="xs" c="dimmed" data-col="turns">
-            對話輪數 {round.turns === null ? NONE : round.turns}
-          </MText>
-          <MText span size="xs" c="dimmed" data-col="model">
-            {round.model ?? NONE}
-          </MText>
-          <MText span size="xs" c="dimmed" data-col="tokens">
-            token {formatTokens(round.tokens)}
-            {round.tokens_high ? <High /> : null}
-          </MText>
-          <MText span size="xs" c="dimmed" data-col="duration">
-            跑了 {formatDuration(round.duration_ms)}
-            {round.duration_high ? <High /> : null}
-          </MText>
-          <MText span size="xs" c="dimmed" data-col="cost">
-            費用 {formatCost(round.cost)}
-          </MText>
-          {blocked > 0 ? <Blocked n={blocked} /> : null}
-        </Group>
-      </UnstyledButton>
-      <Collapse id={panel} expanded={open}>
-        <Box ml="md" mt="xs">
-          {round.tools.length === 0 ? (
-            <MText size="sm" c="dimmed">
-              這一輪沒有工具呼叫
-            </MText>
-          ) : (
-            sortTools(round.tools).map((t, i) => <ToolRow key={`${t.name}-${t.started_at ?? "none"}-${i}`} tool={t} />)
-          )}
-        </Box>
-      </Collapse>
-    </Box>
+        </Table.Td>
+        <Table.Td data-col="model">{round.model ?? NONE}</Table.Td>
+        <Table.Td data-col="turns">{round.turns === null ? NONE : round.turns}</Table.Td>
+        <Table.Td data-col="tokens">
+          {formatTokens(round.tokens)}
+          {round.tokens_high ? <High /> : null}
+        </Table.Td>
+        <Table.Td data-col="duration">
+          {formatDuration(round.duration_ms)}
+          {round.duration_high ? <High /> : null}
+        </Table.Td>
+        <Table.Td data-col="cost">{formatCost(round.cost)}</Table.Td>
+        <Table.Td data-col="blocked">{round.blocked === null ? NONE : blocked > 0 ? <Blocked n={blocked} /> : 0}</Table.Td>
+        <Table.Td data-col="tool-count">{round.tools.length}</Table.Td>
+      </Table.Tr>
+      <Table.Tr data-part="round-tools" hidden={!open}>
+        <Table.Td colSpan={COLUMNS.length} id={panel}>
+          <Collapse expanded={open}>
+            <Box ml="md" my="xs">
+              {round.tools.length === 0 ? (
+                <MText size="sm" c="dimmed">
+                  這一輪沒有工具呼叫
+                </MText>
+              ) : (
+                sortTools(round.tools).map((t, i) => <ToolRow key={`${t.name}-${t.started_at ?? "none"}-${i}`} tool={t} />)
+              )}
+            </Box>
+          </Collapse>
+        </Table.Td>
+      </Table.Tr>
+    </>
   );
 }
 
@@ -262,10 +266,23 @@ export function TraceCard({ trace }: { trace: StationTrace | null }): ReactNode 
       ) : null}
       <Summary trace={trace} />
       <Rules />
-      <div data-part="rounds">
-        {trace.rounds.map((r) => (
-          <RoundRow key={r.id} round={r} />
-        ))}
+      <div data-part="rounds" className="trace-table-wrap">
+        <Table className="trace-table">
+          <Table.Thead>
+            <Table.Tr>
+              {COLUMNS.map((c) => (
+                <Table.Th key={c} scope="col">
+                  {c}
+                </Table.Th>
+              ))}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {trace.rounds.map((r, i) => (
+              <RoundRow key={r.id} round={r} index={i + 1} />
+            ))}
+          </Table.Tbody>
+        </Table>
       </div>
     </section>
   );

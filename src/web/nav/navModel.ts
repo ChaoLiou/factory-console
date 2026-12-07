@@ -18,6 +18,9 @@ const SPECS: Crumb = { label: "規格列表", href: "#/specs" };
 export function navModel(route: Route): NavView {
   switch (route.page) {
     case "home":
+    case "m-home":
+    case "m-spec":
+    case "m-answer":
       return { current: "home", crumbs: [] };
     case "specs":
       return { current: "specs", crumbs: [] };

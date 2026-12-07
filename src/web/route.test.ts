@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { parseRoute } from "./route.ts";
+
+describe("手機路由", () => {
+  it("#/m 是手機首頁，尾斜線也是", () => {
+    expect(parseRoute("#/m")).toEqual({ page: "m-home" });
+    expect(parseRoute("#/m/")).toEqual({ page: "m-home" });
+  });
+
+  it("#/m/spec/<功能> 取功能名稱，百分比編碼會解開", () => {
+    expect(parseRoute("#/m/spec/mobile-layout")).toEqual({ page: "m-spec", name: "mobile-layout" });
+    expect(parseRoute("#/m/spec/%E6%89%8B%E6%A9%9F")).toEqual({ page: "m-spec", name: "手機" });
+  });
+
+  it("#/m/spec/ 沒有名稱、或編碼壞掉：回手機首頁", () => {
+    expect(parseRoute("#/m/spec/")).toEqual({ page: "m-home" });
+    expect(parseRoute("#/m/spec/%E0%A4%A")).toEqual({ page: "m-home" });
+  });
+
+  it("#/m/answer/<編號>：正整數得到數字", () => {
+    expect(parseRoute("#/m/answer/184")).toEqual({ page: "m-answer", number: 184, raw: "184" });
+  });
+
+  it("#/m/answer/ 的壞編號：number 是 null，raw 是原字", () => {
+    for (const raw of ["abc", "0", "-3", "1.5", "", "1234567890"]) {
+      expect(parseRoute(`#/m/answer/${raw}`), raw).toEqual({ page: "m-answer", number: null, raw });
+    }
+  });
+
+  it("沒有定義的 #/m/ 底下：回手機首頁；#/mx 不是手機路由", () => {
+    expect(parseRoute("#/m/nothing")).toEqual({ page: "m-home" });
+    expect(parseRoute("#/mx")).toEqual({ page: "home" });
+  });
+
+  it("現有路由不變", () => {
+    expect(parseRoute("")).toEqual({ page: "home" });
+    expect(parseRoute("#/specs")).toEqual({ page: "specs" });
+    expect(parseRoute("#/specs/a")).toEqual({ page: "spec", name: "a" });
+    expect(parseRoute("#/task/5")).toEqual({ page: "task", number: 5, raw: "5" });
+  });
+});

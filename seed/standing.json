@@ -1,0 +1,5 @@
+{
+  "waiting_min": 30,
+  "long_word_min": 40,
+  "near_four_hours_sec": 10
+}
