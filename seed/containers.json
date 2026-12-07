@@ -352,5 +352,22 @@
         }
       }
     ]
+  },
+  "160": {
+    "status": "ok",
+    "containers": [
+      {
+        "name": "fac-fac-verify-160-113000", "skill": "fac-verify", "station": "驗證", "state": "failed",
+        "started_at": "2026-12-04T11:30:00Z",
+        "log": {
+          "status": "ok", "total": 3, "total_exceeds": false,
+          "lines": [
+            { "at": "2026-12-04T11:30:01Z", "text": "開始 模型 claude-sonnet-5-5" },
+            { "at": "2026-12-04T11:34:20Z", "text": "預覽起不來：等了 240 秒沒有回應" },
+            { "at": "2026-12-04T11:34:21Z", "text": "結束 error，退出碼 1" }
+          ]
+        }
+      }
+    ]
   }
 }

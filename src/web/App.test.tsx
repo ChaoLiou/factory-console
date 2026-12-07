@@ -194,6 +194,45 @@ describe("App 接上 useLoad", () => {
     });
   });
 
+  describe("每一種畫面都有主導覽", () => {
+    const ready: LoadEvent[] = [{ type: "ready", info, tasks: [] }];
+    const doneAll = (["specs", "traces", "relations"] as const).map((key) => ({ type: "done", key, total: null }) as LoadEvent);
+    const navOf = (host: HTMLElement): Element | null => host.querySelector('nav[aria-label="主導覽"]');
+    const cases: { name: string; hash: string; events: LoadEvent[]; open?: boolean; current: string | null }[] = [
+      { name: "首頁", hash: "", events: [...ready, ...doneAll], current: "首頁" },
+      { name: "規格列表", hash: "#/specs", events: [...ready, ...doneAll], current: "規格列表" },
+      { name: "規格內頁", hash: "#/specs/alpha", events: [...ready, ...doneAll], current: "規格列表" },
+      { name: "找不到任務", hash: "#/task/99999", events: [...ready, ...doneAll], current: null },
+      { name: "內容區讀取中", hash: "#/specs", events: [...ready, { type: "run", key: "specs" }], open: true, current: "規格列表" },
+    ];
+    for (const c of cases) {
+      it(`${c.name}：有主導覽，aria-current 對`, async () => {
+        window.location.hash = c.hash;
+        (c.open ? stubOpenLoad : stubLoad)(c.events);
+        const host = await mount();
+        expect(navOf(host), c.name).not.toBeNull();
+        const cur = [...host.querySelectorAll('nav[aria-label="主導覽"] [aria-current="page"]')].map((a) => a.textContent);
+        expect(cur).toEqual(c.current === null ? [] : [c.current]);
+        expect(host.textContent).not.toContain("回產線");
+      });
+    }
+
+    it("ready 是 null：讀取畫面上方有主導覽", async () => {
+      stubLoad([{ type: "run", key: "console" }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).not.toBeNull();
+      expect(navOf(host)).not.toBeNull();
+    });
+
+    it("規格頁沒有舊的單獨 <nav>（只剩主導覽、麵包屑、頁內）", async () => {
+      window.location.hash = "#/specs/alpha";
+      stubLoad([...ready, ...doneAll]);
+      const host = await mount();
+      const labels = [...host.querySelectorAll("nav")].map((n) => n.getAttribute("aria-label"));
+      expect(labels.every((l) => l !== null)).toBe(true);
+    });
+  });
+
   it("ready 還沒到就畫讀取畫面", async () => {
     stubLoad([{ type: "run", key: "console" }]);
     const host = await mount();

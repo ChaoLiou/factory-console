@@ -15,15 +15,15 @@
   - _Requirements: 1.4, 4.6_
   - _Boundary: H1 關閉時間_
 
-- [ ] 2. H2 脈絡推導
-- [ ] 2.1 `buildThreads`
+- [x] 2. H2 脈絡推導
+- [x] 2.1 `buildThreads`
   - 新增 `src/web/history/threads.ts`：型別 `HistoryTask`、`HistoryEntry`、`Thread`、`HistoryView`，與 `buildThreads(tasks, relations)`，規則照 design 第 6 節 H2 的十一個步驟
   - 內文只取第一行、去 BOM 與 `\r`、用 `^衍生自 #([1-9][0-9]{0,8})[ \t]*$` 比對，只取那一個數字
   - 新增 `threads.test.ts`
   - 可觀察完成狀態：測試涵蓋並通過下列每一種輸入，各有一條斷言：只有開著的任務 → `empty`；關係 `loading` → `loading`；`no-credential`、整個請求 `failed`、任一筆已關閉任務 `unreadable` → `flat` 且任務照列、沒有 `threads`；開著的任務 `unreadable` 時不影響；主單帶三張子單；沒有子單的主單；子單的主單還開著 → 它是起點且 `open_parent` 有值；子單的子單 → 掛在最上層主單底下；父任務成環不迴圈；衍生鏈三層 → 同一條脈絡且 `depth` 為 0、1、2；來源是子單 → 接到它的主單；來源開著或不在清單 → 起點、`derived_here` 為 `false`；互相衍生、自己衍生自自己、衍生自自己的子單 → 不迴圈、`cut` 為 `true`；內文第二行、行中間、「衍生自 #5 並且 #6」、空內文 → 都沒有來源；第一行帶 `\r` → 有來源；脈絡排序與日期範圍；沒有 `closed_at` 時日期是 `null` 且排最後
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.8, 1.9, 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 4.3, 4.4, 4.5_
   - _Boundary: H2 脈絡推導_
-- [ ] 2.2 `filterThreads`
+- [x] 2.2 `filterThreads`
   - 新增 `src/web/history/filter.ts`：`filterThreads(threads, query, kind)`，規則照 design 第 6 節 H2 的表
   - 新增 `filter.test.ts`
   - 可觀察完成狀態：測試涵蓋並通過：標題命中、編號命中（含開頭的 `#`）、不分大小寫；命中的子單 → 它的主單與衍生祖先在結果裡且 `matched` 為 `false`；類型四種各一筆，加保留規則；沒有命中 → 空陣列；`query` 空且 `kind` 為 `null` → 回傳的就是傳進來的同一個 `threads`（`===`）；函式在測試裡把 `fetch` 換成會丟例外的情況下照樣跑完

@@ -9,6 +9,7 @@ import { loadDispatchTable } from "../../server/line/table.ts";
 import { dispatchStatePath, readDispatchState } from "../../server/local/dispatch-state.ts";
 import { createSeedSource } from "../../server/source/seed.ts";
 import { parseRoute } from "../route.ts";
+import { Shell } from "../Shell.tsx";
 import { TestShell } from "../testing.tsx";
 import { DetailPage } from "./DetailPage.tsx";
 import { walkOf } from "./Walked.tsx";
@@ -72,10 +73,10 @@ describe("路由（R4.1、R4.2）", () => {
 });
 
 describe("詳細頁骨架（R4、R6）", () => {
-  it("#/task/107 畫出九個區塊，由上到下", () => {
+  it("#/task/107 畫出八個區塊，由上到下", () => {
     const html = page(107);
     const blocks = [...html.matchAll(/data-block="([a-z]+)"/g)].map((m) => m[1]);
-    expect(blocks).toEqual(["back", "top", "now", "factory", "walked", "stations", "pull", "relations", "container"]);
+    expect(blocks).toEqual(["top", "now", "factory", "walked", "stations", "pull", "relations", "container"]);
   });
   it("每一個標題都是主加副：標題下面緊接著副標題", () => {
     const html = page(107);
@@ -84,17 +85,35 @@ describe("詳細頁骨架（R4、R6）", () => {
     expect(titles).toBeGreaterThanOrEqual(8);
     expect(subs).toBe(titles);
   });
-  it("回產線是 href=#/ 的連結，鍵盤用 Tab 與 Enter", () => {
-    expect(page(107)).toContain('<a href="#/">回產線</a>');
+  it("沒有「回產線」，主導覽在 Shell 裡（首頁是主導覽的第一格）", () => {
+    expect(page(107)).not.toContain("回產線");
+    const shell = renderToStaticMarkup(
+      <TestShell>
+        <Shell info={info} route={{ page: "task", number: 107, raw: "107" }}>
+          <DetailPage number={107} raw="107" tasks={tasks} now={now} />
+        </Shell>
+      </TestShell>,
+    );
+    expect(shell).toContain('aria-label="主導覽"');
+    expect(shell).not.toContain("回產線");
   });
-  it("#/task/abc 與 #/task/99999 畫出找不到，仍有回產線", () => {
+  it("#/task/abc 與 #/task/99999 畫出找不到，沒有回產線，導覽仍在", () => {
     const bad = page(null, { raw: "abc" });
     expect(bad).toContain("找不到 #abc");
-    expect(bad).toContain("回產線");
+    expect(bad).not.toContain("回產線");
     expect(bad).not.toContain('data-block="now"');
     const missing = page(99999);
     expect(missing).toContain("找不到 #99999");
-    expect(missing).toContain("回產線");
+    expect(missing).not.toContain("回產線");
+    const shell = renderToStaticMarkup(
+      <TestShell>
+        <Shell info={info} route={{ page: "task", number: 99999, raw: "99999" }}>
+          <DetailPage number={99999} raw="99999" tasks={tasks} now={now} />
+        </Shell>
+      </TestShell>,
+    );
+    expect(shell).toContain('aria-label="主導覽"');
+    expect(shell).toContain("找不到 #99999");
   });
   it("容器那一塊：第一次讀之前寫「正在讀容器」，不再寫 #59", () => {
     const html = page(107);

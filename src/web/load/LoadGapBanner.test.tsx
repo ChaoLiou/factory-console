@@ -132,13 +132,11 @@ describe("Home 的標示", () => {
     expect((await show(<Home tasks={tasks} gaps={[]} />)).querySelector(".load-gap")).toBeNull();
   });
 
-  it("有失敗：標示是第一個子項，在規格連結與「等廠主」之前", async () => {
+  it("有失敗：標示是第一個子項，在「等廠主」之前，首頁內容區不再有規格連結", async () => {
     const host = await show(<Home tasks={tasks} gaps={[specs]} />);
     const gap = host.querySelector(".load-gap")!;
-    const nav = host.querySelector('a[href="#/specs"]')!;
     const waiting = host.querySelector("#waiting")!;
-    expect(gap.nextElementSibling?.contains(nav)).toBe(true);
-    expect(gap.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(host.querySelector('a[href="#/specs"]')).toBeNull();
     expect(gap.compareDocumentPosition(waiting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(gap.previousElementSibling).toBeNull();
   });
