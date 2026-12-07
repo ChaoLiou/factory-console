@@ -2,8 +2,8 @@
 
 依賴順序：G1 → G2 → G3 → G4。G4 另外要等 #172 關掉（決定頁做完）。
 
-- [ ] 1. 判斷狀況
-- [ ] 1.1 寫 `gateAlerts` 純函式
+- [x] 1. 判斷狀況
+- [x] 1.1 寫 `gateAlerts` 純函式
   - 新增 `src/shared/gate-alert.ts`：`gateAlerts(task, state)`，`state` 是 `useContainers` 的 `ContainersState`；回傳 `GateAlert[]`，順序固定：容器失敗、讀不到 Docker、第 N 輪失敗
   - 第 N 輪失敗只看 `task.line.stations` 裡 `current` 為真的那一站；`trace` 為 `null`、`rounds` 為空、最後一輪是 `success` 或 `other`，都不成立
   - `stale` 不是 `null` 時當成讀不到 Docker；`loading` 時只判第三種
