@@ -40,6 +40,22 @@ beforeAll(() => {
       ],
     }),
   );
+  mkdirSync(join(dir, "specs", "f1"), { recursive: true });
+  mkdirSync(join(dir, "specs", "f2"), { recursive: true });
+  const gate = (generated: boolean, approved: boolean) => ({ generated, approved });
+  const specJson = (issue: number) =>
+    JSON.stringify({
+      issue,
+      approvals: { requirements: gate(true, false), design: gate(true, true), tasks: gate(false, false) },
+    });
+  writeFileSync(join(dir, "specs", "f1", "spec.json"), specJson(1));
+  writeFileSync(join(dir, "specs", "f2", "spec.json"), specJson(2));
+  writeFileSync(join(dir, "specs", "f1", "design.md"), "# 設計");
+  writeFileSync(
+    join(dir, "poll", "gates.json"),
+    JSON.stringify({ issues: [{ number: 1, close_spec_gates: true }] }),
+  );
+  writeFileSync(join(dir, "poll", "badgates.json"), JSON.stringify({ issues: [{ number: 1, close_spec_gates: "yes" }] }));
   writeFileSync(join(dir, "poll", "broken.json"), "{不是 JSON");
   writeFileSync(join(dir, "poll", "noissues.json"), JSON.stringify({ rows: [] }));
 });
@@ -116,6 +132,26 @@ describe("applyChange", () => {
     expect(t1).toHaveLength(2);
     expect(t1[1]).toMatchObject({ type: "labeled", label: "fac-needs-decision" });
     expect(await src.getTimeline(2)).toHaveLength(1);
+  });
+
+  it("close_spec_gates：那一筆任務的規格關卡不再開著，其他規格與檔案不動", async () => {
+    const r = resolveSeedScript(dir, "change:gates", "1");
+    if (r.fail || !r.change) throw new Error("應該有變化");
+    const before = await createSeedSource(dir).listSpecFiles();
+    const after = await applyChange(createSeedSource(dir), r.change).listSpecFiles();
+    const json = (files: typeof before, feature: string) =>
+      JSON.parse(files.find((f) => f.path === `specs/${feature}/spec.json`)?.content ?? "null");
+    expect(json(before, "f1").approvals.requirements.approved).toBe(false);
+    expect(json(after, "f1").approvals.requirements.approved).toBe(true);
+    expect(json(after, "f1").approvals.tasks).toEqual({ generated: false, approved: false });
+    expect(json(after, "f2")).toEqual(json(before, "f2"));
+    expect(after.find((f) => f.path === "specs/f1/design.md")?.content).toBe("# 設計");
+    const light = await applyChange(createSeedSource(dir), r.change).listSpecFilesLight?.(new Map());
+    expect(json(light ?? [], "f1").approvals.requirements.approved).toBe(true);
+  });
+
+  it("close_spec_gates 不是布林：整個 seed-script 當沒帶", () => {
+    expect(resolveSeedScript(dir, "change:badgates", "1")).toEqual({ fail: false });
   });
 });
 

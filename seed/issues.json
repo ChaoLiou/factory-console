@@ -266,6 +266,226 @@
       "timeline": [
         { "type": "labeled", "label": "ui-branch", "at": "2026-12-04T03:00:00Z", "actor": "seed-owner" }
       ]
+    },
+    {
+      "number": 125, "title": "範例：排隊中的一筆（重讀後會開始跑）", "body": "預覽的變化檔會讓它從排隊變跑中。", "state": "open",
+      "labels": ["fac-ready", "fac-kind-chore"], "created_at": "2026-12-04T10:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T10:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T10:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T10:10:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 126, "title": "範例：這個標題很長，要確認右欄的卡片會換行：SupercalifragilisticexpialidociousNeverEndingEnglishWordWithoutAnySpacesThatMustWrapInsideTheCardAndNotStretchTheColumn", "body": "標題含一段沒有空格的長英文。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-feature"], "created_at": "2026-12-02T09:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-02T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-02T09:20:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-02T09:20:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 127, "title": "範例：再等 10 秒就滿 4 小時", "body": "相對 seed/now.txt 等了 3 小時 59 分 50 秒。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-chore"], "created_at": "2026-12-04T07:50:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T07:50:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T08:00:10Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T08:00:12Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 128, "title": "範例：審查標記了一點（甲）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-review-flagged", "fac-kind-feature"], "created_at": "2026-12-04T05:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T05:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T05:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T05:10:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-in-pr", "at": "2026-12-04T05:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T05:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-review-flagged", "at": "2026-12-04T06:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-in-pr", "at": "2026-12-04T06:00:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 129, "title": "範例：審查標記了一點（乙）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-review-flagged", "fac-kind-bug"], "created_at": "2026-12-03T05:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-03T05:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-03T05:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-03T05:10:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-in-pr", "at": "2026-12-03T05:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-03T05:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-review-flagged", "at": "2026-12-03T06:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-in-pr", "at": "2026-12-03T06:00:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 130, "title": "範例：審查標記了一點（丙）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-review-flagged", "fac-kind-copy"], "created_at": "2026-12-02T05:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-02T05:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-02T05:10:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-02T05:10:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-in-pr", "at": "2026-12-02T05:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-02T05:30:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-review-flagged", "at": "2026-12-02T06:00:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-in-pr", "at": "2026-12-02T06:00:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 131, "title": "範例：審查標記了一點（丁）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-review-flagged", "fac-kind-chore"], "created_at": "2026-12-04T11:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T11:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-ready", "at": "2026-12-04T11:05:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T11:05:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-in-pr", "at": "2026-12-04T11:20:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-ready", "at": "2026-12-04T11:20:02Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-review-flagged", "at": "2026-12-04T11:40:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-in-pr", "at": "2026-12-04T11:40:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 132, "title": "範例：畫面分支試做（甲）", "body": "合成資料。", "state": "open",
+      "labels": ["ui-branch", "fac-kind-feature"], "created_at": "2026-12-04T09:00:00Z",
+      "timeline": [{ "type": "labeled", "label": "ui-branch", "at": "2026-12-04T09:00:00Z", "actor": "seed-owner" }]
+    },
+    {
+      "number": 133, "title": "範例：畫面分支試做（乙）", "body": "合成資料。", "state": "open",
+      "labels": ["ui-branch", "fac-kind-feature"], "created_at": "2026-12-03T09:00:00Z",
+      "timeline": [{ "type": "labeled", "label": "ui-branch", "at": "2026-12-03T09:00:00Z", "actor": "seed-owner" }]
+    },
+    {
+      "number": 134, "title": "範例：畫面分支試做（丙）", "body": "合成資料。", "state": "open",
+      "labels": ["ui-branch", "fac-kind-copy"], "created_at": "2026-12-04T11:30:00Z",
+      "timeline": [{ "type": "labeled", "label": "ui-branch", "at": "2026-12-04T11:30:00Z", "actor": "seed-owner" }]
+    },
+    {
+      "number": 135, "title": "範例：需求講不清楚（甲）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-info", "fac-kind-bug"], "created_at": "2026-12-04T04:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T04:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-12-04T04:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T04:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 136, "title": "範例：需求講不清楚（乙）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-info", "fac-kind-feature"], "created_at": "2026-12-03T04:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-03T04:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-12-03T04:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-03T04:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 137, "title": "範例：需求講不清楚（丙）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-info", "fac-kind-copy"], "created_at": "2026-12-01T04:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-01T04:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-12-01T04:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-01T04:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 138, "title": "範例：需求講不清楚（丁）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-info", "fac-kind-chore"], "created_at": "2026-12-04T11:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T11:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-info", "at": "2026-12-04T11:20:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T11:20:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 139, "title": "範例：要廠主決定（一）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-feature"], "created_at": "2026-12-04T11:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T11:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T11:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T11:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 140, "title": "範例：要廠主決定（二）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-chore"], "created_at": "2026-12-04T10:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T10:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T10:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T10:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 141, "title": "範例：要廠主決定（三）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-bug"], "created_at": "2026-12-04T09:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T09:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T09:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T09:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 142, "title": "範例：要廠主決定（四）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-copy"], "created_at": "2026-12-03T22:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-03T22:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-03T22:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-03T22:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 143, "title": "範例：要廠主決定（五）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-feature"], "created_at": "2026-12-03T12:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-03T12:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-03T12:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-03T12:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 144, "title": "範例：要廠主決定（六）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-chore"], "created_at": "2026-12-02T12:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-02T12:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-02T12:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-02T12:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 145, "title": "範例：要廠主決定（七）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-bug"], "created_at": "2026-11-30T12:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-11-30T12:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-11-30T12:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-11-30T12:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 146, "title": "範例：要廠主決定（八）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-copy"], "created_at": "2026-12-04T11:45:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T11:45:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T11:50:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T11:50:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 147, "title": "範例：要廠主決定（九）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-feature"], "created_at": "2026-12-04T06:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T06:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T06:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T06:30:02Z", "actor": "seed-owner" }
+      ]
+    },
+    {
+      "number": 148, "title": "範例：要廠主決定（十）", "body": "合成資料。", "state": "open",
+      "labels": ["fac-needs-decision", "fac-kind-chore"], "created_at": "2026-12-04T02:00:00Z",
+      "timeline": [
+        { "type": "labeled", "label": "fac-triage", "at": "2026-12-04T02:00:00Z", "actor": "seed-owner" },
+        { "type": "labeled", "label": "fac-needs-decision", "at": "2026-12-04T02:30:00Z", "actor": "seed-owner" },
+        { "type": "unlabeled", "label": "fac-triage", "at": "2026-12-04T02:30:02Z", "actor": "seed-owner" }
+      ]
     }
   ]
 }
