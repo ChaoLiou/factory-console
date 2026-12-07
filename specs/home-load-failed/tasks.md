@@ -4,8 +4,8 @@
 
 Requirement 4 第 2 條沒有對到畫面（design 第 11 節 Q1），沒有任務掛它。它的意思由 G1 的「動作紀錄沒讀到」那一行涵蓋（Requirement 3 第 4 條）。
 
-- [ ] 1. S1 預覽造得出失敗
-- [ ] 1.1 server 在 `seed` 模式認 `seed-fail` 參數
+- [x] 1. S1 預覽造得出失敗
+- [x] 1.1 server 在 `seed` 模式認 `seed-fail` 參數
   - `src/server/routes/load.ts` 讀 `seed-fail` 查詢參數，只認 `specs`、`traces`，可用逗號帶兩個，其他值丟掉
   - 只在 `source === "seed"` 時讓那一類丟例外，訊息寫死「預覽模擬的讀取失敗」，不含路徑與憑證
   - `github` 模式一律不看這個參數
@@ -14,7 +14,7 @@ Requirement 4 第 2 條沒有對到畫面（design 第 11 節 Q1），沒有任�
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: （無。預覽開關，讓 1.1、3.5、3.6、4.1 錄得到證據，見 design 6.3）_
   - _Boundary: S1 預覽造得出失敗_
-- [ ] 1.2 前端 `runLoad` 轉送 `seed-fail`
+- [x] 1.2 前端 `runLoad` 轉送 `seed-fail`
   - `src/web/load/useLoad.ts` 的 `runLoad` 從 `window.location.search` 取 `seed-fail`，只放行 `specs`、`traces`，其餘丟掉，轉成 `/api/load` 的查詢參數
   - 沒帶時打的網址與今天一樣
   - 可觀察完成狀態：測試（`fetch` 換成會記錄的假的）顯示沒有參數時打 `/api/load`；`?seed-fail=specs,traces` 時打 `/api/load?seed-fail=specs,traces`；`?seed-fail=relations` 時打 `/api/load`
