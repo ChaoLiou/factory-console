@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手機方案：等你決定／規格關卡／回答提問</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dee2e6;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;font-size:15px}
+#frame{width:390px;max-width:100%;min-height:100vh;margin:0 auto;background:#f1f3f5;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid #ced4da}
+h1{margin:0;font-size:18px}
+h2{margin:0}
+a,button{font:inherit}
+a{color:#1971c2}
+.btn{min-height:48px;border-radius:8px;border:1px solid #ced4da;background:#fff;color:#212529;padding:0 12px;cursor:pointer}
+.btn.primary{background:#1971c2;border-color:#1971c2;color:#fff;font-weight:700}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tag{font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px}
+.tag.big{color:#fff;background:#6741d9}
+.wait{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:#212529;color:#fff;white-space:nowrap}
+.card{display:flex;flex-direction:column;gap:6px;padding:14px;background:#fff;border:1px solid #ced4da;border-radius:10px;color:#212529;text-decoration:none;overflow-wrap:anywhere}
+.card.major{border:2px solid #6741d9}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sub{font-size:13px;color:#495057}
+.err{color:#c92a2a;font-size:13px}
+.ok{color:#267a35;font-size:13px;font-weight:700}
+.pad{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+nav{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #ced4da;background:#fff}
+nav a,nav span{display:flex;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px}
+nav .cur{font-weight:700;color:#1864ab;border-top:3px solid #1971c2}
+.doc{padding:16px;background:#fff;line-height:1.75;overflow-wrap:anywhere}
+.doc h3{font-size:17px;margin:0 0 6px}
+.doc p{margin:0 0 12px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0 0;padding:0;list-style:none;font-size:12px;text-align:center}
+.steps li{padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057}
+.steps li.done{background:#267a35;color:#fff}
+.steps li.now{background:#1971c2;color:#fff;border:2px solid #000;font-weight:700}
+textarea,select{width:100%;border:1px solid #ced4da;border-radius:6px;padding:8px;font:inherit;font-size:16px;background:#fff}
+select{min-height:44px}
+details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:14px}
+.demo{background:#212529;color:#fff;font-size:12px;padding:8px 12px}
+.demo select{width:auto;min-height:28px;padding:2px 4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="demo">方案用的假資料切換：
+  <select id="dataset" aria-label="假資料量">
+    <option value="many">很多筆＋很長的標題</option>
+    <option value="one">只有一筆</option>
+    <option value="none">空的</option>
+    <option value="fail">讀取失敗</option>
+  </select>
+  <select id="sendmode" aria-label="送出結果">
+    <option value="ok">送出成功</option>
+    <option value="fail">送出失敗</option>
+  </select>
+</div>
+<div id="frame"></div>
+
+<script>
+var ITEMS_MANY = [
+  {id:118,kind:'spec',major:true,wait:'2 天 3 小時',title:'首頁讀不到資料時的標示',todo:'核准或退回 design.md'},
+  {id:125,kind:'ask',wait:'1 天',title:'手機版要不要做',todo:'分辨站問你一個問題'},
+  {id:121,kind:'review',wait:'5 小時',title:'動作紀錄顯示耗時',todo:'審查關卡'},
+  {id:126,kind:'review',wait:'40 分鐘',title:'換掉 session 的存法，並且把所有舊的 cookie 在下次登入時一併清掉，不留殘餘的設定，連同測試帳號的處理方式也一起說明清楚',todo:'審查關卡'},
+  {id:130,kind:'verify',wait:'20 分鐘',title:'任務歷史分頁',todo:'驗證關卡'},
+  {id:131,kind:'merge',wait:'10 分鐘',title:'容器 log 顯示',todo:'合併 PR'}
+];
+var DOC_LONG = '';
+for (var i=1;i<=14;i++) DOC_LONG += '<h3>'+i+'. 第 '+i+' 節</h3><p>首頁有一類資料沒讀到時，畫面看起來是完整的，廠主會以為沒有東西在等他。這一段故意寫得比較長，用來看全文在手機上折行與捲動的樣子。https://example.invalid/a/very/long/path/that/has/no/spaces/and/should/still/wrap/properly</p>';
+var state = {screen:'home',sent:null,doc:'ok'};
+var KINDLABEL = {spec:'規格關卡',ask:'補資訊',review:'審查關卡',verify:'驗證關卡',merge:'合併 PR'};
+
+function items(){
+  var d = document.getElementById('dataset').value;
+  if (d==='one') return ITEMS_MANY.slice(0,1);
+  if (d==='none'||d==='fail') return [];
+  return ITEMS_MANY;
+}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+
+function nav(){
+  return '<nav aria-label="主要"><span class="cur">等你決定</span><a href="#desktop" data-go="desktop">電腦版</a></nav>';
+}
+function home(){
+  var d = document.getElementById('dataset').value, list = items(), h;
+  h = '<header><h1>工廠控制台</h1><span class="sub" style="margin-left:auto">03:20 更新</span></header><div class="pad">';
+  h += '<div class="row"><h2 style="font-size:20px">等你決定 '+list.length+'</h2><span class="sub">重大優先，再依等待時間</span></div>';
+  if (d==='fail') h += '<div class="card" role="alert"><strong class="err">等你決定的清單讀取失敗</strong><span class="sub">原因：GitHub 回 403（rate limit）。這不是「沒有東西等你」。</span></div>';
+  else if (!list.length) h += '<div class="card"><strong>沒有等你決定的</strong></div>';
+  list.forEach(function(t){
+    var go = t.kind==='spec'?'spec':t.kind==='ask'?'ask':'';
+    var inner = '<span class="row"><span class="tag">'+KINDLABEL[t.kind]+'</span>'+(t.major?'<span class="tag big">▲ 重大</span>':'')+'<span class="wait">'+t.wait+'</span></span>'+
+      '<strong style="font-size:16px;line-height:1.4">#'+t.id+' '+esc(t.title)+'</strong>';
+    if (go) h += '<a class="card'+(t.major?' major':'')+'" href="#'+go+'" data-go="'+go+'">'+inner+'<span class="sub">'+t.todo+'</span></a>';
+    else h += '<div class="card">'+inner+'<span class="sub">🖥 回電腦做</span></div>';
+  });
+  h += '</div>'+nav();
+  return h;
+}
+function spec(){
+  var long = document.getElementById('dataset').value==='many';
+  var h = '<header><a href="#home" data-go="home" style="display:inline-flex;align-items:center;min-height:44px">← 等你決定</a></header>';
+  h += '<div class="pad" style="background:#fff;border-bottom:1px solid #e9ecef"><div class="row"><span class="tag">規格關卡</span><span class="tag big">▲ 重大</span><span class="wait" style="margin-left:0">等了 2 天 3 小時</span></div>'+
+    '<h1 style="font-size:20px;line-height:1.35">#118 首頁讀不到資料時的標示</h1>'+
+    '<ol class="steps" aria-label="三道文件"><li class="done">✓ requirements</li><li class="now">design · 這一道</li><li>tasks</li></ol></div>';
+  h += '<details class="pad" style="background:#fff;border-bottom:1px solid #e9ecef"><summary>關聯 3 筆 <span class="sub" style="margin-left:6px;font-weight:400">擋住 #119</span></summary><ul class="sub" style="margin:0;padding:0;list-style:none;line-height:1.9"><li>擋住 · #119 關係圖顯示子任務</li><li>父任務 · #107 加上等待標籤</li><li>提到 · #121 動作紀錄顯示耗時</li></ul></details>';
+  if (state.doc==='fail'){
+    h += '<div class="doc"><strong class="err">design.md 讀不到</strong><p class="sub">原因：GitHub 回 404。讀不到的時候不提供核准與退回。</p></div>';
+    h += '<div class="pad"><a href="#spec" data-act="docok">（方案用：改回讀得到）</a></div>';
+  } else {
+    h += '<article class="doc" aria-label="design.md 全文"><div class="sub" style="margin-bottom:8px">design.md · 全文 · '+(long?'6,820':'1,240')+' 字 · 03:02 更新</div>'+
+      (long?DOC_LONG:'<h3>1. 問題</h3><p>首頁有一類資料沒讀到時，畫面看起來是完整的。</p><h3>2. 做法</h3><p>首頁最上面加一條標示。</p>')+'</article>';
+    var busy = state.sent==='busy', done = state.sent==='ok';
+    h += '<section aria-label="你的決定" class="pad" style="border-top:2px solid #212529;background:#f8f9fa">'+
+      '<label for="why" style="font-size:13px;font-weight:700">退回原因 <span style="font-weight:400" class="sub">（退回時必填）</span></label>'+
+      '<textarea id="why" rows="2"></textarea><div id="msg" role="status">'+msg()+'</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="reject"'+(busy||done?' disabled':'')+'>退回這一道</button><button class="btn primary" id="approve"'+(busy||done?' disabled':'')+'>核准 design</button></div>'+
+      '<p class="sub" style="margin:0">只作用在 design.md。送出失敗不會顯示成功。</p></section>';
+  }
+  h += nav();
+  return h;
+}
+function msg(){
+  if (state.sent==='busy') return '<span class="sub">送出中…</span>';
+  if (state.sent==='ok') return '<span class="ok">✓ 已送出</span> <a href="#home" data-go="home">回到等你決定</a>';
+  if (state.sent==='fail') return '<span class="err">送出失敗：GitHub 回 422 Validation Failed。沒有送出。</span>';
+  if (state.sent==='needwhy') return '<span class="err">退回要填原因</span>';
+  if (state.sent==='needans') return '<span class="err">要填回答</span>';
+  return '';
+}
+function ask(){
+  var h = '<header><a href="#home" data-go="home" style="display:inline-flex;align-items:center;min-height:44px">← 等你決定</a></header>';
+  h += '<div class="pad" style="background:#fff"><div class="row"><span class="tag">補資訊</span><span class="wait" style="margin-left:0">等了 1 天</span></div>'+
+    '<h1 style="font-size:20px;line-height:1.35">#125 手機版要不要做</h1><p class="sub" style="margin:0">你寫的：「不在位子上也想處理關卡。」</p></div>';
+  h += '<section style="margin:0 16px;padding:14px;border-radius:10px;background:#e9ecef;line-height:1.7"><div class="sub">分辨站問你 · 12/06 21:14</div><p style="margin:4px 0 0">手機要能做的是「看」還是也要「按」？如果要按，控制台要能從筆電以外的地方連進來，這會動到不變量 1 與 11。</p></section>';
+  var busy = state.sent==='busy', done = state.sent==='ok';
+  h += '<section aria-label="你的回答" class="pad"><label for="ans" style="font-size:14px;font-weight:700">回答</label><textarea id="ans" rows="4"></textarea><div id="msg" role="status">'+msg()+'</div>'+
+    '<button class="btn primary" id="answer"'+(busy||done?' disabled':'')+'>送出回答，送回分辨</button>'+
+    '<details><summary style="color:#1971c2">改掉分辨站的判斷</summary><div style="display:flex;flex-direction:column;gap:8px"><label for="st" class="sub">改判狀態（只改這一筆，舊標籤會撕掉）</label><select id="st"><option>fac-needs-spec 複雜，先寫規格</option><option>fac-ready 簡單，直接實作</option><option>fac-wont-do 不做</option></select><button class="btn" id="rejudge"'+(busy||done?' disabled':'')+'>改判</button></div></details></section>';
+  h += '<p class="sub" style="margin:auto 16px 20px">內文、歷史與關係在電腦版看。</p>'+nav();
+  return h;
+}
+function desktop(){
+  return '<header><h1>電腦版</h1></header><div class="pad"><p>這裡會回到電腦版的首頁（方案裡不做）。</p><a href="#home" data-go="home">← 回手機版</a></div>';
+}
+function render(){
+  var f = document.getElementById('frame');
+  f.innerHTML = state.screen==='spec'?spec():state.screen==='ask'?ask():state.screen==='desktop'?desktop():home();
+}
+function send(){
+  var mode = document.getElementById('sendmode').value;
+  state.sent='busy'; render();
+  setTimeout(function(){ state.sent = mode==='ok'?'ok':'fail'; render(); }, 600);
+}
+document.addEventListener('click',function(e){
+  var a = e.target.closest('[data-go]');
+  if (a){ e.preventDefault(); state.screen=a.getAttribute('data-go'); state.sent=null; state.doc='ok'; render(); return; }
+  var t = e.target.closest('button,[data-act]'); if(!t) return;
+  if (t.getAttribute('data-act')==='docok'){ e.preventDefault(); state.doc='ok'; render(); return; }
+  if (t.id==='approve') send();
+  else if (t.id==='reject'){ if(!document.getElementById('why').value.trim()){state.sent='needwhy';document.getElementById('msg').innerHTML=msg();} else send(); }
+  else if (t.id==='answer'){ if(!document.getElementById('ans').value.trim()){state.sent='needans';document.getElementById('msg').innerHTML=msg();} else send(); }
+  else if (t.id==='rejudge') send();
+});
+document.getElementById('dataset').addEventListener('change',function(){ state.screen='home'; state.sent=null; render(); });
+render();
+</script>
+</body>
+</html>
