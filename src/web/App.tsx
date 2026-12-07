@@ -28,6 +28,7 @@ function TaskRoute(props: {
   tasks: Task[];
   now: string;
   relations: RelationsState;
+  repo: string;
 }): ReactNode {
   const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
   const spec = useSpec(task);
@@ -41,6 +42,7 @@ function TaskRoute(props: {
       relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
       spec={spec}
       glossary={glossary}
+      repo={props.repo}
     />
   );
 }
@@ -111,7 +113,7 @@ export function App(): ReactNode {
   if (route.page === "task") {
     return (
       <Shell info={state.info} route={route}>
-        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
+        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
       </Shell>
     );
   }
