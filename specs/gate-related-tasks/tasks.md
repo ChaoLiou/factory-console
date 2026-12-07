@@ -21,6 +21,7 @@
   - 新增 `src/web/related/RelatedColumn.tsx`：`RelatedColumn({ task, relation, tasks, repo })` 外殼呼叫 `relatedCards`；`RelatedColumnView({ state, tasks, repo })` 畫面本身
   - 新增 `src/web/related/RelatedCard.tsx`：用原生 `<details>`／`<summary>`，預設收起；收起時顯示種類文字加圖示、編號、標題、所在的站（已關掉寫「已關掉」、`task` 為 `null` 寫「讀不到」）；展開時顯示內文、歷史、「開任務詳細」連結 `#/task/N`
   - 標題由主標題「關聯的任務」與副標題組成，筆數放副標題；`loading`、`unreadable`、`no-credential`、`empty` 副標題各自不同
+  _偏離原計畫：design.md 第 199 行寫 `unreadable` 與 `no-credential` 副標題都是「讀不到」，與這一條「各自不同」衝突。照這一條與廠主退回的理由，`no-credential` 改寫「沒有憑證」_
   - `unreadable` 粗虛線紅框加「✕」加「關係讀不到」與「這不等於沒有關聯的任務」；`no-credential` 粗虛線紅框加「!」加「沒有憑證，讀不到關係」；`empty` 細實線灰框加「沒有關聯的任務」
   - 內文與歷史用純文字節點，不用 `dangerouslySetInnerHTML`；內文區與歷史區有高度上限、自己捲動、長行換行；空內文寫「沒有內文」，空歷史寫「還沒有標籤事件」
   - `task` 為 `null` 的卡展開後只寫「內容與歷史讀不到」與連到 `https://github.com/<repo>/issues/<N>` 的連結，`rel="noopener noreferrer"`

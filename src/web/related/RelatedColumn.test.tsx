@@ -187,6 +187,15 @@ describe("RelatedColumn：沒有、讀不到、沒有憑證、讀取中", () => 
     expect(html).not.toContain("沒有關聯的任務");
   });
 
+  it("unreadable 與 no-credential 的副標題各自不同", () => {
+    const sub = (html: string): string => /<header[^>]*>(.*?)<\/header>/s.exec(html)?.[1].replace(/<[^>]*>/g, "") ?? "";
+    const a = sub(view({ kind: "unreadable", reason: "逾時" }));
+    const b = sub(view({ kind: "no-credential" }));
+    expect(a).toContain("關聯的任務");
+    expect(b).toContain("關聯的任務");
+    expect(a).not.toBe(b);
+  });
+
   it("unreadable、no-credential、empty 三者的 DOM 文字與圖示各不相同", () => {
     const a = view({ kind: "unreadable", reason: "" });
     const b = view({ kind: "no-credential" });

@@ -8,8 +8,8 @@ import { RelatedCard } from "./RelatedCard.tsx";
 function subtitle(state: RelatedState): string {
   switch (state.kind) {
     case "loading": return "讀取中";
-    case "unreadable":
-    case "no-credential": return "讀不到";
+    case "unreadable": return "讀不到";
+    case "no-credential": return "沒有憑證";
     case "empty": return "0 筆";
     case "cards": return `${state.cards.length} 筆`;
   }
