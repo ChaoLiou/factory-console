@@ -2,6 +2,8 @@ import { SegmentedControl, Title, useMantineColorScheme, type MantineColorScheme
 import type { ReactNode } from "react";
 import type { Console } from "../shared/model.ts";
 import { Top } from "./Home.tsx";
+import { NavBar } from "./nav/NavBar.tsx";
+import type { Route } from "./route.ts";
 
 // 側欄的三個連結只跳同一頁的錨點，不新增路由，不送事件。
 export const ANCHORS = [
@@ -31,7 +33,7 @@ function ColorSwitch(): ReactNode {
 }
 
 // 每一頁同一個版面：左側欄、右內容區。內容區頂端是 repo 與沒有憑證的標記。
-export function Shell({ info, children }: { info: Console; children: ReactNode }): ReactNode {
+export function Shell({ info, route, children }: { info: Console; route: Route; children: ReactNode }): ReactNode {
   return (
     <div className="shell">
       <aside className="shell-side">
@@ -49,6 +51,7 @@ export function Shell({ info, children }: { info: Console; children: ReactNode }
       </aside>
       <main className="shell-main">
         <Top info={info} />
+        <NavBar route={route} />
         {children}
       </main>
     </div>
