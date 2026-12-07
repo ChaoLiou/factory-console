@@ -1,0 +1,87 @@
+import { List, NativeSelect, TextInput } from "@mantine/core";
+import { useMemo, useState, type ReactNode } from "react";
+import type { RelationsState } from "../relations/useRelations.ts";
+import { Context } from "./Context.tsx";
+import { filterThreads } from "./filter.ts";
+import { dayOf, kindOf, ThreadTable } from "./ThreadTable.tsx";
+import { buildThreads, type SourceTask } from "./threads.ts";
+
+const KINDS = ["feature", "bug", "copy", "chore"] as const;
+
+// 已完成頁。搜尋、類型、被選的脈絡、自己收合的，都只活在這一頁的狀態裡：不進網址、不存。
+export function History({ tasks, relations }: { tasks: SourceTask[]; relations: RelationsState }): ReactNode {
+  const view = useMemo(() => buildThreads(tasks, relations), [tasks, relations]);
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState("");
+  const [selected, setSelected] = useState<number | null>(null);
+  // 自己收合或展開過的。沒記的，最新的一條展開，其餘收合。
+  const [own, setOwn] = useState<Record<number, boolean>>({});
+
+  if (view.kind === "loading") return null;
+
+  const heading = <h1>已完成</h1>;
+  if (view.kind === "empty") {
+    return (
+      <section className="history">
+        {heading}
+        <p>還沒有已完成的任務</p>
+      </section>
+    );
+  }
+  if (view.kind === "flat") {
+    return (
+      <section className="history">
+        {heading}
+        <p role="status">{view.reason === "no-credential" ? "沒有憑證，讀不到關係" : "關係讀不到"}</p>
+        <List className="history-flat" listStyleType="none">
+          {view.tasks.map((t) => (
+            <List.Item key={t.number}>
+              <a href={`#/task/${t.number}`}>#{t.number}</a> {t.title} · {kindOf(t)} · {dayOf(t.closed_at)}
+            </List.Item>
+          ))}
+        </List>
+      </section>
+    );
+  }
+
+  const all = view.threads;
+  const filtering = query.trim() !== "" || kind !== "";
+  const shown = filterThreads(all, query, kind === "" ? null : `fac-kind-${kind}`);
+  // 被選的被篩掉了，改畫篩出來的第一條。來龍去脈欄永遠畫完整的那一條。
+  const pickedId = shown.some((t) => t.id === selected) ? selected : (shown[0]?.id ?? null);
+  const context = pickedId === null ? null : (all.find((t) => t.id === pickedId) ?? null);
+  const isOpen = (id: number): boolean => filtering || (own[id] ?? id === all[0]?.id);
+  const pick = (id: number): void => {
+    setSelected(id);
+    // 搜尋時一律展開，點標題只選取，不動自己收合的那一份。
+    if (!filtering) setOwn({ ...own, [id]: !isOpen(id) });
+  };
+
+  return (
+    <section className="history">
+      {heading}
+      <div className="history-bar">
+        <TextInput type="search" label="搜尋標題、編號" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        <NativeSelect
+          label="類型"
+          value={kind}
+          onChange={(e) => setKind(e.currentTarget.value)}
+          data={[{ value: "", label: "全部" }, ...KINDS.map((k) => ({ value: k, label: k }))]}
+        />
+      </div>
+      <div className="history-cols">
+        <div className="history-list">
+          {shown.length === 0 ? (
+            <p>沒有符合的已完成任務</p>
+          ) : (
+            <ThreadTable threads={shown} query={query} isOpen={isOpen} onPick={pick} />
+          )}
+        </div>
+        <aside className="history-aside" aria-label="來龍去脈">
+          <h2>來龍去脈</h2>
+          <Context thread={context} />
+        </aside>
+      </div>
+    </section>
+  );
+}

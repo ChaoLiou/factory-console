@@ -103,12 +103,15 @@ export function reduceLoad(s: LoadState, a: LoadAction, at: number): LoadState {
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-// 預覽造失敗的開關：網址的 seed-fail 只放行 specs、traces，其餘丟掉。沒有就跟今天一樣。
-// 見 specs/home-load-failed/design.md 6.3。
+// 預覽造失敗的開關：網址的 seed-fail 只放行這三個值，其餘丟掉。沒有就跟今天一樣。
+// 見 specs/home-load-failed/design.md 6.3、specs/gate-related-tasks/design.md R3。
+// 與 server 的 SEED_FAIL_KEYS、contract.json 的登記要同一組，有測試守。
+export const SEED_FAIL_VALUES: readonly string[] = ["specs", "traces", "relations-no-credential"];
+
 // seed-severity 只放行 no-major（specs/task-severity/design.md B2）。
 export function loadUrl(search: string): string {
   const params = new URLSearchParams(search);
-  const keep = (params.get("seed-fail") ?? "").split(",").filter((v) => v === "specs" || v === "traces");
+  const keep = (params.get("seed-fail") ?? "").split(",").filter((v) => SEED_FAIL_VALUES.includes(v));
   const parts: string[] = [];
   if (keep.length > 0) parts.push(`seed-fail=${keep.join(",")}`);
   if (params.get("seed-severity") === "no-major") parts.push("seed-severity=no-major");

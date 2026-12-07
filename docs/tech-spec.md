@@ -141,6 +141,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `src/server/events/` | 送 GitHub 事件 |
 | `src/server/specs/` | 讀與改規格檔案、三道核准 |
 | `src/server/dispatch/` | 跑派工的子程序 |
+| `src/server/monitor-log/` | 請求日誌：一行的格式、寫入與保留 30 天、日誌中介層 |
 | `src/server/docker/` | 讀 Docker 的容器與 log（只下 `ps`、`inspect`、`logs`）、遮憑證、預覽用的 `seed/containers.json` |
 | `src/shared/` | server 與前端共用的型別 |
 | `src/web/` | 前端，React + Vite，輸出到 `dist/web` |

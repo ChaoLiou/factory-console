@@ -3,6 +3,7 @@ import type { Task } from "../shared/model.ts";
 import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
+import { History } from "./history/History.tsx";
 import { Home } from "./Home.tsx";
 import { parseSeedSpeed } from "../shared/poll.ts";
 import { loadGaps, pollGaps } from "./load/gaps.ts";
@@ -97,6 +98,13 @@ export function App(): ReactNode {
           now={clockNow}
           gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
         />
+      </Shell>
+    );
+  }
+  if (route.page === "done") {
+    return (
+      <Shell info={state.info} route={route}>
+        <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }

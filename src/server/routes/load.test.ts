@@ -579,6 +579,40 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
     expect(mixed.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: MSG }]);
   });
 
+  it("seed 模式 seed-fail=relations-no-credential：送 no-credential 的 relations 事件，沒有 fail，其餘照常", async () => {
+    const evs = await get("seed", "?seed-fail=relations-no-credential");
+    expect(evs.some((e) => e.type === "fail")).toBe(false);
+    const rel = evs.find((e) => e.type === "relations");
+    expect(rel?.type === "relations" && rel.body).toEqual({ status: "no-credential", relations: {} });
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "done", "relations")).toBeGreaterThan(-1);
+  });
+
+  it("seed 模式 seed-fail=relations-no-credential,specs：兩個都生效", async () => {
+    const evs = await get("seed", "?seed-fail=relations-no-credential,specs");
+    expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: MSG }]);
+    const rel = evs.find((e) => e.type === "relations");
+    expect(rel?.type === "relations" && rel.body.status).toBe("no-credential");
+  });
+
+  it("github 模式帶 relations-no-credential：被忽略，relations 照讀", async () => {
+    const evs = await get("github", "?seed-fail=relations-no-credential");
+    const rel = evs.find((e) => e.type === "relations");
+    expect(rel?.type === "relations" && rel.body.status).toBe("ok");
+    expect(evs.some((e) => e.type === "fail")).toBe(false);
+  });
+
+  it("沒有傳 source 帶 relations-no-credential：被忽略", async () => {
+    const app = new Hono();
+    registerLoadRoutes(app, {
+      reader: fakeReader(),
+      line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source: "seed", now: "2026-02-01T00:00:00Z" }),
+    });
+    const text = await (await app.request("/api/load?seed-fail=relations-no-credential")).text();
+    expect(text).not.toContain("no-credential");
+  });
+
   it("github 模式帶同一個參數：沒有任何 fail，事件跟不帶時一樣", async () => {
     const withParam = await get("github", "?seed-fail=specs,traces");
     const without = await get("github", "");
