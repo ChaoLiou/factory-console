@@ -544,6 +544,24 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
   need(all.some((g) => g.some((r) => r.tools.length === 0)), "動作紀錄沒有「一輪沒有工具呼叫」");
 }
 
+// 等級的初始資料（specs/task-severity requirements 第 6 條）。標籤名稱照 src/shared/severity.ts。
+{
+  const SEV = ["sev-normal", "sev-notice", "sev-important", "sev-major"];
+  const sevOf = (i) => i.labels.filter((l) => SEV.includes(l));
+  const openIssues = issues.filter((i) => i.state === "open");
+  for (const l of SEV) need(issues.some((i) => sevOf(i).length === 1 && sevOf(i)[0] === l), `沒有任何一筆任務只帶 ${l}`);
+  const placedBy = new Map(placed.map((p) => [p.number, p]));
+  const majors = openIssues.filter((i) => sevOf(i).length === 1 && sevOf(i)[0] === "sev-major");
+  need(majors.some((i) => placedBy.get(i.number)?.state === "waiting"), "沒有在等廠主的 sev-major 任務");
+  need(majors.some((i) => placedBy.get(i.number)?.state !== "waiting"), "沒有沒在等廠主的 sev-major 任務");
+  need(issues.some((i) => sevOf(i).length === 0), "沒有沒有等級標籤的任務");
+  need(issues.some((i) => sevOf(i).length >= 2), "沒有同時帶兩個等級標籤的任務");
+  need(
+    majors.some((i) => Array.from(i.title).length >= 60 && /\S{40,}/.test(i.title)),
+    "沒有標題很長、含沒有空格的長字串、而且帶 sev-major 的任務",
+  );
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...issues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);

@@ -8,7 +8,8 @@
     "scenarios": [
       {"name": "一類資料讀取失敗：規格", "how": "seed 模式，網址加 ?seed-fail=specs", "from": "specs/home-load-failed/"},
       {"name": "一類資料讀取失敗：動作紀錄", "how": "seed 模式，網址加 ?seed-fail=traces", "from": "specs/home-load-failed/"},
-      {"name": "兩類都讀取失敗", "how": "seed 模式，網址加 ?seed-fail=specs,traces", "from": "specs/home-load-failed/"}
+      {"name": "兩類都讀取失敗", "how": "seed 模式，網址加 ?seed-fail=specs,traces", "from": "specs/home-load-failed/"},
+      {"name": "沒有任何重大的任務", "how": "seed 模式，網址加 ?seed-severity=no-major", "from": "specs/task-severity/"}
     ]
   },
   "seed": {

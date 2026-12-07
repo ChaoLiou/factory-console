@@ -26,8 +26,8 @@
   - _Requirements: 1.1_
   - _Boundary: B1 等級的讀取與排序_
 
-- [ ] 2. B2 初始資料與預覽情境
-- [ ] 2.1 初始資料與 `seed:verify`
+- [x] 2. B2 初始資料與預覽情境
+- [x] 2.1 初始資料與 `seed:verify`
   - `seed/issues.json` 補任務：四級各一筆以上，其中 `sev-major` 有在等廠主的與沒在等的各一筆；沒有等級標籤的一筆以上；同時帶兩個等級標籤的一筆；標題很長、含沒有空格的長字串、而且帶 `sev-major` 的一筆
   - 新增的任務標題都以「範例：」開頭，不從真實任務複製
   - `scripts/seed-verify.mjs` 檢查上面每一種
@@ -36,7 +36,8 @@
   - 可觀察完成狀態：既有的測試不因新增任務而變紅（測試從 `seed/` 讀，不寫死筆數）
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.7, 6.8_
   - _Boundary: B2 初始資料與預覽情境_
-- [ ] 2.2 預覽情境：沒有任何重大
+  - _偏離原計畫：新增的 #207（等級重大、在等廠主）讓既有測試裡寫死的編號清單不成立，所以改了 `seed/poll/clear.json`（加 #207）、`src/server/routes.tasks.test.ts` 的 `WAITING_NUMBERS`、`scripts/seed-verify.test.mjs` 的拿掉清單。測試沒有改判準，只補編號。_
+- [x] 2.2 預覽情境：沒有任何重大
   - `src/server/routes/load.ts`：seed 模式下，`seed-severity=no-major` 把帶 `sev-major` 的任務從任務清單拿掉；github 模式不讀這個參數；其他值當沒帶
   - `src/web/load/useLoad.ts`：網址的 `seed-severity` 只放行 `no-major`，帶到 `/api/load`
   - `.factory/contract.json` 的 `preview.scenarios` 加一條：`name` 是「沒有任何重大的任務」，`how` 是「seed 模式，網址加 ?seed-severity=no-major」，`from` 是 `specs/task-severity/`。**任務內文要寫明改 `contract.json` 的 `preview.scenarios`**
