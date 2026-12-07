@@ -157,6 +157,18 @@ describe("首頁自己重讀（R1）", () => {
     stub([task(7, "審查關卡")]);
     await mount();
     await wait(700);
-    expect(polls).toHaveLength(0);
+    // 頁面本身不重讀。通知觀察者（useGateWatch）是另一份，只讀一次；多於一次就表示頁面也在讀。
+    expect(polls).toHaveLength(1);
+  });
+
+  it("不在首頁：觀察者讀到的不換掉頁面的 tasks，也沒有更新時間與橫幅", async () => {
+    window.location.hash = "#/specs";
+    stub([task(7, "審查關卡")]);
+    pollAnswers.push(good([task(7, "驗證關卡")], "2026-01-01T03:20:30Z"));
+    const host = await mount();
+    await wait(700);
+    expect(polls).toHaveLength(1);
+    expect(host.querySelector(".updated-at")).toBeNull();
+    expect(host.querySelector(".stale-banner")).toBeNull();
   });
 });

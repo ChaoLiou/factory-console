@@ -513,6 +513,80 @@
   gap: 16px;
   align-items: center;
 }
+.stat-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 8px;
+  font-size: 16px;
+}
+.stat-num {
+  font-size: 22px;
+  font-weight: 700;
+}
+.stat-cell.is-main {
+  padding: 10px 18px;
+  border: 2px solid var(--map-waiting-border);
+  background: var(--map-waiting-bg);
+  font-size: 20px;
+}
+.stat-cell.is-main .stat-num {
+  font-size: 40px;
+}
+.standing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+.waiting-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.waiting-card {
+  padding: 8px 10px;
+  border: 1px solid var(--map-waiting-border);
+  border-radius: 8px;
+  background: var(--mantine-color-body);
+  overflow-wrap: anywhere;
+}
+.waiting-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.waiting-box {
+  font-weight: 700;
+}
+.waiting-title,
+.waiting-what {
+  margin: 4px 0 0;
+}
+.waiting-title {
+  font-weight: 600;
+}
+.waiting-what {
+  font-size: 13px;
+}
+.waiting-go {
+  display: inline-block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+@media (max-width: 1099px) {
+  .standing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .waiting-col {
+    order: -1;
+  }
+}
 .map-scroll {
   overflow-x: auto;
   border: 1px solid var(--map-idle-border);
@@ -1422,6 +1496,10 @@
 }
 
 /* 到關卡時的頁內提示。沒有動畫、沒有聲音。照 specs/gate-notify/ui/notify.html。 */
+.shell-tip {
+  display: flex;
+  justify-content: flex-end;
+}
 .gate-tip {
   box-sizing: border-box;
   max-width: min(420px, 100%);

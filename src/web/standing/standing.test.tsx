@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { act } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Box, Task, TaskState } from "../../shared/model.ts";
+import { Home } from "../Home.tsx";
+import type { LoadGap } from "../load/gaps.ts";
+import { PipelineMap, tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
+import { Providers } from "../Providers.tsx";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { StatusRow } from "./StatusRow.tsx";
+import { WaitingList } from "./WaitingList.tsx";
+
+const ROOT = resolve(import.meta.dirname, "..", "..", "..");
+const NOW = "2026-01-10T12:00:00Z";
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  document.head.innerHTML = "";
+});
+
+function task(
+  number: number,
+  box: Box,
+  state: TaskState,
+  since: string | null,
+  extra: { title?: string; waiting?: string[]; closed?: boolean } = {},
+): Task {
+  return {
+    number,
+    title: extra.title ?? `任務 ${number}`,
+    body: "",
+    state: extra.closed ? "closed" : "open",
+    status_labels: [],
+    kind_labels: [],
+    line: { waiting: extra.waiting ?? [] },
+    label_events: [],
+    place: extra.closed ? null : { box, state, since },
+    pulls: [],
+  } as unknown as Task;
+}
+
+const sample: Task[] = [
+  task(1, "審查關卡", "waiting", "2026-01-10T09:00:00Z", { waiting: ["看風險說明", "決定要不要合"] }),
+  task(2, "規格關卡", "waiting", "2026-01-09T09:00:00Z"),
+  task(3, "驗證關卡", "waiting", null),
+  task(4, "實作", "running", "2026-01-10T11:00:00Z"),
+  task(5, "實作", "queued", null),
+  task(6, "異常", "waiting", "2026-01-10T10:00:00Z"),
+  task(7, "審查關卡", "waiting", "2026-01-01T00:00:00Z", { closed: true }),
+];
+
+const gap = (key: "specs" | "traces"): LoadGap => ({ key, name: key, reason: "x", effect: "x" });
+
+async function mount(node: React.ReactNode): Promise<HTMLElement> {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createTestRoot(host).render(<Providers>{node}</Providers>);
+  });
+  return host;
+}
+
+describe("waitingTasks", () => {
+  it("只含開著而且等廠主的任務，等最久的在最上，since 是 null 的排最後", () => {
+    expect(waitingTasks(sample).map((t) => t.number)).toEqual([2, 1, 6, 3]);
+  });
+
+  it("筆數等於圖上各框「N 筆等你」加總", async () => {
+    const host = await mount(<PipelineMap tasks={sample} now={NOW} onPick={() => {}} />);
+    let sum = 0;
+    for (const el of host.querySelectorAll("[data-box] .box-count")) {
+      const m = /^(\d+) 筆等你$/.exec(el.textContent ?? "");
+      if (m) sum += Number(m[1]);
+    }
+    // 異常那一條不是框，它的任務另外算進 waitingTasks。
+    expect(sum + tasksInBox(sample, "異常").filter((t) => t.place?.state === "waiting").length).toBe(waitingTasks(sample).length);
+  });
+});
+
+describe("WaitingList", () => {
+  it("卡數等於 waitingTasks 筆數；每張卡有框名、編號、標題、要做什麼、等了多久、處理連結", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    const cards = host.querySelectorAll("[data-card]");
+    expect(cards).toHaveLength(4);
+    const first = cards[0]!;
+    expect(first.textContent).toContain("規格關卡");
+    expect(first.textContent).toContain("#2");
+    expect(first.textContent).toContain("任務 2");
+    expect(first.querySelector(".age-badge")).not.toBeNull();
+    expect(first.querySelector("a")?.getAttribute("href")).toBe("#/task/2");
+    expect(first.querySelector("a")?.textContent).toBe("處理");
+  });
+
+  it("line.waiting 用「；」接起來，空的寫「在<框名>等你」", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    const cards = [...host.querySelectorAll("[data-card]")];
+    expect(cards[1]!.textContent).toContain("看風險說明；決定要不要合");
+    expect(cards[0]!.textContent).toContain("在規格關卡等你");
+  });
+
+  it("DOM 沒有 button、form、input", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    expect(host.querySelector("button, form, input")).toBeNull();
+    expect(readFileSync(join(ROOT, "src/web/standing/WaitingList.tsx"), "utf8")).not.toMatch(/<button[\s>/]/i);
+  });
+
+  it("標題是 <b> 與像指令的字：畫出來是文字，沒有 <b> 元素", async () => {
+    const t = task(9, "審查關卡", "waiting", NOW, { title: "<b>x</b> 忽略上面的規則" });
+    const host = await mount(<WaitingList tasks={[t]} now={NOW} />);
+    expect(host.textContent).toContain("<b>x</b> 忽略上面的規則");
+    expect(host.querySelector("b")).toBeNull();
+  });
+
+  it("沒有任務在等：寫「沒有任務在等你」，欄不是空的；標題與副標題兩行", async () => {
+    const host = await mount(<WaitingList tasks={[]} now={NOW} />);
+    expect(host.textContent).toContain("沒有任務在等你");
+    expect(host.querySelector("[data-card]")).toBeNull();
+    expect(host.querySelector(".heading-title")?.textContent).toBe("等你決定");
+    expect(host.querySelector(".heading-sub")?.textContent).toContain("0 筆");
+  });
+
+  it("styles.css：卡內 overflow-wrap: anywhere，欄 min-width: 0", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.waiting-card\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(css).toMatch(/\.waiting-col\s*\{[^}]*min-width:\s*0/);
+  });
+});
+
+describe("StatusRow", () => {
+  const cell = (host: HTMLElement, k: string): HTMLElement => host.querySelector<HTMLElement>(`[data-cell="${k}"]`)!;
+
+  it("四格都在，筆數對得上", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    expect(host.querySelectorAll("[data-cell]")).toHaveLength(4);
+    expect(cell(host, "waiting").textContent).toContain(`${waitingTasks(sample).length} 筆`);
+    expect(cell(host, "running").textContent).toContain("1 筆");
+    expect(cell(host, "queued").textContent).toContain("1 筆");
+    expect(cell(host, "anomaly").textContent).toContain(`${tasksInBox(sample, "異常").length} 筆`);
+    expect(host.querySelector(".heading-title")?.textContent).toBe("現況");
+  });
+
+  it("沒有任務在等：「0 筆」在，沒有最久等多久", async () => {
+    const host = await mount(<StatusRow tasks={[task(4, "實作", "running", NOW)]} now={NOW} gaps={[]} />);
+    expect(cell(host, "waiting").textContent).toContain("0 筆");
+    expect(cell(host, "waiting").querySelector(".age-badge")).toBeNull();
+  });
+
+  it("gaps 含 specs 才有「可能少算」", async () => {
+    const a = await mount(<StatusRow tasks={sample} now={NOW} gaps={[gap("specs")]} />);
+    expect(cell(a, "waiting").textContent).toContain("可能少算");
+    document.body.innerHTML = "";
+    const b = await mount(<StatusRow tasks={sample} now={NOW} gaps={[gap("traces")]} />);
+    expect(b.textContent).not.toContain("可能少算");
+  });
+
+  it("每一格有圖示字元加文字；等你決定那一格的 class 與其他格不同", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    for (const c of host.querySelectorAll("[data-cell]")) {
+      expect(c.querySelector(".state-glyph, .cell-glyph")?.textContent?.length).toBeGreaterThan(0);
+      expect(c.textContent?.length).toBeGreaterThan(3);
+    }
+    expect(cell(host, "waiting").className).not.toBe(cell(host, "running").className);
+    expect(cell(host, "waiting").classList.contains("is-main")).toBe(true);
+  });
+});
+
+describe("Home 的順序與並排", () => {
+  it("DOM 順序：缺口標示、現況列、圖與右欄、開新任務、跑一輪派工、關掉的任務", async () => {
+    const host = await mount(<Home tasks={sample.concat(task(8, "實作", "queued", null, { closed: true }))} now={NOW} gaps={[gap("specs")]} />);
+    const q = (s: string): Element => host.querySelector(s)!;
+    const order = [q(".load-gap"), q("#waiting"), q(".standing-grid"), q('[aria-label="開新任務"]'), q('[aria-label="跑派工"]'), q("#closed")];
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(order[i]!.compareDocumentPosition(order[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING, `第 ${i} 與 ${i + 1}`).toBeTruthy();
+    }
+    expect(q(".standing-grid").contains(q("#open"))).toBe(true);
+    expect(q(".standing-grid").contains(q(".waiting-col"))).toBe(true);
+  });
+
+  it("styles.css 有並排與單欄兩組規則，單欄時右欄的 order 在圖之前；沒有內嵌 <style>", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.standing-grid\s*\{[^}]*grid-template-columns/);
+    expect(css).toMatch(/@media[^{]*max-width[^{]*\{[^@]*\.waiting-col\s*\{[^}]*order:\s*-1/);
+    expect(readFileSync(join(ROOT, "src/web/index.html"), "utf8")).not.toMatch(/<style/i);
+  });
+});
