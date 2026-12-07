@@ -4,6 +4,7 @@ import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { Home } from "./Home.tsx";
+import { loadGaps } from "./load/gaps.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad } from "./load/useLoad.ts";
@@ -64,7 +65,7 @@ export function App(): ReactNode {
   if (route.page === "home") {
     return (
       <Shell info={state.info}>
-        <Home tasks={state.tasks} now={state.info.now} />
+        <Home tasks={state.tasks} now={state.info.now} gaps={loadGaps(load.lines)} />
       </Shell>
     );
   }

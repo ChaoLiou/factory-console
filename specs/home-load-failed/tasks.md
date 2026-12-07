@@ -22,8 +22,8 @@ Requirement 4 第 2 條沒有對到畫面（design 第 11 節 Q1），沒有任�
   - _Requirements: （無。同 1.1）_
   - _Boundary: S1 預覽造得出失敗_
 
-- [ ] 2. G1 首頁標示
-- [ ] 2.1 `loadGaps` 與 `GAP_EFFECT`
+- [x] 2. G1 首頁標示
+- [x] 2.1 `loadGaps` 與 `GAP_EFFECT`
   - 新增 `src/web/load/gaps.ts`：`loadGaps(lines)` 只看 `specs`、`traces`，照 `LOAD_KEYS` 順序，只回 `state === "fail"` 的
   - `reason` 是 `null` 時寫「沒有原因文字」
   - `GAP_EFFECT`：`specs` →「可能少列「等你核准規格」的任務」；`traces` →「任務走過哪幾站可能不完整」
@@ -32,7 +32,7 @@ Requirement 4 第 2 條沒有對到畫面（design 第 11 節 Q1），沒有任�
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.1, 1.3, 1.4, 3.3, 3.4_
   - _Boundary: G1 首頁標示_
-- [ ] 2.2 `LoadGapBanner` 元件與首頁位置
+- [x] 2.2 `LoadGapBanner` 元件與首頁位置
   - 新增 `src/web/load/LoadGapBanner.tsx`，`gaps` 空的時候回 `null`
   - 預設收起，只畫標題「⚠ 有 N 類資料沒讀到，首頁可能不完整」；整個元件只有一顆 `<button type="button" aria-expanded>`，展開狀態是元件自己的 `useState(false)`
   - 展開後每一類一行：名稱、原因原文（當文字放，不轉成 HTML）、影響
