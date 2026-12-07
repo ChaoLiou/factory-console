@@ -9,7 +9,9 @@
       {"name": "一類資料讀取失敗：規格", "how": "seed 模式，網址加 ?seed-fail=specs", "from": "specs/home-load-failed/"},
       {"name": "一類資料讀取失敗：動作紀錄", "how": "seed 模式，網址加 ?seed-fail=traces", "from": "specs/home-load-failed/"},
       {"name": "兩類都讀取失敗", "how": "seed 模式，網址加 ?seed-fail=specs,traces", "from": "specs/home-load-failed/"},
-      {"name": "沒有任何重大的任務", "how": "seed 模式，網址加 ?seed-severity=no-major", "from": "specs/task-severity/"}
+      {"name": "沒有任何重大的任務", "how": "seed 模式，網址加 ?seed-severity=no-major", "from": "specs/task-severity/"},
+      {"name": "一筆任務的關係讀不到", "how": "seed 模式，開那一筆（見 seed/ 裡標 relations_fail 的任務）", "from": "specs/gate-related-tasks/"},
+      {"name": "整份關係沒有憑證", "how": "seed 模式，網址加 ?seed-fail=relations-no-credential", "from": "specs/gate-related-tasks/"}
     ]
   },
   "seed": {

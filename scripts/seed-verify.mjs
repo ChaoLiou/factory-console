@@ -291,6 +291,79 @@ need(
 );
 need(issues.some((i) => typeof i.body === "string" && i.body.split("\n").length > 8), "沒有「內文超過 8 行」的任務");
 
+// 關卡上的任務的關聯（specs/gate-related-tasks design 第 6 節 R3，Requirement 7）：各至少一筆。
+// 一筆任務的關聯 = 它自己列的，加上別筆任務列到它的（算兩個方向）。編號不在 issues 裡的也算，因為那正是「讀不到」的那一種。
+const gateRelCases = [];
+{
+  const GATE_BOXES = ["規格關卡", "審查關卡", "驗證關卡"];
+  const placedBy = new Map(placed.map((p) => [p.number, p]));
+  const raw = (i) => ({
+    parent: rel(i).parent,
+    subs: list(rel(i).sub_issues),
+    blockedBy: list(rel(i).blocked_by),
+    mentionedBy: list(rel(i).mentioned_by),
+  });
+  const relatedOf = (n) => {
+    const out = new Set();
+    const self = byNumber.get(n);
+    if (self !== undefined) {
+      const r = raw(self);
+      for (const m of [r.parent, ...r.subs, ...r.blockedBy, ...r.mentionedBy]) if (typeof m === "number") out.add(m);
+    }
+    for (const o of issues) {
+      const r = raw(o);
+      if (o.number !== n && (r.parent === n || r.subs.includes(n) || r.blockedBy.includes(n) || r.mentionedBy.includes(n))) out.add(o.number);
+    }
+    return out;
+  };
+  const gateIssues = issues.filter((i) => GATE_BOXES.includes(placedBy.get(i.number)?.box));
+  const askIssues = issues.filter((i) => ["補資訊", "待決定"].includes(placedBy.get(i.number)?.box));
+  const boxOf = (i) => placedBy.get(i.number)?.box;
+  const blocksOf = (n) => issues.filter((o) => raw(o).blockedBy.includes(n)).map((o) => o.number);
+  const relatedToGate = new Set(gateIssues.flatMap((i) => [...relatedOf(i.number)]));
+  const relatedIssues = [...relatedToGate].map((n) => byNumber.get(n)).filter((x) => x !== undefined);
+  const labelEvents = (i) => i.timeline.filter((e) => e.type === "labeled" || e.type === "unlabeled");
+  const STOP_LABELS = ["fac-needs-info", "fac-needs-decision"];
+  const LONG_TITLE_REL = 60;
+  const LONG_BODY_REL = 500;
+  const cases = [
+    ["規格關卡：有父任務也有子任務", gateIssues.some((i) => boxOf(i) === "規格關卡" && raw(i).parent !== undefined && raw(i).subs.length > 0)],
+    [
+      "審查關卡：被還開著的任務擋住，也擋住別人",
+      gateIssues.some((i) => boxOf(i) === "審查關卡" && raw(i).blockedBy.some(isOpen) && blocksOf(i.number).length > 0),
+    ],
+    ["驗證關卡：被別的任務提到", gateIssues.some((i) => boxOf(i) === "驗證關卡" && raw(i).mentionedBy.length > 0)],
+    ["補資訊或待決定：有關聯", askIssues.some((i) => relatedOf(i.number).size > 0)],
+    ["關卡上：沒有任何關聯", gateIssues.some((i) => relatedOf(i.number).size === 0)],
+    ["關卡上：關聯超過二十筆", gateIssues.some((i) => relatedOf(i.number).size > 20)],
+    ["關聯裡：編號不在任務清單裡", [...relatedToGate].some((n) => !byNumber.has(n))],
+    ["關聯裡：已關掉", relatedIssues.some((i) => i.state === "closed")],
+    ["關聯裡：沒有內文", relatedIssues.some((i) => String(i.body ?? "").trim() === "")],
+    ["關聯裡：沒有標籤事件", relatedIssues.some((i) => labelEvents(i).length === 0)],
+    [
+      "關聯裡：標題與內文都很長",
+      relatedIssues.some((i) => Array.from(i.title).length >= LONG_TITLE_REL && Array.from(String(i.body ?? "")).length >= LONG_BODY_REL),
+    ],
+    [
+      "關聯裡：時間線有標籤事件，其中有停靠點標籤",
+      relatedIssues.some((i) => i.timeline.some((e) => e.type === "labeled" && STOP_LABELS.includes(e.label))),
+    ],
+    [
+      "一筆互相擋住（既被它擋住、也擋住它）",
+      gateIssues.some((i) => raw(i).blockedBy.some((b) => blocksOf(i.number).includes(b))),
+    ],
+    ["關卡上一筆關係讀不到（relations_fail）", gateIssues.some((i) => i.relations_fail === true)],
+  ];
+  for (const [name, ok] of cases) {
+    need(ok, `關卡上的任務的關聯沒有「${name}」這一種`);
+    if (ok) gateRelCases.push(name);
+  }
+  need(
+    issues.filter((i) => i.relations_fail === true).every((i) => GATE_BOXES.includes(boxOf(i))),
+    "relations_fail 只能放在關卡上的任務",
+  );
+}
+
 // 已完成頁的六種脈絡形狀（specs/task-history design 第 6 節 H3）：各至少一筆。
 // 主單是已關閉而且沒有父任務的任務。衍生自只讀內文第一行，格式照 src/web/history/threads.ts。
 {
@@ -573,3 +646,5 @@ if (problems.length > 0) {
 }
 console.log("seed 涵蓋 design 第 9 節列的每一種情況。");
 console.log("關卡上的任務五種各至少一筆：容器失敗、讀不到 Docker、最後一輪失敗而沒有容器、容器失敗加最後一輪失敗、三種都不成立。");
+console.log(`關卡上的任務的關聯 ${gateRelCases.length} 種各至少一筆：`);
+for (const name of gateRelCases) console.log(`  ✓ ${name}`);
