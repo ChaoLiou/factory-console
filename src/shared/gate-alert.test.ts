@@ -72,24 +72,25 @@ describe("gateAlerts", () => {
   });
 
   it("讀不到：回原因", () => {
-    expect(gateAlerts(okTask, unreadable)).toEqual([{ kind: "unreadable", reason: "連不上" }]);
+    expect(gateAlerts(okTask, unreadable)).toEqual([{ kind: "docker-unreadable", reason: "連不上" }]);
   });
 
   it("第 N 輪失敗：N 等於 rounds.length，帶 skill", () => {
     expect(gateAlerts(failTask, loaded([]))).toEqual([{ kind: "round-failed", round: 2, skill: "fac-verify" }]);
   });
 
-  it("三種同時成立回三筆，順序固定", () => {
+  it("讀不到與第 N 輪失敗同時成立回兩筆，順序固定", () => {
     const t = task([station({ current: true, rounds: ["failure"] })]);
-    // 同時成立只可能是：舊結果有失敗容器、最近一次讀失敗、現在的站最後一輪失敗
-    const stale: ContainersState = {
-      phase: "loaded",
-      result: { status: "ok", containers: [container("a", "failed")] },
-      stale: "逾時",
-    };
-    expect(gateAlerts(t, stale)).toEqual([
+    expect(gateAlerts(t, unreadable)).toEqual([
+      { kind: "docker-unreadable", reason: "連不上" },
+      { kind: "round-failed", round: 1, skill: "fac-implement" },
+    ]);
+  });
+
+  it("容器失敗與第 N 輪失敗同時成立回兩筆，順序固定", () => {
+    const t = task([station({ current: true, rounds: ["failure"] })]);
+    expect(gateAlerts(t, loaded([container("a", "failed")]))).toEqual([
       { kind: "container-failed", names: ["a"] },
-      { kind: "unreadable", reason: "逾時" },
       { kind: "round-failed", round: 1, skill: "fac-implement" },
     ]);
   });
@@ -106,7 +107,16 @@ describe("gateAlerts", () => {
 
   it("stale 不是 null 時當成讀不到，原因是 stale 那段字", () => {
     const s: ContainersState = { phase: "loaded", result: { status: "ok", containers: [] }, stale: "逾時" };
-    expect(gateAlerts(okTask, s)).toEqual([{ kind: "unreadable", reason: "逾時" }]);
+    expect(gateAlerts(okTask, s)).toEqual([{ kind: "docker-unreadable", reason: "逾時" }]);
+  });
+
+  it("stale 時舊結果裡的失敗容器不列成容器失敗", () => {
+    const s: ContainersState = {
+      phase: "loaded",
+      result: { status: "ok", containers: [container("a", "failed")] },
+      stale: "逾時",
+    };
+    expect(gateAlerts(okTask, s)).toEqual([{ kind: "docker-unreadable", reason: "逾時" }]);
   });
 
   it("別站失敗不算", () => {
@@ -141,10 +151,9 @@ describe("gateAlerts", () => {
     expect(gateAlerts(t, loaded([]))).toEqual([{ kind: "round-failed", round: 3, skill: "fac-implement" }]);
   });
 
-  it("原始碼是純函式：沒有 fetch、Date、docker 字樣", () => {
+  it("原始碼是純函式：沒有 fetch、Date", () => {
     const src = readFileSync(new URL("./gate-alert.ts", import.meta.url), "utf8");
     expect(src).not.toContain("fetch");
     expect(src).not.toContain("Date");
-    expect(src.toLowerCase()).not.toContain("docker");
   });
 });

@@ -4,7 +4,7 @@ import type { Task } from "./model.ts";
 
 export type GateAlert =
   | { kind: "container-failed"; names: string[] }
-  | { kind: "unreadable"; reason: string }
+  | { kind: "docker-unreadable"; reason: string }
   | { kind: "round-failed"; round: number; skill: string };
 
 // 只看 current 的那一站。沒有那一站、沒有輪、最後一輪不是失敗，都不成立。
@@ -21,13 +21,15 @@ export function gateAlerts(task: Task, state: ContainersState): GateAlert[] {
   const out: GateAlert[] = [];
   if (state.phase === "loaded") {
     const { result, stale } = state;
-    if (result.status === "ok") {
+    if (stale !== null) {
+      // stale 不是 null：最近一次讀失敗，手上是舊結果。舊的不當成新的，也不當成沒有狀況。
+      out.push({ kind: "docker-unreadable", reason: stale });
+    } else if (result.status === "ok") {
       const names = result.containers.filter((c) => c.state === "failed").map((c) => c.name);
       if (names.length > 0) out.push({ kind: "container-failed", names });
+    } else {
+      out.push({ kind: "docker-unreadable", reason: result.reason });
     }
-    // stale 不是 null：最近一次讀失敗，手上是舊結果。舊的不當成新的，也不當成沒有狀況。
-    if (stale !== null) out.push({ kind: "unreadable", reason: stale });
-    else if (result.status === "unreadable") out.push({ kind: "unreadable", reason: result.reason });
   }
   const r = roundFailed(task);
   if (r) out.push(r);
