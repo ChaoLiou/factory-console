@@ -16,8 +16,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.2, 2.3, 4.1, 4.2, 4.3, 5.2, 5.3_
   - _Boundary: R1 關聯與歷史的推導_
 
-- [ ] 2. 左欄「關聯的任務」
-- [ ] 2.1 寫 `RelatedColumn` 與 `RelatedCard`
+- [x] 2. 左欄「關聯的任務」
+- [x] 2.1 寫 `RelatedColumn` 與 `RelatedCard`
   - 新增 `src/web/related/RelatedColumn.tsx`：`RelatedColumn({ task, relation, tasks, repo })` 外殼呼叫 `relatedCards`；`RelatedColumnView({ state, tasks, repo })` 畫面本身
   - 新增 `src/web/related/RelatedCard.tsx`：用原生 `<details>`／`<summary>`，預設收起；收起時顯示種類文字加圖示、編號、標題、所在的站（已關掉寫「已關掉」、`task` 為 `null` 寫「讀不到」）；展開時顯示內文、歷史、「開任務詳細」連結 `#/task/N`
   - 標題由主標題「關聯的任務」與副標題組成，筆數放副標題；`loading`、`unreadable`、`no-credential`、`empty` 副標題各自不同
