@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>已完成：回顧</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f1f3f5}
+a{color:#1971c2}a:hover{color:#0b4f8a}
+td{padding:7px 10px;border-top:1px solid #e9ecef;vertical-align:top;font-variant-numeric:tabular-nums}
+th{padding:8px 10px;text-align:left;font-weight:400;font-size:12px;color:#59636e;white-space:nowrap}
+mark{background:#ffe066;color:inherit;padding:0 1px}
+</style>
+</helmet>
+<div style="min-height:1320px;box-sizing:border-box;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;font-size:14px">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#ffffff;border-bottom:1px solid #ced4da">
+  <strong style="font-size:18px">工廠控制台</strong>
+  <nav aria-label="主要" style="display:flex;gap:4px;flex-wrap:wrap"><a href="Main.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">產線</a><a href="Decision.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">等你決定 <span style="display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#ffa94d;color:#5c2b00;font-size:12px;font-weight:700;text-align:center">4</span></a><a href="History.dc.html" aria-current="page" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;background:#e7f5ff;color:#1864ab;font-weight:700">已完成</a></nav>
+</header>
+
+<section style="padding:16px 24px 8px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+  <div style="flex:1 1 320px">
+    <h1 style="margin:0;font-size:22px">已完成</h1>
+    <p style="margin:2px 0 0;color:#495057">37 筆，串成 12 條脈絡。主單帶子單，衍生的主單接在它的來源後面。</p>
+  </div>
+  <label style="flex:0 1 360px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#59636e">搜尋標題、編號、內文、風險說明
+    <input type="search" value="{{ q }}" onInput="{{ onQ }}" placeholder="例如：缺值、#73、暗色" style="min-height:40px;padding:0 12px;border:1px solid #ced4da;border-radius:6px;font:inherit;font-size:15px;color:#212529">
+  </label>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 24px 12px;font-size:13px">
+  <span style="color:#59636e;align-self:center">篩選</span>
+  <button type="button" style="min-height:32px;padding:0 12px;border:1px solid #1971c2;border-radius:16px;background:#e7f5ff;color:#1864ab;font:inherit">近 30 天</button>
+  <button type="button" style="min-height:32px;padding:0 12px;border:1px solid #ced4da;border-radius:16px;background:#ffffff;color:#212529;font:inherit">類型：全部</button>
+  <button type="button" style="min-height:32px;padding:0 12px;border:1px solid #ced4da;border-radius:16px;background:#ffffff;color:#212529;font:inherit">▲ 只看重大</button>
+  <button type="button" style="min-height:32px;padding:0 12px;border:1px solid #ced4da;border-radius:16px;background:#ffffff;color:#212529;font:inherit">↩ 有回頭的</button>
+  <span style="margin-left:auto;color:#59636e;align-self:center">{{ hint }}</span>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;padding:0 24px 32px;align-items:flex-start">
+<main style="flex:999 1 720px;min-width:0;background:#ffffff;border:1px solid #ced4da;border-radius:10px;overflow-x:auto">
+  <table style="width:100%;border-collapse:collapse;font-size:14px">
+    <thead><tr style="background:#f8f9fa"><th style="width:52%">任務</th><th>類型</th><th>路線</th><th>PR</th><th>關閉</th></tr></thead>
+    <tbody>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+        <sc-if value="{{ r.isGroup }}" hint-placeholder-val="{{ false }}">
+          <tr style="{{ r.groupStyle }}">
+            <td colspan="5" style="padding:10px 10px;border-top:2px solid #ced4da">
+              <button type="button" onClick="{{ r.toggle }}" aria-expanded="{{ r.open }}" style="display:flex;align-items:center;gap:8px;width:100%;min-height:32px;border:0;background:none;font:inherit;text-align:left;color:#212529;cursor:pointer">
+                <span style="width:14px;color:#59636e">{{ r.caret }}</span>
+                <strong style="font-size:15px">脈絡：{{ r.title }}</strong>
+                <span style="font-size:12px;color:#59636e">{{ r.meta }}</span>
+                <sc-if value="{{ r.sev }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span></sc-if>
+                <span style="margin-left:auto;font-size:12px;color:#59636e">{{ r.span }}</span>
+              </button>
+            </td>
+          </tr>
+        </sc-if>
+        <sc-if value="{{ r.isTask }}" hint-placeholder-val="{{ true }}">
+          <tr style="{{ r.rowStyle }}">
+            <td style="{{ r.cellStyle }}">
+              <span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px">
+                <span style="color:#adb5bd;font-family:ui-monospace,monospace">{{ r.branch }}</span>
+                <sc-if value="{{ r.derived }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;color:#862e9c;border:1px solid #9c36b5;border-radius:4px;padding:0 5px">衍生自 #{{ r.derived }}</span></sc-if>
+                <sc-if value="{{ r.isMain }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;color:#495057;background:#e9ecef;border-radius:4px;padding:0 5px">主單</span></sc-if>
+                <a href="TaskDetail.dc.html" style="color:#212529;text-decoration:none"><span style="color:#495057">#{{ r.no }}</span> <span style="{{ r.titleStyle }}">{{ r.before }}<mark>{{ r.hit }}</mark>{{ r.after }}</span></a>
+                <sc-if value="{{ r.sev }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span></sc-if>
+                <sc-if value="{{ r.kids }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:#59636e">{{ r.kids }} 張子單</span></sc-if>
+              </span>
+            </td>
+            <td style="font-size:12px;color:#495057;white-space:nowrap">{{ r.kind }}</td>
+            <td style="font-size:12px;white-space:nowrap"><span style="color:#495057">{{ r.route }}</span><sc-if value="{{ r.back }}" hint-placeholder-val="{{ false }}"> <span style="color:#b35900">↩{{ r.back }}</span></sc-if></td>
+            <td style="font-size:12px;white-space:nowrap"><a href="#">{{ r.pr }}</a></td>
+            <td style="font-size:12px;color:#495057;white-space:nowrap">{{ r.closed }}</td>
+          </tr>
+        </sc-if>
+      </sc-for>
+    </tbody>
+  </table>
+  <p style="margin:0;padding:12px 16px;border-top:1px solid #e9ecef;font-size:13px;color:#59636e">再往前：11 月 9 條脈絡 · <a href="#">載入更多</a></p>
+</main>
+
+<aside aria-label="來龍去脈" style="flex:1 1 320px;max-width:400px;background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:16px">
+  <h2 style="margin:0;font-size:17px">來龍去脈</h2>
+  <p style="margin:2px 0 12px;font-size:13px;color:#59636e">{{ lin.title }} · 點左邊的脈絡標題切換</p>
+  <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0">
+    <sc-for list="{{ lin.steps }}" as="s" hint-placeholder-count="3">
+      <li style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px">
+        <span style="display:flex;flex-direction:column;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:#267a35;border:2px solid #ffffff;box-shadow:0 0 0 2px #267a35;margin-top:3px"></span><span style="flex:1;width:2px;background:#ced4da"></span></span>
+        <div style="padding-bottom:16px">
+          <div style="font-size:12px;color:#59636e">{{ s.when }} · {{ s.rel }}</div>
+          <div style="font-weight:700;line-height:1.4">#{{ s.no }} {{ s.title }}</div>
+          <div style="font-size:13px;color:#495057;line-height:1.6">{{ s.why }}</div>
+          <div style="font-size:12px;color:#59636e;margin-top:2px">{{ s.sub }}</div>
+        </div>
+      </li>
+    </sc-for>
+  </ol>
+  <div style="margin-top:4px;padding:10px 12px;border-radius:8px;background:#f1f3f5;font-size:13px;line-height:1.6">{{ lin.total }}</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', closed: {}, sel: 'B' }; }
+  renderVals() {
+    const { q, closed, sel } = this.state;
+    const T = (no, title, kind, route, back, pr, closedAt, o = {}) => ({ no, title, kind, route, back, pr, closedAt, ...o });
+    const G = [
+      { id: 'B', title: '動作紀錄', sev: true, span: '11/24 – 12/05', mains: [
+        { ...T(63, '每一站看得到動作紀錄', 'feature', '7 站', 0, '#140', '11/27'), sev: true, why: '你想知道工人怎麼做到的。', kids: [
+          T(66, '讀 OpenTelemetry span', 'feature', '6 站', 0, '#141', '11/25'),
+          T(71, '每一輪的花費', 'feature', '6 站', 0, '#146', '11/26'),
+          T(73, '缺值是 null 不是 0', 'bug', '6 站', 2, '#149', '11/27') ] },
+        { ...T(92, '動作紀錄顯示耗時', 'feature', '7 站', 1, '#171', '12/04'), from: 63, why: '監控站發現：只有 token，看不出卡多久。', kids: [
+          T(95, 'seed 補四筆動作紀錄', 'chore', '5 站', 0, '#172', '12/03') ] },
+        { ...T(115, '耗時偏高的門檻讀設定', 'feature', '6 站', 0, '#190', '12/05'), from: 92, why: '審查時你留言：門檻不要寫死。', kids: [] } ] },
+      { id: 'C', title: '讀取畫面', sev: false, span: '11/29 – 12/06', mains: [
+        { ...T(88, '打開時的讀取畫面', 'feature', '7 站', 0, '#160', '11/30'), why: '打開要等十幾秒，不知道在做什麼。', kids: [
+          T(90, '小提示倒數與暫停', 'feature', '6 站', 1, '#162', '11/30'),
+          T(91, '讀失敗時停住', 'bug', '6 站', 0, '#163', '11/30') ] },
+        { ...T(101, '換頁只讀這一頁要的', 'feature', '7 站', 0, '#178', '12/02'), from: 88, why: '換頁時又整個重讀。', kids: [] },
+        { ...T(110, '首頁有資料沒讀到時的標示', 'bug', '7 站', 1, '#186', '12/06'), from: 101, why: '部分讀失敗時首頁看起來是完整的。', kids: [] } ] },
+      { id: 'D', title: '修字', sev: false, span: '12/01', mains: [
+        { ...T(97, '名詞表的錯字', 'copy', '5 站', 0, '#175', '12/01'), why: '', kids: [] } ] },
+    ];
+    const ql = q.trim().toLowerCase();
+    const hitOf = (t) => !ql || ('#' + t.no).includes(ql) || t.title.toLowerCase().includes(ql);
+    const split = (title) => {
+      const i = ql ? title.toLowerCase().indexOf(ql) : -1;
+      return i < 0 ? { before: title, hit: '', after: '' } : { before: title.slice(0, i), hit: title.slice(i, i + ql.length), after: title.slice(i + ql.length) };
+    };
+    const rows = [];
+    let shown = 0;
+    for (const g of G) {
+      const famHit = g.mains.some((m) => hitOf(m) || m.kids.some(hitOf));
+      if (!famHit) continue;
+      const open = ql ? true : !closed[g.id];
+      const nMain = g.mains.length, nKid = g.mains.reduce((a, m) => a + m.kids.length, 0);
+      rows.push({ isGroup: true, isTask: false, title: g.title, sev: g.sev, span: g.span, open: String(open), caret: open ? '▾' : '▸',
+        meta: nMain + ' 張主單 · ' + nKid + ' 張子單', groupStyle: 'background:' + (sel === g.id ? '#e7f5ff' : '#f8f9fa'),
+        toggle: () => this.setState({ closed: { ...closed, [g.id]: open }, sel: g.id }) });
+      if (!open) continue;
+      g.mains.forEach((m, mi) => {
+        const keepMain = !ql || hitOf(m) || m.kids.some(hitOf);
+        if (!keepMain) return;
+        const pick = () => this.setState({ sel: g.id });
+        const base = (t) => ({ isGroup: false, isTask: true, no: t.no, kind: t.kind, route: t.route, back: t.back || '', pr: t.pr, closed: t.closedAt, pick, ...split(t.title),
+          rowStyle: 'cursor:pointer;background:' + (ql && hitOf(t) ? '#fff9db' : '#ffffff') });
+        rows.push({ ...base(m), isMain: true, derived: m.from || '', sev: !!m.sev, kids: m.kids.length || '', branch: mi === 0 ? '' : '↳',
+          titleStyle: 'font-weight:700', cellStyle: 'padding-left:' + (mi === 0 ? 14 : 30) + 'px' });
+        shown++;
+        m.kids.forEach((k, ki) => {
+          if (ql && !hitOf(k)) return;
+          rows.push({ ...base(k), isMain: false, derived: '', sev: false, kids: '', branch: ki === m.kids.length - 1 ? '└' : '├',
+            titleStyle: 'font-weight:400', cellStyle: 'padding-left:' + (mi === 0 ? 34 : 50) + 'px;font-size:13px' });
+          shown++;
+        });
+      });
+    }
+    const g = G.find((x) => x.id === sel) || G[0];
+    const steps = g.mains.map((m, i) => ({ no: m.no, title: m.title, when: m.closedAt + ' 關閉', rel: i === 0 ? '起點主單' : '衍生自 #' + m.from,
+      why: m.why, sub: m.kids.length ? '子單 ' + m.kids.map((k) => '#' + k.no).join('、') : '沒有子單' }));
+    const totalKids = g.mains.reduce((a, m) => a + m.kids.length, 0);
+    return {
+      q, rows,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      hint: ql ? '找到 ' + shown + ' 筆，保留它們的主單與脈絡' : '點脈絡標題收合，右邊同步顯示來龍去脈',
+      lin: { title: '脈絡：' + g.title, steps, total: g.mains.length + ' 張主單、' + totalKids + ' 張子單 · ' + g.span },
+    };
+  }
+}
+</script>
+</body>
+</html>

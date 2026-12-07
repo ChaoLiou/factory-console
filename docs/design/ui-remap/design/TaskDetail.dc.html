@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>任務詳細</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f1f3f5}
+a{color:#1971c2}a:hover{color:#0b4f8a}
+th,td{padding:6px 10px;text-align:left;border-top:1px solid #e9ecef;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:#59636e;font-size:12px;border-top:0}
+</style>
+</helmet>
+<div style="min-height:1500px;box-sizing:border-box;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;font-size:14px">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#ffffff;border-bottom:1px solid #ced4da">
+  <strong style="font-size:18px">工廠控制台</strong>
+  <nav aria-label="主要" style="display:flex;gap:4px;flex-wrap:wrap"><a href="Main.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">產線</a><a href="Decision.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">等你決定 <span style="display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#ffa94d;color:#5c2b00;font-size:12px;font-weight:700;text-align:center">4</span></a><a href="History.dc.html" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:#212529">已完成</a></nav>
+</header>
+
+<nav aria-label="位置" style="padding:8px 24px 0;background:#ffffff;font-size:13px;color:#59636e"><a href="Main.dc.html">產線</a> / <a href="Main.dc.html">審查關卡</a> / #121</nav>
+<section style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px;background:#ffffff;border-bottom:1px solid #e9ecef">
+  <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#d9480f;color:#ffffff;font-size:20px">👤</span>
+  <div style="flex:1 1 420px;min-width:0">
+    <h1 style="margin:0;font-size:22px">#121 動作紀錄顯示耗時</h1>
+    <p style="margin:2px 0 0;color:#495057">審查關卡 · 等你 · <span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#ffc078;color:#5c2b00">等了 5 小時</span></p>
+  </div>
+  <a href="Decision.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:#1971c2;color:#ffffff;text-decoration:none;font-size:15px">去做決定 →</a>
+  <nav aria-label="這一頁" style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px;font-size:13px">
+    <a href="#route" style="padding:6px 12px;border-radius:6px;background:#e7f5ff;text-decoration:none">路線</a>
+    <a href="#stations" style="padding:6px 12px;border-radius:6px;text-decoration:none">各站紀錄</a>
+    <a href="#pr" style="padding:6px 12px;border-radius:6px;text-decoration:none">PR 與證據</a>
+    <a href="#body" style="padding:6px 12px;border-radius:6px;text-decoration:none">內文</a>
+    <a href="#containers" style="padding:6px 12px;border-radius:6px;text-decoration:none">容器</a>
+  </nav>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px 32px;align-items:flex-start">
+<main style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+  <section id="route" style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:16px 20px">
+    <div style="display:flex;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:17px">路線</h2><span style="font-size:13px;color:#59636e">走過 4 站，回頭 1 次，簡單任務跳過規格</span></div>
+    <div style="margin-top:14px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;font-size:14px;text-align:center">
+      <span style="padding:12px 4px;border-radius:8px;background:#267a35;color:#ffffff">入口</span>
+      <span style="padding:12px 4px;border-radius:8px;background:#267a35;color:#ffffff">分辨</span>
+      <span style="padding:12px 4px;border-radius:8px;background:#e9ecef;color:#495057;border:2px solid #ced4da">規格<br><span style="font-size:11px">跳過：簡單</span></span>
+      <span style="padding:12px 4px;border-radius:8px;background:#267a35;color:#ffffff">實作<br><span style="font-size:11px">× 2</span></span>
+      <span style="padding:8px 4px;border-radius:8px;background:#1971c2;color:#ffffff;border:5px solid #000000;font-weight:700">審查<br><span style="font-size:11px;font-weight:400">現在 · 關卡</span></span>
+      <span style="padding:12px 4px;border-radius:8px;background:#e9ecef;color:#495057;border:2px solid #ced4da">驗證</span>
+      <span style="padding:12px 4px;border-radius:8px;background:#e9ecef;color:#495057;border:2px solid #ced4da">上線</span>
+      <span style="padding:12px 4px;border-radius:8px;background:#e9ecef;color:#495057;border:2px solid #ced4da">監控</span>
+    </div>
+    <ol style="margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:90px 90px minmax(0,1fr);gap:6px 12px;font-size:13px">
+      <li style="display:contents"><span style="color:#59636e">12/06 09:12</span><span>入口</span><span>廠主開任務</span></li>
+      <li style="display:contents"><span style="color:#59636e">12/06 09:40</span><span>分辨</span><span>判簡單、類型 feature，貼 fac-ready</span></li>
+      <li style="display:contents"><span style="color:#59636e">12/06 10:05</span><span>實作</span><span>開 PR #203</span></li>
+      <li style="display:contents"><span style="color:#59636e">12/06 14:30</span><span>審查</span><span style="color:#c92a2a">↩ 退回實作：沒有處理缺值</span></li>
+      <li style="display:contents"><span style="color:#59636e">12/06 18:02</span><span>實作 第 2 輪</span><span>補上缺值是 null 不是 0</span></li>
+      <li style="display:contents"><span style="color:#59636e">12/07 02:58</span><span>審查</span><span>風險說明 3 點，貼 fac-review-flagged</span></li>
+    </ol>
+  </section>
+
+  <section id="stations" style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:16px 20px">
+    <div style="display:flex;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:17px">各站紀錄</h2><span style="font-size:13px;color:#59636e">標籤變化、留言、派工、動作紀錄</span></div>
+    <div role="tablist" aria-label="站" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;border-bottom:1px solid #ced4da">
+      <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;font:inherit;color:#495057">入口</button>
+      <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;font:inherit;color:#495057">分辨</button>
+      <button type="button" role="tab" aria-selected="false" style="min-height:40px;padding:0 14px;border:0;background:none;font:inherit;color:#495057">實作 · 2 輪</button>
+      <button type="button" role="tab" aria-selected="true" style="min-height:40px;padding:0 14px;border:0;border-bottom:3px solid #1971c2;background:none;font:inherit;font-weight:700;color:#212529">審查 · 2 輪</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:14px">
+      <div style="flex:1 1 220px;font-size:13px;line-height:1.7">
+        <div style="color:#59636e">skill</div><div style="font-family:ui-monospace,monospace">fac-review</div>
+        <div style="color:#59636e;margin-top:6px">派工</div><div>12/07 02:40 · phase review</div>
+        <div style="color:#59636e;margin-top:6px">標籤</div><div>+ fac-review-flagged · − fac-in-pr</div>
+      </div>
+      <div style="flex:3 1 420px;min-width:0;overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr><th>輪</th><th>結果</th><th>模型</th><th>回合</th><th>token</th><th>耗時</th><th>工具</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td style="color:#c92a2a">✕ 失敗</td><td>sonnet</td><td>12</td><td>64k</td><td>1 分 3 秒</td><td>14</td></tr>
+            <tr><td>2</td><td style="color:#267a35">✓ 成功</td><td>sonnet</td><td>29</td><td><strong>118k</strong> <span style="font-size:11px;color:#b35900;border:1px solid #b35900;border-radius:4px;padding:0 4px">偏高</span></td><td>13 分 31 秒</td><td>27</td></tr>
+          </tbody>
+        </table>
+        <details style="margin-top:8px"><summary style="font-size:13px;color:#1971c2;cursor:pointer">第 2 輪的 27 次工具呼叫</summary></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="pr" style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:16px 20px">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:17px">PR #203</h2><span style="font-size:13px;color:#59636e">開著 · claude/trace-duration · <span style="color:#267a35">CI 通過</span></span><a href="#" style="margin-left:auto;font-size:13px">GitHub ↗</a></div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px">
+      <div style="flex:1 1 280px">
+        <h3 style="margin:0 0 6px;font-size:14px">風險說明 · 難撤銷 × 小範圍</h3>
+        <ol style="margin:0;padding-left:20px;line-height:1.7;font-size:13px"><li>動作紀錄的檔案格式多了 duration 欄位</li><li>耗時門檻寫死 10 分鐘</li><li>seed 多了 4 筆動作紀錄</li></ol>
+      </div>
+      <div style="flex:1 1 280px">
+        <h3 style="margin:0 0 6px;font-size:14px">證據</h3>
+        <p style="margin:0;font-size:13px;color:#59636e">還沒有：驗證站還沒跑。沒有證據就沒有合併按鈕。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="body" style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:16px 20px">
+    <h2 style="margin:0;font-size:17px">內文</h2>
+    <p style="margin:8px 0 0;line-height:1.7">每一輪動作紀錄要看得到花了多久。超過一般的時間要標出來，但不要跟失敗混在一起。</p>
+  </section>
+
+  <section id="containers" style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:16px 20px">
+    <div style="display:flex;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:17px">容器</h2><span style="font-size:13px;color:#59636e">這筆任務起過的工人</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px">
+      <div style="border:3px dashed #c92a2a;border-radius:8px;padding:10px 12px">
+        <div style="font-family:ui-monospace,monospace;font-size:13px;word-break:break-all">fac-worker-121-review-r1</div>
+        <div style="font-size:13px;color:#c92a2a">✕ exit 137 · 記憶體不夠 · 02:42</div>
+      </div>
+      <div style="border:1px solid #ced4da;border-radius:8px;padding:10px 12px">
+        <div style="font-family:ui-monospace,monospace;font-size:13px;word-break:break-all">fac-worker-121-review-r2</div>
+        <div style="font-size:13px;color:#495057">✓ 結束 · exit 0 · 02:58</div>
+      </div>
+    </div>
+    <pre style="margin:12px 0 0;padding:10px 12px;border-radius:6px;background:#141517;color:#dee2e6;font-family:ui-monospace,monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;max-height:200px;overflow:auto"><span style="color:#909296">02:41:07</span> npm test -- trace-stats
+<span style="color:#909296">02:41:52</span> vitest: 214 passed
+<span style="color:#909296">02:42:10</span> <span style="color:#ff8787">Killed (OOM) exit 137</span>
+<span style="color:#909296">02:42:11</span> token ••••••• 已遮蔽</pre>
+  </section>
+</main>
+
+<aside style="flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:12px">
+  <section style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.7">
+    <h2 style="margin:0 0 6px;font-size:15px">這筆任務</h2>
+    <div style="display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 8px">
+      <span style="color:#59636e">等級</span><span>一般 <a href="#" style="font-size:12px">改</a></span>
+      <span style="color:#59636e">狀態</span><span>fac-review-flagged</span>
+      <span style="color:#59636e">類型</span><span>fac-kind-feature</span>
+      <span style="color:#59636e">花費</span><span>4 輪 · 301k token · 41 分鐘</span>
+    </div>
+  </section>
+  <section style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.7">
+    <h2 style="margin:0 0 6px;font-size:15px">關係</h2>
+    <div>父任務 <a href="TaskDetail.dc.html">#107 加上等待標籤</a> <span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span></div>
+    <div>被擋住 <a href="TaskDetail.dc.html">#116 首頁載入順序</a> · 審查中</div>
+    <div>被提到 <a href="TaskDetail.dc.html">#118</a></div>
+  </section>
+  <section style="background:#ffffff;border:1px solid #ced4da;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6">
+    <h2 style="margin:0 0 6px;font-size:15px">名詞</h2>
+    <strong>風險說明</strong>：審查站的產出，最多 5 點，每一點回答「不看會怎樣」。
+  </section>
+  <button type="button" style="min-height:44px;border:1px solid #ced4da;border-radius:6px;background:#ffffff;font:inherit;color:#212529">↩ 退回上一個標籤</button>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

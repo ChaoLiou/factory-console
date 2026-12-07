@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手機：規格關卡</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1971c2}a:hover{color:#0b4f8a}
+summary{cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;min-height:1320px;box-sizing:border-box;background:#ffffff;font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;font-size:15px;display:flex;flex-direction:column">
+
+<header style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #ced4da">
+  <a href="MobileHome.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-size:15px">← 等你決定</a>
+  <span style="margin-left:auto;display:flex;align-items:center;font-size:13px;color:#59636e"><span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#ced4da">‹</span>1 / 4<a href="MobileAnswer.dc.html" aria-label="下一筆" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;text-decoration:none">›</a></span>
+</header>
+
+<section style="padding:14px 16px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid #e9ecef">
+  <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    <span style="font-size:12px;font-weight:700;color:#5c2b00;background:#ffc078;border-radius:4px;padding:1px 6px">規格關卡</span>
+    <span style="font-size:11px;font-weight:700;color:#ffffff;background:#6741d9;border-radius:4px;padding:1px 5px">▲ 重大</span>
+    <span style="font-size:12px;padding:1px 8px;border-radius:10px;background:#212529;color:#ffffff">等了 2 天 3 小時</span>
+  </span>
+  <h1 style="margin:0;font-size:20px;line-height:1.35">#118 首頁讀不到資料時的標示</h1>
+  <ol aria-label="三道文件" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 0;padding:0;list-style:none;font-size:12px;text-align:center">
+    <li style="padding:6px 0;border-radius:6px;background:#267a35;color:#ffffff">✓ requirements</li>
+    <li style="padding:4px 0;border-radius:6px;background:#1971c2;color:#ffffff;border:2px solid #000000;font-weight:700">design · 這一道</li>
+    <li style="padding:6px 0;border-radius:6px;background:#e9ecef;color:#495057">tasks</li>
+  </ol>
+</section>
+
+<details style="padding:10px 16px;border-bottom:1px solid #e9ecef">
+  <summary style="display:flex;align-items:center;min-height:36px;font-size:14px;font-weight:700">關聯 3 筆 <span style="margin-left:6px;font-weight:400;color:#59636e;font-size:13px">擋住 #119</span><span style="margin-left:auto;color:#1971c2;font-weight:400">展開</span></summary>
+  <ul style="margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.9">
+    <li>擋住 · #119 關係圖顯示子任務 · 🕒 實作排隊</li>
+    <li>父任務 · #107 加上等待標籤 · ▶ 實作</li>
+    <li>提到 · #121 動作紀錄顯示耗時 · 👤 審查關卡</li>
+  </ul>
+</details>
+
+<article aria-label="design.md 全文" style="flex:1 1 auto;padding:16px;line-height:1.75;font-size:15px">
+  <div style="font-size:12px;color:#59636e;margin-bottom:8px">design.md · 全文 · 1,240 字 · 03:02 更新</div>
+  <h2 style="margin:0 0 6px;font-size:17px">1. 問題</h2>
+  <p style="margin:0 0 12px">首頁有一類資料沒讀到時，畫面看起來是完整的。廠主會以為沒有東西在等他。</p>
+  <h2 style="margin:0 0 6px;font-size:17px">2. 做法</h2>
+  <p style="margin:0 0 12px">首頁最上面加一條標示，寫出幾類沒讀到。預設收起，展開列出哪一類、原因、影響。顏色用琥珀色，不用紅色。</p>
+  <h2 style="margin:0 0 6px;font-size:17px">3. 不做的事</h2>
+  <p style="margin:0 0 12px">不自動重試。不把沒讀到的數量算成零。</p>
+  <h2 style="margin:0 0 6px;font-size:17px">4. 驗證</h2>
+  <p style="margin:0">預覽裡讓規格檔案讀取失敗，錄影首頁出現標示。</p>
+</article>
+
+<section aria-label="你的決定" style="padding:12px 16px 20px;border-top:2px solid #212529;background:#f8f9fa;display:flex;flex-direction:column;gap:8px">
+  <label for="why" style="font-size:13px;font-weight:700">退回原因 <span style="font-weight:400;color:#59636e">（退回時必填）</span></label>
+  <textarea id="why" rows="2" style="width:100%;box-sizing:border-box;border:1px solid #ced4da;border-radius:6px;padding:8px;font:inherit;font-size:15px"></textarea>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <button type="button" style="min-height:48px;border:1px solid #ced4da;border-radius:8px;background:#ffffff;color:#212529;font:inherit">退回這一道</button>
+    <button type="button" style="min-height:48px;border:0;border-radius:8px;background:#1971c2;color:#ffffff;font:inherit;font-weight:700">核准 design</button>
+  </div>
+  <p style="margin:0;font-size:12px;color:#59636e">只作用在 design.md。送出失敗不會顯示成功。</p>
+</section>
+<nav aria-label="主要" style="margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ced4da;background:#ffffff"><a href="MobileHome.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#1864ab;font-weight:700;border-top:3px solid #1971c2"><span style="font-size:11px;padding:0 6px;border-radius:9px;background:#ffa94d;color:#5c2b00;font-weight:700">4</span>等你決定</a><a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#495057;border-top:3px solid transparent"><span style="font-size:11px">&nbsp;</span>產線</a><a href="History.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#495057;border-top:3px solid transparent"><span style="font-size:11px">&nbsp;</span>已完成</a><a href="MobileHome.dc.html#new" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;font-size:13px;color:#495057;border-top:3px solid transparent"><span style="font-size:11px">&nbsp;</span>＋ 新任務</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
