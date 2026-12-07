@@ -1,0 +1,104 @@
+import { Table } from "@mantine/core";
+import type { ReactNode } from "react";
+import { SeverityBadge } from "../severity/SeverityBadge.tsx";
+import { Mark } from "./Mark.tsx";
+import type { HistoryTask, Thread } from "./threads.ts";
+
+// UTC 日期：ISO 字串前十個字。沒有就「—」。
+export function dayOf(closedAt: string | null): string {
+  return closedAt === null ? "—" : closedAt.slice(0, 10);
+}
+
+export function kindOf(t: HistoryTask): string {
+  return t.kind_labels.map((l) => l.replace(/^fac-kind-/, "")).join("、");
+}
+
+function range(th: Thread): string {
+  if (th.first === null || th.last === null) return "—";
+  return `${dayOf(th.first)} – ${dayOf(th.last)}`;
+}
+
+function Link({ t, query }: { t: HistoryTask; query: string }): ReactNode {
+  return (
+    <>
+      <a href={`#/task/${t.number}`}>#{t.number}</a> <SeverityBadge severity={t.severity} />{" "}
+      <Mark text={t.title} query={query} />
+    </>
+  );
+}
+
+// 命中之外保留下來的畫淡一點。沒有搜尋時 matched 沒填，不淡。
+const dim = (t: HistoryTask): string => (t.matched === false ? " history-kept" : "");
+
+interface Props {
+  threads: Thread[];
+  query: string;
+  // 每條脈絡畫成展開還是收合。
+  isOpen: (id: number) => boolean;
+  onPick: (id: number) => void;
+}
+
+export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNode {
+  return (
+    <div className="history-threads">
+      {threads.map((th) => (
+        <details key={th.id} className="history-thread" open={isOpen(th.id)}>
+          <summary
+            onClick={(e) => {
+              // 收合由這一頁自己記，不交給瀏覽器，搜尋時才能蓋過去再還原。
+              e.preventDefault();
+              onPick(th.id);
+            }}
+          >
+            <span>
+              {th.masters} 張主單 · {th.children_count} 張子單
+            </span>
+            <span className="history-range">{range(th)}</span>
+          </summary>
+          <Table>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>任務</Table.Th>
+                <Table.Th>類型</Table.Th>
+                <Table.Th>關閉</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {th.entries.flatMap((e) => {
+                const rows: ReactNode[] = [
+                  <Table.Tr key={e.task.number} className={`history-master${dim(e.task)}`} data-depth={e.depth}>
+                    <Table.Td style={{ paddingInlineStart: `${0.5 + Math.min(e.depth, 3)}rem` }}>
+                      {e.derived_from !== null && (
+                        <span className="history-tag">
+                          衍生自 #{e.derived_from}
+                          {!e.derived_here && "（不在這一頁）"}
+                        </span>
+                      )}
+                      {e.open_parent !== null && <span className="history-tag">主單 #{e.open_parent} 還開著</span>}
+                      <Link t={e.task} query={query} />
+                      {e.children.length > 0 && <span className="history-count"> {e.children.length} 張子單</span>}
+                    </Table.Td>
+                    <Table.Td>{kindOf(e.task)}</Table.Td>
+                    <Table.Td>{dayOf(e.task.closed_at)}</Table.Td>
+                  </Table.Tr>,
+                ];
+                for (const c of e.children) {
+                  rows.push(
+                    <Table.Tr key={c.number} className={`history-child${dim(c)}`}>
+                      <Table.Td style={{ paddingInlineStart: `${1.5 + Math.min(e.depth, 3)}rem` }}>
+                        <Link t={c} query={query} />
+                      </Table.Td>
+                      <Table.Td>{kindOf(c)}</Table.Td>
+                      <Table.Td>{dayOf(c.closed_at)}</Table.Td>
+                    </Table.Tr>,
+                  );
+                }
+                return rows;
+              })}
+            </Table.Tbody>
+          </Table>
+        </details>
+      ))}
+    </div>
+  );
+}

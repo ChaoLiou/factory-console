@@ -1,0 +1,93 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { arrivals, pendingGates, type PendingGate } from "../../shared/gate-notify.ts";
+import type { Console, PollResponse, Task } from "../../shared/model.ts";
+import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
+import { sendDesktop } from "./desktop.ts";
+
+export interface GateWatch {
+  pendingCount: number;
+  batch: PendingGate[];
+}
+
+// 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 30 秒讀 /api/poll，
+// 結果只拿來算標題與提示，不換掉頁面的 tasks。已知集合只在這個 ref 裡，頁面重載就沒了。
+export function useGateWatch(input: {
+  info: Console | null;
+  onHome: boolean;
+  homeTasks: Task[] | null;
+  search?: string;
+}): GateWatch {
+  const { info, onHome, homeTasks } = input;
+  const search = input.search ?? globalThis.location?.search ?? "";
+  const seed = info?.source === "seed";
+  const intervalMs = seed ? parseSeedPollMs(search) : POLL_INTERVAL_MS;
+  const script = seed ? parseSeedPollScript(search) : null;
+  const ready = info !== null;
+
+  const [own, setOwn] = useState<Task[] | null>(null);
+  const [batch, setBatch] = useState<PendingGate[]>([]);
+  const known = useRef<Set<string> | null>(null);
+  const step = useRef(0);
+
+  useEffect(() => {
+    if (onHome || !ready) return;
+    let stopped = false;
+    let timer: number | undefined;
+    let ctl: AbortController | null = null;
+
+    const schedule = (): void => {
+      timer = window.setTimeout(() => void run(), intervalMs);
+    };
+    const run = async (): Promise<void> => {
+      if (ctl !== null || stopped) return;
+      const mine = new AbortController();
+      ctl = mine;
+      step.current += 1;
+      try {
+        const url = seed
+          ? `/api/poll?step=${step.current}${script === null ? "" : `&seed-script=${encodeURIComponent(script)}`}`
+          : "/api/poll";
+        const res = await fetch(url, { signal: mine.signal });
+        if (!res.ok) return;
+        const body = (await res.json()) as Partial<PollResponse> | null;
+        if (stopped || body === null || !Array.isArray(body.tasks)) return;
+        setOwn(body.tasks);
+      } catch {
+        // 讀取失敗：不通知，標題與提示照舊，下一輪再試。
+      } finally {
+        if (ctl === mine) ctl = null;
+        if (!stopped) schedule();
+      }
+    };
+
+    schedule();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      ctl?.abort();
+    };
+  }, [onHome, ready, seed, script, intervalMs]);
+
+  // 首頁讀到的也記下來，離開首頁之後筆數不退回打開時的舊值。
+  useEffect(() => {
+    if (onHome && homeTasks !== null) setOwn(homeTasks);
+  }, [onHome, homeTasks]);
+
+  const tasks = onHome ? homeTasks : (own ?? homeTasks);
+  const pending = useMemo(() => (tasks === null ? [] : pendingGates(tasks)), [tasks]);
+
+  useEffect(() => {
+    if (tasks === null) return;
+    if (known.current === null) {
+      known.current = new Set(pending.map((g) => g.key));
+      return;
+    }
+    const fresh = arrivals(pending, known.current);
+    if (fresh.length === 0) return;
+    for (const g of fresh) known.current.add(g.key);
+    setBatch(fresh);
+    sendDesktop(fresh);
+  }, [tasks, pending]);
+
+  return { pendingCount: pending.length, batch };
+}

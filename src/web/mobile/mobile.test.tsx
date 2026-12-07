@@ -137,13 +137,13 @@ describe("寬度切換", () => {
 });
 
 describe("手機外殼", () => {
-  it("標題、底部導覽只有「等你決定」一項、有「電腦版」連結、內容區寫建置中", async () => {
+  it("標題、底部導覽只有「等你決定」一項、有「電腦版」連結、首頁內容是等你決定清單", async () => {
     const host = await mount(390);
     expect(host.querySelector(".m-header")!.textContent).toContain("工廠控制台");
     const nav = [...host.querySelectorAll(".m-nav a")].map((a) => a.textContent);
     expect(nav).toEqual(["等你決定"]);
     expect([...host.querySelectorAll("a")].map((a) => a.textContent)).toContain("電腦版");
-    expect(host.querySelector(".m-main")!.textContent).toBe("手機版建置中");
+    expect(host.querySelector(".m-main")!.textContent).toBe("沒有等你決定的");
   });
 
   it("三條手機路由都畫手機外殼，而且都有「電腦版」連結", async () => {

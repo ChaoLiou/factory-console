@@ -381,6 +381,52 @@
     grid-template-columns: 1fr;
   }
 }
+/* 決定框三欄。最小寬度：左 240、中 360、右 280、兩條間距 32，合計 912，窄於這個就堆疊。 */
+.decision-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(360px, 1fr) minmax(280px, 360px);
+  grid-template-areas: "left middle right";
+  gap: 16px;
+  align-items: start;
+}
+.decision-left {
+  grid-area: left;
+  min-width: 0;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.decision-middle {
+  grid-area: middle;
+  min-width: 0;
+}
+.decision-right {
+  grid-area: right;
+  min-width: 0;
+  position: sticky;
+  top: 8px;
+  /* 全文很長時右欄自己捲，不比視窗高，核准與退回按鈕不會被推到視窗外。 */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.decision-slot-alert:empty {
+  display: none;
+}
+@media (max-width: 911px) {
+  .decision-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "right"
+      "left"
+      "middle";
+  }
+  .decision-left {
+    max-height: 60vh;
+  }
+  .decision-right {
+    position: static;
+    max-height: 70vh;
+  }
+}
 /* 時間線：列很多時限高並可捲動。 */
 .timeline {
   max-height: 240px;
@@ -467,10 +513,106 @@
   gap: 16px;
   align-items: center;
 }
+.stat-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 8px;
+  font-size: 16px;
+}
+.stat-num {
+  font-size: 22px;
+  font-weight: 700;
+}
+.stat-cell.is-main {
+  padding: 10px 18px;
+  border: 2px solid var(--map-waiting-border);
+  background: var(--map-waiting-bg);
+  font-size: 20px;
+}
+.stat-cell.is-main .stat-num {
+  font-size: 40px;
+}
+.standing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: stretch;
+}
+/* 右欄容器不貢獻高度，高度跟著左邊的圖；卡片在裡面一層自己捲。 */
+.waiting-col {
+  min-width: 0;
+  position: relative;
+}
+.waiting-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.waiting-card {
+  padding: 8px 10px;
+  border: 1px solid var(--map-waiting-border);
+  border-radius: 8px;
+  background: var(--mantine-color-body);
+  overflow-wrap: anywhere;
+}
+.waiting-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.waiting-box {
+  font-weight: 700;
+}
+.waiting-title,
+.waiting-what {
+  margin: 4px 0 0;
+}
+.waiting-title {
+  font-weight: 600;
+}
+.waiting-what {
+  font-size: 13px;
+}
+.waiting-go {
+  display: inline-block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+@media (max-width: 1099px) {
+  .standing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .waiting-col {
+    order: -1;
+    max-height: 50vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .waiting-scroll {
+    position: static;
+    overflow-y: auto;
+  }
+}
 .map-scroll {
   overflow-x: auto;
   border: 1px solid var(--map-idle-border);
   border-radius: 8px;
+}
+.map-scaled {
+  margin: 0 auto;
+  overflow: hidden;
+}
+.map-scale-inner {
+  width: 1400px;
+  height: 970px;
 }
 .map-canvas {
   position: relative;
@@ -586,6 +728,7 @@
 }
 .task-title {
   flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -596,6 +739,76 @@
 }
 .task-no {
   flex: none;
+}
+/* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
+:root {
+  --sev-s3: #6741d9;
+  --sev-s2: #9c36b5;
+  --sev-s1: #1971c2;
+  --sev-sub: #59636e;
+  --sev-on: #fff;
+}
+:root[data-mantine-color-scheme="dark"] {
+  --sev-s3: #b197fc;
+  --sev-s2: #e599f7;
+  --sev-s1: #74c0fc;
+  --sev-sub: #a5adb5;
+  --sev-on: #141517;
+}
+.sev {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+.sev.s3 {
+  background: var(--sev-s3);
+  color: var(--sev-on);
+}
+.sev.s2 {
+  background: var(--sev-s2);
+  color: var(--sev-on);
+}
+.sev.s1 {
+  color: var(--sev-s1);
+  border: 1px solid var(--sev-s1);
+}
+.sev.s0 {
+  color: var(--sev-sub);
+  border: 1px solid var(--sev-sub);
+  font-weight: 400;
+}
+.sev.unrated {
+  color: var(--sev-sub);
+  border: 1px dashed var(--sev-sub);
+  font-weight: 400;
+}
+.task-link:has(.sev.s3) {
+  border: 3px solid var(--sev-s3);
+}
+.task-link:has(.sev.s2) {
+  border: 2px solid var(--sev-s2);
+}
+.task-link:has(.sev.s1) {
+  border: 2px solid var(--sev-s1);
+}
+.task-link:has(.sev.unrated) {
+  border-style: dashed;
+}
+.stat-cell.is-major {
+  border: 3px solid var(--sev-s3);
+  color: var(--sev-s3);
+}
+.stat-title {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.stat-sub {
+  font-size: 13px;
+  font-weight: 400;
 }
 .station-list-grid {
   display: grid;
@@ -1242,4 +1455,183 @@
 
 .trace-table [data-part="round-tools"] td {
   white-space: normal;
+}
+
+/* 首頁頂端的更新時間與讀不到的橫幅。亮暗共用 --warn；警告用文字、⚠、框線三樣。 */
+.updated-at {
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.updated-at-stale {
+  border: 2px solid var(--warn);
+  color: var(--warn);
+  font-weight: 700;
+}
+.stale-banner {
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--warn);
+  border-left-width: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.stale-reason {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+}
+
+/* 已完成頁：兩欄，左脈絡表、右來龍去脈。窄的時候疊起來。顏色走 Mantine 變數，亮暗自動跟。 */
+.history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.history-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.history-bar input,
+.history-bar select {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+}
+.history-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.history-list {
+  flex: 999 1 40rem;
+  min-width: 0;
+}
+.history-aside {
+  flex: 1 1 18rem;
+  max-width: 26rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+}
+.history-thread {
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.history-thread > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.history-thread table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.history-thread th,
+.history-thread td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--mantine-color-default-border);
+  overflow-wrap: anywhere;
+}
+.history-child td:first-child {
+  font-size: 0.9rem;
+}
+.history-kept {
+  opacity: 0.55;
+}
+.history-tag {
+  display: inline-block;
+  margin-inline-end: 0.5rem;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 4px;
+}
+.history-count,
+.history-range,
+.history-why {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+}
+.history-context {
+  overflow-wrap: anywhere;
+}
+.history-step {
+  margin-bottom: 0.75rem;
+}
+.history-flat {
+  overflow-wrap: anywhere;
+}
+.history mark {
+  padding: 0 1px;
+}
+
+/* 到關卡時的頁內提示。沒有動畫、沒有聲音。照 specs/gate-notify/ui/notify.html。 */
+.shell-tip {
+  display: flex;
+  justify-content: flex-end;
+}
+.gate-tip {
+  box-sizing: border-box;
+  max-width: min(420px, 100%);
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--mantine-color-dark-8);
+  color: var(--mantine-color-white);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.gate-tip a {
+  color: inherit;
+  text-decoration: underline;
+}
+.gate-tip-head,
+.gate-tip-row {
+  overflow-wrap: anywhere;
+}
+.gate-tip-head {
+  font-weight: 700;
+}
+.gate-tip-perm {
+  margin-top: 6px;
+  opacity: 0.85;
+}
+.gate-tip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.gate-tip-btn {
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.gate-tip-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }

@@ -54,6 +54,86 @@
   font-size: 13px;
 }
 
+.m-card {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid #ced4da;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.m-card p {
+  margin: 0 0 6px;
+}
+
+.m-card-kind {
+  font-weight: 700;
+}
+
+.m-card-wait {
+  font-size: 13px;
+}
+
+.m-card-go {
+  justify-content: center;
+  border: 1px solid #1971c2;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.m-card-desktop {
+  font-size: 13px;
+}
+
+.m-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.m-answer-input {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+}
+
+.m-spec-head h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.m-steps {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.m-doc-text {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.m-decide textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+}
+
+.m-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.m-actions button {
+  justify-content: center;
+}
+
+.m-hint {
+  font-size: 13px;
+}
+
 .m-nav {
   display: grid;
   grid-template-columns: 1fr;

@@ -82,8 +82,8 @@
   - _Boundary: B 預覽情境與初始資料_
   - 依賴：2.1、2.2
 
-- [ ] 3. C 前端重讀與時鐘
-- [ ] 3.1 自己算的現在
+- [x] 3. C 前端重讀與時鐘
+- [x] 3.1 自己算的現在
   - 新增 `src/web/poll/clock.ts`：輸入 server 的 `now` 與收到那刻的 `performance.now()`，輸出每秒更新的 ISO 字串
   - 不讀 `Date.now()` 或 `new Date()`；新的 `now` 比算出來的小就保留算出來的；`now` 讀不懂就不更新；`seed` 模式讀 `seed-speed`（1 到 3600，其他丟掉，預設 1）
   - `src/web/time.ts` 加 `formatClock`：只有時與分，UTC，寫成「03:20 UTC」
@@ -91,7 +91,8 @@
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: C 前端重讀與時鐘_
-- [ ] 3.2 重讀狀態機
+- [x] 3.2 重讀狀態機
+  - _偏離原計畫：`seed-speed`、`seed-poll-ms`、`seed-poll-script` 的名稱與範圍解析放在 `src/shared/poll.ts`（design 5 就列它放模擬參數的解析），`usePoll.ts` 與 `clock.ts` 的呼叫端引用。`App.tsx` 同時接 `useClock`，首頁的 `now` 改用它算的。_
   - 新增 `src/web/poll/usePoll.ts`：`fresh`、`reading`、`stale`、`off`；請求結束才排下一次 30 秒；同時只有一個請求；離開首頁中止並取消排程；回首頁立刻發一次
   - 成功整份換 `tasks`、換 `gaps`、清 `stale`、對齊時鐘；失敗 `tasks` 不動、記下原因與最後一次成功的 `now`；回應壞掉當失敗
   - `seed` 模式讀網址的 `seed-poll-ms`（500 到 60000，其他丟掉）與 `seed-poll-script`，帶 `step` 打 `/api/poll`；GitHub 模式一律不帶
@@ -103,7 +104,7 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 7.8, 8.8_
   - _Boundary: C 前端重讀與時鐘_
   - 依賴：3.1、1.5
-- [ ] 3.3 頂端時間與舊畫面標示
+- [x] 3.3 頂端時間與舊畫面標示
   - 新增 `src/web/poll/UpdatedAt.tsx`：「03:20 UTC 更新 · 每 30 秒重讀」；`stale` 時換成「⚠ 讀不到，顯示的是 03:20 UTC 的資料」，警告色
   - 新增 `src/web/poll/StaleBanner.tsx`：`stale` 時頁面上方一條橫幅，同樣的字加原因；原因當文字放，不轉成 HTML
   - `src/web/Shell.tsx` 內容區頂端放 `UpdatedAt`，只有首頁；標示用文字、圖示、框線三樣，亮暗兩種色彩模式都要
@@ -114,7 +115,8 @@
   - _Requirements: 1.5, 1.6, 1.10, 6.1, 6.2, 6.3, 6.4_
   - _Boundary: C 前端重讀與時鐘_
   - 依賴：3.2
-- [ ] 3.4 登記進合約宣告
+- [x] 3.4 登記進合約宣告
+  - _偏離原計畫：既有的 `src/server/contract.test.ts` 寫死 `allowance` 三項與「三項」，加一項之後必須改成四項，只動那兩個數字。_
   - 改 `.factory/contract.json` 的 `preview.scenarios`：加三條，`name`、`how`、`from` 照 `design.md` 6.3 那張表，`from` 是 `specs/pipeline-standing/`
   - 改 `.factory/contract.json` 的 `allowance`：加選擇器 `.age-badge`，`why` 寫「等了多久每秒會變」；更新 `allowance_why`
   - 這一筆任務內文寫明：改 `contract.json` 的 `preview.scenarios` 與 `allowance`
@@ -124,15 +126,15 @@
   - _Boundary: C 前端重讀與時鐘_
   - 依賴：3.2、2.1
 
-- [ ] 4. D 右欄與現況列
-- [ ] 4.1 `waitingTasks`
+- [x] 4. D 右欄與現況列
+- [x] 4.1 `waitingTasks`
   - `src/web/map/PipelineMap.tsx` 匯出 `waitingTasks(tasks)`：開著、`place.state === "waiting"`，照 `sortInBox` 排
   - `Home` 的等廠主筆數與最久等多久、`PipelineMap` 的「N 筆等你」改用它或同一個條件
   - 可觀察完成狀態：測試顯示 `waitingTasks` 只含開著且等廠主的任務、順序等最久的在最上、`since` 是 `null` 的排最後；用它算的筆數等於圖上各框「N 筆等你」加總；既有 `console-pipeline` 的測試不改就全過
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 3.3, 3.4, 4.1_
   - _Boundary: D 右欄與現況列_
-- [ ] 4.2 右欄清單
+- [x] 4.2 右欄清單
   - 新增 `src/web/standing/WaitingList.tsx`，只收 `tasks` 與 `now`，不收函式 prop，沒有任何 `<button>`
   - 每一張卡：`Task.place.box`、`#Task.number`、`Task.title`（純文字）、`Task.line.waiting` 用「；」接起來（空的寫「在<框名>等你」）、`AgeBadge`、連到 `#/task/<編號>` 的「處理」`<a>`
   - 欄標題主標題「等你決定」，副標題「N 筆 · 等最久的在最上面」；沒有任務在等時欄裡寫「沒有任務在等你」
@@ -142,7 +144,8 @@
   - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.9, 3.10, 3.11, 3.12, 6.1, 6.2, 6.3, 6.4, 7.2, 7.3_
   - _Boundary: D 右欄與現況列_
   - 依賴：4.1
-- [ ] 4.3 現況列
+- [x] 4.3 現況列
+  _偏離原計畫：現況列從三格變四格（加異常），`LoadGapBanner.test.tsx` 寫死 `.map-stats-row > span` 三格，只把那個 3 改成 4。_
   - 新增 `src/web/standing/StatusRow.tsx`：等你決定（筆數、最久等多久）、跑中、排隊、異常；每格圖示（既有 `StateIcon`）加文字
   - 異常的筆數用 `tasksInBox(tasks, "異常").length`；`gaps` 含 `specs` 時等你決定那一格標「可能少算」
   - 等你決定那一格字最大、有框線；沒有任務在等時寫「0 筆」，不隱藏
@@ -152,7 +155,8 @@
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 6.1, 6.2, 6.3, 6.4_
   - _Boundary: D 右欄與現況列_
   - 依賴：4.1
-- [ ] 4.4 首頁順序與並排
+- [x] 4.4 首頁順序與並排
+  _偏離原計畫：首頁現在沒有規格連結（`LoadGapBanner.test.tsx` 已斷言它不在首頁），所以順序只排缺口標示、現況列、圖與右欄、「開新任務」、「跑一輪派工」、關掉的任務。`Home.test.tsx` 的「等待標籤」那條原本找 `a[href="#/task/N"]`，右欄的「處理」也符合，改成限定在產線圖裡。_
   - `src/web/Home.tsx`：缺口標示、現況列、圖與右欄並排，**之後**才是規格連結、「開新任務」、「跑一輪派工」、關掉的任務；那幾樣的內容不改
   - 寬視窗圖在左、右欄在右；視窗不夠寬時單欄，右欄排在圖前面；門檻與右欄寬度寫在 `src/web/styles.css`（媒體查詢）
   - 可觀察完成狀態：測試顯示 DOM 順序是缺口標示、現況列、圖與右欄、規格連結、「開新任務」、「跑一輪派工」、關掉的任務；既有 `Home` 的測試不改（除了順序）就全過；`styles.css` 裡有並排與單欄兩組規則，單欄時右欄的 `order` 在圖之前；`index.html` 與建置輸出沒有內嵌的 `<style>`
@@ -162,8 +166,9 @@
   - _Boundary: D 右欄與現況列_
   - 依賴：4.2、4.3、3.3
 
-- [ ] 5. E 版面適合螢幕
-- [ ] 5.1 縮放層
+- [x] 5. E 版面適合螢幕
+- [x] 5.1 縮放層
+  _偏離原計畫：`ScaledMap` 自己渲染 `.map-scroll`（外層量寬的就是它），`PipelineMap` 只把 `.map-canvas` 當 children 傳進去；多了 `.map-scaled`、`.map-scale-inner` 兩層。量「左欄」寬改量 `.map-scroll` 的寬（它撐滿左欄）。_
   - 新增 `src/web/standing/ScaledMap.tsx` 包住 `.map-canvas`：`k = min(可用寬 / 1400, 可用高 / 970)`，夾在 0.6 到 1；可用寬用 `ResizeObserver` 量左欄；可用高是視窗高減縮放層頂端位置再減 16 像素
   - 外層設成 `1400 × k` 乘 `970 × k`，裡層 `transform: scale(k)`、`transform-origin: top left`；以 React 的 `style` 屬性設，不插 `<style>`
   - 比例到下限時不再縮，外層用既有 `.map-scroll` 橫向捲動
@@ -172,7 +177,8 @@
   - 驗證站證據：1920×1080 截圖，現況列、整張圖、右欄頂端都在第一屏，不用捲動；框名與任務標題讀得出來、沒有疊在一起
   - _Requirements: 5.1, 5.4, 5.5, 7.6_
   - _Boundary: E 版面適合螢幕_
-- [ ] 5.2 右欄高度與捲動
+- [x] 5.2 右欄高度與捲動
+  _偏離原計畫：jsdom 沒有版面，`scrollHeight`、`clientHeight` 都是 0，量不到。測試改驗 `styles.css` 的兩層規則與 DOM 結構（三十張卡都在 `.waiting-scroll` 裡），真實的捲動交給驗證站錄影。右欄高度等於左欄整個區塊（含「產品產線」標題與異常區），不只是縮放後的圖。窄視窗單欄用 `max-height: 50vh`。_
   - 右欄容器 `position: relative`、不貢獻高度，裡面一層 `position: absolute; inset: 0; overflow-y: auto`，高度等於縮放後的圖
   - 窄視窗單欄時右欄改成有自己的最大高度，仍自己捲動，圖與現況列留在原位
   - 可觀察完成狀態：`styles.css` 有這兩層規則；測試顯示三十筆等你時右欄容器的 `scrollHeight` 大於 `clientHeight`、頁面本身的高度不隨筆數增加

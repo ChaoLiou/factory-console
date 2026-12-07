@@ -9,6 +9,7 @@ const task = (number: number, title: string, o: { body?: string; kind?: string[]
   body: o.body ?? "",
   state: "closed",
   kind_labels: o.kind ?? [],
+  severity: { level: null, labels: [], conflict: false },
   closed_at: `2026-03-${String(number).padStart(2, "0")}T00:00:00Z`,
 });
 

@@ -3,18 +3,27 @@ import type { Task } from "../shared/model.ts";
 import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
+import { History } from "./history/History.tsx";
 import { Home } from "./Home.tsx";
-import { loadGaps } from "./load/gaps.ts";
+import { parseSeedSpeed } from "../shared/poll.ts";
+import { loadGaps, pollGaps } from "./load/gaps.ts";
+import { useClock } from "./poll/clock.ts";
+import { usePoll } from "./poll/usePoll.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
-import { useLoad } from "./load/useLoad.ts";
+import { useLoad, type LoadState } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { NavBar } from "./nav/NavBar.tsx";
+import { pageTitle } from "./notify/title.ts";
+import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
+import { MobileAnswer } from "./mobile/MobileAnswer.tsx";
+import { MobileHome, useSpecRefs } from "./mobile/MobileHome.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
+import { MobileSpec } from "./mobile/MobileSpec.tsx";
 import { useAnchorScroll } from "./useAnchorScroll.ts";
 import { useIsMobile } from "./useIsMobile.ts";
 
@@ -24,6 +33,7 @@ function TaskRoute(props: {
   tasks: Task[];
   now: string;
   relations: RelationsState;
+  repo: string;
 }): ReactNode {
   const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
   const spec = useSpec(task);
@@ -37,8 +47,26 @@ function TaskRoute(props: {
       relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
       spec={spec}
       glossary={glossary}
+      repo={props.repo}
     />
   );
+}
+
+// 手機首頁用 useLoad 讀到的同一份 tasks。擋住進入的那一類失敗，就寫失敗與原因。
+function MobileHomeRoute({ load }: { load: LoadState }): ReactNode {
+  const specs = useSpecRefs();
+  const failedLine = load.lines.find((l) => l.key === "tasks" && l.state === "fail") ?? (load.failed ? load.lines.find((l) => l.state === "fail") : undefined);
+  const failure = failedLine ? (failedLine.reason ?? "沒有原因文字") : null;
+  return <MobileHome tasks={load.ready?.tasks ?? null} now={load.ready?.info.now ?? ""} failure={failure} specs={specs} />;
+}
+
+// 手機回答畫面：同一份 useLoad 的 tasks。還沒讀完寫讀取中。
+function MobileAnswerRoute({ load, number }: { load: LoadState; number: number | null }): ReactNode {
+  const failedLine = load.lines.find((l) => l.key === "tasks" && l.state === "fail") ?? (load.failed ? load.lines.find((l) => l.state === "fail") : undefined);
+  if (failedLine) return <MobileAnswer task={null} failure={failedLine.reason ?? "沒有原因文字"} number={number} />;
+  if (load.ready === null) return <p>讀取中</p>;
+  const task = number === null ? null : (load.ready.tasks.find((t) => t.number === number) ?? null);
+  return <MobileAnswer task={task} failure={null} number={number} />;
 }
 
 export function App(): ReactNode {
@@ -53,10 +81,45 @@ export function App(): ReactNode {
   // 關係從串流來，ready 之後才讀完，慢或壞都不拖住任務。
   const { ready, relations } = load;
   useAnchorScroll(ready === null ? { page: "specs" } : rawRoute);
-  // 手機外殼。內容區等第 D 塊；現有外殼與行為不動。
-  if (isMobile) return <MobileShell />;
   // 手機路由在電腦外殼上當首頁。
   const route: Route = rawRoute.page.startsWith("m-") ? { page: "home" } : rawRoute;
+  // 首頁才重讀、才自己算現在。詳細頁與規格頁不用（上面有輸入框，重讀會洗掉字）。
+  const onHome = ready !== null && route.page === "home" && !isMobile;
+  const poll = usePoll({ active: onHome, info: ready?.info ?? null });
+  const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
+  const clockNow = useClock(poll.lastOk, onHome, speed);
+  // 待決定的通知。首頁用 usePoll 的輸出；其他頁（含手機）自己讀，不換掉頁面的 tasks。
+  const watch = useGateWatch({
+    info: ready?.info ?? null,
+    onHome,
+    homeTasks: onHome ? (poll.tasks ?? ready?.tasks ?? null) : (ready?.tasks ?? null),
+  });
+  useEffect(() => {
+    document.title = pageTitle(watch.pendingCount);
+  }, [watch.pendingCount]);
+  // 手機外殼。回答畫面（F 塊）還沒有，先放建置中；現有外殼與行為不動。
+  // hook 都在它前面，順序才不會變。
+  if (isMobile) {
+    if (rawRoute.page === "m-spec") {
+      return (
+        <MobileShell>
+          <MobileSpec key={rawRoute.name} name={rawRoute.name} tasks={ready?.tasks ?? null} relations={relations} />
+        </MobileShell>
+      );
+    }
+    if (rawRoute.page === "m-answer") {
+      return (
+        <MobileShell>
+          <MobileAnswerRoute load={load} number={rawRoute.number} />
+        </MobileShell>
+      );
+    }
+    return (
+      <MobileShell>
+        <MobileHomeRoute load={load} />
+      </MobileShell>
+    );
+  }
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (
@@ -72,27 +135,43 @@ export function App(): ReactNode {
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info} route={route}>
+      <Shell info={state.info} route={route} gate={watch.batch}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
   }
   if (route.page === "home") {
     return (
-      <Shell info={state.info} route={route}>
-        <Home tasks={state.tasks} now={state.info.now} gaps={loadGaps(load.lines)} />
+      <Shell
+        info={state.info}
+        route={route}
+        gate={watch.batch}
+        poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
+      >
+        <Home
+          tasks={poll.tasks ?? state.tasks}
+          now={clockNow}
+          gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
+        />
+      </Shell>
+    );
+  }
+  if (route.page === "done") {
+    return (
+      <Shell info={state.info} route={route} gate={watch.batch}>
+        <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info} route={route}>
-        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
+      <Shell info={state.info} route={route} gate={watch.batch}>
+        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info} route={route}>
+    <Shell info={state.info} route={route} gate={watch.batch}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );

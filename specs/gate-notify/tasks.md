@@ -4,33 +4,33 @@
 
 順序：A 先。B 與 D 在 A 之後，兩者互相獨立。C 最後。C 依賴 A、B、D 與 #211（`specs/pipeline-standing/` 第 3 塊，前端重讀）。
 
-- [ ] 1. A 待決定與新到判斷
-- [ ] 1.1 待決定的判斷
+- [x] 1. A 待決定與新到判斷
+- [x] 1.1 待決定的判斷
   - 新增 `src/shared/gate-notify.ts` 的 `pendingGates`，規則照 `design.md` 6.1 的表
   - 加 `src/shared/gate-notify.test.ts`
   - 可觀察完成狀態：測試涵蓋五種標籤各落在哪一關；`fac-in-pr` 沒有審查標籤不算；關著的任務不算；空陣列回 `[]`；輸出照任務編號由小到大
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.1_
   - _Boundary: A 待決定與新到判斷_
-- [ ] 1.2 新到偵測
+- [x] 1.2 新到偵測
   - 同一個檔案加 `arrivals`，不改傳入的已知集合
   - 可觀察完成狀態：測試涵蓋已知集合是空的（全部是新到）、滿的（沒有新到）、一部分（只回不在集合裡的，順序不變）；呼叫前後已知集合的內容相同；同一個 `key` 在已知集合裡就不再回
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 1.6_
   - _Boundary: A 待決定與新到判斷_
-- [ ] 1.3 不丟既有的保證（A）
+- [x] 1.3 不丟既有的保證（A）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過
   - _Requirements: 3.5_
   - _Boundary: A 待決定與新到判斷_
 
-- [ ] 2. B 通知的呈現
-- [ ] 2.1 分頁標題
+- [x] 2. B 通知的呈現
+- [x] 2.1 分頁標題
   - 新增 `src/web/notify/title.ts` 的 `pageTitle`
   - 可觀察完成狀態：測試確認 0 筆回「控制台」，1 筆回「(1) 控制台」，128 筆回「(128) 控制台」
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 2.1, 2.2_
   - _Boundary: B 通知的呈現_
-- [ ] 2.2 頁內提示
+- [x] 2.2 頁內提示
   - 新增 `src/web/notify/GateTip.tsx` 與 `src/web/styles.css` 的樣式
   - 欄位來源照 `design.md` 6.2 那張表；「知道了」與「允許桌面通知」兩顆控制項不改任何任務
   - 可觀察完成狀態：測試確認一筆時寫出編號、標題、關卡；四筆時列三筆並寫「另外 1 筆」；標題空字串時寫「（沒有標題）」；容器有 `role="status"`
@@ -39,20 +39,20 @@
   - 驗證：沒有可操作的畫面（C 才掛上去），證據指向測試
   - _Requirements: 1.2, 1.4, 1.5, 2.4, 2.5, 3.3_
   - _Boundary: B 通知的呈現_
-- [ ] 2.3 桌面通知
+- [x] 2.3 桌面通知
   - 新增 `src/web/notify/desktop.ts` 的 `desktopState` 與 `sendDesktop`
   - 可觀察完成狀態：測試確認權限不是 `granted` 時不呼叫 `Notification`；建構丟錯時不往外丟；一筆時標題是「#編號 到了關卡」、內文是任務標題；多筆時只送一則；選項帶 `silent: true`，沒有圖示、`requireInteraction`、網址資源
   - 可觀察完成狀態：測試確認通知內容只有任務編號、任務標題與關卡名
   - 驗證：沒有可操作的畫面，證據指向測試。桌面通知本身驗證站錄不到
   - _Requirements: 1.3, 3.1_
   - _Boundary: B 通知的呈現_
-- [ ] 2.4 不丟既有的保證（B）
+- [x] 2.4 不丟既有的保證（B）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過；`src/web/notify/` 底下沒有 `fetch`、`localStorage`、`sessionStorage`
   - _Requirements: 3.1, 3.3, 3.5_
   - _Boundary: B 通知的呈現_
 
-- [ ] 3. D 預覽情境與初始資料
-- [ ] 3.1 一次新到好幾筆的變化檔
+- [x] 3. D 預覽情境與初始資料
+- [x] 3.1 一次新到好幾筆的變化檔
   - 新增 `seed/poll/arrivals.json`，形狀照 `seed/poll/change.json`
   - 選五筆目前不是待決定的任務，換成待決定的標籤，至少涵蓋三種不同的標籤；其中一筆用很長、含沒有空格長字串的標題
   - 標題用「範例：」開頭，全部合成，不從真實任務複製
@@ -60,7 +60,9 @@
   - 驗證：沒有可操作的畫面，證據指向 `seed-verify`
   - _Requirements: 4.2, 4.3_
   - _Boundary: D 預覽情境與初始資料_
-- [ ] 3.2 `seed-verify` 的檢查
+- [x] 3.2 `seed-verify` 的檢查
+  - _偏離原計畫：腳本實際是 `scripts/seed-verify.mjs`（`package.json` 的 `seed:verify` 指它），沒有 `.ts`。改的是 `.mjs`，直接 import `src/shared/gate-notify.ts`（Node 26 剝型別）。_
+  - _偏離原計畫：`change.json`、`clear.json` 不用改，套用後本來就是多 1 筆與 0 筆。標題很長的那一筆用既有的 #210，因為變化檔只換標籤，換不了標題。_
   - 改 `scripts/seed-verify.ts`：用 `pendingGates` 數；`change` 套用後比套用前多一筆，`clear` 套用後是 0 筆，`arrivals` 套用後多五筆
   - 數字從 `seed/` 與變化檔算出來，不寫死
   - `clear.json` 是為 `Task.line.waiting` 寫的；套用後 `pendingGates` 不是 0 筆就補 `clear.json`，不改判斷的規則
@@ -68,7 +70,7 @@
   - 驗證：沒有可操作的畫面，證據指向 `seed-verify`
   - _Requirements: 4.2, 3.5_
   - _Boundary: D 預覽情境與初始資料_
-- [ ] 3.3 登記進合約宣告
+- [x] 3.3 登記進合約宣告
   - 改 `.factory/contract.json` 的 `preview.scenarios` 加一列：`name` 是「通知：新到好幾筆」，`how` 是「`seed` 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:arrivals`」，`from` 是 `specs/gate-notify/`
   - 任務內文寫明「改 `contract.json` 的 `preview.scenarios`」
   - `allowance` 不加（`design.md` 第 11 節第 3 條）
@@ -77,8 +79,9 @@
   - _Requirements: 4.1, 4.4_
   - _Boundary: D 預覽情境與初始資料_
 
-- [ ] 4. C 接線
-- [ ] 4.1 觀察者 hook
+- [x] 4. C 接線
+- [x] 4.1 觀察者 hook
+  - _偏離原計畫：`useGateWatch` 的輸入是 `{ info, onHome, homeTasks, search? }`。首頁的 `homeTasks` 是 `usePoll` 的輸出，沒讀到時用打開那一次的任務；非首頁（含手機）自己讀。_
   - 新增 `src/web/notify/useGateWatch.ts`，行為照 `design.md` 6.4 的表
   - 首頁用 `usePoll` 的輸出；非首頁自己每 `POLL_INTERVAL_MS` 讀 `/api/poll`，`setTimeout` 接力，同時只有一個請求，離開就中止，不換掉頁面的 `tasks`
   - `seed` 模式讀 `seed-poll-ms` 與 `seed-poll-script`，與 `usePoll` 共用同一個解析函式
@@ -88,7 +91,8 @@
   - 驗證：這一小項沒有畫面，證據指向測試
   - _Requirements: 1.3, 1.6, 1.7, 2.3, 3.2, 3.4_
   - _Boundary: C 接線_
-- [ ] 4.2 掛進 `App` 與 `Shell`
+- [x] 4.2 掛進 `App` 與 `Shell`
+  - _偏離原計畫：`src/web/styles.css` 加了 `.shell-tip`（右對齊的容器）。退回一輪後：`src/web/poll/App.poll.test.tsx` 的「不在首頁就不重讀」改回原名與原意，只有一處必須變：觀察者是另一份，會讀一次 `/api/poll`，所以原本的 `polls` 為 0 變成剛好 1（多於 1 就表示頁面也在讀）；「不換 tasks、沒有更新時間」另寫成新測試。`useGateWatch` 離開首頁不再清掉最新一次讀到的任務。_
   - 改 `src/web/App.tsx`：在 `isMobile` 提早回傳之前呼叫 `useGateWatch`，用 `pageTitle` 設 `document.title`
   - 改 `src/web/Shell.tsx`：右上放 `GateTip`
   - 可觀察完成狀態：測試確認手機版（`isMobile` 為真）與電腦版 `document.title` 都跟著筆數變；hook 呼叫的順序在兩種版面下相同
@@ -99,7 +103,7 @@
   - 驗證站證據：預覽第一次打開時沒有提示
   - _Requirements: 1.2, 1.7, 2.1, 2.2, 2.3, 4.1_
   - _Boundary: C 接線_
-- [ ] 4.3 不丟既有的保證（C）
+- [x] 4.3 不丟既有的保證（C）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過；既有的 `guard` 測試照樣過；這一筆沒有改任何 `src/server/` 底下的檔案
   - _Requirements: 3.2, 3.4, 3.5_
   - _Boundary: C 接線_

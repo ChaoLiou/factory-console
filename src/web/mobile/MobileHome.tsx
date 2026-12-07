@@ -1,0 +1,115 @@
+import { useEffect, useState, type ReactNode } from "react";
+import type { Task, WaitingItem } from "../../shared/model.ts";
+import { sortInBox } from "../map/PipelineMap.tsx";
+import { ageOf } from "../state/AgeBadge.tsx";
+import { formatTime } from "../time.ts";
+
+export interface SpecRef {
+  name: string;
+  issue: number | null;
+}
+
+// 手機首頁：電腦版首頁同一份 tasks、同一個過濾（line.waiting.length > 0）、同一個 sortInBox。
+// 標題與說明是別人寫的，一律當文字節點放。
+export function waitingCards(tasks: Task[]): Task[] {
+  return tasks.filter((t) => t.line.waiting.length > 0).sort(sortInBox);
+}
+
+type Resolved =
+  | { kind: "spec-gate"; item: WaitingItem; href: string }
+  | { kind: "triage-question"; item: WaitingItem; href: string }
+  | { kind: "other"; item: WaitingItem };
+
+// 一筆任務可能同時有幾條在等。卡片挑第一條連得出去的；都連不出去就用第一條，當 other。
+// spec-gate 找不到對應的 SpecFeature 就當 other。
+function resolve(task: Task, specs: SpecRef[]): Resolved {
+  for (const item of task.line.waiting_items) {
+    if (item.kind === "triage-question") return { kind: "triage-question", item, href: `#/m/answer/${task.number}` };
+    if (item.kind === "spec-gate") {
+      const hit = specs.find((s) => s.issue === task.number);
+      if (hit) return { kind: "spec-gate", item, href: `#/m/spec/${encodeURIComponent(hit.name)}` };
+    }
+  }
+  const first = task.line.waiting_items[0] ?? { kind: "other" as const, text: task.line.waiting[0] ?? "" };
+  return { kind: "other", item: { ...first, kind: "other" } };
+}
+
+function kindText(r: Resolved): string {
+  if (r.kind === "spec-gate") return `規格關卡：${r.item.gate ?? ""}`;
+  if (r.kind === "triage-question") return "分辨站的提問";
+  return r.item.text;
+}
+
+export function MobileHome({
+  tasks,
+  now,
+  failure,
+  specs,
+}: {
+  tasks: Task[] | null;
+  now: string;
+  // tasks 那一類讀取失敗的原因。有值就寫失敗，不畫成空清單。
+  failure: string | null;
+  specs: SpecRef[];
+}): ReactNode {
+  if (failure !== null) {
+    return (
+      <section aria-label="等你決定">
+        <p role="alert">讀取失敗：{failure}</p>
+      </section>
+    );
+  }
+  if (tasks === null) return <p>讀取中</p>;
+  const list = waitingCards(tasks);
+  if (list.length === 0) return <p>沒有等你決定的</p>;
+  return (
+    <section aria-label="等你決定">
+      {list.map((t) => {
+        const r = resolve(t, specs);
+        const since = t.place?.since ?? null;
+        return (
+          <article key={t.number} className="m-card" data-kind={r.kind}>
+            <p className="m-card-kind">{kindText(r)}</p>
+            <p className="m-card-wait">
+              {ageOf(now, since).text}
+              {since === null ? "" : `（${formatTime(since)} 起）`}
+            </p>
+            <p className="m-card-title">
+              #{t.number}　{t.title}
+            </p>
+            <p className="m-card-what">{r.item.text}</p>
+            {r.kind === "other" ? (
+              <p className="m-card-desktop">回電腦做</p>
+            ) : (
+              <a className="m-card-go" href={r.href}>
+                處理
+              </a>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
+// 規格關卡要連到功能名稱：讀 /api/specs 的列表。讀不到就是空的，卡片當 other。
+export function useSpecRefs(): SpecRef[] {
+  const [specs, setSpecs] = useState<SpecRef[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/specs");
+        if (!res.ok) return;
+        const body = (await res.json()) as { specs?: SpecRef[] };
+        if (alive && Array.isArray(body.specs)) setSpecs(body.specs);
+      } catch {
+        // 讀不到：卡片當 other，寫「回電腦做」。
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return specs;
+}
