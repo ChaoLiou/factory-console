@@ -9,7 +9,7 @@ import type { DispatchOutcome } from "../local/dispatch-outcome.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
-import { computeWaiting } from "../line/waiting.ts";
+import { computeWaitingItems } from "../line/waiting.ts";
 import { relate, type RawResult } from "../relations/relate.ts";
 import type { IssueRef, OnProgress, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
 import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
@@ -37,13 +37,15 @@ function toTask(
   const matched = matchPulls(issue.number, pulls);
   const statusLabels = issue.labels.filter((l) => line.table.statusLabels.has(l));
   const dispatch = line.dispatchRecords()[issue.number];
+  const waitingItems = computeWaitingItems(issue, statusLabels, specs);
   const derived = deriveLine({
     task: issue,
     timeline,
     pulls: matched,
     table: line.table,
     dispatch,
-    waiting: computeWaiting(issue, statusLabels, specs),
+    waiting: waitingItems.map((i) => i.text),
+    waiting_items: waitingItems,
     account: line.account,
     traces,
   });
