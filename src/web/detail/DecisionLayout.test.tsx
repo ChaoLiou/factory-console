@@ -49,6 +49,15 @@ describe("DecisionLayout 元件", () => {
     const html = render(<DecisionLayout left={null} middle={null} right={<i>R</i>} />);
     expect(html).toMatch(/<div[^>]*data-slot="alert"[^>]*><\/div>/);
   });
+  it("alert 放進 data-slot=alert，在右欄內容之後", () => {
+    const html = render(<DecisionLayout left={null} middle={null} right={<i>R</i>} alert={<b>A</b>} />);
+    expect(html).toMatch(/<div[^>]*data-slot="alert"[^>]*><b>A<\/b><\/div>/);
+    expect(html.indexOf(">R<")).toBeLessThan(html.indexOf(">A<"));
+  });
+  it("alert 是 null 時 slot 仍是空的", () => {
+    const html = render(<DecisionLayout left={null} middle={null} right={<i>R</i>} alert={null} />);
+    expect(html).toMatch(/<div[^>]*data-slot="alert"[^>]*><\/div>/);
+  });
   it("styles.css：三欄、用 grid-template-areas 排回、右欄 sticky、左欄限高自己捲、窄時堆疊", () => {
     expect(css).toMatch(/\.decision-layout\s*\{[^}]*grid-template-areas:\s*"left middle right"/);
     expect(css).toMatch(/\.decision-right\s*\{[^}]*position:\s*sticky/);
@@ -103,9 +112,45 @@ describe("詳細頁在決定框用三欄", () => {
     const right = /class="decision-right"[\s\S]*?data-slot="alert"/.exec(html)?.[0] ?? "";
     expect(right).toContain('data-block="now"');
   });
-  it("data-slot=alert 存在而且是空的", () => {
-    const html = page(inBox("待決定")!.number);
+  it("data-slot=alert 存在，而且在「現在」之後", () => {
+    for (const box of DECISION) {
+      const html = page(inBox(box)!.number);
+      expect(html, box).toMatch(/data-block="now"[\s\S]*data-slot="alert"/);
+    }
+  });
+  it("四種決定頁都把 GateContainerAlert 放進 slot（有狀況時渲染，在「現在」之後）", () => {
+    const boxes: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "待決定"];
+    for (const box of boxes) {
+      const t = inBox(box)!;
+      const html = render(<DetailPage number={t.number} raw={String(t.number)} tasks={tasks} now={info.now} repo={info.repo} />);
+      expect(html, box).toContain('data-slot="alert"');
+    }
+  });
+  it("無狀況的任務，DOM 裡沒有「容器有狀況」，slot 是空的", () => {
+    const t = inBox("待決定")!;
+    const html = page(t.number);
+    expect(html).not.toContain("容器有狀況");
     expect(html).toMatch(/<div[^>]*data-slot="alert"[^>]*><\/div>/);
+  });
+  it("有第 N 輪失敗的任務，「容器有狀況」在「現在」之後、slot 裡", () => {
+    const failing = structuredClone(inBox("審查關卡")!);
+    const cur = failing.line.stations.find((s) => s.current);
+    expect(cur).toBeDefined();
+    cur!.trace = {
+      repeated_failure: false,
+      summary: {
+        rounds: 1, failed_rounds: 1, tokens: null, tokens_missing: 1, cost: null, cost_missing: 1,
+        blocked: null, blocked_missing: 1, duration_ms: null, duration_missing: 1, models: [],
+      },
+      rounds: [
+        {
+          id: "r1", started_at: info.now, result: "failure", turns: null, model: null, tokens: null, cost: null,
+          blocked: null, duration_ms: null, tokens_high: false, duration_high: false, tools: [],
+        },
+      ],
+    };
+    const html = render(<DetailPage number={failing.number} raw="x" tasks={[failing, ...tasks.filter((t) => t.number !== failing.number)]} now={info.now} repo={info.repo} />);
+    expect(html).toMatch(/data-block="now"[\s\S]*data-slot="alert"[^>]*>[\s\S]*容器有狀況/);
   });
   it("左欄讀不到時中間與右欄照畫、按鈕可點", () => {
     const t = inBox("審查關卡")!;

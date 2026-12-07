@@ -2,6 +2,7 @@ import { Badge, Card, Group, Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Box, Station, Task } from "../../shared/model.ts";
 import { reloadPage } from "../actions/common.tsx";
+import { GateContainerAlert } from "../gate/GateContainerAlert.tsx";
 import { Heading } from "../heading/Heading.tsx";
 import { RelatedColumn } from "../related/RelatedColumn.tsx";
 import { Blocked } from "../relations/Blocked.tsx";
@@ -157,6 +158,7 @@ export function DetailPage({
             </>
           }
           right={nowBlock}
+          alert={<GateContainerAlert task={task} />}
         />
       </article>
     );
