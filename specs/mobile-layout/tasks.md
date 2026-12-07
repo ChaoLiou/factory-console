@@ -1,0 +1,108 @@
+# 實作任務 — mobile-layout
+
+依賴順序：A 先合併。B、C 彼此獨立。D 在 C 之後，E、F 在 D 之後。初始資料那一筆（3.1）在 D 裡面，排在 D 的最前面。
+
+- [ ] 1. A. 不變量修訂
+- [ ] 1.1 改寫 `SPEC.md` 的不變量 1、11 與「不做的事」的「不對外」
+  - 只改這三處，不動其他不變量與其他文字
+  - 不變量 1 改成：控制台預設只在 `127.0.0.1` 上接受連線；廠主啟動時明確開啟區網模式，才另在筆電的私有網段位址上接受連線
+  - 不變量 11 改成：控制台只接受 Host 與 Origin 都是本機的請求；區網模式開著時，也接受 Host 與 Origin 是控制台自己的區網位址的請求
+  - 「不對外」改成：不對外網路。沒有對外的網址，沒有登入。區網模式只收私有網段，並要手機用配對碼換 cookie
+  - 內文引用廠主原話：「1>區網而已 不會上線到外網」「2>呈1」
+  - 可觀察完成狀態：`SPEC.md` 的 diff 只有上面三處；不變量仍是 11 條，編號不變；「不對外」那一行仍在「不做的事」裡且寫明區網模式的限制
+  - _Requirements: 4.1, 4.2_
+  - _Boundary: A. 不變量修訂_
+  - 驗證：沒有可操作的畫面
+
+- [ ] 2. B. 區網模式
+- [ ] 2.1 設定與綁定
+  - `config.ts` 加 `lan`：環境變數 `CONSOLE_LAN=1` 或設定檔 `lan: true` 才是開，其他值一律是關；`seed` 模式一律關
+  - `main.ts` 關著時只綁 `127.0.0.1`；開著時另外綁第一個私有網段的 IPv4，挑不到就啟動失敗並說原因，不綁 `0.0.0.0`
+  - 啟動畫面開著時多印「區網模式已開」、區網網址
+  - 可觀察完成狀態：測試顯示沒設 `CONSOLE_LAN` 時只有一個綁定位址 `127.0.0.1`；設了且有私有位址時有兩個；設了但沒有私有位址時啟動失敗，訊息有原因；`CONSOLE_SOURCE=seed` 加 `CONSOLE_LAN=1` 時仍只有一個
+  - _Requirements: 4.1, 4.2, 4.9_
+  - _Boundary: B. 區網模式_
+- [ ] 2.2 來源位址、Host、Origin
+  - `guard.ts` 區網模式開著時：對端位址要在 `192.168.0.0/16`、`10.0.0.0/8`、`172.16.0.0/12` 或是 `127.0.0.1`，其他回 403；對端位址讀不到當不在
+  - Host 集合加入 `<區網位址>:<埠>`，Origin 集合加入對應的 `http://` 位址，Origin 只套 POST
+  - 關著時行為與現在完全一樣
+  - 可觀察完成狀態：測試涵蓋 `172.15.x`、`172.16.x`、`172.31.x`、`172.32.x`、公網位址、讀不到對端位址；關著時現有 `guard` 測試全數照舊通過，區網位址的 Host 仍是 403
+  - _Requirements: 4.3, 4.4_
+  - _Boundary: B. 區網模式_
+- [ ] 2.3 配對碼與 session cookie
+  - 新增 `pairing.ts`：6 位數字配對碼用 `crypto.randomInt` 產生，只在記憶體；啟動畫面印出
+  - `GET /pair` 回配對頁；`POST /pair` 收 `{"code": "..."}`，用 `timingSafeEqual` 比對，對了設 session cookie 並讓這組碼失效
+  - cookie 帶 `HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`，值是 32 位元組隨機值，只在記憶體
+  - 錯誤連續 5 次讓這組碼失效、產新碼印在啟動畫面、計數歸零；同一組碼第二次送當錯誤；`POST /pair` 的 Origin 不對回 403 且不算錯誤
+  - 對端不是 `127.0.0.1` 時，沒有有效 cookie 的請求除了 `/pair` 一律 403；對端是 `127.0.0.1` 不需要 cookie
+  - 可觀察完成狀態：測試涵蓋對、錯、錯 5 次換新碼、同一組碼第二次、無 cookie 的請求 403 而 `/pair` 例外、本機請求不需要 cookie；回應標頭的 cookie 屬性有 `HttpOnly` 與 `SameSite=Strict`；任何 JSON 回應內文不含 session 值；啟動畫面輸出含配對碼
+  - _Requirements: 4.5, 4.6, 4.7, 4.8, 4.9_
+  - _Boundary: B. 區網模式_
+  - 驗證：沒有可操作的畫面。證據指向測試；真的區網連線靠廠主用手機試一次
+
+- [ ] 3. C. 手機外殼
+- [ ] 3.1 寬度切換與外殼
+  - 新增 `useIsMobile`：寬度小於 640 像素是手機；`sessionStorage` 記著「要電腦版」時不是手機；視窗改大小時跟著換
+  - `App.tsx` 依它選手機外殼或現有外殼；現有外殼與行為不動
+  - `route.ts` 加 `#/m`、`#/m/spec/<功能>`、`#/m/answer/<任務編號>` 三條路由
+  - 手機外殼：標題、底部導覽只有「等你決定」一項、每一頁都有「電腦版」連結，按了記下「要電腦版」並回到電腦外殼
+  - 內容區在 D 之前先放一行「手機版建置中」，D 合併時換掉
+  - 可觀察完成狀態：元件測試顯示 639 像素寬得到手機外殼、640 像素寬得到現有外殼；按「電腦版」後 639 像素寬也得到現有外殼；`route.ts` 測試涵蓋三條新路由與壞的編號
+  - _Requirements: 1.1, 1.2, 1.5_
+  - _Boundary: C. 手機外殼_
+- [ ] 3.2 手機樣式
+  - 新增 `mobile.css`，建置時產成靜態 CSS，不在執行時插 `<style>`
+  - 可以按的東西 `min-height: 44px`，內容 `overflow-wrap: anywhere`，頁面不出現橫向捲軸
+  - 可觀察完成狀態：測試讀建置出的 CSS 看得到 `min-height: 44px` 與 `overflow-wrap: anywhere` 的規則；`npm run build` 通過；現有的「執行時不插 `<style>`」測試仍通過
+  - 驗證站證據：視窗設成 390 像素寬，錄手機外殼的空殼與底部導覽，確認沒有橫向捲軸
+  - _Requirements: 1.4, 1.6_
+  - _Boundary: C. 手機外殼_
+
+- [ ] 4. D. 等你決定清單
+- [ ] 4.1 初始資料補長標題
+  - `seed/issues.json` 補一筆在等廠主的開著的任務，標題 80 字以上；已經有這樣的一筆就不補
+  - 不改別筆；`npm run seed:verify` 與現有「從 `seed/` 讀、不寫死筆數」的測試通過
+  - 可觀察完成狀態：`seed/issues.json` 有一筆開著、`line.waiting` 不空、標題 80 字以上的任務；`npm run seed:verify` 通過
+  - _Requirements: 2.9_
+  - _Boundary: D. 等你決定清單_
+- [ ] 4.2 `waiting_items` 欄位
+  - `src/shared/model.ts` 加 `WaitingItem`（`kind`、`text`、`gate?`）與 `Line.waiting_items`
+  - `waiting.ts` 同時產出 `waiting_items`，與 `waiting` 同長同序；`fac-needs-info` 是 `triage-question`，規格有一道 generated 為 true 且 approved 為 false 是 `spec-gate` 並帶 `gate`，其他一律 `other`
+  - `derive.ts` 把它放進 `Line`；電腦版畫面不改
+  - 可觀察完成狀態：測試顯示每一筆任務的 `waiting_items` 與 `waiting` 長度相同、`text` 逐一相同；三種 kind 各有一個例子；沒見過的標籤得到 `other`；`npm test` 與 `npm run build` 通過
+  - _Requirements: 2.1, 2.2_
+  - _Boundary: D. 等你決定清單_
+- [ ] 4.3 手機首頁
+  - 新增 `MobileHome.tsx`，用電腦版首頁同一份 `tasks`、同一個過濾（`line.waiting.length > 0`）、`PipelineMap.tsx` 的 `sortInBox` 排序
+  - 卡片：種類、等待時間（`src/web/time.ts`）、編號與標題、一句要做什麼；標題折行
+  - `spec-gate` 連 `#/m/spec/<功能名稱>`，找不到對應的 `SpecFeature` 就當 `other`；`triage-question` 連 `#/m/answer/<任務編號>`；`other` 寫「回電腦做」，沒有連結也沒有按鈕
+  - 沒有任何一筆寫「沒有等你決定的」；`tasks` 那一類讀取失敗寫失敗與原因，不畫成空清單
+  - 可觀察完成狀態：元件測試顯示卡片數量等於電腦版 `line.waiting.length > 0` 的任務數；順序與 `sortInBox` 相同；`other` 卡片沒有 `a` 與 `button`；空清單文字、讀取失敗文字（含原因）、長標題完整出現在畫面上
+  - 驗證站證據：視窗設成 390 像素寬，錄首頁：有卡片、點規格關卡卡片、點提問卡片、「回電腦做」卡片、長標題那一筆
+  - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
+  - _Boundary: D. 等你決定清單_
+
+- [ ] 5. E. 手機規格關卡
+- [ ] 5.1 規格關卡畫面
+  - 新增 `MobileSpec.tsx`，用 `ApprovalBar.tsx` 匯出的 `approvableGate`、`gateStates`、`gateRequest`、`isDocStale`、`GATES` 與 `sendAction`，不另寫送出邏輯，不新增路由
+  - 顯示任務編號與標題、這一道是哪一道、三道各自的狀態、字數、全文（純文字）；全文在核准與退回按鈕的上方
+  - 關聯預設收起，展開列出 `Relations` 的父、子、擋住它的、它擋住的；`Relations.status` 不是 `ok` 就寫沒有憑證或讀不到，不列清單
+  - 核准與退回只對這一道；退回原因空時退回按鈕停用並提示要填原因；送出中兩顆都停用；失敗顯示原文；成功顯示成功與回等你決定的連結
+  - 全文讀不到時寫「讀不到」，不畫兩顆按鈕；沒有任何一道可核准時寫「這一筆現在沒有要核准的」與回等你決定的連結
+  - 文件在畫面打開後被改過，照 `isDocStale` 重新載入那一道
+  - 可觀察完成狀態：元件測試顯示全文元素在核准按鈕之前；原因空時退回按鈕停用；送出中兩顆都停用；失敗時畫面有 GitHub 原文、沒有成功字樣；成功時有成功字樣與回首頁連結；全文讀不到時沒有按鈕；請求內容只有一道的 `gate`、`sha`、`doc_sha`（與退回的 `reason`）
+  - 驗證站證據：視窗設成 390 像素寬，錄規格關卡：讀全文、展開關聯、原因空時退回停用、核准。預覽沒有權杖，錄不到真的送出
+  - _Requirements: 1.3, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10_
+  - _Boundary: E. 手機規格關卡_
+
+- [ ] 6. F. 手機回答畫面
+- [ ] 6.1 回答畫面
+  - 新增 `MobileAnswer.tsx`，送出走既有的 `POST /api/tasks/:number/answer` 與 `POST /api/tasks/:number/status`，不新增路由
+  - 顯示任務編號與標題、`Task.body` 全文、分辨站最後一則留言的問題與時間（`StationView.comments`）；提示歷史與關係在電腦版看
+  - 回答空的不送，提示要填回答；失敗顯示原文；成功顯示成功與回等你決定的連結
+  - 改判的選項是 `RETRIAGE_LABELS` 去掉現在的那一個，這份清單由 `src/shared/` 匯出，server 與前端共用同一份；請求帶 `seen` 為 `Task.status_labels`
+  - 任務現在不是 `fac-needs-info` 時寫「這筆現在不在等回答」，不畫送出按鈕；讀不到提問時寫「讀不到提問」，仍可改判
+  - 可觀察完成狀態：元件測試顯示畫面有編號、標題、廠主原本寫的話、問題與時間；空回答不送出且有提示；失敗時畫面有原文、沒有成功字樣；改判選項不含現在的標籤；任務不是 `fac-needs-info` 時沒有送出按鈕；畫面上沒有歷史與關係，有「在電腦版看」的提示
+  - 驗證站證據：視窗設成 390 像素寬，錄回答畫面：看問題、空回答被擋、送出、改判選項
+  - _Requirements: 1.3, 2.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
+  - _Boundary: F. 手機回答畫面_
