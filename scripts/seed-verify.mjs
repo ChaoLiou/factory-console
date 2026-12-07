@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pendingGates } from "../src/shared/gate-notify.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = resolve(process.argv[2] ?? join(root, "seed"));
@@ -228,7 +229,7 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
 
   // 兩個變化檔：存在、合法、每個編號都在 issues.json 裡。
   const numbers = new Set(issues.map((i) => i.number));
-  for (const name of ["change", "clear"]) {
+  for (const name of ["change", "clear", "arrivals"]) {
     const rel = `poll/${name}.json`;
     if (!existsSync(join(seed, rel))) {
       need(false, `seed/${rel} 不存在`);
@@ -256,6 +257,45 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
       );
     need(valid, `seed/${rel} 的形狀不合法（要有非空的 issues，每筆有整數 number）`);
     if (valid) for (const e of list) need(numbers.has(e.number), `seed/${rel} 的 #${e.number} 不在 seed/issues.json 裡`);
+  }
+
+  // gate-notify：三個變化檔套用後的待決定筆數。數字從 seed/ 算，不寫死。
+  // 套用的方式照 src/server/poll/overlay.ts 的 applyChange：labels 整個取代，沒列到的任務不動。
+  const tasksAfter = (change) => {
+    const byNum = new Map((change?.issues ?? []).map((e) => [e.number, e]));
+    return issues.map((i) => ({
+      number: i.number,
+      title: i.title,
+      state: i.state,
+      status_labels: (byNum.get(i.number)?.labels ?? i.labels).filter(isStatus),
+    }));
+  };
+  const before = pendingGates(tasksAfter(undefined));
+  const loadChange = (name) => {
+    try {
+      return readJson(`poll/${name}.json`);
+    } catch {
+      return undefined; // 不存在或不合法，上面已經報過
+    }
+  };
+  const change = loadChange("change");
+  if (change) {
+    const n = pendingGates(tasksAfter(change)).length;
+    need(n === before.length + 1, `seed/poll/change.json 套用後待決定要比套用前多 1 筆（前 ${before.length}、後 ${n}）`);
+  }
+  const clear = loadChange("clear");
+  if (clear) {
+    const n = pendingGates(tasksAfter(clear)).length;
+    need(n === 0, `seed/poll/clear.json 套用後待決定要是 0 筆（現在 ${n} 筆）`);
+  }
+  const arrivalsDoc = loadChange("arrivals");
+  if (arrivalsDoc) {
+    const after = pendingGates(tasksAfter(arrivalsDoc));
+    need(after.length === before.length + 5, `seed/poll/arrivals.json 套用後待決定要比套用前多 5 筆（前 ${before.length}、後 ${after.length}）`);
+    const beforeKeys = new Set(before.map((p) => p.key));
+    const added = after.filter((p) => !beforeKeys.has(p.key));
+    need(new Set(added.map((p) => p.gate)).size >= 3, "seed/poll/arrivals.json 新到的要涵蓋至少三種不同的關卡");
+    need(added.some((p) => Array.from(p.title).length > 80), "seed/poll/arrivals.json 新到的要有一筆標題超過 80 個字元");
   }
 }
 

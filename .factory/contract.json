@@ -11,7 +11,8 @@
       {"name": "兩類都讀取失敗", "how": "seed 模式，網址加 ?seed-fail=specs,traces", "from": "specs/home-load-failed/"},
       {"name": "沒有任何重大的任務", "how": "seed 模式，網址加 ?seed-severity=no-major", "from": "specs/task-severity/"},
       {"name": "一筆任務的關係讀不到", "how": "seed 模式，開那一筆（見 seed/ 裡標 relations_fail 的任務）", "from": "specs/gate-related-tasks/"},
-      {"name": "整份關係沒有憑證", "how": "seed 模式，網址加 ?seed-fail=relations-no-credential", "from": "specs/gate-related-tasks/"}
+      {"name": "整份關係沒有憑證", "how": "seed 模式，網址加 ?seed-fail=relations-no-credential", "from": "specs/gate-related-tasks/"},
+      {"name": "通知：新到好幾筆", "how": "`seed` 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:arrivals`", "from": "specs/gate-notify/"}
     ]
   },
   "seed": {

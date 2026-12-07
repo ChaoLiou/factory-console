@@ -5,6 +5,8 @@ import type { Source } from "./config.ts";
 import type { DispatchRunner } from "./dispatch/run.ts";
 import type { DockerRun } from "./docker/docker.ts";
 import { guard, securityHeaders, type LanGuard } from "./guard.ts";
+import { monitorLog } from "./monitor-log/middleware.ts";
+import type { MonitorLogWriter } from "./monitor-log/writer.ts";
 import { registerPairRoutes } from "./pairing.ts";
 import { registerContainerRoutes } from "./routes/containers.ts";
 import type { EventContext } from "./events/context.ts";
@@ -43,6 +45,8 @@ export interface AppOptions {
   lan?: LanGuard;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
   onOctokitCall?: () => void;
+  // 日誌的 writer。由 main.ts 在 github 模式注入；沒給就不掛中介層，也不會有任何檔案。
+  monitorLog?: MonitorLogWriter;
 }
 
 // design B1「路由」那張表裡全部的 POST。表外的路徑回 404。
@@ -77,6 +81,8 @@ const MIME: Record<string, string> = {
 export function createApp(opts: AppOptions): Hono {
   const app = new Hono();
 
+  // 最外層，在 securityHeaders 之前，被 guard 擋下的請求也記一行。
+  if (opts.monitorLog) app.use("*", monitorLog(opts.monitorLog));
   app.use("*", securityHeaders());
   app.use("*", guard(opts.port, opts.lan));
   if (opts.lan) registerPairRoutes(app, opts.lan.pairing);
