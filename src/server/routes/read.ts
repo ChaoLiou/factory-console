@@ -2,7 +2,7 @@ import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
 import type { DispatchRecord, RelationsResponse, Task } from "../../shared/model.ts";
 import { readGlossary } from "../glossary/glossary.ts";
-import { deriveLine } from "../line/derive.ts";
+import { deriveLine, taskLabelEvents } from "../line/derive.ts";
 import { derivePlace } from "../line/place.ts";
 import type { DispatchOutcome } from "../local/dispatch-outcome.ts";
 import type { TraceIndex } from "../local/traces.ts";
@@ -54,6 +54,7 @@ function toTask(
     status_labels: statusLabels,
     kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
     line: derived,
+    label_events: taskLabelEvents(timeline, line.table),
     place: derivePlace({
       task: issue,
       statusLabels,
