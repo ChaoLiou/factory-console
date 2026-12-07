@@ -44,6 +44,12 @@ export function tasksInBox(tasks: Task[], box: Box): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.box === box).sort(sortInBox);
 }
 
+// 等廠主的任務：開著、place.state 是 waiting，照 sortInBox 排（等最久的在最上）。
+// 右欄清單、現況列、圖的標題都用它，筆數因此一定相同。
+export function waitingTasks(tasks: Task[]): Task[] {
+  return tasks.filter((t) => t.state === "open" && t.place?.state === "waiting").sort(sortInBox);
+}
+
 function BoxView({
   cell,
   tasks,
@@ -102,7 +108,7 @@ export function PipelineMap({
 }): ReactNode {
   const anomaly = tasksInBox(tasks, "異常");
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
-  const waiting = open.filter((t) => t.place?.state === "waiting").length;
+  const waiting = waitingTasks(tasks).length;
   return (
     <section id="open" aria-label="產線圖" className="pipeline-map">
       <Heading title="產品產線" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} />
