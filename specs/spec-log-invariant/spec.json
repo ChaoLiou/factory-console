@@ -7,7 +7,7 @@
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "design": {
       "generated": false,
@@ -18,5 +18,10 @@
       "approved": false
     }
   },
-  "updated_at": "2026-12-07T16:12:37Z"
+  "updated_at": "2026-12-07T16:44:34Z",
+  "preapproved": {
+    "quote": "確定，後面都先核准",
+    "source": "Claude Code 對話，2026-12-08 睡前",
+    "at": "2026-12-07T16:44:34Z"
+  }
 }
