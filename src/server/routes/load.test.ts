@@ -5,6 +5,7 @@ import { registerLoadRoutes } from "./load.ts";
 import type { Console, LoadEvent, LoadKey, RelationsResponse, Task } from "../../shared/model.ts";
 import { createApp } from "../app.ts";
 import { loadDispatchTable } from "../line/table.ts";
+import type { RoundRead, TraceIndex } from "../local/traces.ts";
 import { createSeedSource } from "../source/seed.ts";
 import type { IssueRef, PullInfo, RawRelations, ReadSource, SpecFile } from "../source/types.ts";
 
@@ -75,7 +76,7 @@ function fakeReader(f: Fake = {}): ReadSource {
   } as ReadSource;
 }
 
-function make(reader: ReadSource | undefined, withLine = true, traces: () => { get: () => never[] } = () => ({ get: () => [] })) {
+function make(reader: ReadSource | undefined, withLine = true, traces: () => TraceIndex = () => ({ get: () => [] })) {
   return createApp({
     port: PORT,
     repo: "a/b",
@@ -298,7 +299,9 @@ describe("GET /api/load：先讀與後讀", () => {
     expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: "規格讀不了" }]);
     expect(idx(evs, "ready")).toBeGreaterThan(-1);
     expect(idx(evs, "relations")).toBeGreaterThan(-1);
-    expect(idx(evs, "tasks")).toBe(-1);
+    // 動作紀錄成功、ready 時規格檔案還沒結束：規格失敗之後用成功的那一類重組，送一次。
+    expect(evs.filter((e) => e.type === "tasks")).toHaveLength(1);
+    expect(idx(evs, "tasks")).toBeGreaterThan(idx(evs, "ready"));
   });
 
   it("四，traces 丟例外：同樣只標 traces", async () => {
@@ -340,10 +343,20 @@ describe("GET /api/load：先讀與後讀", () => {
   });
 
   it("用真資料再組一次丟例外：標在 tasks，原因原文，不標 specs，沒有 tasks 事件", async () => {
+    // ready 時動作紀錄正常；規格檔案讀完之後才讓動作紀錄壞掉，這樣只有再組那一次丟例外。
+    let armed = false;
+    const reader = fakeReader({
+      listSpecFiles: async () => {
+        await sleep(60);
+        armed = true;
+        return [spec("specs/a/spec.json")];
+      },
+    });
     const evs = await events(
-      make(fakeReader({ listSpecFiles: slowSpecs }), true, () => ({
+      make(reader, true, () => ({
         get: () => {
-          throw new Error("組不起來");
+          if (armed) throw new Error("組不起來");
+          return [];
         },
       })),
     );
@@ -359,6 +372,142 @@ describe("GET /api/load：先讀與後讀", () => {
       expect(ready?.type === "ready" && ready.tasks).toHaveLength(tasks.length);
       expect(evs.some((e) => e.type === "fail")).toBe(false);
     }
+  });
+});
+
+describe("GET /api/load：重組只看成功的類", () => {
+  const round: RoundRead = {
+    id: "r1",
+    started_at: "2026-01-02T00:00:00Z",
+    result: "success",
+    turns: 3,
+    model: "m",
+    tokens: 10,
+    cost: 0.1,
+    blocked: 0,
+    duration_ms: 1000,
+    tools: [],
+  };
+  const withRounds = (): TraceIndex => ({ get: () => [round] });
+  const broken = (): TraceIndex => {
+    throw new Error("動作紀錄壞了");
+  };
+  // 任務 1 有一道規格 generated 而且還沒核准，所以它在等廠主。
+  const gateSpec: SpecFile = {
+    path: "specs/a/spec.json",
+    content: JSON.stringify({ issue: 1, approvals: { requirements: { generated: true, approved: false } } }),
+    sha: "s",
+  };
+  const okSpecs: ReadSource["listSpecFiles"] = async () => [gateSpec];
+  const badSpecs: ReadSource["listSpecFiles"] = async () => {
+    throw new Error("規格讀不了");
+  };
+  const lateBadSpecs: ReadSource["listSpecFiles"] = async () => {
+    await sleep(60);
+    throw new Error("規格讀不了");
+  };
+  // 讓 ready 一定晚於兩類（擋住進入的 pulls 慢）。
+  const slowPulls: ReadSource["listPulls"] = async (onProgress) => {
+    await sleep(60);
+    onProgress?.(0, 0);
+    return [];
+  };
+
+  const readyTasks = (evs: LoadEvent[]): Task[] => {
+    const r = evs.find((e) => e.type === "ready");
+    if (r?.type !== "ready") throw new Error("沒有 ready");
+    return r.tasks;
+  };
+  const waitingOf = (tasks: Task[]) => tasks.map((t) => [t.number, t.line.waiting]);
+  const traced = (tasks: Task[]) => tasks.some((t) => t.line.stations.some((s) => s.trace !== null));
+  const failKeys = (evs: LoadEvent[]) => evs.flatMap((e) => (e.type === "fail" ? [e.key] : []));
+
+  it("規格檔案成功、動作紀錄失敗：ready 的等廠主與兩類都成功時相同，只有 traces 的 fail", async () => {
+    const both = await events(make(fakeReader({ listSpecFiles: okSpecs })));
+    const evs = await events(make(fakeReader({ listSpecFiles: okSpecs }), true, broken));
+    const expected = waitingOf(readyTasks(both));
+    expect(expected).toContainEqual([1, ["核准或退回 requirements"]]);
+    expect(waitingOf(readyTasks(evs))).toEqual(expected);
+    expect(failKeys(evs)).toEqual(["traces"]);
+    expect(idx(evs, "tasks")).toBe(-1);
+  });
+
+  it("動作紀錄成功、規格檔案失敗：任務清單用了動作紀錄，只有 specs 的 fail", async () => {
+    const evs = await events(make(fakeReader({ listSpecFiles: badSpecs }), true, withRounds));
+    expect(traced(readyTasks(evs))).toBe(true);
+    expect(waitingOf(readyTasks(evs)).every(([, w]) => (w as string[]).length === 0)).toBe(true);
+    expect(failKeys(evs)).toEqual(["specs"]);
+    expect(idx(evs, "tasks")).toBe(-1);
+  });
+
+  it("兩類都成功、都在 ready 之前結束：ready 帶完整的，沒有 tasks 事件", async () => {
+    const evs = await events(make(fakeReader({ listSpecFiles: okSpecs, listPulls: slowPulls }), true, withRounds));
+    expect(traced(readyTasks(evs))).toBe(true);
+    expect(waitingOf(readyTasks(evs))).toContainEqual([1, ["核准或退回 requirements"]]);
+    expect(idx(evs, "tasks")).toBe(-1);
+  });
+
+  it("兩類都成功、規格檔案在 ready 之後結束：送一次 tasks 事件，帶完整的", async () => {
+    const slow: ReadSource["listSpecFiles"] = async () => {
+      await sleep(60);
+      return [gateSpec];
+    };
+    const evs = await events(make(fakeReader({ listSpecFiles: slow }), true, withRounds));
+    expect(waitingOf(readyTasks(evs)).every(([, w]) => (w as string[]).length === 0)).toBe(true);
+    const later = evs.filter((e) => e.type === "tasks");
+    expect(later).toHaveLength(1);
+    const t = later[0];
+    expect(t?.type === "tasks" && waitingOf(t.tasks)).toContainEqual([1, ["核准或退回 requirements"]]);
+    expect(t?.type === "tasks" && traced(t.tasks)).toBe(true);
+  });
+
+  it("兩類都失敗：ready 是空與空，沒有 tasks 事件", async () => {
+    const evs = await events(make(fakeReader({ listSpecFiles: badSpecs }), true, broken));
+    const tasks = readyTasks(evs);
+    expect(traced(tasks)).toBe(false);
+    expect(tasks.every((t) => t.line.waiting.length === 0)).toBe(true);
+    expect(failKeys(evs).sort()).toEqual(["specs", "traces"]);
+    expect(idx(evs, "tasks")).toBe(-1);
+  });
+
+  it("兩類都失敗、規格檔案在 ready 之後才失敗：仍沒有 tasks 事件", async () => {
+    const evs = await events(make(fakeReader({ listSpecFiles: lateBadSpecs }), true, broken));
+    expect(idx(evs, "tasks")).toBe(-1);
+    expect(failKeys(evs).sort()).toEqual(["specs", "traces"]);
+  });
+
+  it("動作紀錄成功、規格檔案在 ready 之後才失敗：送一次 tasks 事件，用動作紀錄", async () => {
+    const evs = await events(make(fakeReader({ listSpecFiles: lateBadSpecs }), true, withRounds));
+    expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    expect(idx(evs, "ready")).toBeLessThan(idx(evs, "fail", "specs"));
+    const later = evs.filter((e) => e.type === "tasks");
+    expect(later).toHaveLength(1);
+    const t = later[0];
+    expect(t?.type === "tasks" && traced(t.tasks)).toBe(true);
+    expect(failKeys(evs)).toEqual(["specs"]);
+  });
+
+  it("重組不呼叫任何讀取：每個讀取各一次", async () => {
+    const calls: Record<string, number> = {};
+    const base = fakeReader({
+      tasks: [issue(1), issue(2)],
+      listSpecFiles: async () => {
+        await sleep(60);
+        return [gateSpec];
+      },
+    });
+    const counted = Object.fromEntries(
+      (["listTasks", "listPulls", "listSpecFiles", "getTimeline", "getRelations"] as const).map((k) => [
+        k,
+        (...a: unknown[]) => {
+          calls[k] = (calls[k] ?? 0) + 1;
+          return (base[k] as (...x: unknown[]) => unknown)(...a);
+        },
+      ]),
+    );
+    const evs = await events(make({ ...base, ...counted } as ReadSource, true, withRounds));
+    expect(evs.filter((e) => e.type === "tasks")).toHaveLength(1);
+    expect(calls).toEqual({ listTasks: 1, listPulls: 1, listSpecFiles: 1, getTimeline: 2, getRelations: 2 });
   });
 });
 
