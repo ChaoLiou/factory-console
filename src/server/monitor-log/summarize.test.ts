@@ -1,0 +1,125 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { checkLine, type MonitorLogLine } from "./record.ts";
+import { errorsReport, summarize, trafficReport } from "./summarize.ts";
+
+const SINCE = Date.parse("2026-12-07T00:00:00.000Z");
+const UNTIL = Date.parse("2026-12-08T00:00:00.000Z");
+const win = { since: SINCE, until: UNTIL };
+
+function row(t: string, path: string, status: number, kind = ""): MonitorLogLine {
+  return { t, path, status, kind };
+}
+
+function tmpFile(lines: string[]): string {
+  const dir = mkdtempSync(join(tmpdir(), "msum-"));
+  const file = join(dir, "console.jsonl");
+  writeFileSync(file, lines.map((l) => `${l}\n`).join(""));
+  return file;
+}
+
+const j = (l: unknown) => JSON.stringify(l);
+const IN = "2026-12-07T12:00:00.000Z";
+
+describe("summarize", () => {
+  it("同一份假資料：合格的行 checkLine 也判合格", () => {
+    const good = row(IN, "/api/health", 200);
+    expect(checkLine(good)).toEqual(good);
+    const s = summarize(tmpFile([j(good)]), win);
+    expect(s.lines).toEqual([good]);
+    expect(s.skipped).toBe(0);
+  });
+
+  it("5xx 算進 server_errors；沒有例外時 exceptions 是 0", () => {
+    const file = tmpFile([j(row(IN, "/a", 500)), j(row(IN, "/a", 501)), j(row(IN, "/a", 404)), j(row(IN, "/a", 200))]);
+    const r = errorsReport(summarize(file, win), win);
+    expect(r.server_errors).toBe(2);
+    expect(r.exceptions).toBe(0);
+    expect(r.by_kind).toEqual({});
+  });
+
+  it("kind 非空算進 exceptions 與 by_kind", () => {
+    const file = tmpFile([j(row(IN, "/a", 200, "TypeError")), j(row(IN, "/a", 200, "TypeError")), j(row(IN, "/a", 200, "RangeError"))]);
+    const r = errorsReport(summarize(file, win), win);
+    expect(r.exceptions).toBe(3);
+    expect(r.by_kind).toEqual({ TypeError: 2, RangeError: 1 });
+    expect(r.server_errors).toBe(0);
+  });
+
+  it("5xx 且有例外時兩邊各加一", () => {
+    const file = tmpFile([j(row(IN, "/a", 500, "TypeError"))]);
+    const r = errorsReport(summarize(file, win), win);
+    expect(r.server_errors).toBe(1);
+    expect(r.exceptions).toBe(1);
+    expect(r.by_kind).toEqual({ TypeError: 1 });
+  });
+
+  it("t 等於 since 在窗內，等於 until 不在", () => {
+    const file = tmpFile([
+      j(row("2026-12-07T00:00:00.000Z", "/a", 500)),
+      j(row("2026-12-08T00:00:00.000Z", "/a", 500)),
+      j(row("2026-12-06T23:59:59.999Z", "/a", 500)),
+    ]);
+    expect(errorsReport(summarize(file, win), win).server_errors).toBe(1);
+    expect(trafficReport(summarize(file, win), win).by_route).toEqual({ "/a": 1 });
+  });
+
+  it("不合格的行（含多出欄位）不論在不在窗內都計入 skipped_lines", () => {
+    const file = tmpFile([
+      "not json",
+      j({ ...row(IN, "/a", 200), extra: 1 }),
+      j({ ...row("2026-01-01T00:00:00.000Z", "/a", 200), extra: 1 }),
+      j({ t: IN, path: "/a", status: 99, kind: "" }),
+      j({ t: "bad", path: "/a", status: 200, kind: "" }),
+      j({ t: IN, path: "/a", status: "200", kind: "" }),
+      j(row(IN, "/a", 200)),
+    ]);
+    const s = summarize(file, win);
+    expect(s.skipped).toBe(6);
+    expect(errorsReport(s, win).skipped_lines).toBe(6);
+    expect(trafficReport(s, win).skipped_lines).toBe(6);
+    expect(trafficReport(s, win).by_route).toEqual({ "/a": 1 });
+  });
+
+  it("日誌不存在：全部零次，log 是 missing", () => {
+    const file = join(mkdtempSync(join(tmpdir(), "msum-")), "nope.jsonl");
+    const s = summarize(file, win);
+    expect(s.log).toBe("missing");
+    const e = errorsReport(s, win);
+    expect(e).toMatchObject({ source: "errors", log: "missing", server_errors: 0, exceptions: 0, by_kind: {}, skipped_lines: 0 });
+    expect(trafficReport(s, win)).toMatchObject({ source: "traffic", log: "missing", by_route: {}, skipped_lines: 0 });
+  });
+
+  it("空檔：log 是 present，全部零次", () => {
+    const file = tmpFile([]);
+    const s = summarize(file, win);
+    expect(s.log).toBe("present");
+    expect(errorsReport(s, win)).toMatchObject({ log: "present", server_errors: 0, exceptions: 0, by_kind: {} });
+  });
+
+  it("窗內沒有任何一行時 by_kind 與 by_route 是空物件", () => {
+    const file = tmpFile([j(row("2026-01-01T00:00:00.000Z", "/a", 500, "TypeError"))]);
+    const s = summarize(file, win);
+    expect(errorsReport(s, win).by_kind).toEqual({});
+    expect(trafficReport(s, win).by_route).toEqual({});
+  });
+
+  it("traffic 每一種狀態碼都數", () => {
+    const file = tmpFile([j(row(IN, "/a", 200)), j(row(IN, "/a", 500)), j(row(IN, "/b", 403)), j(row(IN, "(其他)", 404))]);
+    expect(trafficReport(summarize(file, win), win).by_route).toEqual({ "/a": 2, "/b": 1, "(其他)": 1 });
+  });
+
+  it("since 與 until 輸出 ISO 8601", () => {
+    const r = errorsReport(summarize(tmpFile([]), win), win);
+    expect(r.since).toBe("2026-12-07T00:00:00.000Z");
+    expect(r.until).toBe("2026-12-08T00:00:00.000Z");
+  });
+
+  it("讀到不是檔案的路徑會丟出（讓命令決定怎麼回）", () => {
+    const dir = mkdtempSync(join(tmpdir(), "msum-"));
+    mkdirSync(join(dir, "d"));
+    expect(() => summarize(join(dir, "d"), win)).toThrow();
+  });
+});
