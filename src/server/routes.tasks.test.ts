@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Task } from "../shared/model.ts";
@@ -41,7 +42,8 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    expect(tasks.map((t) => t.number)).toEqual(Array.from({ length: 24 }, (_, i) => 101 + i));
+    const seeded = (JSON.parse(readFileSync(join(seedDir, "issues.json"), "utf8")) as { issues: { number: number }[] }).issues;
+    expect(tasks.map((t) => t.number)).toEqual(seeded.map((i) => i.number));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
   });
 
