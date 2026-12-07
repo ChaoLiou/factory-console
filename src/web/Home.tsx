@@ -58,6 +58,7 @@ export function Home({ tasks, now = "", gaps = [] }: { tasks: Task[]; now?: stri
           <span>
             <StateIcon state="waiting" /> {count("waiting")} 筆
             {oldest?.place ? <AgeBadge now={now} since={oldest.place.since} /> : null}
+            {gaps.some((g) => g.key === "specs") ? <span className="count-warn">可能少算</span> : null}
           </span>
           <span>
             <StateIcon state="running" /> {count("running")} 筆
