@@ -6,8 +6,8 @@
 
 整件事沒有實作站做不到的項目：沒有二進位檔、沒有 `.factory/` 的改動、沒有 `fac-*` 的改動。要真瀏覽器才看得到的部分寫成驗證站證據，不用核取方塊。
 
-- [ ] 1. H1 關閉時間
-- [ ] 1.1 `Task` 多一個 `closed_at`
+- [x] 1. H1 關閉時間
+- [x] 1.1 `Task` 多一個 `closed_at`
   - `src/shared/model.ts` 的 `Task` 只加選填的 `closed_at?: string`，不動既有欄位
   - `src/server/routes/read.ts` 的 `toTask` 從 `IssueRef.closed_at` 填它
   - `docs/tech-spec.md` 資料模型 `Task` 那一列加 `closed_at`

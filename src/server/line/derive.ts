@@ -30,6 +30,11 @@ function labelEvents(timeline: TimelineEvent[], table: DispatchTable): LabelTime
   return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
+// 這筆任務全部的標籤事件，由舊到新。各站的事件是它的子集。
+export function taskLabelEvents(timeline: TimelineEvent[], table: DispatchTable): LabelEvent[] {
+  return labelEvents(timeline, table).map((e) => ({ label: e.label, action: e.type, at: e.at, actor: e.actor }));
+}
+
 // 步驟 1：把狀態標籤的貼與撕壓成一串狀態。
 // 只在貼撕之後剛好剩一個狀態標籤時才記一個狀態。B4 先貼後撕，兩步之間的兩個標籤因此不算。
 export function stateChain(timeline: TimelineEvent[], table: DispatchTable): StateEntry[] {
@@ -138,9 +143,7 @@ export function deriveLine(input: LineInput): Line {
   const dispatchStation = dispatch?.label ? labelStation(table, dispatch.label) : null;
 
   const stations: StationView[] = STATIONS.map((station) => {
-    const events: LabelEvent[] = labelEvents(timeline, table)
-      .filter((e) => labelStation(table, e.label) === station)
-      .map((e) => ({ label: e.label, action: e.type, at: e.at, actor: e.actor }));
+    const events: LabelEvent[] = taskLabelEvents(timeline, table).filter((e) => labelStation(table, e.label) === station);
     const rounds = input.traces.get(task.number, station);
     const view: StationView = {
       station,
