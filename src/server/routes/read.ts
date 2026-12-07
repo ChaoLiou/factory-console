@@ -66,6 +66,7 @@ function toTask(
       outcome: line.dispatchOutcomes?.()[issue.number],
     }),
     pulls: matched.map((p) => toPullRequest(p, line.account)),
+    ...(issue.closed_at ? { closed_at: issue.closed_at } : {}),
   };
 }
 

@@ -190,6 +190,8 @@ export interface Task {
   // 關掉的任務是 null。
   place: Place | null;
   pulls: PullRequest[];
+  // 關掉的任務才有，ISO 字串。開著的任務沒有這個欄位。
+  closed_at?: string;
 }
 
 export interface SpecFeature {
