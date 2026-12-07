@@ -1496,6 +1496,10 @@
 }
 
 /* 到關卡時的頁內提示。沒有動畫、沒有聲音。照 specs/gate-notify/ui/notify.html。 */
+.shell-tip {
+  display: flex;
+  justify-content: flex-end;
+}
 .gate-tip {
   box-sizing: border-box;
   max-width: min(420px, 100%);

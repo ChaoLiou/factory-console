@@ -79,8 +79,9 @@
   - _Requirements: 4.1, 4.4_
   - _Boundary: D 預覽情境與初始資料_
 
-- [ ] 4. C 接線
-- [ ] 4.1 觀察者 hook
+- [x] 4. C 接線
+- [x] 4.1 觀察者 hook
+  - _偏離原計畫：`useGateWatch` 的輸入是 `{ info, onHome, homeTasks, search? }`。首頁的 `homeTasks` 是 `usePoll` 的輸出，沒讀到時用打開那一次的任務；非首頁（含手機）自己讀。_
   - 新增 `src/web/notify/useGateWatch.ts`，行為照 `design.md` 6.4 的表
   - 首頁用 `usePoll` 的輸出；非首頁自己每 `POLL_INTERVAL_MS` 讀 `/api/poll`，`setTimeout` 接力，同時只有一個請求，離開就中止，不換掉頁面的 `tasks`
   - `seed` 模式讀 `seed-poll-ms` 與 `seed-poll-script`，與 `usePoll` 共用同一個解析函式
@@ -90,7 +91,8 @@
   - 驗證：這一小項沒有畫面，證據指向測試
   - _Requirements: 1.3, 1.6, 1.7, 2.3, 3.2, 3.4_
   - _Boundary: C 接線_
-- [ ] 4.2 掛進 `App` 與 `Shell`
+- [x] 4.2 掛進 `App` 與 `Shell`
+  - _偏離原計畫：`src/web/styles.css` 加了 `.shell-tip`（右對齊的容器）。退回一輪後：`src/web/poll/App.poll.test.tsx` 的「不在首頁就不重讀」改回原名與原意，只有一處必須變：觀察者是另一份，會讀一次 `/api/poll`，所以原本的 `polls` 為 0 變成剛好 1（多於 1 就表示頁面也在讀）；「不換 tasks、沒有更新時間」另寫成新測試。`useGateWatch` 離開首頁不再清掉最新一次讀到的任務。_
   - 改 `src/web/App.tsx`：在 `isMobile` 提早回傳之前呼叫 `useGateWatch`，用 `pageTitle` 設 `document.title`
   - 改 `src/web/Shell.tsx`：右上放 `GateTip`
   - 可觀察完成狀態：測試確認手機版（`isMobile` 為真）與電腦版 `document.title` 都跟著筆數變；hook 呼叫的順序在兩種版面下相同
@@ -101,7 +103,7 @@
   - 驗證站證據：預覽第一次打開時沒有提示
   - _Requirements: 1.2, 1.7, 2.1, 2.2, 2.3, 4.1_
   - _Boundary: C 接線_
-- [ ] 4.3 不丟既有的保證（C）
+- [x] 4.3 不丟既有的保證（C）
   - 可觀察完成狀態：`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過；既有的 `guard` 測試照樣過；這一筆沒有改任何 `src/server/` 底下的檔案
   - _Requirements: 3.2, 3.4, 3.5_
   - _Boundary: C 接線_
