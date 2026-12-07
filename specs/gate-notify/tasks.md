@@ -51,8 +51,8 @@
   - _Requirements: 3.1, 3.3, 3.5_
   - _Boundary: B 通知的呈現_
 
-- [ ] 3. D 預覽情境與初始資料
-- [ ] 3.1 一次新到好幾筆的變化檔
+- [x] 3. D 預覽情境與初始資料
+- [x] 3.1 一次新到好幾筆的變化檔
   - 新增 `seed/poll/arrivals.json`，形狀照 `seed/poll/change.json`
   - 選五筆目前不是待決定的任務，換成待決定的標籤，至少涵蓋三種不同的標籤；其中一筆用很長、含沒有空格長字串的標題
   - 標題用「範例：」開頭，全部合成，不從真實任務複製
@@ -60,7 +60,9 @@
   - 驗證：沒有可操作的畫面，證據指向 `seed-verify`
   - _Requirements: 4.2, 4.3_
   - _Boundary: D 預覽情境與初始資料_
-- [ ] 3.2 `seed-verify` 的檢查
+- [x] 3.2 `seed-verify` 的檢查
+  - _偏離原計畫：腳本實際是 `scripts/seed-verify.mjs`（`package.json` 的 `seed:verify` 指它），沒有 `.ts`。改的是 `.mjs`，直接 import `src/shared/gate-notify.ts`（Node 26 剝型別）。_
+  - _偏離原計畫：`change.json`、`clear.json` 不用改，套用後本來就是多 1 筆與 0 筆。標題很長的那一筆用既有的 #210，因為變化檔只換標籤，換不了標題。_
   - 改 `scripts/seed-verify.ts`：用 `pendingGates` 數；`change` 套用後比套用前多一筆，`clear` 套用後是 0 筆，`arrivals` 套用後多五筆
   - 數字從 `seed/` 與變化檔算出來，不寫死
   - `clear.json` 是為 `Task.line.waiting` 寫的；套用後 `pendingGates` 不是 0 筆就補 `clear.json`，不改判斷的規則
@@ -68,7 +70,7 @@
   - 驗證：沒有可操作的畫面，證據指向 `seed-verify`
   - _Requirements: 4.2, 3.5_
   - _Boundary: D 預覽情境與初始資料_
-- [ ] 3.3 登記進合約宣告
+- [x] 3.3 登記進合約宣告
   - 改 `.factory/contract.json` 的 `preview.scenarios` 加一列：`name` 是「通知：新到好幾筆」，`how` 是「`seed` 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:arrivals`」，`from` 是 `specs/gate-notify/`
   - 任務內文寫明「改 `contract.json` 的 `preview.scenarios`」
   - `allowance` 不加（`design.md` 第 11 節第 3 條）
