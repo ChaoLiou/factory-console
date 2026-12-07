@@ -2,8 +2,9 @@
 
 順序就是依賴順序：D1 → D2 → D3 → D4 → D5。每一塊合併之後 `npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 都要過。
 
-- [ ] 1. D1 初始資料
-- [ ] 1.1 補初始資料與檢查
+- [x] 1. D1 初始資料
+- [x] 1.1 補初始資料與檢查
+  - _偏離原計畫：新增的父任務與長內文任務是開著的、沒有狀態標籤（落在入口框），這樣不會讓實作框多出筆數；`seed-verify.test.mjs`「沒有排隊的任務」那條要把這兩筆也當成跑中，已補。另外 `routes.tasks.test.ts` 寫死 24 筆，改成從 `seed/` 讀。_
   - `seed/issues.json` 新增一筆父任務，加 30 筆已關掉的子任務，父任務的 `relations.sub_issues` 列出這 30 筆
   - `seed/issues.json` 新增一筆內文 60 行的任務，其中一行是沒有空白的長字串，標題也很長
   - 新增的標題都以「範例：」開頭，內容是合成的，不含 `/home/` 與像憑證的字串
@@ -14,8 +15,8 @@
   - _Requirements: 5.2, 5.3_
   - _Boundary: D1 初始資料_
 
-- [ ] 2. D2 摘要與時間線的推導
-- [ ] 2.1 寫 `src/web/detail/summary.ts` 與它的測試
+- [x] 2. D2 摘要與時間線的推導
+- [x] 2.1 寫 `src/web/detail/summary.ts` 與它的測試
   - 實作 `traceTotals`、`labelTimeline`、`bodyLineCount`，簽名與規則照 `design.md` 第 6 節 D2
   - 先讀 `src/server/local/trace-stats.ts`，確認 `tokens_missing`、`duration_missing` 是缺的輪數；不是就停下來回報
   - 不接進任何畫面

@@ -18,7 +18,7 @@ function Harness(): ReactNode {
   }, []);
   useAnchorScroll(route);
   return (
-    <Shell info={{ repo: "seed/example", has_credential: false } as never}>
+    <Shell info={{ repo: "seed/example", has_credential: false } as never} route={route}>
       {route.page === "home" ? <Home tasks={[]} /> : <p id="spec-page">規格頁</p>}
     </Shell>
   );
