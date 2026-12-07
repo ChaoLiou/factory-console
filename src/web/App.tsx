@@ -15,6 +15,8 @@ import { useLoad } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
 import { NavBar } from "./nav/NavBar.tsx";
+import { pageTitle } from "./notify/title.ts";
+import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
@@ -66,6 +68,15 @@ export function App(): ReactNode {
   const poll = usePoll({ active: onHome, info: ready?.info ?? null });
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, onHome, speed);
+  // 待決定的通知。首頁用 usePoll 的輸出；其他頁（含手機）自己讀，不換掉頁面的 tasks。
+  const watch = useGateWatch({
+    info: ready?.info ?? null,
+    onHome,
+    homeTasks: onHome ? (poll.tasks ?? ready?.tasks ?? null) : (ready?.tasks ?? null),
+  });
+  useEffect(() => {
+    document.title = pageTitle(watch.pendingCount);
+  }, [watch.pendingCount]);
   // 手機外殼。內容區等第 D 塊；現有外殼與行為不動。hook 都在它前面，順序才不會變。
   if (isMobile) return <MobileShell />;
   // 還沒 ready，或讀失敗：停在讀取畫面。
@@ -83,7 +94,7 @@ export function App(): ReactNode {
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info} route={route}>
+      <Shell info={state.info} route={route} gate={watch.batch}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
@@ -93,6 +104,7 @@ export function App(): ReactNode {
       <Shell
         info={state.info}
         route={route}
+        gate={watch.batch}
         poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
       >
         <Home
@@ -105,20 +117,20 @@ export function App(): ReactNode {
   }
   if (route.page === "done") {
     return (
-      <Shell info={state.info} route={route}>
+      <Shell info={state.info} route={route} gate={watch.batch}>
         <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info} route={route}>
+      <Shell info={state.info} route={route} gate={watch.batch}>
         <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info} route={route}>
+    <Shell info={state.info} route={route} gate={watch.batch}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );

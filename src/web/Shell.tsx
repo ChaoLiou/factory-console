@@ -1,7 +1,9 @@
 import { SegmentedControl, Title, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Console } from "../shared/model.ts";
+import type { PendingGate } from "../shared/gate-notify.ts";
 import { Top } from "./Home.tsx";
+import { GateTip } from "./notify/GateTip.tsx";
 import { NavBar } from "./nav/NavBar.tsx";
 import { StaleBanner } from "./poll/StaleBanner.tsx";
 import { UpdatedAt } from "./poll/UpdatedAt.tsx";
@@ -41,11 +43,13 @@ export function Shell({
   info,
   route,
   poll,
+  gate,
   children,
 }: {
   info: Console;
   route: Route;
   poll?: { lastOk: string | null; intervalMs: number; stale: Stale | null };
+  gate?: PendingGate[];
   children: ReactNode;
 }): ReactNode {
   return (
@@ -64,6 +68,11 @@ export function Shell({
         <ColorSwitch />
       </aside>
       <main className="shell-main">
+        {gate !== undefined && gate.length > 0 ? (
+          <div className="shell-tip">
+            <GateTip batch={gate} />
+          </div>
+        ) : null}
         {poll !== undefined && route.page === "home" ? (
           <>
             <UpdatedAt lastOk={poll.lastOk} intervalMs={poll.intervalMs} stale={poll.stale} />
