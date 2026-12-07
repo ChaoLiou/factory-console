@@ -22,6 +22,7 @@ import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
 import { MobileHome, useSpecRefs } from "./mobile/MobileHome.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
+import { MobileSpec } from "./mobile/MobileSpec.tsx";
 import { useAnchorScroll } from "./useAnchorScroll.ts";
 import { useIsMobile } from "./useIsMobile.ts";
 
@@ -86,10 +87,17 @@ export function App(): ReactNode {
   useEffect(() => {
     document.title = pageTitle(watch.pendingCount);
   }, [watch.pendingCount]);
-  // 手機外殼。規格關卡與回答畫面（E、F 塊）還沒有，先放建置中；現有外殼與行為不動。
+  // 手機外殼。回答畫面（F 塊）還沒有，先放建置中；現有外殼與行為不動。
   // hook 都在它前面，順序才不會變。
   if (isMobile) {
-    if (rawRoute.page === "m-spec" || rawRoute.page === "m-answer") return <MobileShell />;
+    if (rawRoute.page === "m-spec") {
+      return (
+        <MobileShell>
+          <MobileSpec key={rawRoute.name} name={rawRoute.name} tasks={ready?.tasks ?? null} relations={relations} />
+        </MobileShell>
+      );
+    }
+    if (rawRoute.page === "m-answer") return <MobileShell />;
     return (
       <MobileShell>
         <MobileHomeRoute load={load} />
