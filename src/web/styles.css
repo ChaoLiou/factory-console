@@ -347,6 +347,40 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.jump-button {
+  padding: 4px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  background: var(--mantine-color-body);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.jump-button:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-filled);
+}
+/* 兩欄：主欄寬、側欄窄。窄的時候單欄，側欄自然接在主欄後面（DOM 順序），不用 JavaScript 量寬度。 */
+.detail-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.detail-main,
+.detail-side {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .detail-columns {
+    grid-template-columns: 1fr;
+  }
+}
 .walked {
   display: flex;
   gap: 8px;

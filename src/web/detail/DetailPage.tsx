@@ -14,6 +14,7 @@ import { StateIcon } from "../state/StateIcon.tsx";
 import { ContainerSlot } from "./ContainerSlot.tsx";
 import { FactoryPanel } from "./FactoryPanel.tsx";
 import { Now, STATE_TEXT, type SpecState } from "./Now.tsx";
+import { JumpBar, type JumpItem } from "./JumpBar.tsx";
 import { PullCard } from "./PullCard.tsx";
 import { StationTabs } from "./StationTabs.tsx";
 import type { GlossaryState } from "./useGlossary.ts";
@@ -68,7 +69,16 @@ function Relations({ relation, tasks }: { relation: RelationView | undefined; ta
   );
 }
 
-// 詳細頁：整頁，不是側欄。由上到下八個區塊，按鈕只在「現在」。
+// 跳轉的目標都是主欄區塊的外框 id（前綴 detail-，不跟首頁的錨點撞名）。
+const JUMPS: JumpItem[] = [
+  { id: "detail-now", label: "現在" },
+  { id: "detail-walked", label: "走過的路" },
+  { id: "detail-stations", label: "各站做過的事" },
+  { id: "detail-pull", label: "PR" },
+  { id: "detail-container", label: "容器" },
+];
+
+// 詳細頁：整頁，不是側欄。頂端加跳轉，下面兩欄：主欄五塊，側欄兩塊。按鈕只在「現在」。
 export function DetailPage({
   number,
   raw,
@@ -102,13 +112,30 @@ export function DetailPage({
   return (
     <article className="detail" data-detail={task.number}>
       <Top task={task} now={now} />
-      <Now task={task} spec={spec} onSpecDone={onSpecDone} />
-      <FactoryPanel task={task} glossary={glossary} />
-      <Walked line={task.line} />
-      <StationTabs task={task} {...(initialStation ? { initial: initialStation } : {})} />
-      <PullCard pulls={task.pulls} />
-      <Relations relation={relation} tasks={tasks} />
-      <ContainerSlot task={task} />
+      <JumpBar items={JUMPS} />
+      <div className="detail-columns">
+        <div className="detail-main" data-column="main">
+          <div id="detail-now">
+            <Now task={task} spec={spec} onSpecDone={onSpecDone} />
+          </div>
+          <div id="detail-walked">
+            <Walked line={task.line} />
+          </div>
+          <div id="detail-stations">
+            <StationTabs task={task} {...(initialStation ? { initial: initialStation } : {})} />
+          </div>
+          <div id="detail-pull">
+            <PullCard pulls={task.pulls} />
+          </div>
+          <div id="detail-container">
+            <ContainerSlot task={task} />
+          </div>
+        </div>
+        <div className="detail-side" data-column="side">
+          <Relations relation={relation} tasks={tasks} />
+          <FactoryPanel task={task} glossary={glossary} />
+        </div>
+      </div>
     </article>
   );
 }

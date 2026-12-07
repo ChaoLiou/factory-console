@@ -38,8 +38,9 @@
   - _Requirements: 1.1, 1.2, 1.3, 2.5, 2.6, 2.9_
   - _Boundary: D3 動作紀錄表_
 
-- [ ] 4. D4 版面骨架與跳轉
-- [ ] 4.1 `DetailPage` 分兩欄，頂端加跳轉
+- [x] 4. D4 版面骨架與跳轉
+- [x] 4.1 `DetailPage` 分兩欄，頂端加跳轉
+  - _偏離原計畫：現有區塊元件不改內容，所以 `id` 加在 `DetailPage` 裡包每個主欄區塊的外層 `div`，不是加在區塊的 `section`。`detail.test.tsx` 的 `nowPart` 與 `names` 跟著改（「現在」切到走過的路的外框；跳轉鈕不算動作按鈕）。找不到任務時現在本來就沒有「回產線」（導覽在 Shell），照現狀。_
   - 主欄由上到下：現在、走過的路、各站做過的事、PR、容器；側欄：關係、工廠底層。「這筆任務」「時間線」「內文」由 D5 加進來，這一塊不排它們
   - 新增 `src/web/detail/JumpBar.tsx`：一排 `type="button"`，點了 `scrollIntoView` 到主欄區塊的 `id`（前綴 `detail-`），**不改 hash**。沒有對到 `id` 的不畫
   - 窄的時候側欄接在主欄後面，用 CSS，寫在 `src/web/styles.css`
