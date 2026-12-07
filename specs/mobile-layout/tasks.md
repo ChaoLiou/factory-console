@@ -97,8 +97,8 @@
   - _Requirements: 1.3, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10_
   - _Boundary: E. 手機規格關卡_
 
-- [ ] 6. F. 手機回答畫面
-- [ ] 6.1 回答畫面
+- [x] 6. F. 手機回答畫面
+- [x] 6.1 回答畫面
   - 新增 `MobileAnswer.tsx`，送出走既有的 `POST /api/tasks/:number/answer` 與 `POST /api/tasks/:number/status`，不新增路由
   - 顯示任務編號與標題、`Task.body` 全文、分辨站最後一則留言的問題與時間（`StationView.comments`）；提示歷史與關係在電腦版看
   - 回答空的不送，提示要填回答；失敗顯示原文；成功顯示成功與回等你決定的連結

@@ -20,6 +20,7 @@ import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
+import { MobileAnswer } from "./mobile/MobileAnswer.tsx";
 import { MobileHome, useSpecRefs } from "./mobile/MobileHome.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
 import { MobileSpec } from "./mobile/MobileSpec.tsx";
@@ -57,6 +58,15 @@ function MobileHomeRoute({ load }: { load: LoadState }): ReactNode {
   const failedLine = load.lines.find((l) => l.key === "tasks" && l.state === "fail") ?? (load.failed ? load.lines.find((l) => l.state === "fail") : undefined);
   const failure = failedLine ? (failedLine.reason ?? "沒有原因文字") : null;
   return <MobileHome tasks={load.ready?.tasks ?? null} now={load.ready?.info.now ?? ""} failure={failure} specs={specs} />;
+}
+
+// 手機回答畫面：同一份 useLoad 的 tasks。還沒讀完寫讀取中。
+function MobileAnswerRoute({ load, number }: { load: LoadState; number: number | null }): ReactNode {
+  const failedLine = load.lines.find((l) => l.key === "tasks" && l.state === "fail") ?? (load.failed ? load.lines.find((l) => l.state === "fail") : undefined);
+  if (failedLine) return <MobileAnswer task={null} failure={failedLine.reason ?? "沒有原因文字"} number={number} />;
+  if (load.ready === null) return <p>讀取中</p>;
+  const task = number === null ? null : (load.ready.tasks.find((t) => t.number === number) ?? null);
+  return <MobileAnswer task={task} failure={null} number={number} />;
 }
 
 export function App(): ReactNode {
@@ -97,7 +107,13 @@ export function App(): ReactNode {
         </MobileShell>
       );
     }
-    if (rawRoute.page === "m-answer") return <MobileShell />;
+    if (rawRoute.page === "m-answer") {
+      return (
+        <MobileShell>
+          <MobileAnswerRoute load={load} number={rawRoute.number} />
+        </MobileShell>
+      );
+    }
     return (
       <MobileShell>
         <MobileHomeRoute load={load} />
