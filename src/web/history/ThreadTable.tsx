@@ -1,5 +1,6 @@
 import { Table } from "@mantine/core";
 import type { ReactNode } from "react";
+import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { Mark } from "./Mark.tsx";
 import type { HistoryTask, Thread } from "./threads.ts";
 
@@ -20,7 +21,8 @@ function range(th: Thread): string {
 function Link({ t, query }: { t: HistoryTask; query: string }): ReactNode {
   return (
     <>
-      <a href={`#/task/${t.number}`}>#{t.number}</a> <Mark text={t.title} query={query} />
+      <a href={`#/task/${t.number}`}>#{t.number}</a> <SeverityBadge severity={t.severity} />{" "}
+      <Mark text={t.title} query={query} />
     </>
   );
 }

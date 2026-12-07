@@ -75,8 +75,8 @@
   - _Boundary: B3 等級標示_
   - _偏離原計畫：「重大」格在 `StatusRow.tsx`，不在 `Home.tsx`。現況列從四格變五格，`standing.test.tsx` 與 `LoadGapBanner.test.tsx` 的格數斷言與 `Home.test.tsx` 的框內順序期望照新規格改，舊測試的任務資料補 `severity`。為了測 `Top`，把它從 `DetailPage.tsx` 匯出。_
 
-- [ ] 4. B4 兩份清單
-- [ ] 4.1 「等你決定」清單帶等級並依等級排序
+- [x] 4. B4 兩份清單
+- [x] 4.1 「等你決定」清單帶等級並依等級排序
   - 在 #170 做出來的「等你決定」清單，每一張卡加 `SeverityBadge`
   - 它的排序改成與 `sortInBox` 同一個比較，不另寫一份
   - 可觀察完成狀態：元件測試：清單每一張卡都有等級標示；清單的順序是等級由高到低、同級等最久的在前、還沒分級的在所有已分級之後
@@ -84,9 +84,11 @@
   - 驗證站證據：預覽首頁錄到「等你決定」清單裡重大的在最上面，還沒分級的在最下面
   - _Requirements: 2.2, 2.4, 3.3, 5.5_
   - _Boundary: B4 兩份清單_
-- [ ] 4.2 已完成清單每一列顯示等級
+  - _偏離原計畫：「等你決定」清單是 `src/web/standing/WaitingList.tsx`。`waitingTasks` 仍照 `compareSince`（現況列的「最久」要用），清單自己再用 `sortInBox` 排一次，沒有另寫比較。_
+- [x] 4.2 已完成清單每一列顯示等級
   - 在 #176 做出來的已完成清單，每一列加 `SeverityBadge`，排序照 #176 現有的，不動
   - 可觀察完成狀態：元件測試：已完成清單每一列都有等級標示，順序與加之前一樣
   - 驗證站證據：預覽的已完成清單錄到各列的等級
   - _Requirements: 2.6, 5.5_
   - _Boundary: B4 兩份清單_
+  - _偏離原計畫：已完成清單是 `src/web/history/ThreadTable.tsx`。`SourceTask` 與 `HistoryTask` 多帶 `severity`，排序沒動。_
