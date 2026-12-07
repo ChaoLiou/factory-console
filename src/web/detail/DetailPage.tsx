@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import type { Box, Station, Task } from "../../shared/model.ts";
 import { reloadPage } from "../actions/common.tsx";
 import { GateContainerAlert } from "../gate/GateContainerAlert.tsx";
+import { SEVERITY } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { RelatedColumn } from "../related/RelatedColumn.tsx";
 import { Blocked } from "../relations/Blocked.tsx";
 import { Children } from "../relations/Children.tsx";
@@ -26,7 +28,7 @@ import { Timeline } from "./Timeline.tsx";
 import type { GlossaryState } from "./useGlossary.ts";
 import { Walked } from "./Walked.tsx";
 
-function Top({ task, now }: { task: Task; now: string }): ReactNode {
+export function Top({ task, now }: { task: Task; now: string }): ReactNode {
   const place = task.place;
   return (
     <section data-block="top" aria-label="頂端" className="detail-top">
@@ -44,6 +46,22 @@ function Top({ task, now }: { task: Task; now: string }): ReactNode {
             <Badge key={l} className="label kind" variant="outline" color="grape" tt="none">{l}</Badge>
           ))}
           {place?.state === "waiting" ? <AgeBadge now={now} since={place.since} /> : null}
+        </Group>
+        <Group gap="xs" my="xs" className="severity-line">
+          <SeverityBadge severity={task.severity} />
+          {task.severity.level === null ? (
+            task.severity.conflict ? (
+              <MText span size="sm">
+                等級標籤互相矛盾：{task.severity.labels.join("、")}
+              </MText>
+            ) : (
+              <MText span size="sm">還沒有人標等級</MText>
+            )
+          ) : (
+            <MText span size="sm">
+              {SEVERITY[task.severity.level].scope} · {SEVERITY[task.severity.level].reversibility}
+            </MText>
+          )}
         </Group>
       </div>
     </section>

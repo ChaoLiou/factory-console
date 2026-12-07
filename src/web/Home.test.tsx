@@ -5,6 +5,7 @@ import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Console, Task } from "../shared/model.ts";
+import { compareSeverity } from "../shared/severity.ts";
 import { createApp } from "../server/app.ts";
 import { loadDispatchTable } from "../server/line/table.ts";
 import { dispatchStatePath, readDispatchState } from "../server/local/dispatch-state.ts";
@@ -71,7 +72,7 @@ const { info, tasks } = await loadSeed();
 const open = tasks.filter((t) => t.state === "open" && t.place !== null);
 const closed = tasks.filter((t) => t.state === "closed");
 
-// 預期的框內順序：跑中、等廠主、排隊；等廠主照 since 由早到晚，沒有 since 的排最後。
+// 預期的框內順序：先等級由高到低，再跑中、等廠主、排隊；等廠主照 since 由早到晚，沒有 since 的排最後。
 const RANK = { running: 0, waiting: 1, queued: 2 } as const;
 function expectedOrder(box: string): number[] {
   return open
@@ -79,6 +80,8 @@ function expectedOrder(box: string): number[] {
     .sort((a, b) => {
       const pa = a.place!;
       const pb = b.place!;
+      const bySeverity = compareSeverity(a.severity, b.severity);
+      if (bySeverity !== 0) return bySeverity;
       if (RANK[pa.state] !== RANK[pb.state]) return RANK[pa.state] - RANK[pb.state];
       if (pa.state === "waiting") {
         const ta = pa.since === null ? Infinity : Date.parse(pa.since);

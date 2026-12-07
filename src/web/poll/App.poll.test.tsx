@@ -38,6 +38,7 @@ const task = (n: number, box: Box, title = `任務${n}`): Task =>
     label_events: [],
     place: { box, state: "waiting", since: "2026-01-01T00:00:00Z" },
     pulls: [],
+    severity: { level: null, labels: [], conflict: false },
   }) as unknown as Task;
 
 let polls: string[] = [];

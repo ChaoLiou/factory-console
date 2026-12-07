@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 
@@ -32,6 +33,7 @@ export function TaskLink({
       )}
       <span className="task-no">#{task.number}</span>
       {showTitle ? <span className="task-title">{task.title}</span> : null}
+      <SeverityBadge severity={task.severity} />
       {place?.state === "waiting" ? <AgeBadge now={now} since={place.since} /> : null}
     </a>
   );
