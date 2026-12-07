@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#151 方案 B：標示加上哪幾類、原因</title>
+<style>
+  :root { --bg:#0E1116; --panel:#161B22; --ink:#E6EDF3; --dim:#8B949E; --line:#30363D; --bad:#F85149; --warn:#D29922; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); }
+  .mock { position:sticky; top:0; z-index:9; display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 12px; background:#6E7781; color:#fff; font-size:13px; }
+  .mock button { font:inherit; padding:4px 10px; border-radius:6px; border:1px solid #fff8; background:transparent; color:#fff; cursor:pointer; }
+  .mock button.on { background:#fff; color:#333; }
+  main { max-width:880px; margin:0 auto; padding:20px 16px; min-width:0; }
+  .top { color:var(--dim); font-size:14px; overflow-wrap:anywhere; }
+  .gap { margin:14px 0; border:1px solid var(--warn); border-left-width:6px; border-radius:8px; background:color-mix(in srgb,var(--warn) 12%,var(--panel)); font-size:15px; min-width:0; }
+  .gap[hidden] { display:none; }
+  .gap > button { all:unset; display:flex; gap:8px; width:100%; padding:12px 14px; cursor:pointer; box-sizing:border-box; font-weight:700; }
+  .gap > button:focus-visible { outline:2px solid var(--warn); }
+  .gap > button::after { content:"▸"; margin-left:auto; transition:transform .15s; }
+  .gap > button[aria-expanded=true]::after { transform:rotate(90deg); }
+  /* 展開：每一類一行。原因原文，框內捲動、長字換行 */
+  .list { max-height:240px; overflow:auto; border-top:1px solid var(--line); }
+  .list[hidden] { display:none; }
+  .row { display:grid; grid-template-columns:7em minmax(0,1fr); gap:10px; padding:10px 14px; border-top:1px solid var(--line); font-size:14px; }
+  .row:first-child { border-top:0; }
+  .row .k { font-weight:700; }
+  .row .why { color:var(--dim); overflow-wrap:anywhere; max-height:6em; overflow:auto; font-family:ui-monospace,monospace; font-size:13px; }
+  .row .eff { grid-column:2; color:var(--ink); font-size:13px; }
+  .stats { display:flex; gap:20px; padding:10px 0; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="mock"><b>方案 B</b> 假資料情境：
+  <button data-s="ok" class="on">都讀到了</button>
+  <button data-s="one">一類失敗</button>
+  <button data-s="two">兩類失敗</button>
+  <button data-s="long">失敗原因很長</button>
+  <button data-s="many">很多筆（捲動）</button>
+</div>
+<main>
+  <div class="top">ChaoLiou/factory-console</div>
+  <div class="gap" id="gap" hidden>
+    <button type="button" id="tg" aria-expanded="false"><span id="head"></span></button>
+    <div class="list" id="list" hidden></div>
+  </div>
+  <div class="stats"><span>等廠主 ? 筆</span><span>跑中 2 筆</span><span>排隊 1 筆</span></div>
+</main>
+<script>
+  var EFF = { '規格檔案':'可能少列「等你核准規格」的任務', '動作紀錄':'任務走過哪幾站可能不完整' };
+  var LONG = 'HttpError 502: ' + new Array(40).join('upstream timeout while reading specs/console-loading-lazy/design.md ');
+  var S = {
+    ok:  [],
+    one: [['規格檔案','讀取失敗：404 Not Found']],
+    two: [['規格檔案','連線中斷：串流在讀完之前結束'],['動作紀錄','連線中斷：串流在讀完之前結束']],
+    long:[['規格檔案', LONG]],
+    many:(function(){var a=[];for(var i=0;i<12;i++)a.push([i%2?'動作紀錄':'規格檔案','原因 '+i]);return a;})()
+  };
+  var gap=document.getElementById('gap'), tg=document.getElementById('tg'), list=document.getElementById('list');
+  tg.onclick=function(){var o=tg.getAttribute('aria-expanded')==='true';tg.setAttribute('aria-expanded',String(!o));list.hidden=o;};
+  document.querySelectorAll('.mock button').forEach(function(b){
+    b.onclick=function(){
+      document.querySelectorAll('.mock button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      var rows=S[b.dataset.s];
+      gap.hidden=rows.length===0;
+      document.getElementById('head').textContent='⚠ 有 '+rows.length+' 類資料沒讀到，首頁可能不完整';
+      list.innerHTML=rows.map(function(r){
+        return '<div class="row"><span class="k"></span><span class="why"></span><span class="eff"></span></div>';
+      }).join('');
+      list.querySelectorAll('.row').forEach(function(el,i){
+        el.querySelector('.k').textContent=rows[i][0];
+        el.querySelector('.why').textContent=rows[i][1];
+        el.querySelector('.eff').textContent=EFF[rows[i][0]];
+      });
+    };
+  });
+</script>
+</body>
+</html>
