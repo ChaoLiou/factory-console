@@ -85,6 +85,17 @@
   font-size: 13px;
 }
 
+.m-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.m-answer-input {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+}
+
 .m-nav {
   display: grid;
   grid-template-columns: 1fr;
