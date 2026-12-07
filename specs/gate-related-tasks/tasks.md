@@ -50,8 +50,8 @@
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 5.6, 5.8_
   - _Boundary: R3 初始資料與預覽情境_
 
-- [ ] 4. 三欄版面與掛上決定框
-- [ ] 4.1 寫 `DecisionLayout`，讓詳細頁在五個決定框改用它
+- [x] 4. 三欄版面與掛上決定框
+- [x] 4.1 寫 `DecisionLayout`，讓詳細頁在五個決定框改用它
   - 新增 `src/web/detail/DecisionLayout.tsx`：`DecisionLayout({ left, middle, right })`，CSS grid 三欄，寬視窗排成左、中、右；DOM 順序是右、左、中，用 `grid-template-areas` 排回；窄視窗往下堆疊，順序是右、左、中；斷點由三欄最小寬度算
   - 右欄 `position: sticky`；左欄有最大高度、欄內自己捲動
   - 右欄 `Now` 下面留一個空的 `div`，`data-slot="alert"`，沒有內容時不佔高度，這一筆不放東西

@@ -1,8 +1,9 @@
 import { Badge, Card, Group, Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
-import type { Station, Task } from "../../shared/model.ts";
+import type { Box, Station, Task } from "../../shared/model.ts";
 import { reloadPage } from "../actions/common.tsx";
 import { Heading } from "../heading/Heading.tsx";
+import { RelatedColumn } from "../related/RelatedColumn.tsx";
 import { Blocked } from "../relations/Blocked.tsx";
 import { Children } from "../relations/Children.tsx";
 import { MentionedBy } from "../relations/MentionedBy.tsx";
@@ -12,6 +13,7 @@ import type { RelationView } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { ContainerSlot } from "./ContainerSlot.tsx";
+import { DecisionLayout } from "./DecisionLayout.tsx";
 import { FactoryPanel } from "./FactoryPanel.tsx";
 import { Now, STATE_TEXT, type SpecState } from "./Now.tsx";
 import { JumpBar, type JumpItem } from "./JumpBar.tsx";
@@ -72,6 +74,8 @@ function Relations({ relation, tasks }: { relation: RelationView | undefined; ta
   );
 }
 
+const DECISION_BOXES: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "補資訊", "待決定"];
+
 // 跳轉的目標都是主欄區塊的外框 id（前綴 detail-，不跟首頁的錨點撞名）。
 const JUMPS: JumpItem[] = [
   { id: "detail-now", label: "現在" },
@@ -92,7 +96,10 @@ export function DetailPage({
   onSpecDone = reloadPage,
   initialStation,
   glossary = { phase: "idle" },
+  repo = "",
 }: {
+  // Console.repo。左欄「讀不到的卡」的 GitHub 連結用。
+  repo?: string;
   glossary?: GlossaryState;
   // 路由給的編號。不是正整數就是 null。
   number: number | null;
@@ -112,15 +119,55 @@ export function DetailPage({
       </article>
     );
   }
+  const nowBlock = (
+    <div id="detail-now">
+      <Now task={task} spec={spec} onSpecDone={onSpecDone} />
+    </div>
+  );
+  if (task.place !== null && DECISION_BOXES.includes(task.place.box)) {
+    return (
+      <article className="detail" data-detail={task.number}>
+        <Top task={task} now={now} />
+        <JumpBar items={JUMPS} />
+        <DecisionLayout
+          left={<RelatedColumn task={task} relation={relation} tasks={tasks} repo={repo} />}
+          middle={
+            <>
+              <div id="detail-walked">
+                <Walked line={task.line} />
+              </div>
+              <div id="detail-timeline">
+                <Timeline task={task} />
+              </div>
+              <div id="detail-stations">
+                <StationTabs task={task} {...(initialStation ? { initial: initialStation } : {})} />
+              </div>
+              <div id="detail-pull">
+                <PullCard pulls={task.pulls} />
+              </div>
+              <div id="detail-body">
+                <TaskBody body={task.body} />
+              </div>
+              <div id="detail-container">
+                <ContainerSlot task={task} />
+              </div>
+              <TaskSummary task={task} />
+              <Relations relation={relation} tasks={tasks} />
+              <FactoryPanel task={task} glossary={glossary} />
+            </>
+          }
+          right={nowBlock}
+        />
+      </article>
+    );
+  }
   return (
     <article className="detail" data-detail={task.number}>
       <Top task={task} now={now} />
       <JumpBar items={JUMPS} />
       <div className="detail-columns">
         <div className="detail-main" data-column="main">
-          <div id="detail-now">
-            <Now task={task} spec={spec} onSpecDone={onSpecDone} />
-          </div>
+          {nowBlock}
           <div id="detail-walked">
             <Walked line={task.line} />
           </div>
