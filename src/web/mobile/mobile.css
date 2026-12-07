@@ -96,6 +96,44 @@
   min-height: 120px;
 }
 
+.m-spec-head h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.m-steps {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.m-doc-text {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.m-decide textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+}
+
+.m-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.m-actions button {
+  justify-content: center;
+}
+
+.m-hint {
+  font-size: 13px;
+}
+
 .m-nav {
   display: grid;
   grid-template-columns: 1fr;

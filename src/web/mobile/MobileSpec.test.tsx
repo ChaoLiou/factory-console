@@ -1,0 +1,238 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Relations, SpecFeature, Task } from "../../shared/model.ts";
+import { DOC_STALE } from "../../shared/model.ts";
+import type { RelationsState } from "../relations/useRelations.ts";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { TestShell } from "../testing.tsx";
+import { MobileSpec } from "./MobileSpec.tsx";
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+});
+
+function feature(over: Partial<SpecFeature> = {}, approvals?: Record<string, { generated: boolean; approved: boolean }>): SpecFeature {
+  const a = approvals ?? {
+    requirements: { generated: true, approved: true },
+    design: { generated: true, approved: false },
+    tasks: { generated: false, approved: false },
+  };
+  return {
+    name: "console",
+    issue: 7,
+    spec_json: { content: JSON.stringify({ approvals: a }), sha: "SJ" },
+    files: {
+      "requirements.md": { content: "需求全文", sha: "R1" },
+      "design.md": { content: "設計全文 <b>不是 HTML</b>", sha: "D1" },
+    },
+    ...over,
+  };
+}
+
+const task = { number: 7, title: "很長的標題" + "字".repeat(100) } as unknown as Task;
+const relOk: Relations = { status: "ok", parent: 3, children: [8], blocked_by: [4], blocks: [9], mentioned_by: [] };
+const stateOf = (r: Relations | null): RelationsState =>
+  r === null ? { phase: "loading" } : r.status === "no-credential" ? { phase: "loaded", status: "no-credential", relations: {} } : { phase: "loaded", status: "ok", relations: { 7: r } };
+
+interface Call {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
+// GET 回 feature，POST 回 post。
+function stubFetch(f: SpecFeature | "fail", post: () => Promise<Response> | Response) {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (method === "POST") return post();
+      if (f === "fail") return new Response("x", { status: 404 });
+      return new Response(JSON.stringify(f), { status: 200 });
+    }),
+  );
+  return calls;
+}
+
+const json = (b: unknown, status = 200): Response => new Response(JSON.stringify(b), { status });
+
+async function mount(rel: Relations | null = relOk): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createTestRoot(host);
+  await act(async () => {
+    root.render(
+      <TestShell>
+        <MobileSpec name="console" tasks={[task]} relations={stateOf(rel)} />
+      </TestShell>,
+    );
+  });
+  return host;
+}
+
+const btn = (h: HTMLElement, text: string): HTMLButtonElement | undefined => [...h.querySelectorAll("button")].find((b) => b.textContent === text);
+const type = async (el: HTMLTextAreaElement, v: string): Promise<void> => {
+  await act(async () => {
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    set.call(el, v);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const click = async (el: HTMLElement): Promise<void> => {
+  await act(async () => {
+    el.click();
+  });
+};
+
+describe("手機規格關卡", () => {
+  it("顯示編號、標題、這一道、三道狀態、字數；全文是純文字且在核准按鈕之前", async () => {
+    stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    expect(host.textContent).toContain("#7");
+    expect(host.textContent).toContain(task.title);
+    expect(host.textContent).toContain("design");
+    const doc = host.querySelector("[data-testid='doc']") as HTMLElement;
+    expect(doc.textContent).toBe("設計全文 <b>不是 HTML</b>");
+    expect(doc.querySelector("b")).toBeNull();
+    expect(host.textContent).toContain(`${"設計全文 <b>不是 HTML</b>".length} 字`);
+    const steps = [...host.querySelectorAll("[data-testid='steps'] p")].map((l) => l.textContent);
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toContain("已核准");
+    const approve = btn(host, "核准")!;
+    expect(doc.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("關聯預設收起；展開列出父、子、擋住它的、它擋住的", async () => {
+    stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    const d = host.querySelector("details") as HTMLDetailsElement;
+    expect(d.open).toBe(false);
+    for (const t of ["父任務", "#3", "子任務", "#8", "被擋住", "#4", "擋住", "#9"]) expect(d.textContent).toContain(t);
+  });
+
+  it("關聯不是 ok：寫沒有憑證或讀不到，不列清單", async () => {
+    stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount({ ...relOk, status: "no-credential" });
+    expect(host.textContent).toContain("沒有憑證");
+    expect(host.querySelector("[data-testid='relation-list']")).toBeNull();
+    document.body.innerHTML = "";
+    const h2 = await mount({ status: "unreadable", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], reason: "壞了" });
+    expect(h2.textContent).toContain("讀不到");
+    expect(h2.querySelector("[data-testid='relation-list']")).toBeNull();
+  });
+
+  it("原因空時退回停用並提示；填了就可以按", async () => {
+    stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    expect(btn(host, "退回")!.disabled).toBe(true);
+    expect(host.textContent).toContain("退回要填原因");
+    await type(host.querySelector("textarea")!, "  ");
+    expect(btn(host, "退回")!.disabled).toBe(true);
+    await type(host.querySelector("textarea")!, "不清楚");
+    expect(btn(host, "退回")!.disabled).toBe(false);
+  });
+
+  it("核准的請求只有 gate、sha、doc_sha", async () => {
+    const calls = stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    await click(btn(host, "核准")!);
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(post.url).toBe("/api/specs/console/approve");
+    expect(post.body).toEqual({ gate: "design", sha: "SJ", doc_sha: "D1" });
+  });
+
+  it("退回的請求多一個 reason", async () => {
+    const calls = stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    await type(host.querySelector("textarea")!, "不清楚");
+    await click(btn(host, "退回")!);
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(post.url).toBe("/api/specs/console/return");
+    expect(post.body).toEqual({ gate: "design", sha: "SJ", doc_sha: "D1", reason: "不清楚" });
+  });
+
+  it("送出中兩顆都停用", async () => {
+    let release: (r: Response) => void = () => {};
+    stubFetch(feature(), () => new Promise<Response>((res) => (release = res)));
+    const host = await mount();
+    await type(host.querySelector("textarea")!, "不清楚");
+    await click(btn(host, "核准")!);
+    expect(btn(host, "核准")!.disabled).toBe(true);
+    expect(btn(host, "退回")!.disabled).toBe(true);
+    await act(async () => {
+      release(json({ ok: true }));
+    });
+  });
+
+  it("失敗：畫面有 GitHub 原文，沒有成功字樣，按鈕還在", async () => {
+    stubFetch(feature(), () => json({ ok: false, error: "GitHub 回 422 Validation Failed" }, 422));
+    const host = await mount();
+    await click(btn(host, "核准")!);
+    expect(host.textContent).toContain("GitHub 回 422 Validation Failed");
+    expect(host.textContent).not.toContain("成功");
+    expect(btn(host, "核准")).toBeDefined();
+  });
+
+  it("成功：有成功字樣與回等你決定的連結", async () => {
+    stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    await click(btn(host, "核准")!);
+    expect(host.textContent).toContain("成功");
+    expect(host.querySelector("a[href='#/m']")).not.toBeNull();
+    expect(btn(host, "核准")).toBeUndefined();
+  });
+
+  it("文件被改過：重新載入那一道，並請廠主重讀", async () => {
+    const calls = stubFetch(feature(), () => json({ ok: false, error: DOC_STALE }, 409));
+    const host = await mount();
+    const before = calls.filter((c) => c.method === "GET").length;
+    await click(btn(host, "核准")!);
+    expect(calls.filter((c) => c.method === "GET").length).toBe(before + 1);
+    expect(host.textContent).toContain("重讀");
+    expect(host.textContent).not.toContain("成功");
+  });
+
+  it("全文讀不到：寫讀不到，沒有按鈕", async () => {
+    const f = feature();
+    delete f.files["design.md"];
+    stubFetch(f, () => json({ ok: true }));
+    const host = await mount();
+    expect(host.textContent).toContain("讀不到");
+    expect(host.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("整個功能讀不到：寫讀不到，沒有按鈕", async () => {
+    stubFetch("fail", () => json({ ok: true }));
+    const host = await mount();
+    expect(host.textContent).toContain("讀不到");
+    expect(host.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("沒有任何一道可核准：寫現在沒有要核准的，附連結，沒有按鈕", async () => {
+    const all = { requirements: { generated: true, approved: true }, design: { generated: true, approved: true }, tasks: { generated: true, approved: true } };
+    stubFetch(feature({}, all), () => json({ ok: true }));
+    const host = await mount();
+    expect(host.textContent).toContain("這一筆現在沒有要核准的");
+    expect(host.querySelector("a[href='#/m']")).not.toBeNull();
+    expect(host.querySelectorAll("button")).toHaveLength(0);
+  });
+});

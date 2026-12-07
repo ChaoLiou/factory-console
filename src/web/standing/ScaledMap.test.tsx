@@ -221,6 +221,7 @@ describe("右欄高度與捲動（5.2）", () => {
       label_events: [],
       place: { box: "審查關卡", state: "waiting", since: "2026-01-10T11:00:00Z" },
       pulls: [],
+      severity: { level: null, labels: [], conflict: false },
     })) as unknown as Task[];
     const host = document.createElement("div");
     document.body.appendChild(host);
