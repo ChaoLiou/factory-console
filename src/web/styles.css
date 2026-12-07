@@ -27,6 +27,41 @@
   height: 240px;
 }
 
+/* 導覽與麵包屑。容許換行，長字換行，不出現橫向捲動。 */
+.nav-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+.main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  overflow-wrap: anywhere;
+}
+.main-nav-item.current {
+  font-weight: 700;
+  background: var(--mantine-color-default-hover);
+}
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.breadcrumb li {
+  min-width: 0;
+}
+.breadcrumb li + li::before {
+  content: "/";
+  margin-right: 0.5rem;
+}
+
 /* 產品產線圖的顏色。六個變數，亮暗各一組。
    亮是預設，暗在 Mantine 設在根元素上的屬性底下。 */
 :root {
