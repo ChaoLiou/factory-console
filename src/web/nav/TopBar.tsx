@@ -39,8 +39,8 @@ export interface PollView {
   stale: Stale | null;
 }
 
-// 頂端一條，每一頁同一條（包括讀取中）。七樣依序：標題、主導覽、repo、憑證標記、更新時間、跑派工、開新任務；
-// 亮暗切換在最右邊。面板在它下面展開，同一時間只開一個。
+// 頂端一條，每一頁同一條（包括讀取中）。依序：標題、主導覽、repo 位置（先放 repo、憑證標記、更新時間）、
+// 靠右的跑派工、開新任務、亮暗位置。面板在它下面展開，同一時間只開一個。
 // info 是 null（還沒讀到 Console）時，repo 與更新時間寫「還沒有資料」。
 // poll 只有首頁給：更新時間用 UpdatedAt（有重讀間隔）；其他頁不重讀，只寫「HH:MM 更新」。
 export function TopBar({
@@ -75,13 +75,15 @@ export function TopBar({
         <div data-top="nav">
           <MainNav current={v.current} tasks={tasks} />
         </div>
-        <span className="repo" data-top="repo">
-          {info === null ? NO_DATA : info.repo}
-        </span>
-        <span className={info !== null && !info.has_credential ? "no-credential" : "has-credential"} data-top="credential">
-          {info === null ? NO_DATA : info.has_credential ? HAS_CREDENTIAL : NO_CREDENTIAL}
-        </span>
-        <span data-top="updated">{updated}</span>
+        <div className="top-repo-slot" data-top="repo-slot">
+          <span className="repo" data-top="repo">
+            {info === null ? NO_DATA : info.repo}
+          </span>
+          <span className={info !== null && !info.has_credential ? "no-credential" : "has-credential"} data-top="credential">
+            {info === null ? NO_DATA : info.has_credential ? HAS_CREDENTIAL : NO_CREDENTIAL}
+          </span>
+          <span data-top="updated">{updated}</span>
+        </div>
         <span data-top="dispatch">
           <DispatchTrigger
             running={dispatch.run?.running ?? false}

@@ -6,8 +6,8 @@
 
 每一塊合併後 CI 仍綠。這一筆沒有新的初始資料，也沒有要改 `.factory/` 的零件。
 
-- [ ] 1. 頂端外框
-- [ ] 1.1 TopBar 重排成一條 nav bar
+- [x] 1. 頂端外框
+- [x] 1.1 TopBar 重排成一條 nav bar
   - 在 `src/web/nav/TopBar.tsx` 把頂端排成：標題、主導覽、repo、（靠右）跑派工、開新任務、亮暗。repo 與亮暗各留一個位置，裡面先放現在的東西（repo 文字與憑證、更新時間、`ColorSwitch`），不在這一塊換掉它們
   - 在 `src/web/styles.css` 改 `.top-bar`、`.main-nav*`、`.nav-count`：固定一列高度、窄了換行不橫向捲動、現在這一頁用字重加底線、筆數標用橘色圓角底、亮暗兩色對比足夠
   - `src/web/nav/NavBar.tsx` 只動 class，不動 `items` 的格子與連結
