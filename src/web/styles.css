@@ -569,11 +569,16 @@
 }
 .decision-right button,
 .decision-right .mantine-Button-root {
+  --button-height: auto;
   max-width: 100%;
   height: auto;
+  min-height: 2.25rem;
   white-space: normal;
 }
+.decision-right .mantine-Button-inner,
 .decision-right .mantine-Button-label {
+  height: auto;
+  overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
 }

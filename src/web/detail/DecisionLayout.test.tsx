@@ -68,6 +68,17 @@ describe("DecisionLayout 元件", () => {
     expect(css).toMatch(/@media[^{]*max-width[^{]*\{[^@]*\.decision-layout\s*\{[^}]*grid-template-areas:\s*"right"\s*"left"\s*"middle"/);
     expect(css).toMatch(/\.decision-slot-alert:empty\s*\{[^}]*display:\s*none/);
   });
+  it("styles.css：右欄按鈕與內層 label 不被固定高度裁掉", () => {
+    expect(css).toMatch(/\.decision-right button[^{]*\{[^}]*--button-height:\s*auto[^}]*min-height:/);
+    expect(css).toMatch(/\.decision-right button[^{]*\{[^}]*height:\s*auto/);
+    for (const part of ["inner", "label"]) {
+      const re = new RegExp(`\\.decision-right \\.mantine-Button-${part}[^{]*\\{[^}]*\\}`);
+      const rule = css.match(re)?.[0] ?? "";
+      expect(rule, part).toMatch(/height:\s*auto/);
+      expect(rule, part).toMatch(/overflow:\s*visible/);
+      expect(rule, part).toMatch(/white-space:\s*normal/);
+    }
+  });
   it("styles.css：三欄 min-width: 0、證據圖片不超欄、右欄按鈕換行、commit 單行、左欄卡片有間距", () => {
     for (const col of ["left", "middle", "right"]) {
       expect(css).toMatch(new RegExp(`\\.decision-${col}\\s*\\{[^}]*min-width:\\s*0`));
