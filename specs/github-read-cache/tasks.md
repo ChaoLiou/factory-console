@@ -12,8 +12,10 @@
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 2.4, 2.5, 2.6_
   - _Boundary: A 請求層_
 
-- [ ] 2. B 分類快取層
-- [ ] 2.1 包住 `ReadSource` 的三類快取
+- [x] 2. B 分類快取層
+- [x] 2.1 包住 `ReadSource` 的三類快取
+  _偏離原計畫：`ReadSource` 的 `readEvidence(number, path)` 拿不到 blob 的 sha，包在外面的這一層看不到，所以證據檔案內容沒有快取，維持每次讀線上。規格檔內容依 sha 快取是靠 `listSpecFilesLight(known)` 把已存的 sha 傳進去。_
+  _偏離原計畫：(i) 讀成「refresh 之後 `inner` 丟錯，原樣丟出（畫面才看得到失敗原文），舊的留著，標記還在所以下一次讀還是再試」，沒有把舊內容當成功回傳。_
   - 新增 `src/server/source/cached.ts`，匯出 `createCachedSource(inner, now)`，回 `ReadSource & CacheControl`；`types.ts` 加 `CacheControl` 型別，`ReadSource` 本身不改
   - 照 design 第 6 節 B 的表：任務清單、PR 清單、開著的任務與 PR 的細節不快取；關掉的任務的時間線與關係依編號、關掉的 PR 的細節依編號與 `updated_at`、規格檔與證據的 blob 依 sha 快取；規格目錄樹與預設分支依 `TREE_TTL_MS`（預設 5 分鐘）快取
   - `listTasks` 每次讀線上並記下每一筆的 `state`；某一筆變成 open 就丟它的時間線與關係的快取；清單裡沒有那一筆或是 open，`getTimeline`、`getRelations` 讀線上且不存
