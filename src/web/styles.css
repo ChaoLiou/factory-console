@@ -437,6 +437,10 @@
   font-size: 12px;
   color: #ffffff;
 }
+.state-glyph svg {
+  width: 70%;
+  height: 70%;
+}
 .state-icon.running .state-glyph {
   background: var(--line-current);
 }

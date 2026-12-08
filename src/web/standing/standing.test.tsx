@@ -236,7 +236,8 @@ describe("StatusRow", () => {
   it("每一格有圖示字元加文字；等你決定那一格的 class 與其他格不同", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     for (const c of host.querySelectorAll("[data-cell]")) {
-      expect(c.querySelector(".state-glyph, .cell-glyph")?.textContent?.length).toBeGreaterThan(0);
+      const g = c.querySelector(".state-glyph, .cell-glyph");
+      expect(g?.querySelector("svg") != null || (g?.textContent?.length ?? 0) > 0).toBe(true);
       expect(c.textContent?.length).toBeGreaterThan(3);
     }
     expect(cell(host, "waiting").className).not.toBe(cell(host, "running").className);

@@ -11,8 +11,8 @@
   - _Requirements: 8.2, 8.3_
   - _Boundary: 極端初始資料_
 
-- [ ] 2. 狀態圖示 SVG
-- [ ] 2.1 `StateIcon` 三個圖示改成內嵌 SVG
+- [x] 2. 狀態圖示 SVG
+- [x] 2.1 `StateIcon` 三個圖示改成內嵌 SVG
   - `src/web/state/StateIcon.tsx` 的 `LOOK` 改成 SVG path：工人跑中三角形、等廠主人形、排隊時鐘，24 格 viewBox、`currentColor`
   - `aria-label`、`title`、`state-text` 保留
   - 更新 `state.test.tsx` 與其他斷言 emoji 字元的測試
