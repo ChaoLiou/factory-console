@@ -35,7 +35,7 @@ export function Header({ task, now, pager = null }: { task: Task; now: string; p
         </div>
         <div className="decide-header-side">
           {pager}
-          <a href={`#/task/${task.number}`} className="decide-history-link">完整歷史 →</a>
+          <a href={`#/task/${task.number}`} className="decide-history-link">任務詳情 →</a>
         </div>
       </div>
       <Walked line={task.line} />
