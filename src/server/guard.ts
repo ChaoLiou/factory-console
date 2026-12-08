@@ -15,7 +15,7 @@ export function securityHeaders(): MiddlewareHandler {
 }
 
 // Host 必須是 127.0.0.1:<埠> 或 localhost:<埠>。擋 DNS rebinding。
-// Origin 必須是同一組，沒有也拒絕，只套在 POST。擋跨站請求。
+// Origin 有帶就必須是同一組，所有方法都套。POST 沒帶也拒絕。擋跨站請求。
 // Content-Type 必須是 application/json，只套在 POST。逼瀏覽器先送 preflight，而 server 不回 CORS，preflight 一定失敗。
 //
 // 區網模式（lan 有給）才多三道：對端位址要在私有網段或本機、Host 與 Origin 多收區網位址、
@@ -39,9 +39,11 @@ export function guard(port: number, lan?: LanGuard): MiddlewareHandler {
     const host = c.req.header("Host");
     if (!host || !hosts.has(host)) return c.text("Host 不對", 403);
 
+    const origin = c.req.header("Origin");
+    if (origin !== undefined && !origins.has(origin)) return c.text("Origin 不對", 403);
+
     if (c.req.method === "POST") {
-      const origin = c.req.header("Origin");
-      if (!origin || !origins.has(origin)) return c.text("Origin 不對", 403);
+      if (origin === undefined) return c.text("Origin 不對", 403);
       const type = (c.req.header("Content-Type") ?? "").split(";")[0]!.trim().toLowerCase();
       if (type !== "application/json") return c.text("內容型別必須是 application/json", 415);
     }
