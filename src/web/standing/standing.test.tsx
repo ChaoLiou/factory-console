@@ -183,12 +183,36 @@ describe("WaitingList", () => {
     expect(host.querySelector("b")).toBeNull();
   });
 
-  it("沒有任務在等：寫「沒有任務在等你」，欄不是空的；標題與副標題兩行", async () => {
+  it("沒有任務在等：寫「無」，不寫舊句；標題與副標題兩行", async () => {
     const host = await mount(<WaitingList tasks={[]} now={NOW} />);
-    expect(host.textContent).toContain("沒有任務在等你");
+    expect(host.querySelector(".waiting-empty")?.textContent).toBe("無");
+    expect(host.textContent).not.toContain("沒有任務在等你");
     expect(host.querySelector("[data-card]")).toBeNull();
     expect(host.querySelector(".heading-title")?.textContent).toBe("等你決定");
     expect(host.querySelector(".heading-sub")?.textContent).toContain("0 筆");
+  });
+
+  it("有任務在等：沒有 .waiting-empty", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    expect(host.querySelector(".waiting-empty")).toBeNull();
+  });
+
+  it("有任務與沒有任務兩種都渲染 .waiting-col", async () => {
+    const a = await mount(<WaitingList tasks={[]} now={NOW} />);
+    expect(a.querySelector(".waiting-col")).not.toBeNull();
+    document.body.innerHTML = "";
+    const b = await mount(<WaitingList tasks={sample} now={NOW} />);
+    expect(b.querySelector(".waiting-col")).not.toBeNull();
+  });
+
+  it("styles.css：右欄有框線與內距，捲動、min-width、窄螢幕上限都還在", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.waiting-col\s*\{[^}]*border:\s*2px solid var\(--map-waiting-border\)/);
+    expect(css).toMatch(/\.waiting-col\s*\{[^}]*border-radius:/);
+    expect(css).toMatch(/\.waiting-col\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.waiting-scroll\s*\{[^}]*padding:/);
+    expect(css).toMatch(/\.waiting-scroll\s*\{[^}]*overflow-y:\s*auto/);
+    expect(css).toMatch(/@media[^{]*max-width:\s*1099px[^{]*\{[^@]*\.waiting-col\s*\{[^}]*max-height:\s*50vh/);
   });
 
   it("styles.css：卡內 overflow-wrap: anywhere，欄 min-width: 0", () => {
