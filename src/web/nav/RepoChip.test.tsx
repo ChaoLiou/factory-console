@@ -189,7 +189,7 @@ describe("RepoChip 浮層內容", () => {
     expect(button(h).textContent).toBe("o/r");
     expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
     await act(async () => button(h).click());
-    expect(pop(h)!.textContent).toContain("⚠ 讀不到，顯示的是 03:20 UTC 的資料");
+    expect(pop(h)!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
   });
 
   it("info 是 null：浮層三欄都寫「還沒有資料」", async () => {

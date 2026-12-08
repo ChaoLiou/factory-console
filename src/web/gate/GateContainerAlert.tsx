@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { gateAlerts, type GateAlert } from "../../shared/gate-alert.ts";
 import type { Task } from "../../shared/model.ts";
 import { ContainerCard } from "../detail/ContainerCard.tsx";
+import { Icon } from "../icons/Icon.tsx";
+import { Failed, Refresh, Warn } from "../icons/index.ts";
 import { useContainers, type ContainersState } from "../detail/useContainers.ts";
 
 const KIND_TEXT: Record<GateAlert["kind"], string> = {
@@ -14,12 +16,12 @@ const label = (a: GateAlert): string => (a.kind === "round-failed" ? `第 ${a.ro
 
 // 每一種狀況一行：圖示與文字都不同，不只靠顏色。
 function AlertRow({ alert: a }: { alert: GateAlert }): ReactNode {
-  const glyph = a.kind === "container-failed" ? "✕" : a.kind === "docker-unreadable" ? "!" : "↻";
+  const glyph = a.kind === "container-failed" ? Failed : a.kind === "docker-unreadable" ? Warn : Refresh;
   return (
     <div className="container-row gate-alert-row" data-alert-kind={a.kind}>
       <span className="container-icon bad">
-        <span className="container-glyph" aria-hidden="true">
-          {glyph}
+        <span className="container-glyph">
+          <Icon of={glyph} />
         </span>
       </span>
       <div>
@@ -47,7 +49,7 @@ export function GateContainerAlertView({ task, state }: { task: Task; state: Con
   return (
     <section className="gate-alert" aria-label="容器有狀況">
       <h3 className="gate-alert-title">
-        <span aria-hidden="true">✕ </span>容器有狀況
+        <Icon of={Failed} /> 容器有狀況
       </h3>
       <p className="gate-alert-sub">{alerts.map(label).join("、")}</p>
       <p className="container-source">來自 Docker，不是 GitHub</p>

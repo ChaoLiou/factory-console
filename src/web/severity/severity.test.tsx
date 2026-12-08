@@ -84,6 +84,19 @@ describe("SeverityBadge", () => {
     expect(texts[4]).toContain("還沒分級");
   });
 
+  it("重大、重要、還沒分級各畫一個不同的圖示；留意與一般沒有圖示", async () => {
+    const icon = async (l: SeverityLevel | null): Promise<string | undefined> => {
+      document.body.innerHTML = "";
+      const host = await mount(<SeverityBadge severity={sev(l)} />);
+      return host.querySelector(".sev svg.tabler-icon")?.getAttribute("class") ?? undefined;
+    };
+    const set = new Set([await icon("major"), await icon("important"), await icon(null)]);
+    expect(set.size).toBe(3);
+    expect(set.has(undefined)).toBe(false);
+    expect(await icon("notice")).toBeUndefined();
+    expect(await icon("normal")).toBeUndefined();
+  });
+
   it("null 與 normal 的文字與 class 都不同", async () => {
     const a = (await mount(<SeverityBadge severity={sev("normal")} />)).querySelector(".sev")!;
     const an = { t: a.textContent, c: a.className };
@@ -189,7 +202,8 @@ describe("TaskLink 與產線圖", () => {
   it("產線圖：各框的任務卡都帶等級符號", async () => {
     const host = await mount(<PipelineMap tasks={[task(1, "major", { box: "實作", state: "running" }), task(2, null, { box: "實作", state: "queued" })]} now={NOW} onPick={() => {}} />);
     const chips = [...host.querySelectorAll("[data-box='實作'] .map-card")];
-    expect(chips.map((c) => c.querySelector(".mc-sev")?.textContent)).toEqual(["▲", "?"]);
+    expect(chips.map((c) => c.querySelector(".mc-sev svg.tabler-icon")?.getAttribute("class")?.includes("filled"))).toEqual([true, false]);
+    expect(chips.map((c) => c.querySelector(".mc-sev")?.getAttribute("data-severity"))).toEqual(["major", "unrated"]);
   });
 
   it("styles.css：標示不縮，標題可縮", () => {

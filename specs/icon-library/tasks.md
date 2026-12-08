@@ -65,13 +65,14 @@
   - _Requirements: 2.1, 2.4, 5.1_
   - _Boundary: 主題選單與任務狀態圖示_
 
-- [ ] 4. 等級與警示
-- [ ] 4.1 等級
+- [x] 4. 等級與警示
+- [x] 4.1 等級
   - `MapCard.tsx`、`SeverityBadge.tsx` 的 `MARK` 換成 `SeverityMajor`、`SeverityImportant`、`SeverityUnrated`
   - 可觀察完成狀態：測試中 `major`、`important`、`unrated` 三種各渲染一個圖示，三個彼此的 Tabler 類別名不同；`notice`、`normal` 沒有圖示；`mc-sev` 的 `data-severity` 不變；`MapCard.tsx`、`SeverityBadge.tsx` 沒有 ▲ △ ?（作為符號）
   - _Requirements: 3.1, 3.2_
   - _Boundary: 等級與警示_
-- [ ] 4.2 警示、被擋、失敗、重新整理
+- [x] 4.2 警示、被擋、失敗、重新整理
+  - _偏離原計畫：`RelatedCard` 的 ↑ ↓ 也換成 `Parent`、`Child`（它在這一塊的清單裡，守門不放過）；`StaleBanner` 副標題補畫 `Warn`，不然 `staleText()` 拿掉 ⚠ 之後橫幅只剩文字；`SeverityBadge` 的「留意」原本有 ▲，依 4.1 改成沒有圖示。_
   - `StatusRow`、`LoadGapBanner`、`UpdatedAt`、`GateContainerAlert`、`RelatedCard`、`RelatedColumn` 的 ⚠ ⛔ ✕ ↻ ! 換成 `Warn`、`Blocked`、`Failed`、`Refresh`
   - `staleText()` 只回傳文字，圖示由呼叫端畫；`LoadGapBanner` 同理
   - 可觀察完成狀態：測試中上述每一處都是一個圖示加原本的字；旁邊有字的圖示 `aria-hidden="true"`；`GateContainerAlert` 的三種 `kind`（`container-failed`、`docker-unreadable`、其他）各畫不同的圖示；`staleText(at)` 的回傳字串不以 ⚠ 開頭
