@@ -37,8 +37,9 @@
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 5.1, 5.2, 5.3_
   - _Boundary: 亮暗下拉_
 
-- [ ] 4. 現況同大
-- [ ] 4.1 StatusRow 五格等寬等高
+- [x] 4. 現況同大
+- [x] 4.1 StatusRow 五格等寬等高
+  - _偏離原計畫：五格原本就都帶共用的 `stat-cell`，所以 `StatusRow.tsx` 不用改；同大只靠 `styles.css` 的格線，測試鎖住 `stat-cell`。_
   - 在 `src/web/styles.css` 把 `.map-stats-row` 改成格線，五格同欄寬，同列同高；窄了換行不橫向捲動
   - `src/web/standing/StatusRow.tsx` 只加格子共用的 class，不動內容、筆數算法與外框 class
   - 保留等你決定的橘色 2px 粗框、重大的紫色 3px 粗框、異常的紅色 3px 虛線框
