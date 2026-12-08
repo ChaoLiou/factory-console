@@ -84,7 +84,7 @@ describe("App 接上 useLoad", () => {
     stubLoad([{ type: "ready", info, tasks: [] }, { type: "relations", body: { status: "ok", relations: {} } }]);
     const host = await mount();
     expect(host.querySelector(".loading-screen")).toBeNull();
-    expect(host.textContent).toContain("產品產線");
+    expect(host.textContent).toContain("產線圖");
   });
 
   const doneLate = (["specs", "traces", "relations"] as const).map((key) => ({ type: "done", key, total: null }) as LoadEvent);
@@ -106,7 +106,7 @@ describe("App 接上 useLoad", () => {
     stubLoad([{ type: "ready", info, tasks: [] }, { type: "run", key: "specs" }]);
     const host = await mount();
     expect(host.querySelector(".loading-screen")).toBeNull();
-    expect(host.textContent).toContain("產品產線");
+    expect(host.textContent).toContain("產線圖");
   });
 
   it("非首頁、不擋類 fail：留在讀取畫面，原因原文", async () => {
@@ -162,7 +162,7 @@ describe("App 接上 useLoad", () => {
       stubOpenLoad([...ready, { type: "run", key: "specs" }, { type: "run", key: "traces" }, { type: "run", key: "relations" }]);
       const host = await mount();
       expect(host.querySelector(".loading-screen")).toBeNull();
-      expect(host.textContent).toContain("產品產線");
+      expect(host.textContent).toContain("產線圖");
     });
 
     it("五，規格頁、traces 還在讀但 specs 已 done：直接畫規格頁", async () => {
@@ -216,7 +216,7 @@ describe("App 接上 useLoad", () => {
       stubLoad([...ready, { type: "fail", key: "specs", reason: "壞了" }]);
       const host = await mount();
       expect(host.querySelector(".loading-screen")).toBeNull();
-      expect(host.textContent).toContain("產品產線");
+      expect(host.textContent).toContain("產線圖");
     });
   });
 
@@ -227,11 +227,11 @@ describe("App 接上 useLoad", () => {
     const cases: { name: string; hash: string; events: LoadEvent[]; open?: boolean; current: string | null }[] = [
       { name: "產線", hash: "", events: [...ready, ...doneAll], current: "產線" },
       { name: "已完成", hash: "#/done", events: [...ready, ...doneAll], current: "已完成" },
-      { name: "規格列表", hash: "#/specs", events: [...ready, ...doneAll], current: "規格" },
-      { name: "規格內頁", hash: "#/specs/alpha", events: [...ready, ...doneAll], current: "規格" },
-      { name: "決定頁", hash: "#/decide/99999", events: [...ready, ...doneAll], current: "等你決定" },
+      { name: "規格列表", hash: "#/specs", events: [...ready, ...doneAll], current: "規格書" },
+      { name: "規格內頁", hash: "#/specs/alpha", events: [...ready, ...doneAll], current: "規格書" },
+      { name: "決定頁", hash: "#/decide/99999", events: [...ready, ...doneAll], current: "待決定" },
       { name: "找不到任務", hash: "#/task/99999", events: [...ready, ...doneAll], current: null },
-      { name: "內容區讀取中", hash: "#/specs", events: [...ready, { type: "run", key: "specs" }], open: true, current: "規格" },
+      { name: "內容區讀取中", hash: "#/specs", events: [...ready, { type: "run", key: "specs" }], open: true, current: "規格書" },
     ];
     for (const c of cases) {
       it(`${c.name}：有主導覽，aria-current 對`, async () => {
@@ -272,7 +272,7 @@ describe("App 接上 useLoad", () => {
     const host = await mount();
     expect(host.querySelector(".loading-screen")).not.toBeNull();
     expect(host.textContent).toContain("找不到讀取來源");
-    expect(host.textContent).not.toContain("產品產線");
+    expect(host.textContent).not.toContain("產線圖");
   });
 
   describe("首頁標示「有資料沒讀到」", () => {

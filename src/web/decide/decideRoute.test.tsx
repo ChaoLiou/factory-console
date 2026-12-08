@@ -143,7 +143,7 @@ describe("App 的 decide 路由", () => {
 
 describe("不帶編號的決定頁", () => {
   const navHref = (host: HTMLElement): string | null =>
-    [...host.querySelectorAll<HTMLAnchorElement>('nav[aria-label="主導覽"] a')].find((a) => a.textContent?.includes("等你決定"))?.getAttribute("href") ?? null;
+    [...host.querySelectorAll<HTMLAnchorElement>('nav[aria-label="主導覽"] a')].find((a) => a.textContent?.includes("待決定"))?.getAttribute("href") ?? null;
 
   for (const hash of ["#/decide", "#/decide/"]) {
     it(`${hash}：隊列不空，畫等最久那一筆並換網址，不新增歷史、不打 API`, async () => {

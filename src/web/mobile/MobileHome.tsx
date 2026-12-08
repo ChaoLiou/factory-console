@@ -54,16 +54,16 @@ export function MobileHome({
 }): ReactNode {
   if (failure !== null) {
     return (
-      <section aria-label="等你決定">
+      <section aria-label="待決定">
         <p role="alert">讀取失敗：{failure}</p>
       </section>
     );
   }
   if (tasks === null) return <p>讀取中</p>;
   const list = waitingCards(tasks);
-  if (list.length === 0) return <p>沒有等你決定的</p>;
+  if (list.length === 0) return <p>沒有待決定的</p>;
   return (
-    <section aria-label="等你決定">
+    <section aria-label="待決定">
       {list.map((t) => {
         const r = resolve(t, specs);
         const since = t.place?.since ?? null;
@@ -82,7 +82,7 @@ export function MobileHome({
               <p className="m-card-desktop">回電腦做</p>
             ) : (
               <a className="m-card-go" href={r.href}>
-                處理
+                決定
               </a>
             )}
           </article>

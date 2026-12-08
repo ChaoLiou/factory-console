@@ -57,7 +57,7 @@ export function TopBar({
         </span>
         <span data-top="new-task">
           <Button type="button" aria-expanded={open === "new-task"} onClick={() => toggle("new-task")}>
-            開新任務
+            新任務
           </Button>
         </span>
         <span data-top="color">

@@ -115,6 +115,9 @@ export function loadUrl(search: string): string {
   const parts: string[] = [];
   if (keep.length > 0) parts.push(`seed-fail=${keep.join(",")}`);
   if (params.get("seed-severity") === "no-major") parts.push("seed-severity=no-major");
+  // seed-board 只放行 empty、bottom-empty（specs/pipeline-map-empty-width/design.md 6.1）。
+  const board = params.get("seed-board");
+  if (board === "empty" || board === "bottom-empty") parts.push(`seed-board=${board}`);
   return parts.length === 0 ? "/api/load" : `/api/load?${parts.join("&")}`;
 }
 

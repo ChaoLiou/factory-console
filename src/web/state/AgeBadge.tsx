@@ -16,10 +16,10 @@ export function ageOf(now: string, since: string | null): { tone: AgeTone; text:
   if (ms >= DAY) {
     const days = Math.floor(ms / DAY);
     const hours = Math.floor((ms % DAY) / HOUR);
-    return { tone, text: hours === 0 ? `等了 ${days} 天` : `等了 ${days} 天 ${hours} 小時` };
+    return { tone, text: hours === 0 ? `已等 ${days} 天` : `已等 ${days} 天 ${hours} 小時` };
   }
-  if (ms >= HOUR) return { tone, text: `等了 ${Math.floor(ms / HOUR)} 小時` };
-  return { tone, text: `等了 ${Math.floor(ms / 60_000)} 分鐘` };
+  if (ms >= HOUR) return { tone, text: `已等 ${Math.floor(ms / HOUR)} 小時` };
+  return { tone, text: `已等 ${Math.floor(ms / 60_000)} 分鐘` };
 }
 
 // 產線圖卡片用的短字：≥1 天「N天」、≥1 小時「N時」、其他「N分」，讀不懂「?」。
