@@ -1,0 +1,36 @@
+# 實作任務 — lan-no-pairing
+
+- [ ] 1. 配對開關
+- [ ] 1.1 設定讀得出 `lan_pairing`
+  - `src/server/config.ts` 的 `Config` 加 `lan_pairing: boolean`，`RawConfig` 加 `lan_pairing?: unknown`
+  - 設定檔的值恰好是 `false`，或環境變數 `CONSOLE_LAN_PAIRING` 恰好是 `"0"`，才算明確關。任何一處明確關就關
+  - `lan` 為假或 `source` 是 `seed` 時，值一律是 `true`
+  - 可觀察完成狀態：`config.test.ts` 有測試顯示：沒設、`true`、字串 `"false"`、數字 `0`、環境變數 `"false"` 都得 `true`；設定檔 `false` 與環境變數 `"0"`（`lan` 開、`github` 模式）得 `false`；`lan` 關或 `seed` 模式即使明確關也得 `true`
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+  - _Boundary: 配對開關_
+- [ ] 1.2 `planLan` 與 `guard` 與 `/pair` 跟著設定走
+  - `planLan` 收 `pairing` 旗標，旗標為假時不呼叫 `createPairing`，回傳沒有 `pairing`
+  - `LanGuard.pairing` 改成選填；`guard` 的 session cookie 那一道只在 `lan.pairing` 有時才查，其餘三道不動
+  - `app.ts` 只在 `lan.pairing` 有時註冊 `/pair`
+  - 不改 `pairing.ts`
+  - 可觀察完成狀態：測試顯示不要配對時，不帶 cookie 的私有網段請求得 200；公網對端、別的 Host、POST 別的 Origin 各得 403；`planLan` 回傳沒有 `pairing` 且 `print` 沒被呼叫；POST `/pair` 帶任何碼都沒有 `Set-Cookie`。要配對時既有的測試全部照舊通過，沒有改動
+  - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: 配對開關_
+- [ ] 1.3 `main` 把設定傳下去，啟動輸出提醒
+  - `main.ts` 的 `main` 把 `config.lan_pairing` 傳給 `planLan` 與 `startupLines`
+  - `startupLines` 在不要配對時，於區網網址那一行之後多一行：`區網模式沒有配對：同一個區網上的任何裝置都能在關卡上操作，用的是你的 GitHub 權限`
+  - 可觀察完成狀態：`main.test.ts` 顯示不要配對時輸出的最後一行是這一行、它在區網網址那一行之後；要配對時輸出與這一筆之前逐字相同；`lan` 沒給時不印
+  - _Requirements: 3.1, 3.2, 3.3_
+  - _Boundary: 配對開關_
+- 驗證：沒有可操作的畫面。證據指向測試
+
+- [ ] 2. 白話規格跟上
+- [ ] 2.1 改 `SPEC.md` 與 `docs/tech-spec.md`
+  - 內文要寫明：廠主在 #348 回答「好」，同意改 `SPEC.md`「不做的事」那一行；實作站只改下面列的三處
+  - `SPEC.md`「不做的事」最後一條：寫明區網模式預設要手機用配對碼換 cookie，廠主可在啟動設定選擇不要；不要配對時，區網上任何裝置都能操作關卡
+  - `SPEC.md` 不變量第 11 條：維持原文，另補一句說明關掉配對不放寬 Host 與 Origin
+  - `docs/tech-spec.md`：補一句 `lan_pairing` 的名稱、環境變數與預設
+  - 可觀察完成狀態：`SPEC.md` 不做的事最後一條同時含「預設」與「不要」兩個意思、並含「任何裝置」；第 11 條原文一字未少且多出關於 Host 與 Origin 不放寬的一句；`docs/tech-spec.md` 出現 `lan_pairing` 與 `CONSOLE_LAN_PAIRING`。除這兩份檔案的這三處之外沒有別的改動
+  - _Requirements: 4.1, 4.2, 4.3_
+  - _Boundary: 白話規格跟上_
+- 驗證：沒有可操作的畫面。證據指向文件 diff
