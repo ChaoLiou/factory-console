@@ -1,0 +1,53 @@
+# 實作任務 — pipeline-map-dynamic
+
+- [ ] 1. 初始資料檢查
+- [ ] 1.1 `seed:verify` 補檢查
+  - 在 `scripts/seed-verify.mjs` 補兩條：一條帶裡有框有任務也有框沒任務；等超過 300 天的任務落在關卡框（規格關卡、審查關卡、驗證關卡、畫面分支）裡
+  - 現有 `seed/` 不夠才補；不新增檔案、不寫死筆數
+  - 可觀察完成狀態：`npm run seed:verify` 在現有 `seed/` 上通過；把關卡上等很久的那筆從資料拿掉，它會以「關卡上沒有等超過 300 天的任務」這一類的訊息失敗
+  - 驗證：沒有可操作的畫面
+  - _Requirements: 4.1, 4.2, 4.3, 4.4_
+  - _Boundary: 初始資料檢查_
+
+- [ ] 2. 寬度與展開
+- [ ] 2.1 版面從八欄格線改成可換行的 flex
+  - `layout.ts` 拿掉 `COLUMNS`、`col`、`span`，加 `weightOf(count, expanded)`；`styles.css` 的 `.map-grid`、`.map-box` 照設計 6.5
+  - `BoxView` 把份數寫成 `--w`，沒單的框加 `data-empty`，框名直寫、下面寫 0，不畫圖示與說明
+  - 可觀察完成狀態：`weightOf` 的測試涵蓋 0、1、6、7 與展開，得到 0、1、6、7、7；`.map-box` 的規則含 `min-width: 150px`，`.map-box[data-empty]` 含 `width: 40px`，`.map-grid` 含 `flex-wrap: wrap`；沒有任何任務的框在 DOM 上有 `data-empty`、文字含 0；一條帶全空時每一框都是 `data-empty`
+  - 驗證站證據：1440、1280、1024 寬的首頁截圖，沒有水平捲動，有單的框不窄於 150px
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
+  - _Boundary: 寬度與展開_
+- [ ] 2.2 展開鈕
+  - `toggleExpanded`；`PipelineMap` 用 `useState` 存展開集合，不存 `localStorage`、不改網址
+  - 框頭一列放框名按鈕與展開鈕（兄弟，不巢狀）；有任務的框才有展開鈕
+  - 展開的框：`data-expanded`、份數 7、`min-width: 320px`、外圈藍框；同條帶有展開時，其他有單的框 `min-width: 110px`
+  - 可觀察完成狀態：元件測試看得到：按「展開入口」之後那顆鈕的 `aria-label` 變「縮回入口」，再按變回；按展開鈕時 `onPick` 沒被呼叫；兩框可以同時是展開；沒單的框找不到展開鈕；展開時沒有任何 `fetch` 呼叫；`toggleExpanded` 不改傳進去的集合
+  - 驗證站證據：展開一框前後的截圖，展開的框有藍框、寬度 ≥320px，同排其他框 ≥110px
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
+  - _Boundary: 寬度與展開_
+- [ ] 2.3 更新被格線拿掉的測試
+  - `layout.test.ts`、`Home.test.tsx` 第 138–150 行附近驗格線與 `grid-column` 的斷言改成新規則
+  - 可觀察完成狀態：`npm test` 與 `npm run build` 通過，倉庫裡沒有 `COLUMNS`、`--col`、`--span`、`data-span` 的殘留引用
+  - _Requirements: 1.2, 1.3_
+  - _Boundary: 寬度與展開_
+
+- [ ] 3. 卡片與圖例
+- [ ] 3.1 新卡片 MapCard
+  - 新增 `MapCard.tsx`，欄位與來源照設計 6.3；`ageShort` 加在 `AgeBadge.tsx`
+  - `BoxView` 改用 `MapCard`；`TaskLink` 拿掉 `compact`，舊的 `.map-box .task-link` 規則與對應測試一起拿掉
+  - 可觀察完成狀態：`MapCard.test.tsx` 看得到：卡片是連到 `#/task/<編號>` 的連結；第一行依序是狀態圖示、`#編號`、等級符號、等待時間；重大是 ▲、重要是 △、還沒分級是 ?；`title` 是 `#編號 標題` 全文；標題元素的 CSS 含兩行截斷；只有 waiting 的卡片有等待時間，`ageShort` 對 332 天回「332天」、對 9 小時回「9時」；色條 class 五種等級各不相同
+  - 驗證站證據：首頁截圖看得到五種色條、標題截斷成兩行、等待時間三種顏色
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: 卡片與圖例_
+- [ ] 3.2 每一框最多列 3 張
+  - `layout.ts` 的 `cap` 全部改 3，「不做」仍是 0
+  - 可觀察完成狀態：`Home.test.tsx` 對每一框，列出的卡片數是 `min(筆數, cap)`，超過時多一個「＋N 筆」按鈕，N 是筆數減列出的；按它會呼叫 `onPick`；`cellOf("不做").cap` 是 0；沒有任何一框的 `cap` 大於 3
+  - 驗證站證據：實作框（開著 30 筆以上）的截圖，只有 3 張加「＋N 筆」
+  - _Requirements: 2.6, 2.7_
+  - _Boundary: 卡片與圖例_
+- [ ] 3.3 新圖例
+  - 新增 `MapLegend.tsx`，換掉 `map-foot` 裡舊的四個圖例；「已完成 N 筆 →」留著；拿掉 `.legend-*` 舊規則
+  - 可觀察完成狀態：測試看得到圖例含三種狀態、五種色條、兩種等待顏色；不含「異常」與「重大：紫色外框」兩項；「已完成 N 筆」連結仍連到 `#/done`
+  - 驗證站證據：產線圖下方一排圖例的截圖
+  - _Requirements: 2.8_
+  - _Boundary: 卡片與圖例_
