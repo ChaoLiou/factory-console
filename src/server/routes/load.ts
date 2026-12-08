@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import type { Console, LoadEvent, LoadKey, RelationsResponse } from "../../shared/model.ts";
+import type { Box, Console, LoadEvent, LoadKey, RelationsResponse, Task } from "../../shared/model.ts";
 import { deriveSeverity } from "../../shared/severity.ts";
 import type { Source } from "../config.ts";
 import type { TraceIndex } from "../local/traces.ts";
@@ -28,6 +28,24 @@ const simFail = (): never => {
   throw new Error("預覽模擬的讀取失敗");
 };
 
+// 預覽情境 seed-board：只認這兩個值。見 specs/pipeline-map-empty-width/design.md 6.1。
+// 下帶四框是這一側寫死的一份，測試比對它與 layout.ts 的 CELLS 一致。
+export const BOTTOM_BOXES: readonly Box[] = ["待補充", "待裁決", "不處理", "異常"];
+
+function seedBoard(raw: string | undefined): "empty" | "bottom-empty" | undefined {
+  return raw === "empty" || raw === "bottom-empty" ? raw : undefined;
+}
+
+// 開著的任務依情境拿掉一部分，關掉的留著。
+function filterBoard(tasks: Task[], mode: "empty" | "bottom-empty" | undefined): Task[] {
+  if (mode === undefined) return tasks;
+  return tasks.filter((t) => {
+    if (t.state !== "open") return true;
+    if (mode === "empty") return false;
+    return t.place === null || !BOTTOM_BOXES.includes(t.place.box);
+  });
+}
+
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 // 打開控制台那一次的讀取。一行一個 LoadEvent。順序與規則見 specs/console-loading/design.md 6.1。
@@ -40,6 +58,8 @@ export function registerLoadRoutes(
     const simulated = opts.source === "seed" ? seedFailKeys(c.req.query("seed-fail")) : new Set<SeedFailKey>();
     // 預覽情境「沒有任何重大」。只有 seed 模式才讀，只認 no-major。見 specs/task-severity/design.md B2。
     const noMajor = opts.source === "seed" && c.req.query("seed-severity") === "no-major";
+    // 預覽情境 seed-board。只有 seed 模式才讀。
+    const board = opts.source === "seed" ? seedBoard(c.req.query("seed-board")) : undefined;
     const enc = new TextEncoder();
     let stopped = false;
     let controller: ReadableStreamDefaultController<Uint8Array>;
@@ -153,7 +173,7 @@ export function registerLoadRoutes(
       // ready 送出時兩類都已結束：ready 本身就是用成功的那幾類組的那一次，不再組。
       const bothSettled = late.specs !== undefined && late.traces !== undefined;
       try {
-        const tasks = assembleTasks(issues, timelines, pulls, readySpecs, line, readyTraces);
+        const tasks = filterBoard(assembleTasks(issues, timelines, pulls, readySpecs, line, readyTraces), board);
         emit({ type: "ready", info, tasks });
       } catch (e) {
         emit({ type: "fail", key: "tasks", reason: message(e) });
@@ -169,7 +189,10 @@ export function registerLoadRoutes(
               try {
                 emit({
                   type: "tasks",
-                  tasks: assembleTasks(issues, timelines, pulls, s.ok ? s.v : [], line, t.ok ? t.v : noTraces),
+                  tasks: filterBoard(
+                    assembleTasks(issues, timelines, pulls, s.ok ? s.v : [], line, t.ok ? t.v : noTraces),
+                    board,
+                  ),
                 });
               } catch (e) {
                 // 壞的是組任務清單，標在 tasks，原因照原文。
