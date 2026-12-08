@@ -13,7 +13,8 @@ import { createSeedSource } from "../server/source/seed.ts";
 import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
-import { CELLS } from "./map/layout.ts";
+import { CELLS, weightOf } from "./map/layout.ts";
+import { PipelineMap } from "./map/PipelineMap.tsx";
 import { Providers } from "./Providers.tsx";
 import { loadRelations } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
@@ -121,16 +122,22 @@ const clickNav = async (el: Element, text: string): Promise<void> => {
 };
 
 describe("首頁是一張產線圖（seed 模式）", () => {
-  it("每一個格子都畫出來，欄位置來自 layout", async () => {
+  it("每一個格子都畫出來，份數寫在 --w，沒單的有 data-empty 且文字含 0", async () => {
     const host = await mount();
     for (const c of CELLS) {
       const el = boxEl(host, c.box);
-      expect(el.dataset.col).toBe(String(c.col));
-      expect(el.dataset.span).toBe(String(c.span));
+      const n = open.filter((t) => t.place!.box === c.box).length;
+      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(n, false)));
+      expect(el.hasAttribute("data-empty"), c.box).toBe(n === 0);
+      if (n === 0) {
+        expect(el.textContent, c.box).toContain("0");
+        expect(el.querySelector("svg"), c.box).toBeNull();
+        expect(el.querySelector(".box-note"), c.box).toBeNull();
+      }
     }
   });
 
-  it("圖有三條帶，每條一張八欄等寬的網格；格子在自己那一條裡", async () => {
+  it("圖有三條帶，每條一排可換行的 flex；格子在自己那一條裡", async () => {
     const host = await mount();
     const bands = [...host.querySelectorAll<HTMLElement>("section[aria-label='產線圖'] .map-band")];
     expect(bands.map((b) => b.dataset.band)).toEqual(["top", "mid", "bottom"]);
@@ -140,18 +147,19 @@ describe("首頁是一張產線圖（seed 模式）", () => {
       expect([...b.querySelectorAll<HTMLElement>("[data-box]")].map((e) => e.dataset.box)).toEqual(want);
     }
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).toMatch(/\.map-grid\s*\{[^}]*grid-template-columns:\s*repeat\(8,\s*minmax\(0,\s*1fr\)\)/);
-    expect(css).toMatch(/\.map-box\s*\{[^}]*grid-column:\s*var\(--col\)\s*\/\s*span\s*var\(--span\)/);
+    expect(css).toMatch(/\.map-grid\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/\.map-grid\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.map-box\s*\{[^}]*flex:\s*var\(--w\)\s+1\s+0/);
   });
 
-  it("格子不撐破欄寬：框 min-width 0 且 overflow hidden，標題單行省略", () => {
+  it("格子不撐破：框 overflow hidden，標題單行省略", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).toMatch(/\.map-box\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.map-box\s*\{[^}]*min-width:\s*150px/);
     expect(css).toMatch(/\.map-box\s*\{[^}]*overflow:\s*hidden/);
     expect(css).toMatch(/\.task-title\s*\{[^}]*min-width:\s*0/);
   });
 
-  it("沒有任務、一筆、很多筆、很長標題：格子都一樣跨同樣的欄，多出來的收成「＋N 筆」，長標題是文字節點", async () => {
+  it("沒有任務、一筆、很多筆、很長標題：每一框都畫出來，多出來的收成「＋N 筆」，長標題是文字節點", async () => {
     const long = "很長的標題".repeat(80);
     const mk = (n: number, title: string): Task => {
       const t = structuredClone(open.find((x) => x.place!.box === "實作")!);
@@ -176,14 +184,13 @@ describe("首頁是一張產線圖（seed 模式）", () => {
       const h = await run(ts);
       for (const c of CELLS) {
         const el = boxEl(h, c.box);
-        expect(el.dataset.col, c.box).toBe(String(c.col));
-        expect(el.dataset.span, c.box).toBe(String(c.span));
         expect(el.querySelectorAll('a[href^="#/task/"]').length, c.box).toBeLessThanOrEqual(c.cap);
       }
       expect(h.querySelectorAll("[data-box]")).toHaveLength(CELLS.length);
     }
     const h = await run(crowded);
-    expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe(`＋${crowded.length - 6} 筆`);
+    expect(boxEl(h, "實作").querySelectorAll('a[href^="#/task/"]')).toHaveLength(3);
+    expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe(`＋${crowded.length - 3} 筆`);
     expect(boxEl(h, "實作").textContent).toContain(long.slice(0, 20));
   });
 
@@ -196,20 +203,34 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
   });
 
+  it("每一框列出 min(筆數, cap) 張，超過才有「＋N 筆」，N 是筆數減列出的；沒有任何一框 cap 大於 3", async () => {
+    const host = await mount();
+    for (const c of CELLS) {
+      expect(c.cap, c.box).toBeLessThanOrEqual(3);
+      const n = open.filter((t) => t.place!.box === c.box).length;
+      const el = boxEl(host, c.box);
+      const shown = el.querySelectorAll('a[href^="#/task/"]').length;
+      expect(shown, c.box).toBe(Math.min(n, c.cap));
+      const more = el.querySelector("button.more");
+      if (n > shown) expect(more?.textContent, c.box).toBe(`＋${n - shown} 筆`);
+      else expect(more, c.box).toBeNull();
+    }
+  });
+
   it("異常是圖上的一格（底下那條），不是圖外的清單", async () => {
     const host = await mount();
     const el = host.querySelector<HTMLElement>("[data-anomaly]")!;
     expect(el.dataset.box).toBe("異常");
     expect(el.closest('[data-band="bottom"]')).not.toBeNull();
-    for (const t of open.filter((x) => x.place!.box === "異常").slice(0, 4)) expect(numbersIn(el)).toContain(t.number);
+    for (const t of open.filter((x) => x.place!.box === "異常").slice(0, 3)) expect(numbersIn(el)).toContain(t.number);
   });
 
   it("實作框放不下的收成「＋N 筆」，N 等於多出來的筆數", async () => {
     const host = await mount();
     const all = expectedOrder("實作");
-    expect(all.length, "seed 的實作框要多過上限").toBeGreaterThan(6);
+    expect(all.length, "seed 的實作框要多過上限").toBeGreaterThan(3);
     const more = boxEl(host, "實作").querySelector<HTMLButtonElement>("button.more");
-    expect(more?.textContent).toBe(`＋${all.length - 6} 筆`);
+    expect(more?.textContent).toBe(`＋${all.length - 3} 筆`);
   });
 
   it("點「＋N 筆」：圖下面列出實作框全部任務，順序同框內", async () => {
@@ -247,17 +268,17 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     for (const t of open) {
       const a = host.querySelector(`section[aria-label="產線圖"] a[href="#/task/${t.number}"]`);
       if (a === null) continue; // 收進「＋N 筆」的不在圖上
-      expect(a.querySelector(".age-badge") !== null, `#${t.number}`).toBe(t.place!.state === "waiting");
+      expect(a.querySelector(".mc-age") !== null, `#${t.number}`).toBe(t.place!.state === "waiting");
     }
   });
 
-  it("每一格的任務列有單行標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
+  it("每一格的卡片有標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
     const host = await mount();
     let seen = 0;
     for (const c of CELLS) {
       for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
         seen++;
-        expect(a.querySelector(".task-title"), c.box).not.toBeNull();
+        expect(a.querySelector(".mc-title"), c.box).not.toBeNull();
         expect(a.querySelector(".state-text"), c.box).toBeNull();
         const icon = a.querySelector(".state-icon");
         expect(icon?.getAttribute("aria-label"), c.box).toMatch(/工人跑中|等廠主|排隊/);
@@ -266,7 +287,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
     expect(seen).toBeGreaterThan(0);
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).toMatch(/\.task-title\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/);
+    expect(css).toMatch(/\.mc-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
   });
 
   it("等待標籤不換行", () => {
@@ -274,10 +295,87 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     expect(css).toMatch(/\.age-badge\s*\{[^}]*white-space:\s*nowrap/);
   });
 
-  it("上線與監控是空的，副標題寫 0 筆", async () => {
+  it("上線與監控是空的，縮成直欄、下面寫 0、不畫說明", async () => {
     const host = await mount();
-    expect(boxEl(host, "上線").textContent).toContain("0 筆");
-    expect(boxEl(host, "監控").textContent).toContain("0 筆");
+    for (const b of ["上線", "監控"]) {
+      expect(boxEl(host, b).hasAttribute("data-empty")).toBe(true);
+      expect(boxEl(host, b).textContent).toBe(`${b}0`);
+    }
+  });
+});
+
+describe("產線圖的展開鈕", () => {
+  async function mountMap(ts: Task[] = tasks): Promise<{ host: HTMLElement; onPick: ReturnType<typeof vi.fn>; fetchMock: ReturnType<typeof vi.fn> }> {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onPick = vi.fn();
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(
+        <Providers>
+          <PipelineMap tasks={ts} now={info.now} onPick={onPick} />
+        </Providers>,
+      );
+    });
+    return { host, onPick, fetchMock };
+  }
+  const toggler = (host: HTMLElement, box: string, verb = "展開"): HTMLButtonElement | null =>
+    host.querySelector<HTMLButtonElement>(`[data-box="${box}"] button[aria-label="${verb}${box}"]`);
+  const hasTasks = (box: string): boolean => open.some((t) => t.place!.box === box);
+  const withTasks = CELLS.filter((c) => hasTasks(c.box)).map((c) => c.box);
+
+  it("有單的框有展開鈕，沒單的框沒有", async () => {
+    const { host } = await mountMap();
+    expect(withTasks.length).toBeGreaterThan(1);
+    for (const c of CELLS) {
+      const any = host.querySelector(`[data-box="${c.box}"] button[aria-label^="展開"], [data-box="${c.box}"] button[aria-label^="縮回"]`);
+      expect(any !== null, c.box).toBe(hasTasks(c.box));
+    }
+  });
+
+  it("按了 aria-label 變「縮回」，再按變回，框有 data-expanded 與份數 7", async () => {
+    const { host } = await mountMap();
+    const box = withTasks[0]!;
+    await act(async () => toggler(host, box)!.click());
+    expect(toggler(host, box)).toBeNull();
+    expect(toggler(host, box, "縮回")).not.toBeNull();
+    const el = boxEl(host, box);
+    expect(el.hasAttribute("data-expanded")).toBe(true);
+    expect(el.style.getPropertyValue("--w")).toBe("7");
+    expect(el.closest(".map-grid")!.hasAttribute("data-has-expanded")).toBe(true);
+    await act(async () => toggler(host, box, "縮回")!.click());
+    expect(toggler(host, box)).not.toBeNull();
+    expect(el.hasAttribute("data-expanded")).toBe(false);
+    expect(el.closest(".map-grid")!.hasAttribute("data-has-expanded")).toBe(false);
+  });
+
+  it("按展開鈕不呼叫 onPick、不送請求；按框名才呼叫", async () => {
+    const { host, onPick, fetchMock } = await mountMap();
+    const box = withTasks[0]!;
+    fetchMock.mockClear();
+    await act(async () => toggler(host, box)!.click());
+    expect(onPick).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => boxEl(host, box).querySelector<HTMLButtonElement>("button.box-head")!.click());
+    expect(onPick).toHaveBeenCalledWith(box);
+  });
+
+  it("兩框可以同時展開", async () => {
+    const { host } = await mountMap();
+    const [a, b] = withTasks as [string, string];
+    await act(async () => toggler(host, a)!.click());
+    await act(async () => toggler(host, b)!.click());
+    expect(boxEl(host, a).hasAttribute("data-expanded")).toBe(true);
+    expect(boxEl(host, b).hasAttribute("data-expanded")).toBe(true);
+  });
+
+  it("一條帶全空時每一框都是 data-empty，也沒有展開鈕", async () => {
+    const { host } = await mountMap([]);
+    for (const c of CELLS) {
+      expect(boxEl(host, c.box).hasAttribute("data-empty"), c.box).toBe(true);
+    }
+    expect(host.querySelector('button[aria-label^="展開"]')).toBeNull();
   });
 });
 
@@ -312,7 +410,7 @@ describe("關掉的任務與圖底部", () => {
     expect(host.querySelector("#closed, .closed-toggle")).toBeNull();
     expect(host.textContent).not.toMatch(/關掉的 \d+ 筆/);
     const foot = map.querySelector(".map-foot")!;
-    expect(foot.querySelectorAll(".legend").length).toBeGreaterThan(0);
+    expect(foot.querySelector(".map-legend")).not.toBeNull();
     const a = foot.querySelector("a")!;
     expect(a.textContent).toBe(`已完成 ${closed.length} 筆 →`);
     expect(a.getAttribute("href")).toBe("#/done");

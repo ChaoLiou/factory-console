@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Box, Task } from "../../shared/model.ts";
+import { deriveSeverity, type SeverityLevel } from "../../shared/severity.ts";
+import { ageShort } from "../state/AgeBadge.tsx";
+import { MapCard } from "./MapCard.tsx";
+import { MapLegend } from "./MapLegend.tsx";
+
+const NOW = "2026-12-04T12:00:00Z";
+const HOURS_AGO = (h: number): string => new Date(Date.parse(NOW) - h * 3600_000).toISOString();
+
+function task(
+  number: number,
+  level: SeverityLevel | null,
+  extra: { state?: "running" | "waiting" | "queued"; since?: string | null; title?: string; box?: Box } = {},
+): Task {
+  return {
+    number,
+    title: extra.title ?? `任務 ${number}`,
+    body: "",
+    state: "open",
+    status_labels: [],
+    kind_labels: [],
+    line: { waiting: [] },
+    label_events: [],
+    place: { box: extra.box ?? "審查關卡", state: extra.state ?? "waiting", since: extra.since ?? HOURS_AGO(9) },
+    pulls: [],
+    severity: level === null ? deriveSeverity([]) : deriveSeverity([`sev-${level}`]),
+  } as unknown as Task;
+}
+
+function card(t: Task): HTMLAnchorElement {
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(<MapCard task={t} now={NOW} />);
+  return host.querySelector("a")!;
+}
+
+const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+function block(selector: string): string {
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  let out = "";
+  while ((m = re.exec(css)) !== null) {
+    if (m[1]!.split(",").map((s) => s.trim()).includes(selector)) out += m[2]!;
+  }
+  return out;
+}
+
+describe("ageShort", () => {
+  it("332 天回「332天」、9 小時回「9時」、分鐘回「N分」、讀不懂回「?」", () => {
+    const DAY = 24 * 3600_000;
+    expect(ageShort(NOW, new Date(Date.parse(NOW) - 332 * DAY).toISOString())).toBe("332天");
+    expect(ageShort(NOW, HOURS_AGO(9))).toBe("9時");
+    expect(ageShort(NOW, HOURS_AGO(0.5))).toBe("30分");
+    expect(ageShort(NOW, null)).toBe("?");
+    expect(ageShort(NOW, "不是時間")).toBe("?");
+  });
+});
+
+describe("MapCard", () => {
+  it("整張是連到 #/task/<編號> 的連結，title 是「#編號 標題」全文", () => {
+    const long = "很長的標題".repeat(30);
+    const a = card(task(42, "major", { title: long }));
+    expect(a.getAttribute("href")).toBe("#/task/42");
+    expect(a.getAttribute("title")).toBe(`#42 ${long}`);
+  });
+
+  it("第一行依序是狀態圖示、#編號、等級符號、等待時間", () => {
+    const a = card(task(42, "major"));
+    const head = a.querySelector(".mc-head")!;
+    const kids = [...head.children];
+    expect(kids).toHaveLength(4);
+    expect(kids[0]!.classList.contains("state-icon")).toBe(true);
+    expect(kids[1]!.textContent).toBe("#42");
+    expect(kids[2]!.textContent).toBe("▲");
+    expect(kids[3]!.textContent).toBe("9時");
+    expect(a.querySelector(".mc-title")!.textContent).toBe("任務 42");
+  });
+
+  it("重大 ▲、重要 △、還沒分級 ?；留意與一般沒有符號", () => {
+    const sym = (l: SeverityLevel | null): string | undefined => card(task(1, l)).querySelector(".mc-sev")?.textContent;
+    expect(sym("major")).toBe("▲");
+    expect(sym("important")).toBe("△");
+    expect(sym(null)).toBe("?");
+    expect(sym("notice")).toBeUndefined();
+    expect(sym("normal")).toBeUndefined();
+  });
+
+  it("等級名在 aria-label", () => {
+    expect(card(task(1, "important")).getAttribute("aria-label")).toContain("重要");
+    expect(card(task(1, null)).getAttribute("aria-label")).toContain("還沒分級");
+  });
+
+  it("只有 waiting 的卡片有等待時間，等待時間帶色階 class", () => {
+    expect(card(task(1, "normal", { state: "running" })).querySelector(".mc-age")).toBeNull();
+    expect(card(task(1, "normal", { state: "queued" })).querySelector(".mc-age")).toBeNull();
+    expect(card(task(1, "normal", { state: "waiting", since: HOURS_AGO(30) })).querySelector(".mc-age.age-dark")).not.toBeNull();
+    expect(card(task(1, "normal", { state: "waiting", since: HOURS_AGO(5) })).querySelector(".mc-age.age-orange")).not.toBeNull();
+    expect(card(task(1, "normal", { state: "waiting", since: HOURS_AGO(1) })).querySelector(".mc-age.age-gray")).not.toBeNull();
+  });
+
+  it("五種等級的色條 class 各不相同", () => {
+    const levels: (SeverityLevel | null)[] = ["major", "important", "notice", "normal", null];
+    const bars = levels.map((l) => [...card(task(1, l)).classList].find((c) => c.startsWith("bar-")));
+    expect(bars.every((b) => b !== undefined)).toBe(true);
+    expect(new Set(bars).size).toBe(5);
+  });
+
+  it("標題元素的 CSS 含兩行截斷；色條 4px", () => {
+    expect(block(".mc-title")).toMatch(/-webkit-line-clamp:\s*2;/);
+    expect(block(".map-card")).toMatch(/border-left:\s*4px/);
+  });
+
+  it("舊的框內任務列規則與圖例規則已拿掉", () => {
+    expect(css).not.toMatch(/\.map-box \.task-link/);
+    expect(css).not.toMatch(/\.task-link\.compact/);
+    expect(css).not.toMatch(/\.legend-(waiting|running|anomaly)/);
+  });
+});
+
+describe("MapLegend", () => {
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(<MapLegend />);
+  const text = host.textContent ?? "";
+
+  it("三種狀態", () => {
+    for (const s of ["工人跑中", "等廠主", "排隊"]) expect(text).toContain(s);
+  });
+
+  it("五種色條，class 各不相同", () => {
+    const bars = [...host.querySelectorAll(".legend-bar")].map((e) => [...e.classList].find((c) => c.startsWith("bar-")));
+    expect(new Set(bars).size).toBe(5);
+    for (const n of ["重大", "重要", "留意", "一般", "未分級"]) expect(text).toContain(n);
+  });
+
+  it("兩種等待顏色", () => {
+    expect(host.querySelector(".age-dark")).not.toBeNull();
+    expect(host.querySelector(".age-orange")).not.toBeNull();
+  });
+
+  it("不含「異常」與「重大：紫色外框」", () => {
+    expect(text).not.toContain("異常");
+    expect(text).not.toContain("紫色外框");
+  });
+});

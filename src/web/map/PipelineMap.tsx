@@ -1,10 +1,11 @@
 import { UnstyledButton } from "@mantine/core";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
-import { BANDS, CELLS, type Cell } from "./layout.ts";
-import { TaskLink } from "./StationList.tsx";
+import { BANDS, CELLS, type Cell, toggleExpanded, weightOf } from "./layout.ts";
+import { MapCard } from "./MapCard.tsx";
+import { MapLegend } from "./MapLegend.tsx";
 
 // 每一框自己的圖示。SVG path，照定版畫面。
 const ICON: Record<Box, string> = {
@@ -61,13 +62,33 @@ function BoxView({
   cell,
   tasks,
   now,
+  expanded,
   onPick,
+  onToggle,
 }: {
   cell: Cell;
   tasks: Task[];
   now: string;
+  expanded: boolean;
   onPick: (box: Box) => void;
+  onToggle: () => void;
 }): ReactNode {
+  if (tasks.length === 0) {
+    return (
+      <div
+        data-box={cell.box}
+        data-empty=""
+        {...(cell.box === "異常" ? { "data-anomaly": "" } : {})}
+        className={`map-box idle${cell.owner ? " owner" : ""}${cell.box === "異常" ? " anomaly" : ""}`}
+        style={{ "--w": 0 } as CSSProperties}
+      >
+        <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：0 筆`} onClick={() => onPick(cell.box)}>
+          <span className="box-name">{cell.box}</span>
+          <span className="box-count">0</span>
+        </UnstyledButton>
+      </div>
+    );
+  }
   const waits = tasks.filter((t) => t.place?.state === "waiting").length;
   const runs = tasks.filter((t) => t.place?.state === "running").length;
   const tone = waits > 0 ? "has-waiting" : runs > 0 ? "has-running" : "idle";
@@ -78,23 +99,34 @@ function BoxView({
   return (
     <div
       data-box={cell.box}
-      data-col={cell.col}
-      data-span={cell.span}
+      {...(expanded ? { "data-expanded": "" } : {})}
       {...(anomaly ? { "data-anomaly": "" } : {})}
       className={`map-box ${tone}${cell.owner ? " owner" : ""}${anomaly ? " anomaly" : ""}`}
-      style={{ "--col": cell.col, "--span": cell.span } as CSSProperties}
+      style={{ "--w": weightOf(tasks.length, expanded) } as CSSProperties}
     >
-      <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
-        <span className="box-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d={ICON[cell.box]} />
-          </svg>
-        </span>
-        <span className="box-name">{cell.box}</span>
-        <span className="box-count">{sub}</span>
-      </UnstyledButton>
+      <div className="box-top">
+        <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
+          <span className="box-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d={ICON[cell.box]} />
+            </svg>
+          </span>
+          <span className="box-name">{cell.box}</span>
+          <span className="box-count">{sub}</span>
+        </UnstyledButton>
+        <UnstyledButton
+          type="button"
+          data-nav=""
+          className="box-toggle"
+          aria-label={`${expanded ? "縮回" : "展開"}${cell.box}`}
+          aria-expanded={expanded}
+          onClick={onToggle}
+        >
+          <span aria-hidden="true">{expanded ? "⇤" : "⇥"}</span>
+        </UnstyledButton>
+      </div>
       {shown.map((t) => (
-        <TaskLink key={t.number} task={t} now={now} compact />
+        <MapCard key={t.number} task={t} now={now} />
       ))}
       {more > 0 ? (
         <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
@@ -106,7 +138,7 @@ function BoxView({
   );
 }
 
-// 首頁的產線圖。三條帶、每條八欄、欄等寬，格子的位置在 layout.ts。
+// 首頁的產線圖。三條帶、每條一排可換行的 flex，框寬由份數決定（layout.ts 的 weightOf）。
 // 圖上每一筆任務是連到詳細頁的連結；框名與「＋N 筆」是按鈕，它們只換圖下面的清單。
 // 圖底部：圖例，與連到已完成頁的「已完成 N 筆 →」。
 export function PipelineMap({
@@ -118,6 +150,8 @@ export function PipelineMap({
   now: string;
   onPick: (box: Box) => void;
 }): ReactNode {
+  // 展開了哪幾框。只存在記憶體，重整就回到空；不寫 localStorage、不改網址。
+  const [expandedSet, setExpandedSet] = useState<ReadonlySet<Box>>(new Set());
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
   const waiting = waitingTasks(tasks).length;
   const closed = tasks.filter((t) => t.state === "closed").length;
@@ -131,18 +165,31 @@ export function PipelineMap({
               <h3 className="band-name">{b.name}</h3>
               <span className="band-sub">{b.sub}</span>
             </div>
-            <div className="map-grid">
-              {CELLS.filter((c) => c.row === b.row).map((c) => (
-                <BoxView key={c.box} cell={c} tasks={tasksInBox(tasks, c.box)} now={now} onPick={onPick} />
-              ))}
+            <div
+              className="map-grid"
+              {...(CELLS.some((c) => c.row === b.row && expandedSet.has(c.box) && tasksInBox(tasks, c.box).length > 0)
+                ? { "data-has-expanded": "" }
+                : {})}
+            >
+              {CELLS.filter((c) => c.row === b.row).map((c) => {
+                const inBox = tasksInBox(tasks, c.box);
+                return (
+                  <BoxView
+                    key={c.box}
+                    cell={c}
+                    tasks={inBox}
+                    now={now}
+                    expanded={inBox.length > 0 && expandedSet.has(c.box)}
+                    onPick={onPick}
+                    onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
+                  />
+                );
+              })}
             </div>
           </section>
         ))}
         <div className="map-foot">
-          <span className="legend legend-waiting">有任務等你</span>
-          <span className="legend legend-running">工人跑中</span>
-          <span className="legend legend-anomaly">異常</span>
-          <span className="legend">▲ 重大：紫色外框與標籤</span>
+          <MapLegend />
           <a className="map-done" href="#/done">
             已完成 {closed} 筆 →
           </a>

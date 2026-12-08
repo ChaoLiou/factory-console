@@ -179,17 +179,17 @@ describe("現況列", () => {
 
 describe("TaskLink 與產線圖", () => {
   it("任務卡上最高級有文字「重大」，仍是一個 <a>，沒有 button", async () => {
-    const host = await mount(<TaskLink task={task(1, "major")} now={NOW} compact />);
+    const host = await mount(<TaskLink task={task(1, "major")} now={NOW} />);
     const links = host.querySelectorAll("a");
     expect(links).toHaveLength(1);
     expect(links[0]!.textContent).toContain("重大");
     expect(host.querySelector("button")).toBeNull();
   });
 
-  it("產線圖：各框的任務卡都帶標示", async () => {
+  it("產線圖：各框的任務卡都帶等級符號", async () => {
     const host = await mount(<PipelineMap tasks={[task(1, "major", { box: "實作", state: "running" }), task(2, null, { box: "實作", state: "queued" })]} now={NOW} onPick={() => {}} />);
-    const chips = [...host.querySelectorAll("[data-box='實作'] .task-link")];
-    expect(chips.map((c) => c.querySelector(".sev")?.textContent)).toEqual(["▲ 重大", "？ 還沒分級"]);
+    const chips = [...host.querySelectorAll("[data-box='實作'] .map-card")];
+    expect(chips.map((c) => c.querySelector(".mc-sev")?.textContent)).toEqual(["▲", "?"]);
   });
 
   it("styles.css：標示不縮，標題可縮", () => {
