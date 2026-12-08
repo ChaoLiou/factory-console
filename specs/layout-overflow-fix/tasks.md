@@ -68,14 +68,14 @@
   - _Requirements: 5.2, 5.3, 5.4, 5.5_
   - _Boundary: Markdown 顯示_
 
-- [ ] 6. 已完成頁與手機回答頁
-- [ ] 6.1 已完成頁收起來的列
+- [x] 6. 已完成頁與手機回答頁
+- [x] 6.1 已完成頁收起來的列
   - `ThreadTable.tsx` 的 `summary` 加 `th.entries[0].task` 的編號與標題
   - 可觀察完成狀態：`#/done` 每一條收起來的脈絡都顯示一個編號與標題；`entries` 為空時只顯示原本的字，不出現「#undefined」；`history.test.tsx` 有對應斷言；`npm test` 全過
   - 驗證站證據：`#/done` 收起狀態截圖
   - _Requirements: 6.1, 6.2_
   - _Boundary: 已完成頁與手機回答頁_
-- [ ] 6.2 手機回答頁不在等回答時不畫改判
+- [x] 6.2 手機回答頁不在等回答時不畫改判
   - `MobileAnswer.tsx`：`waiting` 為 false 時只畫「這筆現在不在等回答」
   - 可觀察完成狀態：`#/m/answer/110` 沒有改判選單與按鈕；等回答的任務仍有回答欄、送出與改判；`MobileAnswer.test.tsx` 有兩種狀態的斷言；`npm test` 全過
   - 驗證站證據：390 寬兩種狀態各一張截圖
