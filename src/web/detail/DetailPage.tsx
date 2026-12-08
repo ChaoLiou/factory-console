@@ -1,5 +1,5 @@
 import { Badge, Card, Group, Text as MText } from "@mantine/core";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Station, Task } from "../../shared/model.ts";
 import { stepBackOf, StepBack } from "../actions/StepBack.tsx";
 import { GateContainerAlert } from "../gate/GateContainerAlert.tsx";
@@ -14,6 +14,7 @@ import { RelationNotice } from "../relations/RelationNotice.tsx";
 import type { RelationView } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
+import { CacheNote } from "./CacheNote.tsx";
 import { ContainerSlot } from "./ContainerSlot.tsx";
 import { FactoryPanel } from "./FactoryPanel.tsx";
 import { STATE_TEXT } from "./Now.tsx";
@@ -26,7 +27,7 @@ import { Timeline } from "./Timeline.tsx";
 import type { GlossaryState } from "./useGlossary.ts";
 import { Walked } from "./Walked.tsx";
 
-export function Top({ task, now }: { task: Task; now: string }): ReactNode {
+export function Top({ task, now, onReloaded }: { task: Task; now: string; onReloaded?: (t: Task) => void }): ReactNode {
   const place = task.place;
   const waiting = task.state === "open" && place?.state === "waiting";
   return (
@@ -37,6 +38,7 @@ export function Top({ task, now }: { task: Task; now: string }): ReactNode {
           title={`#${task.number}　${task.title}`}
           sub={place === null ? "已關掉" : `${place.box} · ${STATE_TEXT[place.state]}`}
         />
+        <CacheNote task={task} now={now} onReloaded={onReloaded ?? (() => {})} />
         <Group gap="xs" my="xs" className="labels">
           {task.status_labels.map((l) => (
             <Badge key={l} className="label status" variant="light" color="blue" tt="none">{l}</Badge>
@@ -125,7 +127,10 @@ export function DetailPage({
   relation?: RelationView;
   initialStation?: Station;
 }): ReactNode {
-  const task = number === null ? undefined : tasks.find((t) => t.number === number);
+  // 重新讀取換回來的那一筆。只在編號對得上時蓋過清單裡的。
+  const [fresh, setFresh] = useState<Task | undefined>(undefined);
+  const listed = number === null ? undefined : tasks.find((t) => t.number === number);
+  const task = listed !== undefined && fresh?.number === number ? fresh : listed;
   if (task === undefined) {
     return (
       <article className="detail" data-detail="not-found">
@@ -135,7 +140,7 @@ export function DetailPage({
   }
   return (
     <article className="detail" data-detail={task.number}>
-      <Top task={task} now={now} />
+      <Top task={task} now={now} onReloaded={setFresh} />
       <JumpBar items={JUMPS} />
       <div className="detail-columns">
         <div className="detail-main" data-column="main">
