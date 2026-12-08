@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "f772a51",
-    "commit": "f772a51e33c6386e4294df5ca13a8000bb67ee81"
+    "version": "a6b590c",
+    "commit": "a6b590cfa961a4f83b1ed331e616a60e928852b7"
   },
   "tier": "L3",
   "console": {
@@ -69,11 +69,11 @@
     },
     ".factory/ci.py": {
       "mode": "file",
-      "sha256": "1e5ce887a64560edf1d7ec99347e7a8a7540ff49610db351430a29b0467ced9e"
+      "sha256": "4a149cc8e04195cd01c07fc6a7c4bdfc17c07c8b7f3f8e3ad539474170d99f36"
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "65444ac4aa678438199be0b8eee8836423e3626ab1b706173274bd0f1efa93c7"
+      "sha256": "e651846a7b0e7bdf079b5996655cd32c1e09a4fcf83bfffe146baf5e311c9118"
     },
     ".factory/gh-events.py": {
       "mode": "file",
@@ -109,7 +109,7 @@
     },
     ".github/workflows/factory-checks.yml": {
       "mode": "file",
-      "sha256": "2d5d5f5ec8905b3468a0458cf5a9393956a0e84379fbfe84522367273e395b4f"
+      "sha256": "c3c00f9fb9c2d03ac8cfb53f292bc81f031b6a7d1f000e3749f85382d1bebb85"
     },
     "CLAUDE.md": {
       "mode": "region",
