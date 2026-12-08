@@ -1,0 +1,33 @@
+# 實作任務 — pipeline-map-empty-width
+
+- [x] 1. 預覽情境
+- [x] 1.1 `seed-board` 參數與登記
+  - `src/server/routes/load.ts`：seed 模式才讀 `seed-board`，只認 `empty`、`bottom-empty`。`ready` 與補送的 `tasks` 事件兩處都濾
+  - `src/web/load/useLoad.ts` 的 `loadUrl` 只放行那兩個值，與 `seed-fail`、`seed-severity` 並存
+  - 改 `.factory/contract.json` 的 `preview.scenarios`，加兩條（名稱、怎麼做、從哪來），照設計 6.1。這一筆任務內文寫明要改它
+  - 可觀察完成狀態：`load.test.ts` 看得到：`empty` 時回傳的任務沒有任何開著的，關掉的仍在；`bottom-empty` 時沒有 `place.box` 是待補充、待裁決、不處理、異常的開著任務，其他都在；其他值與空值任務都在；github 模式帶 `empty` 任務都在；補送的 `tasks` 事件也是濾過的；`useLoad.test.ts` 看得到 `?seed-board=empty` 帶成 `/api/load?seed-board=empty`，其他值丟掉；`contract.json` 的 `scenarios` 多兩條，`how` 含 `seed-board=empty` 與 `seed-board=bottom-empty`；測試比對 server 那份下帶四框與 `CELLS` 裡 `row: "bottom"` 的框相同
+  - 驗證：沒有可操作的畫面。證據指向測試
+  - _Requirements: 3.1, 3.2, 3.3_
+  - _Boundary: 預覽情境_
+
+- [ ] 2. 空帶版面
+- [ ] 2.1 `layout.ts` 補回欄位
+  - `Cell` 補 `col`、`span`，值照設計 6.2。`weightOf`、`toggleExpanded`、`cap` 不動
+  - 可觀察完成狀態：`layout.test.ts` 看得到：上帶畫面稿 1／2、規格關卡 3／1、審查關卡 5／1、驗證關卡 6／1；中帶八框各 1 欄，依序 1 到 8；下帶待補充 1／2、待裁決 3／2、不處理 5／1、異常 6／2；同一條帶沒有兩框的欄重疊，也沒有超過第 8 欄；上帶第 4、7、8 欄與下帶第 8 欄沒有框
+  - 驗證：沒有可操作的畫面。證據指向測試
+  - _Requirements: 1.2, 1.3_
+  - _Boundary: 空帶版面_
+- [ ] 2.2 空帶畫成八欄
+  - `PipelineMap.tsx` 加 `bandIsEmpty(tasks, row)`，逐條帶算；空的那一條 `map-grid` 加 `data-band-empty`，BoxView 收 `resting`：輸出 `data-resting` 與 `--col`、`--span`，不輸出 `data-empty`，不畫展開鈕、圖示、說明，框名橫寫、下面寫 0
+  - `styles.css` 照設計 6.4：`.map-grid[data-band-empty]` 八欄 `minmax(0, 1fr)`，`.map-box[data-resting]` 用 `grid-column`、`min-width: 0`
+  - 有任務的帶一律照 #334，不動
+  - 可觀察完成狀態：元件測試看得到：三條帶都沒有任務時，每一框有 `data-resting`、沒有 `data-empty`、找不到展開鈕、文字含 0，三個 `map-grid` 都有 `data-band-empty`；只有一條帶沒任務時，只有那一條有 `data-band-empty`；一條帶有任務時，那一條沒有 `data-band-empty`，沒任務的框仍是 `data-empty`；`bandIsEmpty` 對整條空、一框有任務、任務只在別條帶這三種各回 true、false、true；任務從有變沒之後重畫，那一條換成 `data-band-empty`；`mapLayoutStyles.test.ts` 看得到 `.map-grid[data-band-empty]` 含 `repeat(8, minmax(0, 1fr))`，`.map-box[data-resting]` 含 `grid-column`，`.map-box[data-empty]` 的 `width: 40px` 仍在；`npm test` 與 `npm run build` 通過
+  - 驗證站證據：預覽加 `?seed-board=empty` 的首頁截圖，三條帶都是八欄、框名橫寫、沒有 40px 細條，1440、1280、1024 寬都沒有水平捲動；預覽加 `?seed-board=bottom-empty` 的截圖，只有下帶是八欄，上帶與中帶仍是動態寬度
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4_
+  - _Boundary: 空帶版面_
+- [ ] 2.3 更新被空帶改掉的測試
+  - `Home.test.tsx` 等只動會因為空帶而紅的斷言，例如整張圖沒任務時原本斷言每框是 `data-empty` 的地方
+  - 可觀察完成狀態：`npm test` 與 `npm run build` 通過，沒有被刪掉卻沒替代的斷言；有任務的帶的既有斷言（`data-empty`、展開、`cap`）沒有被放寬
+  - 驗證：沒有可操作的畫面。證據指向測試
+  - _Requirements: 2.1, 2.4_
+  - _Boundary: 空帶版面_

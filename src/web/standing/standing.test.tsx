@@ -7,7 +7,8 @@ import type { Box, Relations, Task, TaskState } from "../../shared/model.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { Home } from "../Home.tsx";
 import type { LoadGap } from "../load/gaps.ts";
-import { PipelineMap, tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
+import { cellOf } from "../map/layout.ts";
+import { PipelineMap,tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { StatusRow } from "./StatusRow.tsx";
@@ -99,7 +100,7 @@ describe("waitingTasks", () => {
 });
 
 describe("WaitingList", () => {
-  it("卡數等於 waitingTasks 筆數；每張卡有框名、編號、標題、要做什麼、等了多久、處理連結", async () => {
+  it("卡數等於 waitingTasks 筆數；每張卡有框名、編號、標題、要做什麼、等了多久、決定連結", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
     const cards = host.querySelectorAll("[data-card]");
     expect(cards).toHaveLength(4);
@@ -109,17 +110,17 @@ describe("WaitingList", () => {
     expect(first.textContent).toContain("任務 2");
     expect(first.querySelector(".age-badge")).not.toBeNull();
     expect(first.querySelector("a")?.getAttribute("href")).toBe("#/decide/2");
-    expect(first.querySelector("a")?.textContent).toBe("處理");
+    expect(first.querySelector("a")?.textContent).toBe("決定");
   });
 
-  it("每張卡都有「處理」，是 <a>，連到那一筆的決定頁", async () => {
+  it("每張卡都有「決定」，是 <a>，連到那一筆的決定頁", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
     const cards = [...host.querySelectorAll("[data-card]")];
     expect(cards.length).toBeGreaterThan(0);
     for (const c of cards) {
       const go = c.querySelector(".waiting-go")!;
       expect(go.tagName).toBe("A");
-      expect(go.textContent).toBe("處理");
+      expect(go.textContent).toBe("決定");
       expect(go.getAttribute("href")).toBe(`#/decide/${c.querySelector(".task-no")!.textContent!.slice(1)}`);
     }
   });
@@ -187,7 +188,7 @@ describe("WaitingList", () => {
     const host = await mount(<WaitingList tasks={[]} now={NOW} />);
     expect(host.textContent).toContain("沒有任務在等你");
     expect(host.querySelector("[data-card]")).toBeNull();
-    expect(host.querySelector(".heading-title")?.textContent).toBe("等你決定");
+    expect(host.querySelector(".heading-title")?.textContent).toBe("待決定");
     expect(host.querySelector(".heading-sub")?.textContent).toContain("0 筆");
   });
 
@@ -201,7 +202,7 @@ describe("WaitingList", () => {
 describe("StatusRow", () => {
   const cell = (host: HTMLElement, k: string): HTMLElement => host.querySelector<HTMLElement>(`[data-cell="${k}"]`)!;
 
-  it("五格依序是等你決定、重大、工人跑中、排隊、異常；異常的副標寫「還沒有資料」", async () => {
+  it("五格依序是待決定、重大、進行中、待派工、異常；異常的副標寫「還沒有資料」", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     expect([...host.querySelectorAll("[data-cell]")].map((c) => c.getAttribute("data-cell"))).toEqual([
       "waiting", "major", "running", "queued", "anomaly",
@@ -216,7 +217,7 @@ describe("StatusRow", () => {
     expect(cell(host, "running").textContent).toContain("1 筆");
     expect(cell(host, "queued").textContent).toContain("1 筆");
     expect(cell(host, "anomaly").textContent).toContain(`${tasksInBox(sample, "異常").length} 筆`);
-    expect(host.querySelector(".heading-title")?.textContent).toBe("現況");
+    expect(host.querySelector(".heading-title")?.textContent).toBe("狀態");
   });
 
   it("沒有任務在等：「0 筆」在，沒有最久等多久", async () => {
@@ -233,7 +234,7 @@ describe("StatusRow", () => {
     expect(b.textContent).not.toContain("可能少算");
   });
 
-  it("每一格有圖示字元加文字；等你決定那一格的 class 與其他格不同", async () => {
+  it("每一格有圖示字元加文字；待決定那一格的 class 與其他格不同", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     for (const c of host.querySelectorAll("[data-cell]")) {
       const g = c.querySelector(".state-glyph, .cell-glyph");
@@ -260,6 +261,12 @@ describe("StatusRow", () => {
     for (const k of CELLS) expect(cell(host, k), k).not.toBeNull();
   });
 
+  it("styles.css：「N 筆」的字級跟它所在那一格的文字一樣，沒有哪一格的數字特別大", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css.match(/\.stat-num\s*\{([^}]*)\}/)![1]).not.toMatch(/font-size:\s*(?!inherit)\S/);
+    expect(css).not.toMatch(/\.stat-cell\.is-main\s+\.stat-num\s*\{[^}]*font-size/);
+  });
+
   it("styles.css 的 .map-stats-row 是格線，不是依內容撐大的 flex，也不橫向捲動", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
     const rule = css.match(/\.map-stats-row\s*\{([^}]*)\}/)![1]!;
@@ -274,17 +281,29 @@ describe("StatusRow", () => {
 });
 
 describe("Home 的順序與並排", () => {
-  it("DOM 順序：缺口標示、現況列、圖與右欄、圖底部；開新任務與跑派工不在首頁", async () => {
+  it("DOM 順序：缺口標示、狀態列、圖與右欄、圖底部；新任務與派工不在首頁", async () => {
     const host = await mount(<Home tasks={sample.concat(task(8, "實作", "queued", null, { closed: true }))} now={NOW} gaps={[gap("specs")]} />);
     const q = (s: string): Element => host.querySelector(s)!;
-    expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
-    expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
+    expect(host.querySelector('[aria-label="新任務"]')).toBeNull();
+    expect(host.querySelector('[aria-label="派工"]')).toBeNull();
     const order = [q(".load-gap"), q("#waiting"), q(".standing-grid"), q(".map-foot")];
     for (let i = 0; i < order.length - 1; i++) {
       expect(order[i]!.compareDocumentPosition(order[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING, `第 ${i} 與 ${i + 1}`).toBeTruthy();
     }
     expect(q(".standing-grid").contains(q("#open"))).toBe(true);
     expect(q(".standing-grid").contains(q(".waiting-col"))).toBe(true);
+  });
+
+  it("「待核准」那條帶子裡，等人的任務狀態圖示寫「待決定」；帶名與框下說明照表", async () => {
+    const host = await mount(<PipelineMap tasks={sample} now={NOW} onPick={() => {}} />);
+    const top = host.querySelector('[data-band="top"]')!;
+    expect(top.querySelector(".band-name")?.textContent).toBe("待核准");
+    const icons = [...top.querySelectorAll('[role="img"]')].map((e) => e.getAttribute("aria-label"));
+    expect(icons.length).toBeGreaterThan(0);
+    expect(new Set(icons)).toEqual(new Set(["待決定"]));
+    expect(host.querySelector('[data-band="bottom"] .band-name')?.textContent).toBe("暫停");
+    expect(host.querySelector('[data-box="審查關卡"] .box-note')?.textContent).toBe("↩ 退回實作");
+    expect(cellOf("監控").note).toBe("↩ 新任務");
   });
 
   it("styles.css 有並排與單欄兩組規則，單欄時右欄的 order 在圖之前；沒有內嵌 <style>", () => {

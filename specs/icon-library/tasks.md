@@ -1,0 +1,96 @@
+# 實作任務 — icon-library
+
+- [x] 1. 圖示入口與守門
+- [x] 1.1 加依賴
+  - `package.json` 加 `@tabler/icons-react`，`package-lock.json` 同一個 commit 更新
+  - 可觀察完成狀態：`npm ci` 之後 `node_modules/@tabler/icons-react` 存在；`npm run check:lockfile` 與 `npm audit --audit-level=high` 都過
+  - _Requirements: 1.2_
+  - _Boundary: 圖示入口與守門_
+- [x] 1.2 圖示入口與 `Icon` 元件
+  - 新增 `src/web/icons/index.ts`，照 design 6.1 的對照表，一個意思一個具名匯出
+  - 新增 `src/web/icons/Icon.tsx`：`of`、`size`（預設 16）、`label`
+  - 可觀察完成狀態：元件測試渲染 `<Icon of={Done} />` 得到一個 `svg.tabler-icon`，`aria-hidden="true"`，`width` 與 `height` 都是 16；加 `label="成功"` 之後 `role="img"` 且 `aria-label="成功"`，沒有 `aria-hidden`
+  - 可觀察完成狀態：`tsc` 通過，表示每一個匯出的 Tabler 名字都真的存在。找不到同義圖示的意思，PR 描述列出，那個位置照 requirements 1.5 改用文字
+  - _偏離原計畫：`IconSignpost` 套件裡沒有，待裁決框改用同義的 `IconSignRight`（路標）。_
+  - _偏離原計畫：十六個框的圖示不是 `Box[框名]` 十六個匯出，而是一個 `BoxIcon: Record<Box, 圖示元件>`，第 2 塊直接用 `BoxIcon[box]`。_
+  - _Requirements: 1.1, 1.3, 1.4, 1.5, 3.3_
+  - _Boundary: 圖示入口與守門_
+- [x] 1.3 守門測試
+  - 新增 `src/web/icons/guard.test.ts`，四個檢查照 design 6.1
+  - 帶一份「尚未換完的檔案清單」，一行一個，內容是第 2 到第 5 塊會動的全部檔案
+  - 可觀察完成狀態：測試在清單內的檔案上不報錯；把清單外任一個檔案加一個 `<svg`、一個 `✕` 的渲染字串、或 `import { IconX } from "@tabler/icons-react"`，測試各自變紅（用 fixture 字串驗掃描函式，不改真檔案）
+  - 可觀察完成狀態：`LineView.tsx`、`BlockedGraph.tsx` 的 `<path` 不報錯；註解裡的符號不報錯
+  - _Requirements: 1.1, 2.1, 3.1, 3.4, 5.3_
+  - _Boundary: 圖示入口與守門_
+- [x] 1.4 建置不退步
+  - 可觀察完成狀態：`npm run build` 通過；`dist/web/assets/*.js` 不含一個沒用到的圖示名（PR 描述寫出抽樣的是哪一個）；PR 描述附加依賴前後的 js 大小；既有的「執行時不插 `<style>`」測試仍過
+  - 可觀察完成狀態：測試環境載入入口的時間，PR 描述寫出；過慢就依 design 11 第 2 條設別名
+  - _Requirements: 5.2, 5.3_
+  - _Boundary: 圖示入口與守門_
+  - 驗證：沒有可操作的畫面，證據指向測試與建置輸出
+
+- [ ] 2. 產線圖框
+- [ ] 2.1 框圖示換圖示庫
+  - `PipelineMap.tsx` 的 `ICON` 改成 `Record<Box, 圖示元件>`，照 design 6.2 的表；刪掉手寫的 `<svg>` 與 `<path d>`
+  - 可觀察完成狀態：測試對十六個 `Box` 各渲染一次，每一個的 `.box-icon` 裡都有一個 `svg.tabler-icon`，而且 `PipelineMap.tsx` 沒有 `<svg`
+  - 可觀察完成狀態：「沒有任務」的框（`tasks.length === 0`）維持現在的樣子，不畫圖示
+  - _Requirements: 2.1, 2.3_
+  - _Boundary: 產線圖框_
+- [ ] 2.2 縮放按鈕（#372）
+  - `box-toggle` 裡的 `⇤ ⇥` 換成 `BoxExpand`、`BoxCollapse`
+  - 可觀察完成狀態：測試中 `expanded === false` 時按鈕裡是 `BoxExpand`，`aria-label` 是 `展開<框名>`，`aria-expanded="false"`；`expanded === true` 時是 `BoxCollapse`，`aria-label` 是 `縮回<框名>`，`aria-expanded="true"`；按鈕的文字內容不含 ⇤ ⇥
+  - 驗證站證據：產線首頁錄一次點縮放按鈕，框展開與縮回各一次，圖示跟著變
+  - _Requirements: 4.1, 4.2, 4.3, 4.4_
+  - _Boundary: 產線圖框_
+- [ ] 2.3 備註的符號
+  - `layout.ts` 的 `note` 拿掉「↩ 」前綴，新增選填欄位 `noteIcon: "back"`；`PipelineMap.tsx` 渲染 `GoBack` 加文字
+  - 可觀察完成狀態：審查關卡、驗證關卡、監控三個框的備註各是一個 `GoBack` 圖示加原本的字（「可退回實作」「開新任務」），`layout.ts` 沒有 `↩`；沒有 `noteIcon` 的框只有字
+  - 可觀察完成狀態：從尚未換完清單拿掉 `PipelineMap.tsx`、`layout.ts`
+  - 驗證站證據：手機寬度錄一次產線首頁，縮放按鈕可以點、沒被截掉
+  - _Requirements: 3.1, 5.1, 5.4_
+  - _Boundary: 產線圖框_
+
+- [ ] 3. 主題選單與任務狀態圖示
+- [ ] 3.1 主題選單
+  - `ThemeMenu.tsx` 的 `Icon` 改用 `ThemeLight`、`ThemeDark`、`ThemeAuto`
+  - 可觀察完成狀態：測試切到亮、暗、跟著系統，按鈕裡各是不同的 `svg.tabler-icon`；按鈕 `aria-label` 仍是「色彩」，三個選項的 `aria-label` 仍是「亮」「暗」「跟著系統」；`ThemeMenu.tsx` 沒有 `<svg`
+  - _Requirements: 2.1, 2.2_
+  - _Boundary: 主題選單與任務狀態圖示_
+- [ ] 3.2 任務狀態圖示
+  - `StateIcon.tsx` 的 `LOOK` 去掉 `path`、`stroke`，改放圖示元件
+  - 可觀察完成狀態：三種狀態各渲染出不同的圖示；`compact` 時 `aria-label` 是「進行中」「待決定」「待派工」，不 `compact` 時旁邊有同樣的字；`StateIcon.tsx` 沒有 `<svg`、`<path`
+  - 可觀察完成狀態：從尚未換完清單拿掉 `ThemeMenu.tsx`、`StateIcon.tsx`
+  - 驗證站證據：亮色與暗色各錄一次主題選單開關與切換，加一次產線首頁看到三種狀態圖示
+  - _Requirements: 2.1, 2.4, 5.1_
+  - _Boundary: 主題選單與任務狀態圖示_
+
+- [ ] 4. 等級與警示
+- [ ] 4.1 等級
+  - `MapCard.tsx`、`SeverityBadge.tsx` 的 `MARK` 換成 `SeverityMajor`、`SeverityImportant`、`SeverityUnrated`
+  - 可觀察完成狀態：測試中 `major`、`important`、`unrated` 三種各渲染一個圖示，三個彼此的 Tabler 類別名不同；`notice`、`normal` 沒有圖示；`mc-sev` 的 `data-severity` 不變；`MapCard.tsx`、`SeverityBadge.tsx` 沒有 ▲ △ ?（作為符號）
+  - _Requirements: 3.1, 3.2_
+  - _Boundary: 等級與警示_
+- [ ] 4.2 警示、被擋、失敗、重新整理
+  - `StatusRow`、`LoadGapBanner`、`UpdatedAt`、`GateContainerAlert`、`RelatedCard`、`RelatedColumn` 的 ⚠ ⛔ ✕ ↻ ! 換成 `Warn`、`Blocked`、`Failed`、`Refresh`
+  - `staleText()` 只回傳文字，圖示由呼叫端畫；`LoadGapBanner` 同理
+  - 可觀察完成狀態：測試中上述每一處都是一個圖示加原本的字；旁邊有字的圖示 `aria-hidden="true"`；`GateContainerAlert` 的三種 `kind`（`container-failed`、`docker-unreadable`、其他）各畫不同的圖示；`staleText(at)` 的回傳字串不以 ⚠ 開頭
+  - 可觀察完成狀態：`StatusRow` 原本單獨一個 ▲、單獨一個 ⚠ 的位置，圖示帶 `label`，內容與原本語意一致
+  - 可觀察完成狀態：從尚未換完清單拿掉這一塊的全部檔案
+  - 驗證站證據：首頁讀不到資料的橫幅、決定頁的關係讀不到、容器警示，各錄一次
+  - _Requirements: 3.1, 3.3, 5.1_
+  - _Boundary: 等級與警示_
+
+- [ ] 5. 狀態與方向
+- [ ] 5.1 成功、失敗、被擋、載入、暫停
+  - `TraceCard.tsx` 的 `icon` 欄位、`Details.tsx` 的 `ICON`、`ContainerCard.tsx` 的 `GLYPH`、`Tip.tsx` 的暫停鍵、`SpecPage.tsx` 的 ✓ 換成入口的圖示
+  - 可觀察完成狀態：測試中 `TraceCard` 的成功、失敗、被擋、完成各是一個圖示加原本的字；`Details` 的四種 `LoadLine["state"]` 各是不同的圖示；暫停鍵跑時是 `Pause`、停住時是 `Resume`，`aria-label` 不變；`SpecPage` 的 ✓ 是帶 `label` 的 `Done`，「—」與「讀不懂」維持文字
+  - _Requirements: 3.1, 3.3, 3.4_
+  - _Boundary: 狀態與方向_
+- [ ] 5.2 方向與連結
+  - 「任務詳情 →」「決定 →」「已完成 N 筆 →」、派工清單的 `→`、`Walked.tsx` 的 `→`、`ThreadTable` 的 `↩N`、`TraceCard` 的 ▾ ▸、父子關係的 ↑ ↓ 換成 `GoTo`、`GoBack`、`Expanded`、`Collapsed`、`Parent`、`Child`
+  - CSS 兩處 `content: "▸"` 改成元件內畫 `Collapsed`；旋轉 90 度的規則搬到圖示上
+  - 可觀察完成狀態：測試中每個連結仍是同一個 `href`，內容是原本的字加一個圖示；`ThreadTable` 的退回次數為 0 或沒有時不畫 `GoBack`；`details-toggle`、`load-gap-toggle` 在 `aria-expanded` 為 `true` 與 `false` 時圖示方向不同；`styles.css` 沒有 `content: "▸"`
+  - 可觀察完成狀態：從尚未換完清單拿掉這一塊的全部檔案。**這一塊或最後合併的那一塊要讓清單是空的**
+  - 驗證站證據：載入畫面展開與收合「詳細」、首頁橫幅展開與收合，各錄一次；手機寬度錄一次任務詳情頁的連結
+  - _Requirements: 3.1, 3.3, 3.4, 5.1, 5.4_
+  - _Boundary: 狀態與方向_

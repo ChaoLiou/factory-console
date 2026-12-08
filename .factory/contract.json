@@ -17,6 +17,8 @@
       {"name": "整份關係沒有憑證", "how": "seed 模式，網址加 ?seed-fail=relations-no-credential", "from": "specs/gate-related-tasks/"},
       {"name": "通知：新到好幾筆", "how": "`seed` 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:arrivals`", "from": "specs/gate-notify/"},
       {"name": "#112 有帶工具呼叫的輪次", "how": "seed 模式，開 #112 的詳細頁，實作站的動作紀錄表：第 2 輪 1 筆、第 4 輪 2 筆（1 筆被擋）、第 6 輪 3 筆（1 筆輸入很長），展開那幾列。第 1 輪展開是空的", "from": "specs/seed-tool-calls/"},
+      {"name": "整張產線圖沒有任務", "how": "seed 模式，網址加 ?seed-board=empty", "from": "specs/pipeline-map-empty-width/"},
+      {"name": "只有下帶沒有任務", "how": "seed 模式，網址加 ?seed-board=bottom-empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "任務是從快取讀的", "how": "seed 模式，網址加 ?seed-cache=<任務編號>，那一筆的 cached_at 是固定的過去時間", "from": "specs/github-read-cache/"}
     ]
   },

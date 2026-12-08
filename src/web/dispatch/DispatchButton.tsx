@@ -20,7 +20,7 @@ export function DispatchTrigger({
       onClick={onRun}
       {...(expanded === undefined ? {} : { "aria-expanded": expanded })}
     >
-      {running ? "派工跑著" : "跑派工"}
+      {running ? "派工進行中" : "派工"}
     </Button>
   );
 }
@@ -64,7 +64,7 @@ export function DispatchView({
   onRun: () => void;
 }): ReactNode {
   return (
-    <section className="dispatch" aria-label="跑派工">
+    <section className="dispatch" aria-label="派工">
       <DispatchTrigger running={run?.running ?? false} onRun={onRun} />
       <DispatchResult run={run} error={error} />
     </section>
