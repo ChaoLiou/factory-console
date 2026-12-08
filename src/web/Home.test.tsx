@@ -14,7 +14,7 @@ import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
 import { CELLS, weightOf } from "./map/layout.ts";
-import { PipelineMap } from "./map/PipelineMap.tsx";
+import { bandIsEmpty, PipelineMap } from "./map/PipelineMap.tsx";
 import { Providers } from "./Providers.tsx";
 import { loadRelations } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
@@ -398,12 +398,62 @@ describe("產線圖的展開鈕", () => {
     expect(boxEl(host, b).hasAttribute("data-expanded")).toBe(true);
   });
 
-  it("一條帶全空時每一框都是 data-empty，也沒有展開鈕", async () => {
+  it("三條帶都沒任務時，每一框是 data-resting，沒有 data-empty、沒有展開鈕、文字含 0", async () => {
     const { host } = await mountMap([]);
     for (const c of CELLS) {
-      expect(boxEl(host, c.box).hasAttribute("data-empty"), c.box).toBe(true);
+      const el = boxEl(host, c.box);
+      expect(el.hasAttribute("data-resting"), c.box).toBe(true);
+      expect(el.hasAttribute("data-empty"), c.box).toBe(false);
+      expect(el.style.getPropertyValue("--col"), c.box).toBe(String(c.col));
+      expect(el.style.getPropertyValue("--span"), c.box).toBe(String(c.span));
+      expect(el.textContent, c.box).toContain("0");
+      expect(el.querySelector("svg"), c.box).toBeNull();
+      expect(el.querySelector(".box-note"), c.box).toBeNull();
     }
     expect(host.querySelector('button[aria-label^="展開"]')).toBeNull();
+    expect(host.querySelectorAll(".map-grid[data-band-empty]")).toHaveLength(3);
+  });
+
+  it("只有一條帶沒任務：只有那一條有 data-band-empty，有任務的帶沒任務的框仍是 data-empty", async () => {
+    const noBottom = tasks.filter((t) => !(t.state === "open" && t.place !== null && CELLS.some((c) => c.row === "bottom" && c.box === t.place!.box)));
+    const { host } = await mountMap(noBottom);
+    const band = (row: string): Element => host.querySelector(`[data-band="${row}"] .map-grid`)!;
+    expect(band("bottom").hasAttribute("data-band-empty")).toBe(true);
+    expect(band("top").hasAttribute("data-band-empty")).toBe(false);
+    expect(band("mid").hasAttribute("data-band-empty")).toBe(false);
+    for (const c of CELLS.filter((x) => x.row === "bottom")) expect(boxEl(host, c.box).hasAttribute("data-resting"), c.box).toBe(true);
+    for (const c of CELLS.filter((x) => x.row !== "bottom")) {
+      const el = boxEl(host, c.box);
+      expect(el.hasAttribute("data-resting"), c.box).toBe(false);
+      expect(el.hasAttribute("data-empty"), c.box).toBe(!hasTasks(c.box));
+    }
+  });
+
+  it("bandIsEmpty：整條空、有一框有任務、只有別條有任務", () => {
+    const inTop = tasks.find((t) => t.state === "open" && t.place !== null && CELLS.some((c) => c.row === "top" && c.box === t.place!.box))!;
+    expect(bandIsEmpty([], "top")).toBe(true);
+    expect(bandIsEmpty([inTop], "top")).toBe(false);
+    expect(bandIsEmpty([inTop], "bottom")).toBe(true);
+  });
+
+  it("任務從有變沒，重畫後換成空帶版面", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const root = createTestRoot(host);
+    const render = async (ts: Task[]): Promise<void> => {
+      await act(async () => {
+        root.render(
+          <Providers>
+            <PipelineMap tasks={ts} now={info.now} onPick={() => {}} />
+          </Providers>,
+        );
+      });
+    };
+    await render(tasks);
+    expect(host.querySelector(".map-grid[data-band-empty]")).toBeNull();
+    await render([]);
+    expect(host.querySelectorAll(".map-grid[data-band-empty]")).toHaveLength(3);
   });
 });
 

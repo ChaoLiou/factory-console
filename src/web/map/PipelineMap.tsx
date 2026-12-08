@@ -5,7 +5,7 @@ import { compareSeverity } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { BoxCollapse, BoxExpand, BoxIcon, GoBack, GoTo } from "../icons/index.ts";
-import { BANDS, CELLS, type Cell, toggleExpanded, weightOf } from "./layout.ts";
+import { BANDS, CELLS, type Cell, type Row, toggleExpanded, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
 
@@ -40,11 +40,17 @@ export function waitingTasks(tasks: Task[]): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.state === "waiting").sort(compareSince);
 }
 
+// 這一條帶的每一框都沒有開著的任務。
+export function bandIsEmpty(tasks: Task[], row: Row): boolean {
+  return CELLS.filter((c) => c.row === row).every((c) => tasksInBox(tasks, c.box).length === 0);
+}
+
 function BoxView({
   cell,
   tasks,
   now,
   expanded,
+  resting,
   onPick,
   onToggle,
 }: {
@@ -52,9 +58,26 @@ function BoxView({
   tasks: Task[];
   now: string;
   expanded: boolean;
+  resting: boolean;
   onPick: (box: Box) => void;
   onToggle: () => void;
 }): ReactNode {
+  if (resting) {
+    return (
+      <div
+        data-box={cell.box}
+        data-resting=""
+        {...(cell.box === "異常" ? { "data-anomaly": "" } : {})}
+        className={`map-box idle${cell.owner ? " owner" : ""}${cell.box === "異常" ? " anomaly" : ""}`}
+        style={{ "--col": cell.col, "--span": cell.span } as CSSProperties}
+      >
+        <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：0 筆`} onClick={() => onPick(cell.box)}>
+          <span className="box-name">{cell.box}</span>
+          <span className="box-count">0</span>
+        </UnstyledButton>
+      </div>
+    );
+  }
   if (tasks.length === 0) {
     return (
       <div
@@ -144,35 +167,40 @@ export function PipelineMap({
     <section id="open" aria-label="產線圖" className="pipeline-map">
       <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} />
       <div className="map-frame">
-        {BANDS.map((b) => (
-          <section key={b.row} data-band={b.row} aria-label={b.name} className={`map-band ${b.row}`}>
-            <div className="band-head">
-              <h3 className="band-name">{b.name}</h3>
-              <span className="band-sub">{b.sub}</span>
-            </div>
-            <div
-              className="map-grid"
-              {...(CELLS.some((c) => c.row === b.row && expandedSet.has(c.box) && tasksInBox(tasks, c.box).length > 0)
-                ? { "data-has-expanded": "" }
-                : {})}
-            >
-              {CELLS.filter((c) => c.row === b.row).map((c) => {
-                const inBox = tasksInBox(tasks, c.box);
-                return (
-                  <BoxView
-                    key={c.box}
-                    cell={c}
-                    tasks={inBox}
-                    now={now}
-                    expanded={inBox.length > 0 && expandedSet.has(c.box)}
-                    onPick={onPick}
-                    onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        ))}
+        {BANDS.map((b) => {
+          const bandEmpty = bandIsEmpty(tasks, b.row);
+          return (
+            <section key={b.row} data-band={b.row} aria-label={b.name} className={`map-band ${b.row}`}>
+              <div className="band-head">
+                <h3 className="band-name">{b.name}</h3>
+                <span className="band-sub">{b.sub}</span>
+              </div>
+              <div
+                className="map-grid"
+                {...(bandEmpty ? { "data-band-empty": "" } : {})}
+                {...(CELLS.some((c) => c.row === b.row && expandedSet.has(c.box) && tasksInBox(tasks, c.box).length > 0)
+                  ? { "data-has-expanded": "" }
+                  : {})}
+              >
+                {CELLS.filter((c) => c.row === b.row).map((c) => {
+                  const inBox = tasksInBox(tasks, c.box);
+                  return (
+                    <BoxView
+                      key={c.box}
+                      cell={c}
+                      tasks={inBox}
+                      now={now}
+                      expanded={inBox.length > 0 && expandedSet.has(c.box)}
+                      resting={bandEmpty}
+                      onPick={onPick}
+                      onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
         <div className="map-foot">
           <MapLegend />
           <a className="map-done" href="#/done">
