@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>草圖：頂端一排、沒有側欄、獨立的決定頁（只有寫死的假資料）</title>
+<style>
+body{margin:0;font:14px/1.6 system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:#212529;background:#f1f3f5}
+body.dark{background:#141517;color:#dee2e6}
+.sketch{padding:8px 24px;background:#fff3bf;color:#212529;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #ced4da}
+body.dark header.top,body.dark .card,body.dark .crumb,body.dark .head{background:#1a1b1e;border-color:#373a40;color:#dee2e6}
+header.top h1{margin:0;font-size:18px}
+nav.main{display:flex;gap:4px;flex-wrap:wrap}
+nav.main a{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:6px;text-decoration:none;font-size:15px;color:inherit}
+nav.main a[aria-current="page"]{background:#e7f5ff;color:#1864ab;font-weight:700}
+.pill{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#ffa94d;color:#5c2b00;font-size:12px;font-weight:700;text-align:center}
+.meta{font-size:13px;color:#59636e}
+.ok{color:#267a35}
+.right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{min-height:40px;padding:0 16px;border:1px solid #ced4da;border-radius:6px;background:#fff;font:inherit;font-size:14px;color:#212529;cursor:pointer}
+button.primary{border:0;background:#1971c2;color:#fff}
+.step{display:flex;align-items:center;gap:4px;font-size:13px}
+.step a{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid #ced4da;border-radius:6px;text-decoration:none;color:inherit}
+.crumb{padding:8px 24px 0;background:#fff;font-size:13px;color:#59636e;overflow-wrap:anywhere}
+.head{padding:12px 24px;background:#fff;border-bottom:1px solid #e9ecef}
+.head h2{margin:0;font-size:22px;overflow-wrap:anywhere}
+.cols{display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px 32px;align-items:flex-start}
+.card{background:#fff;border:1px solid #ced4da;border-radius:10px;padding:12px 16px;overflow-wrap:anywhere}
+.l{flex:1 1 280px;max-width:340px}.m{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px}.r{flex:1 1 320px;max-width:380px}
+.page{display:none}.page.on{display:block}
+a{color:#1971c2}
+</style>
+</head>
+<body>
+<div class="sketch">草圖。資料都是寫死的，只畫外殼：頂端一排、沒有側欄。頁面裡面的區塊只畫外框。
+  <label>等你決定
+    <select id="n"><option value="4">4 筆</option><option value="0">0 筆</option><option value="1">1 筆</option><option value="128">128 筆</option></select>
+  </label>
+  <label><input type="checkbox" id="specs" checked> 導覽多一格「規格」（見要廠主回答第 2 題）</label>
+  <label><input type="checkbox" id="long"> 很長的標題與 repo 名</label>
+  <label><input type="checkbox" id="nocred"> 沒有憑證</label>
+</div>
+
+<header class="top">
+  <h1>工廠控制台</h1>
+  <nav class="main" aria-label="主要" id="nav"></nav>
+  <span class="meta" id="repo">ChaoLiou/factory-console</span>
+  <span class="ok" id="cred">● 有憑證，按鈕會送出</span>
+  <span class="meta">03:20 更新 · 每 30 秒重讀</span>
+  <span class="right">
+    <span class="step" id="step" hidden></span>
+    <button type="button">跑派工</button>
+    <button type="button" class="primary">＋ 開新任務</button>
+    <button type="button" id="scheme" aria-label="亮暗切換">☾ 暗</button>
+  </span>
+</header>
+<div class="crumb" id="crumb" hidden></div>
+
+<section class="page" id="p-line"><div class="cols">
+  <div class="card m" style="flex:999 1 720px">產線圖（三條帶，每條八格）。「已完成 37 筆，依脈絡回顧 →」在圖的底部。</div>
+  <div class="card r">右欄：等你決定的清單。每一張有「處理」，連到決定頁。<p><a href="#/decide/121">處理 #121</a></p></div>
+</div></section>
+
+<section class="page" id="p-decide">
+  <div class="head"><h2 id="dtitle">#121 動作紀錄顯示耗時</h2><span class="meta">審查關卡 · 等你送評論</span></div>
+  <div class="cols">
+    <div class="card l">左欄：關聯的任務</div>
+    <div class="m"><div class="card">中間：風險說明、變更、任務內文</div></div>
+    <div class="card r">右欄：你的決定、容器有狀況。<p>一次只作用在一個 PR。</p></div>
+  </div>
+</section>
+
+<section class="page" id="p-none"><div class="cols"><div class="card m">現在沒有任務在等你決定。<p><a href="#/">回產線</a></p></div></div></section>
+
+<section class="page" id="p-task">
+  <div class="head"><h2 id="ttitle">#121 動作紀錄顯示耗時</h2><span class="meta">審查關卡 · 等你 · <a href="#/decide/121">去做決定 →</a></span></div>
+  <div class="cols">
+    <div class="m"><div class="card">主欄：路線、各站紀錄、PR 與證據、內文、容器</div></div>
+    <div class="card r">側欄：這筆任務、關係、名詞、↩ 退回上一個標籤</div>
+  </div>
+</section>
+
+<section class="page" id="p-done"><div class="cols"><div class="card m">已完成：搜尋、篩選、依脈絡的表；右邊是來龍去脈。</div></div></section>
+<section class="page" id="p-specs"><div class="cols"><div class="card m">規格列表。<p><a href="#/specs/console-layout-remap">console-layout-remap</a></p></div></div></section>
+<section class="page" id="p-spec"><div class="cols"><div class="card m" id="sname">規格內頁</div></div></section>
+
+<script>
+const $=id=>document.getElementById(id);
+const queue=[125,121,109,118];
+function route(){
+  const h=location.hash||"#/";
+  let m;
+  if((m=/^#\/decide\/(\d+)/.exec(h)))return{p:"decide",no:+m[1]};
+  if((m=/^#\/task\/(\d+)/.exec(h)))return{p:"task",no:+m[1]};
+  if(/^#\/decide\/?$/.test(h))return{p:"decide",no:null};
+  if(/^#\/done/.test(h))return{p:"done"};
+  if((m=/^#\/specs\/(.+)/.exec(h)))return{p:"spec",name:decodeURIComponent(m[1])};
+  if(/^#\/specs/.test(h))return{p:"specs"};
+  return{p:"line"};
+}
+function render(){
+  const r=route(),n=+$("n").value,long=$("long").checked;
+  const title=long?"動作紀錄顯示耗時而且這個標題非常非常長一直寫到一定會換行為止，再寫一些讓它更長更長更長":"動作紀錄顯示耗時";
+  $("repo").textContent=long?"a-very-long-owner-name/a-very-long-repository-name-that-keeps-going":"ChaoLiou/factory-console";
+  const c=$("cred");c.textContent=$("nocred").checked?"沒有憑證，按鈕不會送出":"● 有憑證，按鈕會送出";c.className=$("nocred").checked?"meta":"ok";
+  const cur=r.p==="decide"||r.p==="none"?"decide":r.p==="spec"?"specs":r.p;
+  const items=[["#/","產線","line"],["#/decide","等你決定"+(n>0?`<span class="pill">${n>99?"99+":n}</span>`:""),"decide"],["#/done","已完成","done"]];
+  if($("specs").checked)items.push(["#/specs","規格","specs"]);
+  $("nav").innerHTML=items.map(i=>`<a href="${i[0]}"${i[2]===cur?' aria-current="page"':""}>${i[1]}</a>`).join("");
+  let page=r.p;
+  if(r.p==="decide"&&r.no===null)page=n>0?"decide":"none";
+  document.querySelectorAll(".page").forEach(e=>e.classList.toggle("on",e.id==="p-"+page));
+  $("dtitle").textContent="#"+(r.no||121)+" "+title;
+  $("ttitle").textContent="#"+(r.no||121)+" "+title;
+  $("sname").textContent="規格內頁："+(r.name||"");
+  const cr=$("crumb");
+  if(r.p==="decide"&&r.no){cr.hidden=false;cr.innerHTML=`<a href="#/">產線</a> / <a href="#/">審查關卡</a> / #${r.no} · <a href="#/task/${r.no}">看任務詳細</a>`}
+  else if(r.p==="task"){cr.hidden=false;cr.innerHTML=`<a href="#/">產線</a> / <a href="#/">審查關卡</a> / #${r.no}`}
+  else if(r.p==="spec"){cr.hidden=false;cr.innerHTML=`<a href="#/">產線</a> / <a href="#/specs">規格</a> / ${r.name}`}
+  else cr.hidden=true;
+  const st=$("step");
+  if(r.p==="decide"&&r.no&&n>0){const i=Math.max(0,queue.indexOf(r.no)),pos=Math.min(i,3)+1;
+    const prev=queue[(i+queue.length-1)%queue.length],next=queue[(i+1)%queue.length];
+    st.hidden=false;st.innerHTML=`<a href="#/decide/${prev}">‹ 上一筆 #${prev}</a><span style="padding:0 8px">等你決定 ${pos} / ${n}</span><a href="#/decide/${next}">下一筆 #${next} ›</a>`}
+  else st.hidden=true;
+}
+$("scheme").onclick=()=>{const d=document.body.classList.toggle("dark");$("scheme").textContent=d?"☀ 亮":"☾ 暗"};
+["n","specs","long","nocred"].forEach(id=>$(id).addEventListener("change",render));
+addEventListener("hashchange",render);render();
+</script>
+</body>
+</html>
