@@ -302,8 +302,15 @@ describe("Home 的順序與並排", () => {
     expect(icons.length).toBeGreaterThan(0);
     expect(new Set(icons)).toEqual(new Set(["待決定"]));
     expect(host.querySelector('[data-band="bottom"] .band-name')?.textContent).toBe("暫停");
-    expect(host.querySelector('[data-box="審查關卡"] .box-note')?.textContent).toBe("↩ 退回實作");
-    expect(cellOf("監控").note).toBe("↩ 新任務");
+    const note = host.querySelector('[data-box="審查關卡"] .box-note');
+    expect(note?.textContent).toBe("退回實作");
+    expect(note?.querySelector("svg.tabler-icon-arrow-back-up")).not.toBeNull();
+    expect(cellOf("審查關卡").noteIcon).toBe("back");
+    expect(cellOf("驗證關卡").noteIcon).toBe("back");
+    expect(cellOf("監控").note).toBe("新任務");
+    expect(cellOf("監控").noteIcon).toBe("back");
+    expect(cellOf("不處理").note).toBe("任務留著");
+    expect(cellOf("不處理").noteIcon).toBeUndefined();
   });
 
   it("styles.css 有並排與單欄兩組規則，單欄時右欄的 order 在圖之前；沒有內嵌 <style>", () => {

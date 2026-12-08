@@ -14,13 +14,15 @@ export interface Cell {
   owner: boolean;
   // 框下方的一行說明。
   note?: string;
+  // 說明前面畫哪個圖示。目前只有「退回」。
+  noteIcon?: "back";
 }
 
 export const CELLS: readonly Cell[] = [
   { box: "畫面稿", row: "top", cap: 3, owner: true },
   { box: "規格關卡", row: "top", cap: 3, owner: true },
-  { box: "審查關卡", row: "top", cap: 3, owner: true, note: "↩ 退回實作" },
-  { box: "驗證關卡", row: "top", cap: 3, owner: true, note: "↩ 退回實作" },
+  { box: "審查關卡", row: "top", cap: 3, owner: true, note: "退回實作", noteIcon: "back" },
+  { box: "驗證關卡", row: "top", cap: 3, owner: true, note: "退回實作", noteIcon: "back" },
   { box: "入口", row: "mid", cap: 3, owner: false },
   { box: "分辨", row: "mid", cap: 3, owner: false },
   { box: "規格", row: "mid", cap: 3, owner: false },
@@ -28,7 +30,7 @@ export const CELLS: readonly Cell[] = [
   { box: "審查", row: "mid", cap: 3, owner: false },
   { box: "驗證", row: "mid", cap: 3, owner: false },
   { box: "上線", row: "mid", cap: 3, owner: false },
-  { box: "監控", row: "mid", cap: 3, owner: false, note: "↩ 新任務" },
+  { box: "監控", row: "mid", cap: 3, owner: false, note: "新任務", noteIcon: "back" },
   { box: "待補充", row: "bottom", cap: 3, owner: true },
   { box: "待裁決", row: "bottom", cap: 3, owner: true },
   { box: "不處理", row: "bottom", cap: 0, owner: false, note: "任務留著" },
