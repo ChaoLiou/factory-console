@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>overlay 草圖 — #370 通知與浮層疊在上面</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+  .sketch-ctl { padding: 6px 12px; background: #fff8c5; border-bottom: 1px solid #d4a72c; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .sketch-ctl select, .sketch-ctl button { font: inherit; }
+  .top-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 0 20px; border-bottom: 1px solid #d0d7de; background: #fff; }
+  .top-bar h1 { font-size: 18px; margin: 0; }
+  .sp { margin-left: auto; }
+  button { cursor: pointer; }
+  .btn { padding: 4px 12px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; }
+  .btn[aria-expanded="true"] { background: #ddf4ff; border-color: #0969da; }
+  .icon { width: 36px; height: 36px; padding: 0; }
+  .rel { position: relative; }
+  /* 已經浮著的：repo 資訊、亮暗下拉。維持原樣。 */
+  .pop { position: absolute; top: calc(100% + 4px); z-index: 300; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / 15%); padding: 10px 14px; min-width: 200px; }
+  .pop.right { right: 0; }
+  /* 頂端展開的面板：浮在內容上面，貼頂端下緣、靠右。 */
+  .top-wrap { position: relative; }
+  .top-panel { position: absolute; top: 0; right: 12px; z-index: 200; width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 120px); overflow: auto; padding: 12px 16px; background: #fff; border: 1px solid #d0d7de; border-top: 0; border-radius: 0 0 8px 8px; box-shadow: 0 4px 12px rgb(0 0 0 / 15%); }
+  .top-panel textarea { width: 100%; min-height: 80px; }
+  /* 頁內提示：固定在視窗右上、頂端下面；捲動時留在原位。 */
+  .gate-tip { position: fixed; top: 112px; right: 12px; z-index: 100; width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow: auto; padding: 12px 14px; border-radius: 10px; background: #1f2328; color: #fff; font-size: 13px; overflow-wrap: anywhere; }
+  .gate-tip a { color: inherit; }
+  .gate-tip .acts { display: flex; gap: 8px; margin-top: 8px; }
+  .gate-tip .acts button { padding: 2px 10px; border: 1px solid currentColor; border-radius: 6px; background: none; color: inherit; }
+  main { padding: 16px; display: grid; gap: 12px; }
+  .card { border: 1px solid #d0d7de; border-radius: 8px; padding: 12px; }
+  .card h3 { margin: 0 0 6px; font-size: 14px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row .k { width: 96px; color: #656d76; }
+  /* 提示氣泡：i 展開的定義，浮在那一列旁邊，不把下面的列往下推。 */
+  .tipbubble { position: absolute; left: 0; top: calc(100% + 4px); z-index: 250; width: min(360px, calc(100vw - 48px)); padding: 8px 12px; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / 15%); }
+  .info { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d0d7de; background: #fff; padding: 0; }
+  .marker { color: #cf222e; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="sketch-ctl">
+  <label>情況
+    <select id="scenario">
+      <option value="none">什麼都沒開</option>
+      <option value="tip1">頁內提示 1 筆</option>
+      <option value="tip3">頁內提示 3 筆含很長的標題，另外 125 筆</option>
+      <option value="newtask">面板：開新任務</option>
+      <option value="dispatch">面板：派工結果</option>
+      <option value="bubble">提示氣泡：i 展開</option>
+      <option value="all">全部一起開</option>
+    </select>
+  </label>
+  <span>捲下去看看：浮的東西不推內容，也不跟著捲走（頁內提示）。</span>
+</div>
+
+<header class="top-bar">
+  <h1>工廠控制台</h1>
+  <span>首頁 · 規格 · 紀錄</span>
+  <span class="rel"><button class="btn" id="repo" aria-expanded="false">chaols-factory-kit/factory-console</button></span>
+  <span class="sp"></span>
+  <button class="btn" id="btn-dispatch" aria-expanded="false">跑派工</button>
+  <button class="btn" id="btn-new" aria-expanded="false">開新任務</button>
+  <span class="rel"><button class="btn icon" id="theme" aria-haspopup="menu" aria-expanded="false" title="色彩">◐</button></span>
+</header>
+<div class="top-wrap" id="panel-slot"></div>
+
+<div id="tip-slot"></div>
+
+<main id="content"></main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const state = { tip: null, panel: null, bubble: false };
+  const TIPS = {
+    tip1: [["#370", "通知與浮層要疊在上面，不佔版面", "規格"]],
+    tip3: [
+      ["#371", "一個很長的標題：通知以及其他應該要疊在頁面上面的介面元件都要浮在內容上面而不是佔掉版面的寬和高，這一行要換行不能撐寬", "規格"],
+      ["#372", "第二筆", "審查"],
+      ["#373", "第三筆", "驗證"],
+    ],
+  };
+  const MORE = { tip3: 125 };
+
+  function render() {
+    // 內容區：很多卡片，讓它可以捲動。浮的東西出現與否，內容的位置都不變。
+    const rows = [];
+    rows.push(`<div class="card"><h3>專有名詞</h3>
+      <div class="rel">
+        <div class="row"><span class="k">狀態標籤</span><b>fac-needs-spec</b>
+          <button class="info" id="info" aria-expanded="${state.bubble}" aria-label="說明：狀態標籤">i</button></div>
+        ${state.bubble ? `<div class="tipbubble" role="note">任務目前在哪一站的標籤。一筆任務同時只帶一個。<br><small>來源：CONTEXT.md</small></div>` : ""}
+      </div>
+      <div class="row"><span class="k">類型標籤</span><b>fac-kind-copy</b><button class="info" aria-label="說明：類型標籤">i</button></div>
+      <div class="row"><span class="k">派工</span><b>跑過 3 次</b><button class="info" aria-label="說明：派工">i</button></div></div>`);
+    for (let i = 1; i <= 14; i++) rows.push(`<div class="card"><h3>任務卡片 ${i}</h3>這一塊的位置在任何浮層開關時都不應該動。</div>`);
+    $("content").innerHTML = rows.join("");
+    $("info").onclick = () => { state.bubble = !state.bubble; render(); };
+
+    $("btn-new").setAttribute("aria-expanded", state.panel === "new");
+    $("btn-dispatch").setAttribute("aria-expanded", state.panel === "dispatch");
+    $("panel-slot").innerHTML = state.panel === "new"
+      ? `<div class="top-panel" data-panel="new-task"><b>開新任務</b><br><textarea placeholder="寫下你要的"></textarea><br><button class="btn" id="close-p">收起</button></div>`
+      : state.panel === "dispatch"
+      ? `<div class="top-panel" data-panel="dispatch"><b>派工結果</b><p>起了 2 個工人：#370 規格、#372 審查。</p><button class="btn" id="close-p">收起</button></div>`
+      : "";
+    if ($("close-p")) $("close-p").onclick = () => { state.panel = null; render(); };
+
+    const t = state.tip;
+    $("tip-slot").innerHTML = t
+      ? `<div class="gate-tip" role="status"><b>新的：</b>${TIPS[t].map(([n, ti, g]) => `<div><a href="#">${n}</a> ${ti} · ${g}</div>`).join("")}
+         ${MORE[t] ? `<div>另外 ${MORE[t]} 筆</div>` : ""}
+         <div style="opacity:.85;margin-top:6px">只在頁內提示，沒有桌面通知</div>
+         <div class="acts"><button>允許桌面通知</button><button id="ack">知道了</button></div></div>`
+      : "";
+    if ($("ack")) $("ack").onclick = () => { state.tip = null; render(); };
+  }
+
+  $("btn-new").onclick = () => { state.panel = state.panel === "new" ? null : "new"; render(); };
+  $("btn-dispatch").onclick = () => { state.panel = state.panel === "dispatch" ? null : "dispatch"; render(); };
+  let repoOpen = false, themeOpen = false;
+  $("repo").onclick = () => {
+    repoOpen = !repoOpen; $("repo").setAttribute("aria-expanded", repoOpen);
+    $("repo").parentNode.querySelector(".pop")?.remove();
+    if (repoOpen) $("repo").parentNode.insertAdjacentHTML("beforeend", `<div class="pop"><b>chaols-factory-kit/factory-console</b><br>有憑證，按鈕會送出<br>12:00 更新</div>`);
+  };
+  $("theme").onclick = () => {
+    themeOpen = !themeOpen; $("theme").setAttribute("aria-expanded", themeOpen);
+    $("theme").parentNode.querySelector(".pop")?.remove();
+    if (themeOpen) $("theme").parentNode.insertAdjacentHTML("beforeend", `<div class="pop right">○ 亮　● 暗　◐ 跟系統</div>`);
+  };
+  $("scenario").onchange = (e) => {
+    const v = e.target.value;
+    state.tip = v === "tip1" || v === "tip3" ? v : v === "all" ? "tip3" : null;
+    state.panel = v === "newtask" || v === "all" ? "new" : v === "dispatch" ? "dispatch" : null;
+    state.bubble = v === "bubble" || v === "all";
+    render();
+  };
+  render();
+</script>
+</body>
+</html>

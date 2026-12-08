@@ -64,7 +64,7 @@ export function ContainerSlotView({ task, state }: { task: Task; state: Containe
             <Notice glyph="–" tone="none">
               <div className="container-name">沒有容器在跑</div>
               {last === null ? null : <div className="container-meta">{last}</div>}
-              <div className="container-meta">跑完的容器不留 log。這一輪做了什麼看「各站做過的事」的動作紀錄。</div>
+              <div className="container-meta">跑完的容器不留 log。這一輪做了什麼看「各站紀錄」的動作紀錄。</div>
             </Notice>
           ) : (
             r.containers.map((c) => <ContainerCard key={c.name} container={c} />)
@@ -74,8 +74,8 @@ export function ContainerSlotView({ task, state }: { task: Task; state: Containe
     }
   }
   return (
-    <section data-block="container" aria-label="容器">
-      <Heading title="容器" sub={sub} />
+    <section data-block="container" aria-label="container">
+      <Heading title="container" sub={sub} />
       <p className="container-source">來自 Docker，不是 GitHub。只能看，不能啟動或停止。</p>
       {body}
     </section>

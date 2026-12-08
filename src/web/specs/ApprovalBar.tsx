@@ -5,6 +5,8 @@ import { sendAction } from "../api.ts";
 
 export const GATES = ["requirements", "design", "tasks"] as const;
 export type Gate = (typeof GATES)[number];
+// 畫面上的名字。GATES 的值是請求與 spec.json 用的，不動。
+export const GATE_LABEL: Record<Gate, string> = { requirements: "需求", design: "設計", tasks: "拆單" };
 export type GateState = { generated: boolean; approved: boolean };
 
 // 讀 spec.json 的三道。讀不懂就是 null。
@@ -56,7 +58,7 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
   if (!doc) {
     return (
       <Stack component="section" gap="xs">
-        <Title order={3}>{gate}</Title>
+        <Title order={3}>{GATE_LABEL[gate]}</Title>
         <Text role="alert">全文載入失敗，所以不顯示核准與退回</Text>
       </Stack>
     );
@@ -77,7 +79,7 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
 
   return (
     <Stack component="section" gap="xs">
-      <Title order={3}>{gate}：等廠主判斷</Title>
+      <Title order={3}>{GATE_LABEL[gate]}：待核准</Title>
       {/* 純文字。不開 HTML。 */}
       <Code block>{doc.content}</Code>
       {feature.issue !== null && <Textarea label="退回原因" value={reason} onChange={(e) => setReason(e.target.value)} />}

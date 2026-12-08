@@ -53,8 +53,8 @@ export function Walked({ line }: { line: Line }): ReactNode {
   // 最後一個畫成現在的站：同一個站出現兩次時，現在的是後面那一個。
   const currentAt = steps.findLastIndex((s) => s.station === current);
   return (
-    <section data-block="walked" aria-label="走過的路">
-      <Heading title="走過的路" sub={`${distinct} 站 · 退回 ${returns} 次`} />
+    <section data-block="walked" aria-label="經過">
+      <Heading title="經過" sub={`${distinct} 站 · 退回 ${returns} 次`} />
       <List type="ordered" listStyleType="none" className="walked" aria-label="走過的站">
         {steps.map((s, i) => (
           <List.Item key={`${s.station}-${i}`} className="walked-item">

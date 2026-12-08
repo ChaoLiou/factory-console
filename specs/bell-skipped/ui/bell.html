@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>草圖：右上角鈴鐺，下拉列出跳過的通知</title>
+<style>
+body{font-family:sans-serif;margin:0;color:#212529}
+.sketch{padding:6px 16px;background:#fff3bf;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.top{position:relative;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #ced4da}
+.top h1{font-size:18px;margin:0}
+.grow{flex:1}
+.btn{border:1px solid #adb5bd;background:#fff;border-radius:6px;padding:6px 10px;font-size:14px;cursor:pointer}
+.bell{font-size:18px;line-height:1;padding:6px 9px}
+.bell[aria-expanded=true]{background:#e7f5ff;border-color:#4dabf7}
+.dd{position:absolute;right:16px;top:100%;margin-top:4px;width:min(380px,calc(100vw - 32px));max-height:360px;overflow:auto;background:#fff;border:1px solid #ced4da;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:10}
+.dd[hidden]{display:none}
+.dd h2{font-size:13px;margin:0;padding:10px 12px;border-bottom:1px solid #e9ecef;color:#495057}
+.row{padding:8px 12px;border-bottom:1px solid #f1f3f5;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.row .meta{color:#868e96;font-size:12px}
+.empty{padding:16px 12px;font-size:13px;color:#868e96}
+.page{padding:16px}
+.page .card{border:1px solid #dee2e6;border-radius:8px;padding:12px;margin-bottom:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="sketch">
+  <label>情況
+    <select id="sc">
+      <option value="0">紀錄是空的</option>
+      <option value="1">1 筆</option>
+      <option value="6" selected>6 筆（含一筆很長的標題）</option>
+      <option value="50">50 筆（上限，下拉內捲動）</option>
+    </select>
+  </label>
+  <span>草圖：按鈴鐺展開，按外面或再按一次收起。下面頁面內容不會被推開。</span>
+</div>
+<header class="top">
+  <h1>工廠控制台</h1>
+  <span>產線</span><span>任務</span>
+  <span class="grow"></span>
+  <button class="btn">跑派工</button>
+  <button class="btn">開新任務</button>
+  <button class="btn">亮暗</button>
+  <button id="bell" class="btn bell" aria-label="跳過的通知" aria-expanded="false">🔔</button>
+  <div id="dd" class="dd" hidden role="menu"></div>
+</header>
+<main class="page">
+  <div class="card">頁面內容 A。鈴鐺的下拉展開時，這一塊的位置不變。</div>
+  <div class="card">頁面內容 B。</div>
+  <div class="card">頁面內容 C。</div>
+</main>
+<script>
+const base=[
+ ["#121","審查關卡","按了知道了","12/08 21:40"],
+ ["#171","規格關卡","被新的取代","12/08 21:12"],
+ ["#150","待補充","按了知道了","12/08 20:55"],
+ ["#264","驗證關卡很長很長很長很長很長很長很長很長很長很長很長很長很長很長很長很長的標題","按了知道了","12/08 20:31"],
+ ["#99","待裁決","被新的取代","12/08 19:02"],
+ ["#12","規格關卡","按了知道了","12/07 23:48"]
+];
+function rows(n){
+  const out=[];
+  for(let i=0;i<n;i++){const b=base[i%base.length];out.push([b[0].replace(/\d+/,m=>String(+m+Math.floor(i/base.length)*1000)),b[1],b[2],b[3]]);}
+  return out;
+}
+const bell=document.getElementById('bell'),dd=document.getElementById('dd');
+function render(){
+  const n=+document.getElementById('sc').value;
+  const list=rows(n);
+  dd.innerHTML='<h2>跳過的通知</h2>'+(n===0?'<div class="empty">沒有跳過的通知</div>':list.map(r=>'<div class="row"><a href="#">'+r[0]+'</a> '+(r[1].length>8?r[1]:'（標題）· '+r[1])+'<div class="meta">'+r[2]+' · '+r[3]+'</div></div>').join(''));
+}
+function set(open){dd.hidden=!open;bell.setAttribute('aria-expanded',open)}
+bell.onclick=e=>{e.stopPropagation();set(dd.hidden)};
+document.addEventListener('click',e=>{if(!dd.contains(e.target))set(false)});
+document.getElementById('sc').onchange=render;render();
+</script>
+</body>
+</html>

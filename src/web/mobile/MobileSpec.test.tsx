@@ -109,13 +109,14 @@ describe("手機規格關卡", () => {
     const host = await mount();
     expect(host.textContent).toContain("#7");
     expect(host.textContent).toContain(task.title);
-    expect(host.textContent).toContain("design");
+    expect(host.textContent).toContain("設計");
     const doc = host.querySelector("[data-testid='doc']") as HTMLElement;
     expect(doc.textContent).toBe("設計全文 <b>不是 HTML</b>");
     expect(doc.querySelector("b")).toBeNull();
     expect(host.textContent).toContain(`${"設計全文 <b>不是 HTML</b>".length} 字`);
     const steps = [...host.querySelectorAll("[data-testid='steps'] p")].map((l) => l.textContent);
     expect(steps).toHaveLength(3);
+    expect(steps[0]).toContain("需求");
     expect(steps[0]).toContain("已核准");
     const approve = btn(host, "核准")!;
     expect(doc.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
