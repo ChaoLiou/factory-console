@@ -41,6 +41,32 @@ describe("loadConfig lan", () => {
   });
 });
 
+describe("loadConfig lan_pairing", () => {
+  const base = { repo: "a/b", local_path: "/x" };
+  const pairing = (env: Record<string, string>, raw: Record<string, unknown> = {}) =>
+    loadConfig({ root: "/x", env, raw: { ...base, ...raw } as never }).lan_pairing;
+  const lanOn = { CONSOLE_LAN: "1" };
+
+  it("沒設得 true", () => expect(pairing(lanOn)).toBe(true));
+  it("設定檔 true 得 true", () => expect(pairing(lanOn, { lan_pairing: true })).toBe(true));
+  it.each(["false", 0, "0", null, ""])("設定檔 lan_pairing: %j 當要配對", (v) =>
+    expect(pairing(lanOn, { lan_pairing: v })).toBe(true));
+  it.each(["false", "", "1", " 0", "off"])("環境變數 %j 當要配對", (v) =>
+    expect(pairing({ ...lanOn, CONSOLE_LAN_PAIRING: v })).toBe(true));
+  it("設定檔 false 得 false", () => expect(pairing(lanOn, { lan_pairing: false })).toBe(false));
+  it('環境變數 "0" 得 false', () => expect(pairing({ ...lanOn, CONSOLE_LAN_PAIRING: "0" })).toBe(false));
+  it("環境變數不能把設定檔的關改回開", () =>
+    expect(pairing({ ...lanOn, CONSOLE_LAN_PAIRING: "1" }, { lan_pairing: false })).toBe(false));
+  it("lan 關時即使明確關也得 true", () => {
+    expect(pairing({}, { lan_pairing: false })).toBe(true);
+    expect(pairing({ CONSOLE_LAN_PAIRING: "0" })).toBe(true);
+  });
+  it("seed 模式即使明確關也得 true", () => {
+    expect(pairing({ ...lanOn, CONSOLE_SOURCE: "seed" }, { lan_pairing: false })).toBe(true);
+    expect(pairing({ ...lanOn, CONSOLE_SOURCE: "seed", CONSOLE_LAN_PAIRING: "0" })).toBe(true);
+  });
+});
+
 describe("loadConfig", () => {
   it("沒給 repo 時，從 local_path 的 origin 推出", () => {
     const root = factoryWithOrigin("https://github.com/acme/widget.git");

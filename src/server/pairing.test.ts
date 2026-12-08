@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
+import { createApp } from "./app.ts";
 import { guard } from "./guard.ts";
 import { createPairing, pickLanAddress, registerPairRoutes } from "./pairing.ts";
 
@@ -70,6 +71,66 @@ describe("區網模式來源位址", () => {
     const { app } = setup();
     expect((await req(app, "127.0.0.1", "/api/console", { host: `${LAN}:${PORT}` })).status).toBe(200);
     expect((await req(app, "127.0.0.1", "/api/console", { host: "evil.example" })).status).toBe(403);
+  });
+});
+
+describe("不要配對", () => {
+  function setupNoPairing() {
+    const app = new Hono();
+    app.use("*", guard(PORT, { address: LAN }));
+    app.get("/api/console", (c) => c.json({ ok: true }));
+    app.get("/pair", (c) => c.text("一般路由", 404));
+    return app;
+  }
+  const json = (origin?: string) => ({
+    method: "POST",
+    body: "{}",
+    headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}) },
+  });
+
+  it("不帶 cookie 的私有網段請求得 200", async () => {
+    const app = setupNoPairing();
+    expect((await req(app, "192.168.1.30", "/api/console")).status).toBe(200);
+  });
+  it("帶舊 cookie 也照常放行", async () => {
+    const app = setupNoPairing();
+    const res = await req(app, "192.168.1.30", "/api/console", { headers: { Cookie: "console_session=stale" } });
+    expect(res.status).toBe(200);
+  });
+  it("公網對端 403", async () => {
+    expect((await req(setupNoPairing(), "8.8.8.8", "/api/console")).status).toBe(403);
+  });
+  it("別的 Host 403", async () => {
+    expect((await req(setupNoPairing(), "192.168.1.30", "/api/console", { host: "evil.example" })).status).toBe(403);
+  });
+  it("POST 別的 Origin 403，沒帶 Origin 也 403", async () => {
+    const app = setupNoPairing();
+    expect((await req(app, "192.168.1.30", "/api/console", json("http://evil.example"))).status).toBe(403);
+    expect((await req(app, "192.168.1.30", "/api/console", json())).status).toBe(403);
+  });
+  it("要配對時同樣的請求仍然 403（對照）", async () => {
+    const { app } = setup();
+    expect((await req(app, "192.168.1.30", "/api/console")).status).toBe(403);
+  });
+});
+
+describe("不要配對時的 /pair（createApp）", () => {
+  const app = createApp({
+    port: PORT, repo: "a/b", source: "seed", hasCredential: () => false, webRoot: "/x",
+    lan: { address: LAN },
+  });
+  const ok = `http://${LAN}:${PORT}`;
+
+  it("GET /pair 沒有配對流程", async () => {
+    const res = await req(app as never, "192.168.1.30", "/pair");
+    expect(res.status).toBe(404);
+  });
+  it("POST /pair 帶任何碼都沒有 Set-Cookie", async () => {
+    for (const code of ["000000", "123456", ""]) {
+      const res = await post(app as never, "192.168.1.30", code, ok);
+      expect(res.headers.get("Set-Cookie")).toBeNull();
+      expect(res.status).not.toBe(200);
+    }
   });
 });
 
