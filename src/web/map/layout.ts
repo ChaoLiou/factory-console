@@ -17,13 +17,15 @@ export interface Cell {
   owner: boolean;
   // 框下方的一行說明。
   note?: string;
+  // 說明前面畫哪個圖示。目前只有「退回」。
+  noteIcon?: "back";
 }
 
 export const CELLS: readonly Cell[] = [
   { box: "畫面稿", row: "top", col: 1, span: 2, cap: 3, owner: true },
   { box: "規格關卡", row: "top", col: 3, span: 1, cap: 3, owner: true },
-  { box: "審查關卡", row: "top", col: 5, span: 1, cap: 3, owner: true, note: "↩ 退回實作" },
-  { box: "驗證關卡", row: "top", col: 6, span: 1, cap: 3, owner: true, note: "↩ 退回實作" },
+  { box: "審查關卡", row: "top", col: 5, span: 1, cap: 3, owner: true, note: "退回實作", noteIcon: "back" },
+  { box: "驗證關卡", row: "top", col: 6, span: 1, cap: 3, owner: true, note: "退回實作", noteIcon: "back" },
   { box: "入口", row: "mid", col: 1, span: 1, cap: 3, owner: false },
   { box: "分辨", row: "mid", col: 2, span: 1, cap: 3, owner: false },
   { box: "規格", row: "mid", col: 3, span: 1, cap: 3, owner: false },
@@ -31,7 +33,7 @@ export const CELLS: readonly Cell[] = [
   { box: "審查", row: "mid", col: 5, span: 1, cap: 3, owner: false },
   { box: "驗證", row: "mid", col: 6, span: 1, cap: 3, owner: false },
   { box: "上線", row: "mid", col: 7, span: 1, cap: 3, owner: false },
-  { box: "監控", row: "mid", col: 8, span: 1, cap: 3, owner: false, note: "↩ 新任務" },
+  { box: "監控", row: "mid", col: 8, span: 1, cap: 3, owner: false, note: "新任務", noteIcon: "back" },
   { box: "待補充", row: "bottom", col: 1, span: 2, cap: 3, owner: true },
   { box: "待裁決", row: "bottom", col: 3, span: 2, cap: 3, owner: true },
   { box: "不處理", row: "bottom", col: 5, span: 1, cap: 0, owner: false, note: "任務留著" },
