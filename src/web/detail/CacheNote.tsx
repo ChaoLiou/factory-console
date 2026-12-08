@@ -40,9 +40,9 @@ export function CacheNote({ task, now, onReloaded }: { task: Task; now: string; 
 
   return (
     <Group gap="xs" my="xs" className="cache-note">
-      <MText span size="sm">快取．{minutesAgo(task.cached_at, now)} 分鐘前讀</MText>
+      <MText span size="sm">{minutesAgo(task.cached_at, now)} 分鐘前更新</MText>
       <Button type="button" size="compact-sm" variant="default" disabled={pending} onClick={() => void reload()}>
-        重新讀取
+        更新
       </Button>
       {error === null ? null : (
         <MText span size="sm" role="alert" className="error">{error}</MText>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>右欄邊界草圖</title>
+<style>
+body{margin:0;font:14px system-ui,sans-serif;background:#f4f5f7;color:#222}
+.bar{padding:8px 16px;background:#fff;border-bottom:1px solid #ccc}
+.bar button{margin-right:6px}
+.page{padding:16px;min-height:calc(100vh - 90px);display:flex;flex-direction:column}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch;flex:1}
+.map{background:#fff;border:1px solid #ccc;border-radius:8px;padding:12px;min-height:200px}
+/* 右欄：自己有框，框的高度跟著格子，格子拉到頁面底 */
+.col{border:2px solid #d9a441;border-radius:8px;background:#fffaf0;padding:10px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.col h3{margin:0 0 2px}.col small{color:#666}
+.scroll{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.empty{margin:8px 0 0}
+.card{border:1px solid #d9a441;border-radius:8px;background:#fff;padding:8px 10px;overflow-wrap:anywhere}
+.tall .page{min-height:0}
+</style>
+<div class="bar">
+假資料量：
+<button onclick="fill(0)">0 筆（無）</button>
+<button onclick="fill(1)">1 筆</button>
+<button onclick="fill(4)">4 筆</button>
+<button onclick="fill(30)">30 筆</button>
+<button onclick="fill(2,true)">2 筆，標題很長</button>
+｜左邊圖高度：
+<button onclick="mh(200)">矮</button>
+<button onclick="mh(1400)">很高（頁面要捲）</button>
+</div>
+<div class="page"><div class="grid">
+<div class="map" id="map">（左邊的產線圖）</div>
+<section class="col" aria-label="待決定"><h3>待決定</h3><small id="sub"></small>
+<div class="scroll" id="list"></div></section>
+</div></div>
+<script>
+function fill(n,long){
+  document.getElementById('sub').textContent=n+' 筆 · 等級高、等最久的在最上面';
+  var l=document.getElementById('list');
+  if(!n){l.innerHTML='<p class="empty">無</p>';return}
+  var t=long?'很長的標題'.repeat(40):'任務標題';
+  l.innerHTML=Array.from({length:n},function(_,i){return '<article class="card"><b>#'+(300+i)+'</b> '+t+'<br><a href="#">處理</a></article>'}).join('');
+}
+function mh(h){document.getElementById('map').style.minHeight=h+'px'}
+fill(0);
+</script>
+</html>

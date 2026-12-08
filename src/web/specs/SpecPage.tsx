@@ -2,7 +2,7 @@ import { Button, Code, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import type { SpecFeature } from "../../shared/model.ts";
 import { Text as MarkdownText } from "../Text.tsx";
-import { ApprovalBar, GATES, gateStates } from "./ApprovalBar.tsx";
+import { ApprovalBar, GATES, GATE_LABEL, gateStates } from "./ApprovalBar.tsx";
 import { SpecEditor, type EditableFile } from "./SpecEditor.tsx";
 
 const DOCS: EditableFile[] = ["requirements.md", "design.md", "tasks.md"];
@@ -43,17 +43,17 @@ export function SpecView({ feature, reload }: { feature: SpecFeature; reload: ()
       <Table>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>道</Table.Th>
-            <Table.Th>generated</Table.Th>
-            <Table.Th>approved</Table.Th>
+            <Table.Th>步驟</Table.Th>
+            <Table.Th>已產出</Table.Th>
+            <Table.Th>已核准</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
           {GATES.map((g) => (
             <Table.Tr key={g}>
-              <Table.Td>{g}</Table.Td>
-              <Table.Td>{states ? String(states[g].generated) : "讀不懂"}</Table.Td>
-              <Table.Td>{states ? String(states[g].approved) : "讀不懂"}</Table.Td>
+              <Table.Td>{GATE_LABEL[g]}</Table.Td>
+              <Table.Td>{states ? (states[g].generated ? "✓" : "—") : "讀不懂"}</Table.Td>
+              <Table.Td>{states ? (states[g].approved ? "✓" : "—") : "讀不懂"}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

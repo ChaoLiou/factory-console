@@ -95,7 +95,7 @@ describe("決定頁骨架（3.1）", () => {
     expect(at("related")).toBeLessThan(at("main"));
   });
 
-  it("頂端一塊：圖示、標題、框名與狀態、等了多久、標籤、走過的站、完整歷史連結", () => {
+  it("頂端一塊：圖示、標題、框名與狀態、等了多久、標籤、走過的站、任務詳情連結", () => {
     const t = pick("審查關卡");
     const html = page(t.number);
     const top = /data-block="decide-header"[\s\S]*?(?=data-column="decision")/.exec(html)?.[0] ?? "";
@@ -107,7 +107,7 @@ describe("決定頁骨架（3.1）", () => {
     for (const l of [...t.status_labels, ...t.kind_labels]) expect(top).toContain(l);
     expect(top).toContain("sev");
     expect(top).toContain('data-block="walked"');
-    expect(top).toMatch(new RegExp(`<a [^>]*href="#/task/${t.number}"[^>]*>完整歷史 →</a>`));
+    expect(top).toMatch(new RegExp(`<a [^>]*href="#/task/${t.number}"[^>]*>任務詳情 →</a>`));
   });
 
   it("沒有 place 的欄位寫「還沒有資料」", () => {
@@ -170,10 +170,10 @@ describe("右欄：決定與容器（3.2）", () => {
     expect(html).not.toContain("一次只作用在 PR");
   });
 
-  it("「這一站花了」取自 trace.summary；沒有動作紀錄寫「還沒有資料」；exit code 寫「還沒有資料」", () => {
+  it("「花費」取自 trace.summary；沒有動作紀錄寫「還沒有資料」；exit code 寫「還沒有資料」", () => {
     const base = pick("審查關卡");
     const none = column(page(base.number), "decision");
-    expect(none).toMatch(/這一站花了[^<]*還沒有資料/);
+    expect(none).toMatch(/花費[^<]*還沒有資料/);
     expect(none).toMatch(/exit code[^<]*還沒有資料/);
 
     const withTrace: Task = {
@@ -198,7 +198,7 @@ describe("右欄：決定與容器（3.2）", () => {
         ),
       },
     } as unknown as Task;
-    const spent = /這一站花了[\s\S]*?<\/p>/.exec(column(render(<DecidePage number={base.number} raw="" tasks={[withTrace]} now={now} repo={info.repo} />), "decision"))?.[0] ?? "";
+    const spent = /花費[\s\S]*?<\/p>/.exec(column(render(<DecidePage number={base.number} raw="" tasks={[withTrace]} now={now} repo={info.repo} />), "decision"))?.[0] ?? "";
     expect(spent).toContain("2 輪");
     expect(spent).toContain("1,500");
     expect(spent).toContain("1 分 10 秒");
@@ -353,6 +353,7 @@ describe("邊界情況（3.4）", () => {
     const html = page(t.number);
     expect(html).toContain(`#${t.number} 現在不在等你決定`);
     expect(html).toContain(`href="#/task/${t.number}"`);
+    expect(html).toContain("任務詳情 →");
     expect(html).not.toContain("decision-layout");
     expect(html).not.toContain("上一筆");
   });
@@ -362,11 +363,11 @@ describe("邊界情況（3.4）", () => {
     expect(page(t.number)).toContain(`#${t.number} 現在不在等你決定`);
   });
 
-  it("沒有任務等廠主時 #/decide 寫「現在沒有任務在等你決定」並連回產線", () => {
+  it("沒有任務等廠主時 #/decide 寫「無」並連回產線", () => {
     const none = tasks.filter((t) => t.place?.state !== "waiting");
     const html = render(<DecidePage number={null} raw="" tasks={none} now={now} repo={info.repo} />);
-    expect(html).toContain("現在沒有任務在等你決定");
-    expect(html).toMatch(/<a [^>]*href="#\/"/);
+    expect(html).toMatch(/<p[^>]*>無<\/p>/);
+    expect(html).toMatch(/<a [^>]*href="#\/"[^>]*>回產線<\/a>/);
   });
 });
 
