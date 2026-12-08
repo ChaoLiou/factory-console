@@ -1,26 +1,35 @@
-import { Stack, Text as MText, UnstyledButton } from "@mantine/core";
+import { Stack } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import type { Box as MapBox, Task } from "../shared/model.ts";
 import type { LoadGap } from "./load/gaps.ts";
 import { LoadGapBanner } from "./load/LoadGapBanner.tsx";
 import { PipelineMap, tasksInBox } from "./map/PipelineMap.tsx";
 import { StationList } from "./map/StationList.tsx";
+import type { RelationsState } from "./relations/useRelations.ts";
 import { StatusRow } from "./standing/StatusRow.tsx";
 import { WaitingList } from "./standing/WaitingList.tsx";
 
 export const NO_CREDENTIAL = "沒有憑證，按鈕不會送出";
 
-const CLOSED = "關掉的";
-
 // 首頁：一張產品產線圖，任務放在框裡。「開新任務」與「跑派工」在頂端那一條，不在這裡。
+// 已完成的任務不在首頁列出；圖底部有「已完成 N 筆 →」連到已完成頁。
 // now 是 server 給的現在；沒給就算不出等了多久（AgeBadge 寫「不知道等多久」）。
 // gaps 是規格檔案、動作紀錄讀失敗的那幾類；有的話最上面多一條標示。
-export function Home({ tasks, now = "", gaps = [] }: { tasks: Task[]; now?: string; gaps?: LoadGap[] }): ReactNode {
+// relations 給右欄每張卡的關聯那一行；沒給或讀不到，那一行寫「還沒有資料」。
+export function Home({
+  tasks,
+  now = "",
+  gaps = [],
+  relations,
+}: {
+  tasks: Task[];
+  now?: string;
+  gaps?: LoadGap[];
+  relations?: RelationsState;
+}): ReactNode {
   // 圖下面列出哪一框。再點一次收起來。
-  const [shown, setShown] = useState<MapBox | typeof CLOSED | null>(null);
-  const toggle = (what: MapBox | typeof CLOSED): void => setShown((cur) => (cur === what ? null : what));
-
-  const closed = tasks.filter((t) => t.state === "closed");
+  const [shown, setShown] = useState<MapBox | null>(null);
+  const toggle = (what: MapBox): void => setShown((cur) => (cur === what ? null : what));
 
   return (
     <Stack gap="md">
@@ -28,19 +37,9 @@ export function Home({ tasks, now = "", gaps = [] }: { tasks: Task[]; now?: stri
       <StatusRow tasks={tasks} now={now} gaps={gaps} />
       <div className="standing-grid">
         <PipelineMap tasks={tasks} now={now} onPick={toggle} />
-        <WaitingList tasks={tasks} now={now} />
+        <WaitingList tasks={tasks} now={now} relations={relations} />
       </div>
-      {shown === null || shown === CLOSED ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
-      <section id="closed" aria-label={CLOSED} className="map-closed">
-        {closed.length === 0 ? (
-          <MText>沒有關掉的任務</MText>
-        ) : (
-          <UnstyledButton type="button" data-nav="" className="closed-toggle" aria-expanded={shown === CLOSED} onClick={() => toggle(CLOSED)}>
-            關掉的 {closed.length} 筆
-          </UnstyledButton>
-        )}
-      </section>
-      {shown === CLOSED ? <StationList name={CLOSED} tasks={closed} now={now} /> : null}
+      {shown === null ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
     </Stack>
   );
 }

@@ -1,66 +1,52 @@
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../shared/model.ts";
-import { BANDS, CELLS, MAP_HEIGHT, MAP_WIDTH, cellOf, type Row } from "./layout.ts";
+import { BANDS, COLUMNS, cellOf, CELLS } from "./layout.ts";
 
-const ALL: Exclude<Box, "異常">[] = [
+const ALL: Box[] = [
   "畫面分支", "規格關卡", "審查關卡", "驗證關卡",
   "入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控",
-  "補資訊", "待決定", "不做",
+  "補資訊", "待決定", "不做", "異常",
 ];
-const area = (b: Exclude<Box, "異常">): number => cellOf(b).w * cellOf(b).h;
 
-describe("產線圖的版面", () => {
-  it("除了異常，每一個 Box 恰好有一格", () => {
+describe("產線圖的版面：三條帶、每條八欄", () => {
+  it("三條帶，每條八欄", () => {
+    expect(BANDS.map((b) => b.row)).toEqual(["top", "mid", "bottom"]);
+    expect(COLUMNS).toBe(8);
+  });
+
+  it("每一個 Box 恰好有一格", () => {
     expect(CELLS.map((c) => c.box).sort()).toEqual([...ALL].sort());
     for (const b of ALL) expect(CELLS.filter((c) => c.box === b)).toHaveLength(1);
   });
 
-  it("待決定面積最大", () => {
-    for (const b of ALL) if (b !== "待決定") expect(area("待決定"), b).toBeGreaterThan(area(b));
-  });
-
-  it("規格關卡與實作大於審查關卡", () => {
-    expect(area("規格關卡")).toBeGreaterThan(area("審查關卡"));
-    expect(area("實作")).toBeGreaterThan(area("審查關卡"));
-  });
-
-  it("審查關卡大於入口、分辨、審查、驗證、上線、監控", () => {
-    for (const b of ["入口", "分辨", "審查", "驗證", "上線", "監控"] as const) {
-      expect(area("審查關卡"), b).toBeGreaterThan(area(b));
-    }
-  });
-
-  it("三排的 y 範圍不重疊", () => {
-    const span = (row: Row): [number, number] => {
-      const cs = CELLS.filter((c) => c.row === row);
-      return [Math.min(...cs.map((c) => c.y)), Math.max(...cs.map((c) => c.y + c.h))];
-    };
-    const [t, m, b] = [span("top"), span("mid"), span("bottom")];
-    expect(t[1]).toBeLessThan(m[0]);
-    expect(m[1]).toBeLessThan(b[0]);
-  });
-
-  it("每一格都在圖裡面，同一排的格子彼此不重疊", () => {
+  it("每一格落在自己那一條的八欄裡，同一條的格子彼此不重疊", () => {
     for (const c of CELLS) {
-      expect(c.x).toBeGreaterThanOrEqual(0);
-      expect(c.x + c.w).toBeLessThanOrEqual(MAP_WIDTH);
-      expect(c.y + c.h).toBeLessThanOrEqual(MAP_HEIGHT);
+      expect(c.col, c.box).toBeGreaterThanOrEqual(1);
+      expect(c.span, c.box).toBeGreaterThanOrEqual(1);
+      expect(c.col + c.span - 1, c.box).toBeLessThanOrEqual(COLUMNS);
     }
     for (const a of CELLS) {
       for (const b of CELLS) {
-        if (a === b) continue;
-        const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+        if (a === b || a.row !== b.row) continue;
+        const apart = a.col + a.span <= b.col || b.col + b.span <= a.col;
         expect(apart, `${a.box} 與 ${b.box}`).toBe(true);
       }
     }
   });
 
-  it("每一排各有一條底色帶，格子落在自己那一排的帶裡", () => {
-    for (const c of CELLS) {
-      const band = BANDS.find((x) => x.row === c.row)!;
-      expect(c.y).toBeGreaterThanOrEqual(band.y);
-      expect(c.y + c.h).toBeLessThanOrEqual(band.y + band.h);
+  it("跨欄照設計稿", () => {
+    const at = (b: Box): string => `${cellOf(b).col}/${cellOf(b).span}`;
+    expect(at("畫面分支")).toBe("1/2");
+    expect(at("規格關卡")).toBe("3/1");
+    expect(at("審查關卡")).toBe("5/1");
+    expect(at("驗證關卡")).toBe("6/1");
+    for (const [i, b] of (["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const).entries()) {
+      expect(at(b)).toBe(`${i + 1}/1`);
     }
+    expect(at("補資訊")).toBe("1/2");
+    expect(at("待決定")).toBe("3/2");
+    expect(at("不做")).toBe("5/1");
+    expect(at("異常")).toBe("6/2");
   });
 
   it("實作框的筆數上限是 6", () => {

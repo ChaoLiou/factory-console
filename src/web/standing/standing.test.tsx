@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Box, Task, TaskState } from "../../shared/model.ts";
+import type { Box, Relations, Task, TaskState } from "../../shared/model.ts";
+import type { RelationsState } from "../relations/useRelations.ts";
 import { Home } from "../Home.tsx";
 import type { LoadGap } from "../load/gaps.ts";
 import { PipelineMap, tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
@@ -92,8 +93,8 @@ describe("waitingTasks", () => {
       const m = /^(\d+) 筆等你$/.exec(el.textContent ?? "");
       if (m) sum += Number(m[1]);
     }
-    // 異常那一條不是框，它的任務另外算進 waitingTasks。
-    expect(sum + tasksInBox(sample, "異常").filter((t) => t.place?.state === "waiting").length).toBe(waitingTasks(sample).length);
+    // 異常也是圖上的一格，不用另外加。
+    expect(sum).toBe(waitingTasks(sample).length);
   });
 });
 
@@ -107,8 +108,41 @@ describe("WaitingList", () => {
     expect(first.textContent).toContain("#2");
     expect(first.textContent).toContain("任務 2");
     expect(first.querySelector(".age-badge")).not.toBeNull();
-    expect(first.querySelector("a")?.getAttribute("href")).toBe("#/task/2");
+    expect(first.querySelector("a")?.getAttribute("href")).toBe("#/decide/2");
     expect(first.querySelector("a")?.textContent).toBe("處理");
+  });
+
+  it("每張卡都有「處理」，是 <a>，連到那一筆的決定頁", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    const cards = [...host.querySelectorAll("[data-card]")];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const c of cards) {
+      const go = c.querySelector(".waiting-go")!;
+      expect(go.tagName).toBe("A");
+      expect(go.textContent).toBe("處理");
+      expect(go.getAttribute("href")).toBe(`#/decide/${c.querySelector(".task-no")!.textContent!.slice(1)}`);
+    }
+  });
+
+  it("關聯那一行取自 Relations：筆數與擋住誰；讀不到或沒給寫「還沒有資料」", async () => {
+    const rel = (o: Partial<Relations>): Relations => ({
+      status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o,
+    });
+    const state: RelationsState = {
+      phase: "loaded",
+      status: "ok",
+      relations: { 2: rel({ children: [8, 9], blocks: [119] }), 1: rel({}), 6: { ...rel({}), status: "unreadable" } },
+    };
+    const host = await mount(<WaitingList tasks={sample} now={NOW} relations={state} />);
+    const line = (n: number): string =>
+      [...host.querySelectorAll("[data-card]")].find((c) => c.querySelector(".task-no")?.textContent === `#${n}`)!.querySelector(".waiting-rel")!.textContent!;
+    expect(line(2)).toBe("關聯 3 筆 · 擋住 #119");
+    expect(line(1)).toBe("關聯 0 筆");
+    expect(line(6)).toBe("還沒有資料");
+    expect(line(3)).toBe("還沒有資料"); // 回應裡沒有這一筆
+    document.body.innerHTML = "";
+    const bare = await mount(<WaitingList tasks={sample} now={NOW} />);
+    for (const el of bare.querySelectorAll(".waiting-rel")) expect(el.textContent).toBe("還沒有資料");
   });
 
   it("line.waiting 用「；」接起來，空的寫「在<框名>等你」", async () => {
@@ -167,7 +201,15 @@ describe("WaitingList", () => {
 describe("StatusRow", () => {
   const cell = (host: HTMLElement, k: string): HTMLElement => host.querySelector<HTMLElement>(`[data-cell="${k}"]`)!;
 
-  it("四格都在，筆數對得上", async () => {
+  it("五格依序是等你決定、重大、工人跑中、排隊、異常；異常的副標寫「還沒有資料」", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    expect([...host.querySelectorAll("[data-cell]")].map((c) => c.getAttribute("data-cell"))).toEqual([
+      "waiting", "major", "running", "queued", "anomaly",
+    ]);
+    expect(cell(host, "anomaly").textContent).toContain("還沒有資料");
+  });
+
+  it("五格都在，筆數對得上", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     expect(host.querySelectorAll("[data-cell]")).toHaveLength(5);
     expect(cell(host, "waiting").textContent).toContain(`${waitingTasks(sample).length} 筆`);
@@ -203,12 +245,12 @@ describe("StatusRow", () => {
 });
 
 describe("Home 的順序與並排", () => {
-  it("DOM 順序：缺口標示、現況列、圖與右欄、關掉的任務；開新任務與跑派工不在首頁", async () => {
+  it("DOM 順序：缺口標示、現況列、圖與右欄、圖底部；開新任務與跑派工不在首頁", async () => {
     const host = await mount(<Home tasks={sample.concat(task(8, "實作", "queued", null, { closed: true }))} now={NOW} gaps={[gap("specs")]} />);
     const q = (s: string): Element => host.querySelector(s)!;
     expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
     expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
-    const order = [q(".load-gap"), q("#waiting"), q(".standing-grid"), q("#closed")];
+    const order = [q(".load-gap"), q("#waiting"), q(".standing-grid"), q(".map-foot")];
     for (let i = 0; i < order.length - 1; i++) {
       expect(order[i]!.compareDocumentPosition(order[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING, `第 ${i} 與 ${i + 1}`).toBeTruthy();
     }
