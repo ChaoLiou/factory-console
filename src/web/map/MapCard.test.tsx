@@ -75,18 +75,33 @@ describe("MapCard", () => {
     expect(kids).toHaveLength(4);
     expect(kids[0]!.classList.contains("state-icon")).toBe(true);
     expect(kids[1]!.textContent).toBe("#42");
-    expect(kids[2]!.textContent).toBe("▲");
+    expect(kids[2]!.classList.contains("mc-sev")).toBe(true);
+    expect(kids[2]!.querySelector("svg.tabler-icon")).not.toBeNull();
+    expect(kids[2]!.textContent).toBe("");
     expect(kids[3]!.textContent).toBe("9時");
     expect(a.querySelector(".mc-title")!.textContent).toBe("任務 42");
   });
 
-  it("重大 ▲、重要 △、還沒分級 ?；留意與一般沒有符號", () => {
-    const sym = (l: SeverityLevel | null): string | undefined => card(task(1, l)).querySelector(".mc-sev")?.textContent;
-    expect(sym("major")).toBe("▲");
-    expect(sym("important")).toBe("△");
-    expect(sym(null)).toBe("?");
-    expect(sym("notice")).toBeUndefined();
-    expect(sym("normal")).toBeUndefined();
+  it("重大、重要、還沒分級各一個不同的圖示；留意與一般沒有圖示", () => {
+    const cls = (l: SeverityLevel | null): string | undefined =>
+      card(task(1, l)).querySelector(".mc-sev svg.tabler-icon")?.getAttribute("class") ?? undefined;
+    const major = cls("major");
+    const important = cls("important");
+    const unrated = cls(null);
+    expect(major).toContain("tabler-icon-alert-triangle-filled");
+    expect(important).toContain("tabler-icon-alert-triangle");
+    expect(important).not.toContain("filled");
+    expect(unrated).toContain("tabler-icon-help-circle");
+    expect(new Set([major, important, unrated]).size).toBe(3);
+    expect(cls("notice")).toBeUndefined();
+    expect(cls("normal")).toBeUndefined();
+  });
+
+  it("mc-sev 的 data-severity 不變，圖示是裝飾", () => {
+    const sev = card(task(1, "major")).querySelector(".mc-sev")!;
+    expect(sev.getAttribute("data-severity")).toBe("major");
+    expect(sev.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(card(task(1, null)).querySelector(".mc-sev")!.getAttribute("data-severity")).toBe("unrated");
   });
 
   it("等級名在 aria-label", () => {

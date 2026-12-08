@@ -66,7 +66,11 @@ describe("LoadGapBanner", () => {
   it("預設收起：只有標題與類數，沒有任何一類的列", async () => {
     const host = await show(<LoadGapBanner gaps={[specs, traces]} />);
     expect(btn(host).getAttribute("aria-expanded")).toBe("false");
-    expect(btn(host).textContent).toContain("⚠ 有 2 類資料沒讀到，首頁可能不完整");
+    expect(btn(host).textContent).toContain("有 2 類資料沒讀到，首頁可能不完整");
+    expect(btn(host).textContent).not.toContain("⚠");
+    const icon = btn(host).querySelector("svg.tabler-icon")!;
+    expect(icon.getAttribute("class")).toContain("tabler-icon-alert-circle");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
     expect(gapRows(host)).toHaveLength(0);
     expect(host.textContent).not.toContain("讀不了");
   });

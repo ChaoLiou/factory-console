@@ -269,6 +269,20 @@ describe("StatusRow", () => {
     expect(cell(host, "waiting").classList.contains("is-main")).toBe(true);
   });
 
+  it("重大與異常那兩格的圖示是帶 label 的圖示庫圖示，不是文字符號", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    const major = cell(host, "major").querySelector("svg.tabler-icon")!;
+    const anomaly = cell(host, "anomaly").querySelector("svg.tabler-icon")!;
+    expect(major.getAttribute("class")).toContain("tabler-icon-alert-triangle-filled");
+    expect(major.getAttribute("role")).toBe("img");
+    expect(major.getAttribute("aria-label")).toBe("重大");
+    expect(major.hasAttribute("aria-hidden")).toBe(false);
+    expect(anomaly.getAttribute("class")).toContain("tabler-icon-alert-circle");
+    expect(anomaly.getAttribute("aria-label")).toBe("異常");
+    expect(cell(host, "major").textContent).not.toMatch(/[▲⚠]/);
+    expect(cell(host, "anomaly").textContent).not.toMatch(/[▲⚠]/);
+  });
+
   const CELLS = ["waiting", "major", "running", "queued", "anomaly"];
 
   it("五格都帶同一個格子共用的 class，三個外框 class 還在", async () => {

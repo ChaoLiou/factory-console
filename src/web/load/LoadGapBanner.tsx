@@ -1,7 +1,7 @@
 import { UnstyledButton } from "@mantine/core";
 import { useState, type ReactNode } from "react";
-import { Collapsed } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { Collapsed, Warn } from "../icons/index.ts";
 import type { LoadGap } from "./gaps.ts";
 
 // 首頁最上面的標示。預設收起，展開只是顯示：不送請求，沒有別的按鈕。
@@ -12,7 +12,7 @@ export function LoadGapBanner({ gaps }: { gaps: LoadGap[] }): ReactNode {
   return (
     <div className="load-gap" role="region" aria-label="資料沒讀到">
       <UnstyledButton type="button" className="load-gap-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {`⚠ 有 ${gaps.length} 類資料沒讀到，首頁可能不完整`}
+        <Icon of={Warn} /> {`有 ${gaps.length} 類資料沒讀到，首頁可能不完整`}
         <span className="chev" data-open={open}>
           <Icon of={Collapsed} size={14} />
         </span>

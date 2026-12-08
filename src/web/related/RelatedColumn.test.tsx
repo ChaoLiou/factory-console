@@ -98,13 +98,14 @@ describe("RelatedColumn：有卡", () => {
     }
   });
 
-  it("父、子各畫不同的方向圖示，不再用 ↑ ↓", () => {
-    const ts = [task(2)];
-    const parent = view(cards([{ number: 2, kinds: ["parent"] }], ts), ts);
-    const child = view(cards([{ number: 2, kinds: ["child"] }], ts), ts);
-    expect(parent).toContain("tabler-icon-arrow-up");
-    expect(child).toContain("tabler-icon-arrow-down");
-    for (const h of [parent, child]) expect(h).not.toMatch(/[↑↓]/);
+  it("種類的圖示：父、子、擋住是圖示庫的圖示，不是 ↑ ↓ ⛔", () => {
+    const want: [RelatedKind, string][] = [["parent", "arrow-up"], ["child", "arrow-down"], ["blocked_by", "ban"]];
+    for (const [k, name] of want) {
+      const ts = [task(2)];
+      const html = view(cards([{ number: 2, kinds: [k] }], ts), ts);
+      expect(html).toMatch(new RegExp(`class="related-kind"><svg[^>]*tabler-icon-${name}[ "]`));
+      expect(html).not.toMatch(/[↑↓⛔]/);
+    }
   });
 
   it("兩種種類的卡：兩個標籤都在，只有一張卡", () => {
@@ -172,14 +173,15 @@ describe("RelatedColumn：沒有、讀不到、沒有憑證、讀取中", () => 
     expect(html).toContain("沒有關聯的任務");
     expect(html).toContain("0 筆");
     expect(html).toContain('data-frame="empty"');
-    expect(html).not.toContain("✕");
+    expect(html).not.toContain("tabler-icon");
     expect(html).not.toContain("關係讀不到");
   });
 
   it("unreadable：粗虛線紅框加 ✕，兩行文字加原因，不寫「沒有關聯的任務」", () => {
     const html = view({ kind: "unreadable", reason: "逾時" });
     expect(html).toContain('data-frame="unreadable"');
-    expect(html).toContain("✕");
+    expect(html).not.toContain("✕");
+    expect(html).toContain("tabler-icon-x");
     expect(html).toContain("關係讀不到");
     expect(html).toContain("這不等於沒有關聯的任務");
     expect(html).toContain("逾時");
@@ -190,9 +192,9 @@ describe("RelatedColumn：沒有、讀不到、沒有憑證、讀取中", () => 
   it("no-credential：粗虛線紅框加 !，寫「沒有憑證，讀不到關係」", () => {
     const html = view({ kind: "no-credential" });
     expect(html).toContain('data-frame="no-credential"');
-    expect(html).toContain("!");
+    expect(html).toContain("tabler-icon-alert-circle");
     expect(html).toContain("沒有憑證，讀不到關係");
-    expect(html).not.toContain("✕");
+    expect(html).not.toContain("tabler-icon-x");
     expect(html).not.toContain("沒有關聯的任務");
   });
 
