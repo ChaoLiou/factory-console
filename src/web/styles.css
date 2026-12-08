@@ -948,6 +948,17 @@
 .map-box[data-empty] .box-name {
   writing-mode: vertical-rl;
 }
+/* 沒有任務的那一條帶：回到八欄等寬，框照欄位放，框名橫寫。 */
+.map-grid[data-band-empty] {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+.map-box[data-resting] {
+  grid-column: var(--col) / span var(--span);
+  min-width: 0;
+  width: auto;
+}
 /* 展開的框：外圈藍框用 box-shadow，不改邊框粗細，卡片不跳動。 */
 .map-box[data-expanded] {
   min-width: 320px;
