@@ -11,9 +11,10 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
   - _Boundary: 決定頁先後圖_
 
-- [ ] 2. 決定頁右欄按鈕
-- [ ] 2.1 按鈕字完整、高度跟著行數
+- [x] 2. 決定頁右欄按鈕
+- [x] 2.1 按鈕字完整、高度跟著行數
   - 先在 seed 模式量兩顆按鈕的 `scrollHeight` 與 `clientHeight`，確認是哪一層裁掉；不一樣就寫 `_偏離原計畫_`
+  - _偏離原計畫：工人的環境沒有瀏覽器（沒有 Playwright），量不了 `scrollHeight`。照設計 6.2 的推測同時蓋 button、`.mantine-Button-inner`、`.mantine-Button-label` 三層。實際是哪一層裁掉，由驗證站的量測確認。_
   - `styles.css`：`.decision-right` 底下按鈕設 `--button-height: auto` 與 `min-height`，`.mantine-Button-inner`、`.mantine-Button-label` 設 `height: auto`、`overflow: visible`、`white-space: normal`
   - 更新樣式規則測試
   - 可觀察完成狀態：`.decision-right` 底下按鈕與 label 的規則含 `height: auto` 與 `overflow: visible`；`npm test` 全過
