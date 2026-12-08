@@ -1,0 +1,22 @@
+{
+  "feature_name": "layout-overflow-fix-2",
+  "issue": 329,
+  "language": "zh-TW",
+  "created_at": "2026-12-08T08:00:00Z",
+  "phase": "requirements-generated",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "updated_at": "2026-12-08T07:47:24Z"
+}
