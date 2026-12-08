@@ -209,7 +209,7 @@ describe("App 接上 useLoad", () => {
       const host = await mount();
       expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
       expect(host.textContent).not.toContain("找不到 #");
-      expect(host.textContent).not.toContain("現在沒有任務在等你決定");
+      expect(host.querySelector('[data-decide="empty"]')).toBeNull();
     });
 
     it("七，不擋類 fail 而網址是首頁：首頁照畫，沒有讀取畫面", async () => {
