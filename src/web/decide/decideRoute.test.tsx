@@ -161,9 +161,9 @@ describe("不帶編號的決定頁", () => {
     });
   }
 
-  it("隊列是空的：寫現在沒有任務在等你決定，不換網址", async () => {
+  it("隊列是空的：寫「無」，不換網址", async () => {
     const host = await mountAt("#/decide", []);
-    expect(host.textContent).toContain("現在沒有任務在等你決定");
+    expect(host.querySelector('[data-decide="empty"]')?.textContent).toBe("無回產線");
     expect(window.location.hash).toBe("#/decide");
   });
 
