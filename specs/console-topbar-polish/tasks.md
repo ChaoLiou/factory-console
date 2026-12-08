@@ -2,7 +2,7 @@
 
 來源任務：#305。設計見 `design.md`，畫面見 `ui/topbar.html`。
 
-排序：第 1 塊（頂端外框）先。第 2、3 塊 `--blocked-by` 第 1 塊。第 4 塊獨立。
+排序：第 1 塊（頂端外框）先。第 2、3 塊 `--blocked-by` 第 1 塊。第 4 塊獨立。第 5 塊（手機頂端）用第 2、3 塊已上線的元件，不等任何一塊；第 1 至 4 塊已關閉，只開第 5 塊。
 
 每一塊合併後 CI 仍綠。這一筆沒有新的初始資料，也沒有要改 `.factory/` 的零件。
 
@@ -50,3 +50,14 @@
   - 驗證站證據：產線頁 1440 寬的截圖，五格同大；筆數為 0 的情況與「等你決定」有長字的情況各一張；窄視窗一張，換行後仍同大
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
   - _Boundary: 現況同大_
+
+- [ ] 5. 手機頂端
+- [ ] 5.1 MobileShell 頂端放 repo 元件與亮暗下拉
+  - 在 `src/web/mobile/MobileShell.tsx` 的 `m-header` 放標題、`RepoChip`、`ThemeMenu`；新增選填 props `info`、`route`，沒給 `info` 與 `route` 時不畫 `RepoChip`，亮暗下拉照畫
+  - 在 `src/web/App.tsx` 三處 `MobileShell` 傳 `info`（`ready?.info ?? null`）與 `route`；不給 `poll`
+  - 在 `src/web/mobile/mobile.css` 改 `.m-header`：一列、repo 最大寬 150px、浮層貼齊視窗左右各 12px、按鈕與選項高度 44px、不橫向捲動
+  - 不新增 `RepoChip`、`ThemeMenu` 的複本，不動 `colorScheme.ts`、`Providers.tsx`
+  - 可觀察完成狀態：`mobile.test.tsx` 看得到：給 `info` 與 `route` 時頂端依序有標題、repo 元件、亮暗按鈕；沒給 `info` 時沒有 repo 元件但有亮暗按鈕；`info.has_credential` 為 false 時 repo 元件上有紅點；點 repo 元件浮層出現，含 repo 全名、憑證狀態與「HH:MM 更新」，Escape 收起；`info` 為 `null` 時元件文字是「還沒有資料」；亮暗按鈕展開三個 icon 選項，選了暗之後 `localStorage` 的 `console-color-scheme` 是 `dark`；手機底部導覽與「電腦版」連結的既有測試不變；`mobile.css` 有 repo 最大寬 150px 與浮層左右貼齊的規則；既有 `mobile.test.tsx` 其他測試通過；`npm test`、`npm run build`、`npm run check:secrets` 通過
+  - 驗證站證據：手機寬（390）頂端截圖，亮與暗各一張，看得到標題、repo、亮暗按鈕一列；repo 浮層展開的截圖，看得到全名與憑證狀態、沒超出視窗；亮暗下拉展開的截圖，三個 icon、沒有字。seed 的 repo 名不夠長而錄不到截斷時，在證據裡寫明
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8_
+  - _Boundary: 手機頂端_

@@ -17,7 +17,7 @@
 
 | Goals | Non-Goals |
 |---|---|
-| 現況五格同大，窄了換行仍同大 | 手機版（`MobileShell` 不動） |
+| 現況五格同大，窄了換行仍同大 | 手機版的導覽與頁面內容（只動 `MobileShell` 的頂端） |
 | 頂端每頁同一條，repo 名再長也不溢出 | 導覽的格子與連結（`MainNav` 的 `items` 不動） |
 | 浮層用 hover、聚焦、點一下開 | 新增型別、欄位、server 介面 |
 | 亮暗下拉全 icon、鍵盤可用 | 「跑派工」「開新任務」的行為與面板 |
@@ -31,8 +31,9 @@
 | 2 | repo 元件與浮層 | repo 名截斷、憑證與更新時間進浮層、無憑證的紅點 | 顯示憑證有無，不碰內容 |
 | 3 | 亮暗下拉 | 自己畫的 icon 下拉，取代 `SegmentedControl` | 寫 `localStorage`（既有） |
 | 4 | 現況同大 | `StatusRow` 五格等寬等高 | 否 |
+| 5 | 手機頂端 | `MobileShell` 的頂端放上 `RepoChip` 與 `ThemeMenu` | 同第 2、3 塊，不新增 |
 
-**依賴：** 第 2、3 塊要用第 1 塊留的位置，各自 `--blocked-by` 第 1 塊。第 4 塊獨立。
+**依賴：** 第 2、3 塊要用第 1 塊留的位置，各自 `--blocked-by` 第 1 塊。第 4 塊獨立。第 5 塊用第 2、3 塊的元件（都已上線），不新增依賴；`--blocked-by` 為空。
 
 **每一塊合併後 CI 仍綠：** 第 1 塊把現在的 repo 文字、憑證、更新時間、`ColorSwitch` 原樣放進新的位置，既有測試只需跟著結構調整。第 2、3 塊各自換掉它那一格。
 
@@ -69,6 +70,10 @@ flowchart LR
 | `src/web/styles.css` | 改。`.top-bar`、`.main-nav*`、`.nav-count`、新元件的 class、`.map-stats-row`、`.stat-cell*` | 1、2、3、4 |
 | `src/web/standing/StatusRow.tsx` | 改。每格加同一個 class；內容不動 | 4 |
 | `src/web/nav/TopBar.test.tsx`、`NavBar.test.tsx`、`src/web/Shell.test.tsx`、`src/web/standing/standing.test.tsx` | 改，並新增 `RepoChip.test.tsx`、`ThemeMenu.test.tsx` | 各塊 |
+| `src/web/mobile/MobileShell.tsx` | 改。頂端放 `RepoChip` 與 `ThemeMenu`；新增選填 props `info`、`route` | 5 |
+| `src/web/App.tsx` | 改。三處 `MobileShell` 傳 `info`、`route` | 5 |
+| `src/web/mobile/mobile.css` | 改。`.m-header` 的排列、repo 最大寬 150px、浮層貼齊視窗 | 5 |
+| `src/web/mobile/mobile.test.tsx` | 改 | 5 |
 | `src/web/nav/navModel.ts`、`src/web/colorScheme.ts`、`src/web/Providers.tsx` | **不動** | — |
 
 `src/shared/`、`src/server/`、`seed/`、`.factory/contract.json` 都不動。
@@ -166,6 +171,18 @@ ThemeMenu
 |---|---|
 | 五格的筆數、等最久的年齡、「可能少算」 | 既有，`StatusRow` 現在就在算，不動 |
 
+### 6.5 手機頂端 — Summary Only（第 5 塊）
+
+`MobileShell` 的 `m-header` 由「標題」改成「標題、靠右 `RepoChip`、`ThemeMenu`」，一列。畫面見 `ui/topbar-mobile.html`。`RepoChip` 與 `ThemeMenu` 沿用，不複製：手機用 CSS 把 repo 最大寬縮到 150px、浮層貼齊視窗左右各 12px、兩個元件的按鈕與選項高度 44px。`mobile.css` 的 `.m-shell button { min-height: 44px }` 已涵蓋按鈕，所以 `ThemeMenu` 選項在手機的高度要檢查是否被它與 `max-width: 100%` 弄壞。
+
+| 畫面上的東西 | 從哪來 |
+|---|---|
+| repo 名、紅點、浮層 | `RepoChip`，吃 `info: Console \| null`、`route`。`App.tsx` 手機分支已有 `ready?.info ?? null`，新增把它當 `info` prop 傳給 `MobileShell` |
+| `route` | `App.tsx` 手機分支已有的 `route`，傳給 `MobileShell`；不給 `poll`（手機沒有重讀間隔），浮層走「HH:MM 更新」那一條 |
+| 亮暗按鈕與選項 | `ThemeMenu`，無 props |
+
+要改的檔案列在第 5 節（第 5 塊）。`MobileShell` 新增兩個 props：`info`、`route`，都是既有型別。`mobile.test.tsx` 既有的 `MobileShell` 測試沒有給這兩個 props，所以兩者都是選填，沒給就不畫 repo 元件，只畫亮暗下拉。
+
 ## 7. Data Models
 
 不新增、不修改。用到的既有型別：`Console`（`repo`、`has_credential`、`now`）、`Task`、`PollView`、`Route`。
@@ -235,5 +252,11 @@ flowchart TD
 | R5.1、R5.2、R5.3 | 6.2、6.3、第 7 節（第 2、3 塊） |
 | R5.4 | 第 9 節（每一塊） |
 | R5.5 | 6.1 TopBar（第 1 塊） |
+| R6.1、R6.3、R6.7 | 6.5 手機頂端（第 5 塊） |
+| R6.2、R6.4、R6.6 | 6.5 手機頂端與 6.2 RepoChip（第 5 塊） |
+| R6.5 | 6.5 手機頂端（第 5 塊） |
+| R6.8 | 6.5 手機頂端與 6.3 ThemeMenu（第 5 塊） |
 
-每一塊都對得到驗收條件：6.1 對 R2、R5.5；6.2 對 R3；6.3 對 R4；6.4 對 R1。每一條驗收條件都對得到塊。
+每一塊都對得到驗收條件：6.1 對 R2、R5.5；6.2 對 R3；6.3 對 R4；6.4 對 R1；6.5 對 R6。每一條驗收條件都對得到塊。
+
+**第 4 節圖與第 3 節表的補充：** 第 5 塊讓 `MobileShell` 也長出 `RepoChip` 與 `ThemeMenu` 兩個子節點。
