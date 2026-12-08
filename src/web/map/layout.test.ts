@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../shared/model.ts";
-import { BANDS, COLUMNS, cellOf, CELLS } from "./layout.ts";
+import { BANDS, cellOf, CELLS, toggleExpanded, weightOf } from "./layout.ts";
 
 const ALL: Box[] = [
   "畫面分支", "規格關卡", "審查關卡", "驗證關卡",
@@ -8,10 +8,9 @@ const ALL: Box[] = [
   "補資訊", "待決定", "不做", "異常",
 ];
 
-describe("產線圖的版面：三條帶、每條八欄", () => {
-  it("三條帶，每條八欄", () => {
+describe("產線圖的版面：三條帶", () => {
+  it("三條帶", () => {
     expect(BANDS.map((b) => b.row)).toEqual(["top", "mid", "bottom"]);
-    expect(COLUMNS).toBe(8);
   });
 
   it("每一個 Box 恰好有一格", () => {
@@ -19,37 +18,45 @@ describe("產線圖的版面：三條帶、每條八欄", () => {
     for (const b of ALL) expect(CELLS.filter((c) => c.box === b)).toHaveLength(1);
   });
 
-  it("每一格落在自己那一條的八欄裡，同一條的格子彼此不重疊", () => {
+  it("格子不再記欄位與跨欄", () => {
     for (const c of CELLS) {
-      expect(c.col, c.box).toBeGreaterThanOrEqual(1);
-      expect(c.span, c.box).toBeGreaterThanOrEqual(1);
-      expect(c.col + c.span - 1, c.box).toBeLessThanOrEqual(COLUMNS);
+      expect("col" in c, c.box).toBe(false);
+      expect("span" in c, c.box).toBe(false);
     }
-    for (const a of CELLS) {
-      for (const b of CELLS) {
-        if (a === b || a.row !== b.row) continue;
-        const apart = a.col + a.span <= b.col || b.col + b.span <= a.col;
-        expect(apart, `${a.box} 與 ${b.box}`).toBe(true);
-      }
-    }
-  });
-
-  it("跨欄照設計稿", () => {
-    const at = (b: Box): string => `${cellOf(b).col}/${cellOf(b).span}`;
-    expect(at("畫面分支")).toBe("1/2");
-    expect(at("規格關卡")).toBe("3/1");
-    expect(at("審查關卡")).toBe("5/1");
-    expect(at("驗證關卡")).toBe("6/1");
-    for (const [i, b] of (["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const).entries()) {
-      expect(at(b)).toBe(`${i + 1}/1`);
-    }
-    expect(at("補資訊")).toBe("1/2");
-    expect(at("待決定")).toBe("3/2");
-    expect(at("不做")).toBe("5/1");
-    expect(at("異常")).toBe("6/2");
   });
 
   it("實作框的筆數上限是 6", () => {
     expect(cellOf("實作").cap).toBe(6);
+  });
+});
+
+describe("weightOf", () => {
+  it("沒單是 0、一筆是 1、六筆是 6、七筆以上封頂 6", () => {
+    expect(weightOf(0, false)).toBe(0);
+    expect(weightOf(1, false)).toBe(1);
+    expect(weightOf(6, false)).toBe(6);
+    expect(weightOf(7, false)).toBe(6);
+    expect(weightOf(30, false)).toBe(6);
+  });
+
+  it("展開是 7，比任何未展開的框大", () => {
+    expect(weightOf(1, true)).toBe(7);
+    expect(weightOf(30, true)).toBe(7);
+    expect(weightOf(30, true)).toBeGreaterThan(weightOf(30, false));
+  });
+});
+
+describe("toggleExpanded", () => {
+  it("不在就加、在就拿掉", () => {
+    const a = toggleExpanded(new Set<Box>(), "入口");
+    expect(a.has("入口")).toBe(true);
+    expect(toggleExpanded(a, "入口").has("入口")).toBe(false);
+  });
+
+  it("不改傳進去的集合，可以同時展開兩框", () => {
+    const base: ReadonlySet<Box> = new Set<Box>(["入口"]);
+    const next = toggleExpanded(base, "實作");
+    expect([...base]).toEqual(["入口"]);
+    expect([...next].sort()).toEqual(["入口", "實作"].sort());
   });
 });

@@ -44,6 +44,39 @@ describe("現況五格（3.1）", () => {
   });
 });
 
+describe("產線圖的寬度與展開", () => {
+  it("每條帶是可換行的 flex", () => {
+    expect(block(".map-grid")).toMatch(/display:\s*flex;/);
+    expect(block(".map-grid")).toMatch(/flex-wrap:\s*wrap;/);
+  });
+
+  it("有單的框最窄 150px，份數來自 --w", () => {
+    expect(block(".map-box")).toMatch(/min-width:\s*150px;/);
+    expect(block(".map-box")).toMatch(/flex:\s*var\(--w\)\s+1\s+0;/);
+  });
+
+  it("沒單的框是 40px 直欄、框名直寫", () => {
+    expect(block(".map-box[data-empty]")).toMatch(/width:\s*40px;/);
+    expect(block(".map-box[data-empty]")).toMatch(/flex:\s*none;/);
+    expect(block(".map-box[data-empty] .box-name")).toMatch(/writing-mode:\s*vertical-rl;/);
+  });
+
+  it("展開的框最窄 320px、外圈藍框用 box-shadow", () => {
+    expect(block(".map-box[data-expanded]")).toMatch(/min-width:\s*320px;/);
+    expect(block(".map-box[data-expanded]")).toMatch(/box-shadow:/);
+  });
+
+  it("同條帶有展開時，其他有單的框讓到 110px", () => {
+    const sel = ".map-grid[data-has-expanded] .map-box:not([data-empty]):not([data-expanded])";
+    expect(block(sel)).toMatch(/min-width:\s*110px;/);
+  });
+
+  it("格線的舊規則不見了", () => {
+    expect(css).not.toMatch(/grid-template-columns:\s*repeat\(8/);
+    expect(css).not.toMatch(/var\(--col\)|var\(--span\)/);
+  });
+});
+
 describe("站卡片與任務列（3.2）", () => {
   it("站名與筆數允許換行", () => {
     expect(block(".box-head")).toMatch(/flex-wrap:\s*wrap;/);

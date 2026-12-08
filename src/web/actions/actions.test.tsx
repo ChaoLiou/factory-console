@@ -96,8 +96,6 @@ describe("7.1 入口與分辨", () => {
     const html = render(<NewTask />);
     expect(html).toContain("開任務");
     expect(html).not.toContain("fac-");
-    const home = render(<Home tasks={tasks} />);
-    expect(home).toContain("開新任務");
   });
 
   it("fac-needs-info 的任務在分辨站旁顯示提問與回答", () => {
