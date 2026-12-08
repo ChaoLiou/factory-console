@@ -201,6 +201,21 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
   need(waiting.some((p) => p.box === box), `沒有${name}等廠主的任務`);
 }
 
+// pipeline-map-dynamic（Requirement 4.1、4.4）：一條帶裡有框有任務也有框沒任務；等超過 300 天的任務落在關卡框裡。
+{
+  const hasTasks = (box) => placed.some((p) => p.box === box);
+  need(
+    Object.values(ROWS).some((boxes) => boxes.some(hasTasks) && boxes.some((b) => !hasTasks(b))),
+    "沒有一條帶是「有框有任務、也有框沒任務」",
+  );
+  const GATE_BOXES_WIDE = ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"];
+  const LONG_WAIT_DAYS = 300;
+  need(
+    placed.some((p) => GATE_BOXES_WIDE.includes(p.box) && age(p) !== null && age(p) >= LONG_WAIT_DAYS * 24 * HOUR),
+    `關卡上沒有等超過 ${LONG_WAIT_DAYS} 天的任務`,
+  );
+}
+
 // layout-overflow-fix 的極端初始資料（specs/layout-overflow-fix requirements 8.2、8.3）：三種各至少一筆。
 // 數字是下限，比對 seed/ 現有的資料，不寫死總筆數。
 {
