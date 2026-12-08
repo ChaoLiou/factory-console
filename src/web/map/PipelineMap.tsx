@@ -1,14 +1,14 @@
 import { UnstyledButton } from "@mantine/core";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
-import { BANDS, CELLS, LINES, MAP_HEIGHT, MAP_WIDTH, type Cell } from "./layout.ts";
-import { ScaledMap } from "../standing/ScaledMap.tsx";
+import { BANDS, CELLS, type Cell } from "./layout.ts";
 import { TaskLink } from "./StationList.tsx";
 
 // 每一框自己的圖示。SVG path，照定版畫面。
-const ICON: Record<Exclude<Box, "異常">, string> = {
+const ICON: Record<Box, string> = {
+  異常: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 8l8 8M16 8l-8 8",
   入口: "M3 12h5l2 3h4l2-3h5M5 5h14l2 7v7H3v-7z",
   分辨: "M6 3v5a6 6 0 0 0 6 6M18 3v5a6 6 0 0 1-6 6v7",
   規格: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
@@ -74,11 +74,15 @@ function BoxView({
   const shown = tasks.slice(0, cell.cap);
   const more = tasks.length - shown.length;
   const sub = waits > 0 ? `${waits} 筆等你` : `${tasks.length} 筆`;
+  const anomaly = cell.box === "異常";
   return (
     <div
       data-box={cell.box}
-      className={`map-box ${tone}${cell.owner ? " owner" : ""}`}
-      style={{ left: cell.x, top: cell.y, width: cell.w, height: cell.h }}
+      data-col={cell.col}
+      data-span={cell.span}
+      {...(anomaly ? { "data-anomaly": "" } : {})}
+      className={`map-box ${tone}${cell.owner ? " owner" : ""}${anomaly ? " anomaly" : ""}`}
+      style={{ "--col": cell.col, "--span": cell.span } as CSSProperties}
     >
       <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
         <span className="box-icon" aria-hidden="true">
@@ -90,7 +94,7 @@ function BoxView({
         <span className="box-count">{sub}</span>
       </UnstyledButton>
       {shown.map((t) => (
-        <TaskLink key={t.number} task={t} now={now} showTitle={cell.w >= 170} compact />
+        <TaskLink key={t.number} task={t} now={now} compact />
       ))}
       {more > 0 ? (
         <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
@@ -102,8 +106,9 @@ function BoxView({
   );
 }
 
-// 首頁的產線圖。框的位置、大小寫死在 layout.ts。
-// 圖上每一筆任務是連到詳細頁的連結；唯一的按鈕是框名與「＋N 筆」，它們只換圖下面的清單。
+// 首頁的產線圖。三條帶、每條八欄、欄等寬，格子的位置在 layout.ts。
+// 圖上每一筆任務是連到詳細頁的連結；框名與「＋N 筆」是按鈕，它們只換圖下面的清單。
+// 圖底部：圖例，與連到已完成頁的「已完成 N 筆 →」。
 export function PipelineMap({
   tasks,
   now,
@@ -113,47 +118,36 @@ export function PipelineMap({
   now: string;
   onPick: (box: Box) => void;
 }): ReactNode {
-  const anomaly = tasksInBox(tasks, "異常");
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
   const waiting = waitingTasks(tasks).length;
+  const closed = tasks.filter((t) => t.state === "closed").length;
   return (
     <section id="open" aria-label="產線圖" className="pipeline-map">
       <Heading title="產品產線" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} />
-      {anomaly.length === 0 ? null : (
-        <div data-anomaly="" className="map-anomaly">
-          <Heading title="異常" sub={`${anomaly.length} 筆標籤對不上，先看一眼`} order={3} />
-          {anomaly.map((t) => (
-            <TaskLink key={t.number} task={t} now={now} />
-          ))}
-        </div>
-      )}
-      <ScaledMap>
-        <div className="map-canvas" style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
-          {BANDS.map((b) => (
-            <div key={b.row} className={`map-band ${b.row}`} style={{ top: b.y, height: b.h }}>
-              <span className="band-name">
-                {b.name}
-                <span className="band-sub">{b.sub}</span>
-              </span>
+      <div className="map-frame">
+        {BANDS.map((b) => (
+          <section key={b.row} data-band={b.row} aria-label={b.name} className={`map-band ${b.row}`}>
+            <div className="band-head">
+              <h3 className="band-name">{b.name}</h3>
+              <span className="band-sub">{b.sub}</span>
             </div>
-          ))}
-          <svg className="map-lines" aria-hidden="true" width={MAP_WIDTH} height={MAP_HEIGHT}>
-            <defs>
-              <marker id="map-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
-                <path d="M0 0L8 4L0 8z" />
-              </marker>
-            </defs>
-            <g fill="none" strokeWidth="2" markerEnd="url(#map-arrow)">
-              {LINES.map((d) => (
-                <path key={d} d={d} />
+            <div className="map-grid">
+              {CELLS.filter((c) => c.row === b.row).map((c) => (
+                <BoxView key={c.box} cell={c} tasks={tasksInBox(tasks, c.box)} now={now} onPick={onPick} />
               ))}
-            </g>
-          </svg>
-          {CELLS.map((c) => (
-            <BoxView key={c.box} cell={c} tasks={tasksInBox(tasks, c.box)} now={now} onPick={onPick} />
-          ))}
+            </div>
+          </section>
+        ))}
+        <div className="map-foot">
+          <span className="legend legend-waiting">有任務等你</span>
+          <span className="legend legend-running">工人跑中</span>
+          <span className="legend legend-anomaly">異常</span>
+          <span className="legend">▲ 重大：紫色外框與標籤</span>
+          <a className="map-done" href="#/done">
+            已完成 {closed} 筆 →
+          </a>
         </div>
-      </ScaledMap>
+      </div>
     </section>
   );
 }

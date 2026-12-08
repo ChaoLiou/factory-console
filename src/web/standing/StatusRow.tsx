@@ -5,8 +5,9 @@ import type { LoadGap } from "../load/gaps.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
+import { NO_DATA } from "./relationLine.ts";
 
-// 現況列：等你決定、跑中、排隊、異常。等你決定那一格最大、有框線。
+// 現況五格，順序照設計稿 Main：等你決定、重大、工人跑中、排隊、異常。等你決定那一格最大、有框線。
 // 每一格圖示加文字，不只靠顏色。
 export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; gaps: LoadGap[] }): ReactNode {
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
@@ -25,12 +26,6 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
           {oldest?.place ? <AgeBadge now={now} since={oldest.place.since} /> : null}
           {gaps.some((g) => g.key === "specs") ? <span className="count-warn">可能少算</span> : null}
         </span>
-        <span data-cell="running" className="stat-cell">
-          <StateIcon state="running" /> <span className="stat-num">{count("running")} 筆</span>
-        </span>
-        <span data-cell="queued" className="stat-cell">
-          <StateIcon state="queued" /> <span className="stat-num">{count("queued")} 筆</span>
-        </span>
         <span data-cell="major" className="stat-cell is-major">
           <span className="cell-glyph" aria-hidden="true">
             ▲
@@ -39,11 +34,20 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
             重大 <span className="stat-sub">{major.length} 筆 · 其中 {majorWaiting} 筆等你</span>
           </span>
         </span>
-        <span data-cell="anomaly"className="stat-cell">
+        <span data-cell="running" className="stat-cell">
+          <StateIcon state="running" /> <span className="stat-num">{count("running")} 筆</span>
+        </span>
+        <span data-cell="queued" className="stat-cell">
+          <StateIcon state="queued" /> <span className="stat-num">{count("queued")} 筆</span>
+        </span>
+        <span data-cell="anomaly" className="stat-cell is-anomaly">
           <span className="cell-glyph" aria-hidden="true">
             ⚠
           </span>{" "}
-          異常 <span className="stat-num">{tasksInBox(tasks, "異常").length} 筆</span>
+          <span className="stat-title">
+            異常 <span className="stat-num">{tasksInBox(tasks, "異常").length} 筆</span>
+            <span className="stat-sub">{NO_DATA}</span>
+          </span>
         </span>
       </div>
     </section>
