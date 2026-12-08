@@ -74,9 +74,15 @@ describe("手機首頁", () => {
     const host = await mount();
     const c = cards(host).find((x) => x.textContent!.includes("#2"))!;
     expect(c.querySelector(".m-card-kind")!.textContent).toBe("分辨站的提問");
-    expect(c.querySelector(".m-card-wait")!.textContent).toContain("等了 1 天 3 小時");
+    expect(c.querySelector(".m-card-wait")!.textContent).toContain("已等 1 天 3 小時");
     expect(c.querySelector(".m-card-title")!.textContent).toContain("任務 2");
     expect(c.querySelector(".m-card-what")!.textContent).toBe("回答分辨站的提問");
+  });
+
+  it("手機首頁的導覽與按鈕用「待決定」「決定」，與桌面首頁同一組詞", async () => {
+    const host = await mount();
+    expect(host.querySelector("section")!.getAttribute("aria-label")).toBe("待決定");
+    expect(cards(host)[0]!.querySelector("a")!.textContent).toBe("決定");
   });
 
   it("spec-gate 連 #/m/spec/<功能名稱>；triage-question 連 #/m/answer/<編號>", async () => {
@@ -110,9 +116,9 @@ describe("手機首頁", () => {
     expect(host.textContent).toContain(LONG);
   });
 
-  it("沒有任何一筆：寫「沒有等你決定的」", async () => {
+  it("沒有任何一筆：寫「沒有待決定的」", async () => {
     const host = await mount({ tasks: [tasks[3] as Task] });
-    expect(host.textContent).toBe("沒有等你決定的");
+    expect(host.textContent).toBe("沒有待決定的");
     expect(cards(host)).toHaveLength(0);
   });
 
@@ -120,6 +126,6 @@ describe("手機首頁", () => {
     const host = await mount({ tasks: null, failure: "HTTP 502 讀不到" });
     expect(host.textContent).toContain("讀取失敗");
     expect(host.textContent).toContain("HTTP 502 讀不到");
-    expect(host.textContent).not.toContain("沒有等你決定的");
+    expect(host.textContent).not.toContain("沒有待決定的");
   });
 });

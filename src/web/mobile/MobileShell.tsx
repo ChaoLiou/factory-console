@@ -31,7 +31,7 @@ export function MobileShell({
         </a>
         <nav aria-label="主要" className="m-nav">
           <a href="#/m" aria-current="page">
-            等你決定
+            待決定
           </a>
         </nav>
       </footer>

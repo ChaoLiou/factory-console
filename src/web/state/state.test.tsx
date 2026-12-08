@@ -52,19 +52,19 @@ describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
 describe("AgeBadge：等多久（R3.5–R3.7）", () => {
   it("25 小時：深色，寫 1 天 1 小時", () => {
     const a = ageOf(NOW, HOURS_AGO(25));
-    expect(a).toEqual({ tone: "dark", text: "等了 1 天 1 小時" });
+    expect(a).toEqual({ tone: "dark", text: "已等 1 天 1 小時" });
     expect(render(<AgeBadge now={NOW} since={HOURS_AGO(25)} />)).toContain("age-dark");
   });
   it("5 小時：淺橘", () => {
-    expect(ageOf(NOW, HOURS_AGO(5))).toEqual({ tone: "orange", text: "等了 5 小時" });
+    expect(ageOf(NOW, HOURS_AGO(5))).toEqual({ tone: "orange", text: "已等 5 小時" });
     expect(render(<AgeBadge now={NOW} since={HOURS_AGO(5)} />)).toContain("age-orange");
   });
   it("1 小時：灰", () => {
-    expect(ageOf(NOW, HOURS_AGO(1))).toEqual({ tone: "gray", text: "等了 1 小時" });
+    expect(ageOf(NOW, HOURS_AGO(1))).toEqual({ tone: "gray", text: "已等 1 小時" });
     expect(render(<AgeBadge now={NOW} since={HOURS_AGO(1)} />)).toContain("age-gray");
   });
   it("不到 1 小時寫分鐘", () => {
-    expect(ageOf(NOW, HOURS_AGO(0.5)).text).toBe("等了 30 分鐘");
+    expect(ageOf(NOW, HOURS_AGO(0.5)).text).toBe("已等 30 分鐘");
   });
   it("剛好一天與剛好 4 小時算深色與淺橘（邊界）", () => {
     expect(ageOf(NOW, HOURS_AGO(24)).tone).toBe("dark");
