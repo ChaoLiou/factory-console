@@ -14,19 +14,36 @@ const NOW = "2026-12-04T12:00:00Z";
 const HOURS_AGO = (h: number): string => new Date(Date.parse(NOW) - h * 3600_000).toISOString();
 
 describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
-  const rows: [TaskState, string, string][] = [
-    ["running", "▶", "工人跑中"],
-    ["waiting", "👤", "等廠主"],
-    ["queued", "🕒", "排隊"],
+  const rows: [TaskState, string][] = [
+    ["running", "工人跑中"],
+    ["waiting", "等廠主"],
+    ["queued", "排隊"],
   ];
-  for (const [state, glyph, text] of rows) {
-    it(`${state}：圓形圖示 ${glyph} 與文字「${text}」同時在`, () => {
+  const pathOf = (html: string): string => /<path[^>]*\sd="([^"]+)"/.exec(html)?.[1] ?? "";
+  for (const [state, text] of rows) {
+    it(`${state}：圓形 svg 圖示與文字「${text}」同時在，沒有 emoji 字元`, () => {
       const html = render(<StateIcon state={state} />);
       expect(html).toContain(`state-icon ${state}`);
-      expect(html).toContain(glyph);
-      expect(html).toContain(text);
+      expect(html).toContain("<svg");
+      expect(html).toContain('viewBox="0 0 24 24"');
+      expect(html).toContain("currentColor");
+      expect(html).toContain(`state-text">${text}`);
+      for (const g of ["👤", "🕒", "▶"]) expect(html).not.toContain(g);
+    });
+    it(`${state}：compact 有 aria-label 與 title，svg 對報讀器隱藏`, () => {
+      const html = render(<StateIcon state={state} compact />);
+      expect(html).toContain(`aria-label="${text}"`);
+      expect(html).toContain(`title="${text}"`);
+      expect(html).toContain("<svg");
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).not.toContain("state-text");
     });
   }
+  it("三個圖示的 path 各不相同", () => {
+    const paths = rows.map(([s]) => pathOf(render(<StateIcon state={s} />)));
+    for (const p of paths) expect(p).not.toBe("");
+    expect(new Set(paths).size).toBe(3);
+  });
   it("大的版本多一個 large class", () => {
     expect(render(<StateIcon state="waiting" large />)).toContain("large");
   });
