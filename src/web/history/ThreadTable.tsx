@@ -66,6 +66,12 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
             <span>
               {th.masters} 張主單 · {th.children_count} 張子單
             </span>
+            {th.entries[0] !== undefined && (
+              <span className="history-head">
+                {" "}
+                #{th.entries[0].task.number} {th.entries[0].task.title}
+              </span>
+            )}
             <span className="history-range">{range(th)}</span>
           </summary>
           <Table>
