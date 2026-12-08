@@ -203,6 +203,15 @@ describe("App 接上 useLoad", () => {
       expect(host.textContent).toContain("還沒有已完成的任務");
     });
 
+    it("決定頁不帶編號、要的類別還在讀：讀取畫面，沒有找不到也沒有空隊列字樣", async () => {
+      window.location.hash = "#/decide";
+      stubOpenLoad([...ready, { type: "run", key: "relations" }]);
+      const host = await mount();
+      expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
+      expect(host.textContent).not.toContain("找不到 #");
+      expect(host.textContent).not.toContain("現在沒有任務在等你決定");
+    });
+
     it("七，不擋類 fail 而網址是首頁：首頁照畫，沒有讀取畫面", async () => {
       stubLoad([...ready, { type: "fail", key: "specs", reason: "壞了" }]);
       const host = await mount();
