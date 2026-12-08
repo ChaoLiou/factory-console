@@ -51,8 +51,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
   - _Boundary: 現況同大_
 
-- [ ] 5. 手機頂端
-- [ ] 5.1 MobileShell 頂端放 repo 元件與亮暗下拉
+- [x] 5. 手機頂端
+- [x] 5.1 MobileShell 頂端放 repo 元件與亮暗下拉
   - 在 `src/web/mobile/MobileShell.tsx` 的 `m-header` 放標題、`RepoChip`、`ThemeMenu`；新增選填 props `info`、`route`，沒給 `info` 與 `route` 時不畫 `RepoChip`，亮暗下拉照畫
   - 在 `src/web/App.tsx` 三處 `MobileShell` 傳 `info`（`ready?.info ?? null`）與 `route`；不給 `poll`
   - 在 `src/web/mobile/mobile.css` 改 `.m-header`：一列、repo 最大寬 150px、浮層貼齊視窗左右各 12px、按鈕與選項高度 44px、不橫向捲動

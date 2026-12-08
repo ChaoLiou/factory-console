@@ -26,8 +26,57 @@
 }
 
 .m-header h1 {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   font-size: 18px;
+}
+
+/* 手機頂端：一列，不橫向捲動。RepoChip、ThemeMenu 沿用，只在這裡改尺寸。 */
+.m-header {
+  position: relative;
+  flex-wrap: nowrap;
+}
+
+.m-header .repo-chip {
+  position: static;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.m-header .repo-chip-button {
+  min-height: 44px;
+  max-width: 150px;
+}
+
+.m-header .repo-chip-name {
+  max-width: 120px;
+}
+
+/* 浮層貼齊視窗左右各 12px。位置相對 .m-header（整列寬），不是相對 repo 元件。 */
+.m-header .repo-popover {
+  position: absolute;
+  top: 100%;
+  left: 12px;
+  right: 12px;
+  min-width: 0;
+  max-width: none;
+}
+
+.m-header .theme-menu {
+  flex: none;
+}
+
+.m-header .theme-menu-button,
+.m-header .theme-menu-item {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.m-header .theme-menu-list {
+  right: 0;
 }
 
 .m-main {

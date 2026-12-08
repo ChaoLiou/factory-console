@@ -5,6 +5,8 @@ import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Console, LoadEvent } from "../../shared/model.ts";
 import { App } from "../App.tsx";
+import type { Route } from "../route.ts";
+import { MobileShell } from "./MobileShell.tsx";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 
@@ -169,8 +171,91 @@ describe("手機外殼", () => {
   });
 });
 
+async function renderShell(props: { info?: Console | null; route?: Route }, force: boolean = true): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createTestRoot(host);
+  await act(async () => {
+    root.render(
+      <Providers {...(force ? { forceColorScheme: "light" as const } : {})}>
+        <MobileShell {...props} />
+      </Providers>,
+    );
+  });
+  return host;
+}
+
+const chipButton = (h: HTMLElement): HTMLElement | null => h.querySelector<HTMLElement>(".m-header .repo-chip-button");
+const themeButton = (h: HTMLElement): HTMLElement | null => h.querySelector<HTMLElement>('.m-header button[aria-label="色彩"]');
+const popover = (h: HTMLElement): HTMLElement | null => h.querySelector<HTMLElement>(".m-header .repo-popover");
+
+describe("手機頂端", () => {
+  it("給 info 與 route：依序是標題、repo 元件、亮暗按鈕", async () => {
+    const host = await renderShell({ info, route: { page: "home" } });
+    const order = [...host.querySelectorAll(".m-header h1, .m-header .repo-chip, .m-header .theme-menu")].map((e) => e.tagName === "H1" ? "title" : e.className);
+    expect(order).toEqual(["title", "repo-chip", "theme-menu"]);
+    expect(chipButton(host)!.textContent).toContain("o/r");
+  });
+
+  it("沒給 info：沒有 repo 元件，但有亮暗按鈕", async () => {
+    const host = await renderShell({});
+    expect(host.querySelector(".m-header .repo-chip")).toBeNull();
+    expect(themeButton(host)).not.toBeNull();
+  });
+
+  it("沒憑證：repo 元件上有紅點；有憑證沒有", async () => {
+    const no = await renderShell({ info: { ...info, has_credential: false }, route: { page: "home" } });
+    expect(no.querySelector(".m-header .repo-chip-dot")).not.toBeNull();
+    const yes = await renderShell({ info, route: { page: "home" } });
+    expect(yes.querySelector(".m-header .repo-chip-dot")).toBeNull();
+  });
+
+  it("點 repo 元件浮層出現：全名、憑證狀態、「HH:MM 更新」；Escape 收起", async () => {
+    const host = await renderShell({ info, route: { page: "home" } });
+    expect(popover(host)).toBeNull();
+    await act(async () => chipButton(host)!.click());
+    const pop = popover(host)!;
+    expect(pop.textContent).toContain("o/r");
+    expect(pop.textContent).toContain("有憑證，按鈕會送出");
+    expect(pop.textContent).toMatch(/\d\d:\d\d( UTC)? 更新/);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(popover(host)).toBeNull();
+  });
+
+  it("info 為 null：元件文字是「還沒有資料」", async () => {
+    const host = await renderShell({ info: null, route: { page: "home" } });
+    expect(chipButton(host)!.textContent).toBe("還沒有資料");
+  });
+
+  it("亮暗按鈕展開三個 icon 選項；選暗之後 localStorage 是 dark", async () => {
+    window.localStorage.clear();
+    const host = await renderShell({}, false);
+    await act(async () => themeButton(host)!.click());
+    const items = [...host.querySelectorAll<HTMLElement>('.m-header [role="menuitemradio"]')];
+    expect(items.map((i) => i.getAttribute("aria-label"))).toEqual(["亮", "暗", "跟著系統"]);
+    for (const i of items) expect(i.textContent).toBe("");
+    await act(async () => items[1]!.click());
+    expect(window.localStorage.getItem("console-color-scheme")).toBe("dark");
+    window.localStorage.clear();
+  });
+
+  it("整個 App 的手機寬：頂端有 repo 元件與亮暗按鈕", async () => {
+    const host = await mount(390);
+    expect(chipButton(host)!.textContent).toContain("o/r");
+    expect(themeButton(host)).not.toBeNull();
+  });
+});
+
 describe("手機樣式", () => {
   const css = readFileSync(join(import.meta.dirname, "mobile.css"), "utf8");
+
+  it("頂端：repo 最大寬 150px、浮層左右貼齊 12px、亮暗選項 44px", () => {
+    expect(css).toMatch(/\.m-header \.repo-chip-button[^{]*\{[^}]*max-width:\s*150px/);
+    expect(css).toMatch(/\.m-header \.repo-popover[^{]*\{[^}]*left:\s*12px[^}]*right:\s*12px/);
+    expect(css).toMatch(/\.m-header \.theme-menu-item[^{]*\{[^}]*height:\s*44px/);
+  });
 
   it("可以按的東西 min-height: 44px", () => {
     expect(css).toMatch(/min-height:\s*44px/);
