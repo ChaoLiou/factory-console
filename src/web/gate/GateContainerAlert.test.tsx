@@ -51,6 +51,10 @@ const loaded = (result: ContainersResult, stale: string | null = null): Containe
 const ok = (containers: ContainerView[]): ContainersState => loaded({ status: "ok", containers });
 const draw = (task: Task, state: ContainersState): string => render(<GateContainerAlertView task={task} state={state} />);
 
+// 每一種狀況那一行的圖示類別。標題那一個與 ContainerCard 的不算。
+const rowIcons = (html: string): string[] =>
+  [...html.matchAll(/data-alert-kind="[^"]*"[\s\S]*?<svg[^>]*class="[^"]*?(tabler-icon-[a-z-]+)/g)].map((m) => m[1]!);
+
 describe("GateContainerAlertView", () => {
   it("沒有狀況時渲染結果是空的，沒有任何節點", () => {
     expect(draw(taskWith(["success"]), ok([view({ state: "running" })]))).toBe("");
@@ -61,7 +65,8 @@ describe("GateContainerAlertView", () => {
     const html = draw(taskWith(null), ok([view()]));
     expect(html).toContain("容器有狀況");
     expect(html).toContain("容器失敗");
-    expect(html).toContain("✕");
+    expect(rowIcons(html)).toEqual(["tabler-icon-x"]);
+    expect(html).not.toContain('<span aria-hidden="true">✕ </span>');
     expect(html).toContain("fac-fac-implement-202-143012");
     expect(html).toContain("container-card");
     expect(html).not.toContain("讀不到 Docker");
@@ -72,13 +77,14 @@ describe("GateContainerAlertView", () => {
     expect(html).toContain("讀不到 Docker");
     expect(html).toContain("socket 連不上");
     expect(html).toContain("這不等於容器正常");
-    expect(html).toContain("!");
+    expect(rowIcons(html)).toEqual(["tabler-icon-alert-circle"]);
   });
 
   it("第 N 輪失敗：↻ 與輪數、站、取自動作紀錄", () => {
     const html = draw(taskWith(["failure", "failure"]), ok([view({ state: "running" })]));
     expect(html).toContain("第 2 輪失敗");
-    expect(html).toContain("↻");
+    expect(html).not.toContain("↻");
+    expect(rowIcons(html)).toEqual(["tabler-icon-refresh"]);
     expect(html).toContain("fac-implement");
     expect(html).toContain("取自動作紀錄");
   });
