@@ -276,6 +276,25 @@ describe("中欄與左欄（3.3）", () => {
     expect(main).toContain('data-block="pull"');
   });
 
+  it("風險說明走 Text：標題畫成標題元素，不剩 ##；script 與外部圖片不進 DOM", () => {
+    const t = synth("審查關卡");
+    const first = t.pulls[0] as PullRequest;
+    const body = "## 風險說明\n\n### 1. 第一點\n\n<script>alert(1)</script>\n\n![x](https://evil.example/a.png)\n\n```\nconst veryLongLine = 1;\n```";
+    const withNote: Task = {
+      ...t,
+      pulls: [{ ...first, risk_note: { body, commit: "abc1234", at: "2026-01-01T00:00:00Z" } } as PullRequest, ...t.pulls.slice(1)],
+    };
+    const main = column(pageOf(withNote), "main");
+    const note = /data-block="risk-note"[\s\S]*?<\/section>/.exec(main)?.[0] ?? "";
+    expect(note).toMatch(/<h2>風險說明<\/h2>/);
+    expect(note).toMatch(/<h3>1\. 第一點<\/h3>/);
+    expect(note).not.toContain("##");
+    expect(note).not.toContain("<script");
+    expect(note).not.toContain("evil.example");
+    expect(note).toContain("<pre>");
+    expect(note).not.toContain("risk-note-body");
+  });
+
   it("左欄放關聯的任務", () => {
     const left = column(page(pick("審查關卡").number), "related");
     expect(left).toContain("關聯的任務");
