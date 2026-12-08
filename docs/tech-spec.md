@@ -98,6 +98,8 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 
 `CONSOLE_SOURCE=seed` 環境變數蓋過設定檔的 `source`，只認 `seed`。`seed` 模式不跑 `gh auth token`，一律當沒有憑證。
 
+區網模式預設要配對。設定檔的 `lan_pairing` 設成 `false`，或環境變數 `CONSOLE_LAN_PAIRING=0`，才關掉配對；預設是要配對。
+
 **每個預覽有自己的一份資料，在它自己的容器裡。** 託管的資料庫或認證，預覽要在容器裡有替身。
 
 ---
