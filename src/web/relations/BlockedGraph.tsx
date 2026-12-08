@@ -1,4 +1,4 @@
-import { Box, Text as MText, Title, useComputedColorScheme } from "@mantine/core";
+import { Box, Title, useComputedColorScheme } from "@mantine/core";
 import {
   Handle,
   Position,
@@ -14,7 +14,7 @@ import type { Task } from "../../shared/model.ts";
 import { graph, type BlockedGraph as Drawn } from "./graph.ts";
 import type { RelationView } from "./useRelations.ts";
 
-// 外層固定高度。放不下時回報，不加縮放。
+// 內層最小高度。圖比它高時外框捲動，不縮放。
 export const FLOW_HEIGHT = 320;
 
 type BoxData = { number: number; title: string; marks: string[] };
@@ -103,18 +103,13 @@ export function BlockedGraph({
   );
 
   if (g.boxes.length === 0) return null;
-  const overflow = g.height > FLOW_HEIGHT;
+  const height = Math.max(FLOW_HEIGHT, g.height);
 
   return (
     <Box component="section" id="blocked" className="blocked-section" aria-label="先後">
       <Title order={2} size="h3" mb="sm">
         先後
       </Title>
-      {overflow ? (
-        <MText className="blocked-overflow" c="red">
-          先後圖放不下：{g.boxes.length} 個框，高度 {g.height} 超過 {FLOW_HEIGHT}
-        </MText>
-      ) : null}
       <div className="blocked-flow" role="group" aria-label="任務的先後">
         <ReactFlow
           nodes={nodes}
@@ -123,9 +118,8 @@ export function BlockedGraph({
           edgeTypes={edgeTypes}
           forceColorMode={scheme}
           width={g.width}
-          height={FLOW_HEIGHT}
-          fitView
-          fitViewOptions={{ padding: 0.05 }}
+          height={height}
+          defaultViewport={{ x: 0, y: 0, zoom: 1 }}
           nodesDraggable={false}
           nodesConnectable={false}
           nodesFocusable={false}

@@ -335,8 +335,9 @@
 
 /* 先後圖。框是連結，有標記的加粗外框，所以不只靠顏色分。 */
 .blocked-flow {
-  height: 320px;
   width: 100%;
+  max-width: 100%;
+  overflow: auto;
 }
 .blocked-flow .react-flow__handle {
   width: 1px;
@@ -546,6 +547,37 @@
   min-width: 0;
   max-height: 80vh;
   overflow-y: auto;
+}
+/* 左欄裡卡片與「先後」之間，間距同欄與欄之間的 16px。 */
+.decision-left > * + * {
+  margin-top: 16px;
+}
+/* 證據的圖片與影片不超過所在欄。 */
+.text img,
+.text video {
+  max-width: 100%;
+  height: auto;
+}
+/* 右欄：按鈕與長字換行，不橫向捲動。 */
+.decision-right {
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+.decision-right button,
+.decision-right .mantine-Button-root {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+.decision-right .mantine-Button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 「現在」欄的 commit 文字單行，全文在 title。 */
+.commit-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .decision-middle {
   grid-area: middle;

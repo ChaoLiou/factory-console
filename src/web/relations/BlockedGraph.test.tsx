@@ -4,7 +4,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import type { Relations, Task } from "../../shared/model.ts";
 import { TestShell } from "../testing.tsx";
-import { BlockedGraph } from "./BlockedGraph.tsx";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { BlockedGraph, FLOW_HEIGHT } from "./BlockedGraph.tsx";
+import { graph } from "./graph.ts";
 import type { RelationView } from "./useRelations.ts";
 
 // 記下每一次交給 React Flow 的屬性，其餘照真的跑。
@@ -146,18 +149,34 @@ describe("BlockedGraph", () => {
     expect(seen.at(-1)!.forceColorMode).toBe("light");
   });
 
-  it("外層有固定高度的容器；放得下時不回報", async () => {
+  it("外層是可捲動的容器；放得下時內層高度是 FLOW_HEIGHT，不縮放", async () => {
     const host = await mount(tasks, relations);
     expect(host.querySelector(".blocked-flow")).not.toBeNull();
     expect(host.querySelector(".blocked-overflow")).toBeNull();
+    const p = seen.at(-1)!;
+    expect(p.height).toBe(FLOW_HEIGHT);
+    expect(p.fitView).toBeUndefined();
   });
 
-  it("框太多放不下：回報，不加縮放", async () => {
+  it("框太多：不出現「放不下」，內層高度跟著圖長，不加縮放", async () => {
     const many = Array.from({ length: 12 }, (_, i) => task(i + 1));
     const r: Record<number, RelationView> = {};
     for (const t of many) r[t.number] = rel({ blocked_by: t.number === 1 ? [] : [1] });
     const host = await mount(many, r);
-    expect(host.querySelector(".blocked-overflow")).not.toBeNull();
-    expect(seen.at(-1)!.zoomOnScroll).toBe(false);
+    expect(host.querySelector(".blocked-overflow")).toBeNull();
+    expect(host.textContent).not.toContain("放不下");
+    const g = graph(many, r);
+    expect(g.height).toBeGreaterThan(FLOW_HEIGHT);
+    const p = seen.at(-1)!;
+    expect(p.height).toBe(g.height);
+    expect(p.width).toBe(g.width);
+    expect(p.fitView).toBeUndefined();
+    expect(p.zoomOnScroll).toBe(false);
+    expect(host.querySelectorAll("[data-blocked-box]")).toHaveLength(12);
+  });
+
+  it("外框 .blocked-flow 在樣式裡是 overflow: auto", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "..", "styles.css"), "utf8");
+    expect(css).toMatch(/\.blocked-flow\s*\{[^}]*overflow:\s*auto/);
   });
 });

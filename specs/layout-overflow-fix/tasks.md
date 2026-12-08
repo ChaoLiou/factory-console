@@ -38,15 +38,15 @@
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 8.1, 8.2_
   - _Boundary: 產線頁版面_
 
-- [ ] 4. 決定頁版面
-- [ ] 4.1 先後圖不報錯、可捲動
+- [x] 4. 決定頁版面
+- [x] 4.1 先後圖不報錯、可捲動
   - `BlockedGraph.tsx` 拿掉「先後圖放不下」那段與 `fitView`；外框 `overflow: auto`，內層取 `max(FLOW_HEIGHT, g.height)` 與 `g.width`
   - 更新 `BlockedGraph.test.tsx`
   - 可觀察完成狀態：`#/decide/110`（9 個框）畫面上沒有「放不下」字樣；外框的 `scrollHeight` 大於 `clientHeight` 時可以捲動，每一個框的編號都在可捲動範圍內；框內編號字級不小於 15px；仍然不能拖、不能縮放；`npm test` 全過
   - 驗證站證據：`#/decide/110` 先後圖截圖，含捲動到底的一張
   - _Requirements: 4.1, 4.2, 4.3_
   - _Boundary: 決定頁版面_
-- [ ] 4.2 證據、右欄、間距
+- [x] 4.2 證據、右欄、間距
   - `styles.css`：`.text img`、`.text video` 最大寬度；`.decision-layout` 三欄 `min-width: 0`；右欄按鈕換行；「現在」欄 commit 單行加 `title`；左欄卡片與 `#blocked` 的間距
   - 可觀察完成狀態：在 seed 模式 `#/decide/110`，1440 與 1024 寬，證據圖片右邊不超過所在欄；右欄沒有水平捲動；「從 fac-evidence 退回 fac-review-clean」按鈕在右欄內；commit 文字是單行；左欄卡片與「先後」標題之間的間距等於其他區塊之間的間距
   - 驗證站證據：兩種寬度的決定頁截圖與量測結果

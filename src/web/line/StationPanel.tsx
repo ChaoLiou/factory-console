@@ -82,7 +82,9 @@ export function Notes({ station, pulls }: { station: string; pulls: PullRequest[
                 </summary>
                 {note ? (
                   <>
-                    <MText className="meta" size="sm" c="dimmed">{formatTime(note.at)}，commit {note.commit}</MText>
+                    <MText className="meta commit-line" size="sm" c="dimmed" title={`${formatTime(note.at)}，commit ${note.commit}`}>
+                      {formatTime(note.at)}，commit {note.commit}
+                    </MText>
                     <Text pull={p.number}>{note.body}</Text>
                   </>
                 ) : (
