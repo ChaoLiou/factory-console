@@ -1,0 +1,82 @@
+# 實作任務 — layout-overflow-fix
+
+- [ ] 1. 極端初始資料
+- [ ] 1.1 補三種極端情況進 `seed/`，並讓 `seed-verify` 檢查
+  - 在 `seed/issues.json` 補：一筆等廠主 300 天以上、一筆標題 60 字以上、同一站 30 筆以上開著的任務
+  - `scripts/seed-verify.mjs` 加三項檢查，讀 `seed/` 比對，不寫死筆數
+  - 補完跑全部測試，寫死數字而變紅的舊測試改成從 `seed/` 讀
+  - 驗證：沒有可操作的畫面，只加資料與檢查，證據指向測試
+  - 可觀察完成狀態：`npm run seed:verify` 通過；把其中一筆極端任務從 `seed/issues.json` 拿掉再跑，會失敗並指出是哪一種缺了；`npm test` 全過
+  - _Requirements: 8.2, 8.3_
+  - _Boundary: 極端初始資料_
+
+- [ ] 2. 狀態圖示 SVG
+- [ ] 2.1 `StateIcon` 三個圖示改成內嵌 SVG
+  - `src/web/state/StateIcon.tsx` 的 `LOOK` 改成 SVG path：工人跑中三角形、等廠主人形、排隊時鐘，24 格 viewBox、`currentColor`
+  - `aria-label`、`title`、`state-text` 保留
+  - 更新 `state.test.tsx` 與其他斷言 emoji 字元的測試
+  - 可觀察完成狀態：三種狀態各渲染出一個 `svg`，三個 `svg` 的 path 各不相同；渲染結果不含 `👤`、`🕒`、`▶`；有 `aria-label`（compact）或 `state-text`（非 compact）；`npm test` 全過
+  - 驗證站證據：在沒有 emoji 字型的環境，現況與任務列的三種圖示看得到，亮色與暗色各一張
+  - _Requirements: 7.1, 7.2, 7.3, 7.4_
+  - _Boundary: 狀態圖示 SVG_
+
+- [ ] 3. 產線頁版面
+- [ ] 3.1 現況五格與 1024 寬
+  - `StatusRow.tsx`、`styles.css` 的 `.stat-cell`、`.map-stats-row`：標籤放進格內，字不直排，放不下整格換排或同排
+  - 1024 寬時右欄「等你決定」清單有明確高度與自己的捲動
+  - 可觀察完成狀態：在 seed 模式下 1440、1280、1024 寬，現況每一格的標題字寬度大於一個字、每個 `.age-badge` 的右邊不超過所在格的右邊；1024 寬時五格同排或整格換排，沒有單獨一格掉下去；右欄清單的最後一筆可以捲動到
+  - 驗證站證據：三種寬度的現況截圖與量測結果（有沒有超出父框）
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.1, 3.2_
+  - _Boundary: 產線頁版面_
+- [ ] 3.2 站卡片與任務列
+  - `StationList.tsx` 的 `TaskLink`、`PipelineMap.tsx`、`styles.css` 的 `.map-box`、`.box-head`、`.box-count`、`.task-link`、`.sev`、`.age-badge`
+  - 窄框內標題獨佔一行並以「…」收尾，編號與等級與等待標籤在下一行，不收縮
+  - 站名與筆數允許換行
+  - 可觀察完成狀態：在 seed 模式下 1440、1280、1024、390 寬，每個 `.map-box` 內所有子元素的右邊都不超過該框的右邊；「規格關卡」「審查關卡」「驗證關卡」「實作」的筆數可見；一站 30 筆以上時框內仍不超出
+  - 驗證站證據：四種寬度的產線圖截圖與量測結果
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 8.1, 8.2_
+  - _Boundary: 產線頁版面_
+
+- [ ] 4. 決定頁版面
+- [ ] 4.1 先後圖不報錯、可捲動
+  - `BlockedGraph.tsx` 拿掉「先後圖放不下」那段與 `fitView`；外框 `overflow: auto`，內層取 `max(FLOW_HEIGHT, g.height)` 與 `g.width`
+  - 更新 `BlockedGraph.test.tsx`
+  - 可觀察完成狀態：`#/decide/110`（9 個框）畫面上沒有「放不下」字樣；外框的 `scrollHeight` 大於 `clientHeight` 時可以捲動，每一個框的編號都在可捲動範圍內；框內編號字級不小於 15px；仍然不能拖、不能縮放；`npm test` 全過
+  - 驗證站證據：`#/decide/110` 先後圖截圖，含捲動到底的一張
+  - _Requirements: 4.1, 4.2, 4.3_
+  - _Boundary: 決定頁版面_
+- [ ] 4.2 證據、右欄、間距
+  - `styles.css`：`.text img`、`.text video` 最大寬度；`.decision-layout` 三欄 `min-width: 0`；右欄按鈕換行；「現在」欄 commit 單行加 `title`；左欄卡片與 `#blocked` 的間距
+  - 可觀察完成狀態：在 seed 模式 `#/decide/110`，1440 與 1024 寬，證據圖片右邊不超過所在欄；右欄沒有水平捲動；「從 fac-evidence 退回 fac-review-clean」按鈕在右欄內；commit 文字是單行；左欄卡片與「先後」標題之間的間距等於其他區塊之間的間距
+  - 驗證站證據：兩種寬度的決定頁截圖與量測結果
+  - _Requirements: 3.3, 3.4, 4.4, 4.5, 8.1_
+  - _Boundary: 決定頁版面_
+
+- [ ] 5. Markdown 顯示
+- [ ] 5.1 風險說明走 `Text`
+  - `DecidePage.tsx` 的 `<pre className="risk-note-body">` 換成 `Text`，傳 `pull`
+  - 更新 `DecidePage.test.tsx`
+  - 可觀察完成狀態：風險說明含 `## 風險說明`、`### 1.` 的資料渲染成標題元素，文字裡不再出現 `##`；`<script>` 與外部圖片仍不進 DOM；長字不超出所在欄，程式碼區塊在框內捲動；`npm test` 全過
+  - 驗證站證據：`#/decide/110` 的風險說明截圖
+  - _Requirements: 5.1, 5.4, 5.5_
+  - _Boundary: Markdown 顯示_
+- [ ] 5.2 規格內容預設顯示排版，可切到編輯
+  - `SpecPage.tsx`：三份文件預設用 `Text` 顯示，加「編輯」切到 `SpecEditor`
+  - 可觀察完成狀態：`#/specs/alpha` 預設顯示排版後的標題與清單，沒有灰底等寬字塊；點「編輯」出現 `textarea`，內容與原檔逐字相同；存檔送出的 `content` 與 `sha` 跟修改前一致；`npm test` 全過
+  - 驗證站證據：`#/specs/alpha` 排版與編輯兩張截圖
+  - _Requirements: 5.2, 5.3, 5.4, 5.5_
+  - _Boundary: Markdown 顯示_
+
+- [ ] 6. 已完成頁與手機回答頁
+- [ ] 6.1 已完成頁收起來的列
+  - `ThreadTable.tsx` 的 `summary` 加 `th.entries[0].task` 的編號與標題
+  - 可觀察完成狀態：`#/done` 每一條收起來的脈絡都顯示一個編號與標題；`entries` 為空時只顯示原本的字，不出現「#undefined」；`history.test.tsx` 有對應斷言；`npm test` 全過
+  - 驗證站證據：`#/done` 收起狀態截圖
+  - _Requirements: 6.1, 6.2_
+  - _Boundary: 已完成頁與手機回答頁_
+- [ ] 6.2 手機回答頁不在等回答時不畫改判
+  - `MobileAnswer.tsx`：`waiting` 為 false 時只畫「這筆現在不在等回答」
+  - 可觀察完成狀態：`#/m/answer/110` 沒有改判選單與按鈕；等回答的任務仍有回答欄、送出與改判；`MobileAnswer.test.tsx` 有兩種狀態的斷言；`npm test` 全過
+  - 驗證站證據：390 寬兩種狀態各一張截圖
+  - _Requirements: 6.3, 6.4, 8.1_
+  - _Boundary: 已完成頁與手機回答頁_
