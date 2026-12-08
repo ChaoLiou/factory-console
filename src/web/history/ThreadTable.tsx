@@ -27,6 +27,19 @@ function Link({ t, query }: { t: HistoryTask; query: string }): ReactNode {
   );
 }
 
+const NO_DATA = "還沒有資料";
+
+// 路線、PR 兩格。對不到寫「還沒有資料」，不寫 0。
+function RouteCell({ t }: { t: HistoryTask }): ReactNode {
+  if (t.stations === null) return <Table.Td>{NO_DATA}</Table.Td>;
+  return (
+    <Table.Td>
+      {t.stations} 站{t.back !== null && t.back > 0 && <span className="history-back"> ↩{t.back}</span>}
+    </Table.Td>
+  );
+}
+const prText = (t: HistoryTask): string => (t.prs === null ? NO_DATA : t.prs.map((n) => `#${n}`).join("、") || "—");
+
 // 命中之外保留下來的畫淡一點。沒有搜尋時 matched 沒填，不淡。
 const dim = (t: HistoryTask): string => (t.matched === false ? " history-kept" : "");
 
@@ -60,6 +73,8 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
               <Table.Tr>
                 <Table.Th>任務</Table.Th>
                 <Table.Th>類型</Table.Th>
+                <Table.Th>路線</Table.Th>
+                <Table.Th>PR</Table.Th>
                 <Table.Th>關閉</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -68,17 +83,15 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
                 const rows: ReactNode[] = [
                   <Table.Tr key={e.task.number} className={`history-master${dim(e.task)}`} data-depth={e.depth}>
                     <Table.Td style={{ paddingInlineStart: `${0.5 + Math.min(e.depth, 3)}rem` }}>
-                      {e.derived_from !== null && (
-                        <span className="history-tag">
-                          衍生自 #{e.derived_from}
-                          {!e.derived_here && "（不在這一頁）"}
-                        </span>
-                      )}
+                      {/* 「衍生自」的標記不畫，位置留著：要先定記法，不在這一筆。 */}
+                      <span className="history-derived" />
                       {e.open_parent !== null && <span className="history-tag">主單 #{e.open_parent} 還開著</span>}
                       <Link t={e.task} query={query} />
                       {e.children.length > 0 && <span className="history-count"> {e.children.length} 張子單</span>}
                     </Table.Td>
                     <Table.Td>{kindOf(e.task)}</Table.Td>
+                    <RouteCell t={e.task} />
+                    <Table.Td>{prText(e.task)}</Table.Td>
                     <Table.Td>{dayOf(e.task.closed_at)}</Table.Td>
                   </Table.Tr>,
                 ];
@@ -89,6 +102,8 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
                         <Link t={c} query={query} />
                       </Table.Td>
                       <Table.Td>{kindOf(c)}</Table.Td>
+                      <RouteCell t={c} />
+                      <Table.Td>{prText(c)}</Table.Td>
                       <Table.Td>{dayOf(c.closed_at)}</Table.Td>
                     </Table.Tr>,
                   );
