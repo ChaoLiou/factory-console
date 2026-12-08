@@ -88,7 +88,7 @@ export function createApp(opts: AppOptions): Hono {
   if (opts.monitorLog) app.use("*", monitorLog(opts.monitorLog));
   app.use("*", securityHeaders());
   app.use("*", guard(opts.port, opts.lan));
-  if (opts.lan) registerPairRoutes(app, opts.lan.pairing);
+  if (opts.lan?.pairing) registerPairRoutes(app, opts.lan.pairing);
 
   app.get("/api/health", (c) => c.text("ok"));
 

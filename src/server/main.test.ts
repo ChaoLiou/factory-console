@@ -121,6 +121,21 @@ describe("planLan", () => {
     expect(lan.address).toBe("192.168.1.9");
     expect(out.join("\n")).toContain(lan.pairing.currentCode()!);
   });
+  it("pairing 為真：照舊建配對", () => {
+    const lan = planLan({ lan: true, pairing: true, interfaces: priv, print: () => {} })!;
+    expect(lan.pairing).toBeDefined();
+  });
+  it("pairing 為假：沒有 pairing，print 一次都沒被叫", () => {
+    const out: string[] = [];
+    const lan = planLan({ lan: true, pairing: false, interfaces: priv, print: (s) => out.push(s) })!;
+    expect(lan.address).toBe("192.168.1.9");
+    expect(lan.pairing).toBeUndefined();
+    expect("pairing" in lan).toBe(false);
+    expect(out).toEqual([]);
+  });
+  it("pairing 為假但 lan 沒開：沒有區網", () => {
+    expect(planLan({ lan: false, pairing: false, interfaces: priv, print: () => {} })).toBeUndefined();
+  });
   it("開著但沒有私有位址：啟動失敗，訊息有原因", () => {
     expect(() => planLan({ lan: true, interfaces: none, print: () => {} })).toThrow(/私有網段/);
   });
@@ -133,6 +148,24 @@ describe("啟動畫面", () => {
     });
     expect(lines.join("\n")).toContain("區網模式已開");
     expect(lines.join("\n")).toContain("http://192.168.1.9:4870");
+  });
+  const NOTICE = "區網模式沒有配對：同一個區網上的任何裝置都能在關卡上操作，用的是你的 GitHub 權限";
+  const o = { local: "http://127.0.0.1:4870", repo: "a/b", source: "github" };
+  it("不要配對：提醒是最後一行，在區網網址那一行之後", () => {
+    const lines = startupLines({ ...o, lan: { url: "http://192.168.1.9:4870", pairing: false } });
+    expect(lines.at(-1)).toBe(NOTICE);
+    expect(lines.findIndex((l) => l.includes("http://192.168.1.9:4870"))).toBe(lines.length - 2);
+  });
+  it("要配對：輸出與以前逐字相同，沒有提醒", () => {
+    const expected = [
+      "控制台在 http://127.0.0.1:4870，看 a/b（github）",
+      "區網模式已開，區網網址 http://192.168.1.9:4870",
+    ];
+    expect(startupLines({ ...o, lan: { url: "http://192.168.1.9:4870", pairing: true } })).toEqual(expected);
+    expect(startupLines({ ...o, lan: { url: "http://192.168.1.9:4870" } })).toEqual(expected);
+  });
+  it("lan 沒給：不印提醒", () => {
+    expect(startupLines(o).join("\n")).not.toContain("沒有配對");
   });
   it("關著不印", () => {
     const lines = startupLines({ local: "http://127.0.0.1:4870", repo: "a/b", source: "github" });
