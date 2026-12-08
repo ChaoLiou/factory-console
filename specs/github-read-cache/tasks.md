@@ -25,8 +25,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 6.1, 6.2, 7.3_
   - _Boundary: B 分類快取層_
 
-- [ ] 3. C 接線與 refresh 路由
-- [ ] 3.1 接上兩層、refresh 路由、`cached_at`、預覽情境
+- [x] 3. C 接線與 refresh 路由
+- [x] 3.1 接上兩層、refresh 路由、`cached_at`、預覽情境
   - `main.ts`：github 模式用 `createConditionalOctokit` 包 octokit，再用 `createCachedSource` 包 `createGithubSource` 的結果；seed 模式兩層都不包
   - 新增 `src/server/routes/refresh.ts`：`POST /api/tasks/:number/refresh`，回 204，不送任何 GitHub 事件，找不到那一筆回 404 `找不到`；seed 模式回 204、什麼都不做；`app.ts` 註冊
   - `src/shared/model.ts` 的 `Task` 加選填 `cached_at?: string`；`read.ts` 的 `toTask` 在 `cachedAt(n)` 有值時帶上，沒有就不帶這個欄位
