@@ -21,12 +21,58 @@
 .top-bar [data-top] {
   min-width: 0;
 }
-.top-repo-slot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
+.repo-chip {
+  position: relative;
+  display: inline-block;
   min-width: 0;
+}
+.repo-chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 220px;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.repo-chip-name {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.repo-chip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mantine-color-red-filled);
+}
+.repo-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 100;
+  min-width: 240px;
+  max-width: 360px;
+  margin-top: 0.25rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+.repo-popover p {
+  margin: 0 0 0.25rem;
+}
+.repo-popover-repo {
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .top-bar [data-top="dispatch"] {
   margin-left: auto;

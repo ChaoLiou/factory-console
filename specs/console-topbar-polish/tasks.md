@@ -16,8 +16,10 @@
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 5.5_
   - _Boundary: 頂端外框_
 
-- [ ] 2. repo 元件與浮層
-- [ ] 2.1 RepoChip 與浮層
+- [x] 2. repo 元件與浮層
+- [x] 2.1 RepoChip 與浮層
+  - _偏離原計畫：設計寫浮層用 Mantine `Popover`、`HAS_CREDENTIAL` 從 `Home.tsx` 匯出。實際 `Home.tsx` 只匯出 `NO_CREDENTIAL`，且 Popover 的開啟延遲會留計時器，所以浮層自己畫（`div`，hover、聚焦、點一下三個狀態），`HAS_CREDENTIAL` 放在 `RepoChip.tsx`。元件本體用 Mantine `UnstyledButton`，因為 `noDefaultControls` 禁止直接寫 `<button>`。沒有開啟延遲。_
+  - _偏離原計畫：沒憑證的紅點帶 `role="img"` 與 `aria-label="沒有憑證"`，不只靠顏色。_
   - 新增 `src/web/nav/RepoChip.tsx`，按設計 6.2：最大寬 220px 刪節號、浮層裡有 repo 全名、憑證狀態、更新時間
   - 在 `TopBar.tsx` 用它換掉第 1 塊留的 repo 位置，並移除平常畫的憑證標記與更新時間
   - 首頁浮層用既有的 `UpdatedAt`（吃 `poll`）；其他頁用 `info.now` 的「HH:MM 更新」

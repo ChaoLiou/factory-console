@@ -120,13 +120,12 @@ describe("2.1 頂端一條", () => {
     }
   });
 
-  it("頂端那一條的順序：標題、主導覽、repo 位置（裡面先放 repo、憑證標記、更新時間）、跑派工、開新任務、亮暗", async () => {
+  it("頂端那一條的順序：標題、主導覽、repo 元件（憑證與更新時間在浮層，平常不畫）、跑派工、開新任務、亮暗", async () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "credential", "updated", "dispatch", "new-task", "color"]);
+    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "dispatch", "new-task", "color"]);
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
-    expect(part(host, "repo-slot").contains(part(host, "updated"))).toBe(true);
     expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
     expect(part(host, "title").textContent).toContain("工廠控制台");
     expect(part(host, "repo").textContent).toBe("o/r");
@@ -201,34 +200,43 @@ describe("2.1 頂端一條", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it("沒有憑證：頂端有「沒有憑證，按鈕不會送出」；有憑證寫「有憑證，按鈕會送出」", async () => {
+  it("沒有憑證：平常頂端沒有憑證文字，只有紅點；點開 repo 元件才看到「沒有憑證，按鈕不會送出」", async () => {
     stubFetch();
     let host = await render();
+    expect(bar(host).textContent).not.toContain("按鈕不會送出");
+    expect(part(host, "repo").querySelector(".repo-chip-dot")).not.toBeNull();
+    await act(async () => part(host, "repo").click());
     expect(part(host, "credential").textContent).toBe("沒有憑證，按鈕不會送出");
     document.body.innerHTML = "";
     host = await render({ info: { ...info, has_credential: true } });
+    expect(bar(host).textContent).not.toContain("有憑證，按鈕會送出");
+    await act(async () => part(host, "repo").click());
     expect(part(host, "credential").textContent).toBe("有憑證，按鈕會送出");
     expect(host.textContent).not.toContain("沒有憑證");
   });
 
-  it("首頁的更新時間用 UpdatedAt（有重讀間隔）；其他頁寫「HH:MM 更新」，不寫每 N 秒重讀", async () => {
+  it("首頁的更新時間（浮層裡）用 UpdatedAt（有重讀間隔）；其他頁寫「HH:MM 更新」，不寫每 N 秒重讀", async () => {
     stubFetch();
     let host = await render({ poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: null } });
+    expect(bar(host).textContent).not.toContain("更新");
+    await act(async () => part(host, "repo").click());
     expect(part(host, "updated").textContent).toContain("03:20 UTC 更新 · 每 30 秒重讀");
     document.body.innerHTML = "";
     host = await render({ route: { page: "specs" } });
+    await act(async () => part(host, "repo").click());
     expect(part(host, "updated").textContent).toBe("03:20 UTC 更新");
-    expect(part(host, "updated").textContent).not.toContain("重讀");
     document.body.innerHTML = "";
     host = await render({ route: { page: "done" } });
+    await act(async () => part(host, "repo").click());
     expect(part(host, "updated").textContent).not.toContain("重讀");
   });
 
-  it("讀取中（沒有 Console）：頂端照樣有，欄位寫「還沒有資料」", async () => {
+  it("讀取中（沒有 Console）：頂端照樣有，repo 元件與浮層欄位寫「還沒有資料」", async () => {
     stubFetch();
     const host = await render({ info: null });
     expect(bar(host)).not.toBeNull();
     expect(part(host, "repo").textContent).toBe("還沒有資料");
+    await act(async () => part(host, "repo").click());
     expect(part(host, "updated").textContent).toBe("還沒有資料");
     expect(navLinks(host)).toHaveLength(4);
   });
