@@ -367,6 +367,17 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.detail-decide-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--mantine-color-blue-filled);
+  color: #fff;
+  text-decoration: none;
+}
 .jump-bar {
   display: flex;
   flex-wrap: wrap;
