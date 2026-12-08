@@ -71,27 +71,29 @@ export function MobileAnswer({ task, failure, number }: { task: Task | null; fai
         </>
       )}
       {waiting ? (
-        <div>
-          <Textarea label="回答" className="m-answer-input" value={text} onChange={(e) => setText(e.currentTarget.value)} />
-          {hint ? <p role="alert">要填回答</p> : null}
-          <Button type="button" disabled={pending} onClick={submit}>
-            送出回答
-          </Button>
-        </div>
+        <>
+          <div>
+            <Textarea label="回答" className="m-answer-input" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+            {hint ? <p role="alert">要填回答</p> : null}
+            <Button type="button" disabled={pending} onClick={submit}>
+              送出回答
+            </Button>
+          </div>
+          <div>
+            <NativeSelect label="改判狀態" data={[...options]} value={chosen} onChange={(e) => setTo(e.currentTarget.value)} />
+            <Button
+              type="button"
+              variant="default"
+              disabled={pending || chosen === ""}
+              onClick={() => void run(`/api/tasks/${task.number}/status`, { to: chosen, seen: task.status_labels })}
+            >
+              改判
+            </Button>
+          </div>
+        </>
       ) : (
         <p>這筆現在不在等回答</p>
       )}
-      <div>
-        <NativeSelect label="改判狀態" data={[...options]} value={chosen} onChange={(e) => setTo(e.currentTarget.value)} />
-        <Button
-          type="button"
-          variant="default"
-          disabled={pending || chosen === ""}
-          onClick={() => void run(`/api/tasks/${task.number}/status`, { to: chosen, seen: task.status_labels })}
-        >
-          改判
-        </Button>
-      </div>
       <Done result={result} />
       <p>歷史與關係，請在電腦版看。</p>
     </section>

@@ -13,6 +13,7 @@ import { CI_STATE, PullCard } from "../detail/PullCard.tsx";
 import { Now, type SpecState } from "../detail/Now.tsx";
 import { TaskBody } from "../detail/TaskBody.tsx";
 import { DecisionLayout } from "../detail/DecisionLayout.tsx";
+import { Text } from "../Text.tsx";
 import { Header, NO_DATA } from "./Header.tsx";
 import { Pager } from "./Pager.tsx";
 import { decisionQueue } from "./queue.ts";
@@ -57,7 +58,7 @@ function Material({ task, repo }: { task: Task; repo: string }): ReactNode {
         {pulls.map((p) => (
           <div key={p.number} className="risk-note">
             <MText size="sm" c="dimmed">{`PR #${p.number} · commit ${p.risk_note?.commit ?? ""} · ${p.risk_note?.at ?? ""}`}</MText>
-            <pre className="risk-note-body">{p.risk_note?.body}</pre>
+            <Text pull={p.number}>{p.risk_note?.body ?? ""}</Text>
           </div>
         ))}
         {open.map((p) => (

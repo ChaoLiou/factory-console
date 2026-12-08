@@ -1,10 +1,36 @@
-import { Code, Stack, Table, Text, Title } from "@mantine/core";
+import { Button, Code, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import type { SpecFeature } from "../../shared/model.ts";
+import { Text as MarkdownText } from "../Text.tsx";
 import { ApprovalBar, GATES, gateStates } from "./ApprovalBar.tsx";
 import { SpecEditor, type EditableFile } from "./SpecEditor.tsx";
 
 const DOCS: EditableFile[] = ["requirements.md", "design.md", "tasks.md"];
+
+// 一份文件：預設顯示排版，「編輯」切到原始文字的編輯框。切換只是前端狀態。
+function SpecDoc({ feature, file, reload }: { feature: SpecFeature; file: EditableFile; reload: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const opened = feature.files[file];
+  return (
+    <>
+      <Group justify="space-between" gap="xs">
+        <Title order={3}>{file}</Title>
+        {opened && (
+          <Button type="button" variant="default" size="xs" onClick={() => setEditing((e) => !e)}>
+            {editing ? "回到排版" : "編輯"}
+          </Button>
+        )}
+      </Group>
+      {editing || !opened ? (
+        <SpecEditor feature={feature} file={file} onSaved={reload} />
+      ) : (
+        <Text component="div" data-doc={file}>
+          <MarkdownText>{opened.content}</MarkdownText>
+        </Text>
+      )}
+    </>
+  );
+}
 
 // 一個功能的三份文件與 spec.json。spec.json 只有 pre，沒有編輯框。
 export function SpecView({ feature, reload }: { feature: SpecFeature; reload: () => void }) {
@@ -37,8 +63,7 @@ export function SpecView({ feature, reload }: { feature: SpecFeature; reload: ()
 
       {DOCS.map((f) => (
         <Stack component="section" key={f} gap="xs">
-          <Title order={3}>{f}</Title>
-          <SpecEditor feature={feature} file={f} onSaved={reload} />
+          <SpecDoc feature={feature} file={f} reload={reload} />
         </Stack>
       ))}
 

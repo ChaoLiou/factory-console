@@ -68,6 +68,15 @@ describe("DecisionLayout 元件", () => {
     expect(css).toMatch(/@media[^{]*max-width[^{]*\{[^@]*\.decision-layout\s*\{[^}]*grid-template-areas:\s*"right"\s*"left"\s*"middle"/);
     expect(css).toMatch(/\.decision-slot-alert:empty\s*\{[^}]*display:\s*none/);
   });
+  it("styles.css：三欄 min-width: 0、證據圖片不超欄、右欄按鈕換行、commit 單行、左欄卡片有間距", () => {
+    for (const col of ["left", "middle", "right"]) {
+      expect(css).toMatch(new RegExp(`\\.decision-${col}\\s*\\{[^}]*min-width:\\s*0`));
+    }
+    expect(css).toMatch(/\.text img,\s*\.text video\s*\{[^}]*max-width:\s*100%[^}]*height:\s*auto/);
+    expect(css).toMatch(/\.decision-right button[^{]*\{[^}]*white-space:\s*normal/);
+    expect(css).toMatch(/\.commit-line\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/);
+    expect(css).toMatch(/\.decision-left > \* \+ \*\s*\{[^}]*margin-top:\s*16px/);
+  });
 });
 
 // 三欄的決定排法搬到決定頁了（#/decide/<編號>）。詳細頁每一框都是兩欄。
