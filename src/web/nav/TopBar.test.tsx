@@ -120,11 +120,14 @@ describe("2.1 頂端一條", () => {
     }
   });
 
-  it("頂端那一條有七樣，順序：標題、主導覽、repo、憑證標記、更新時間、跑派工、開新任務", async () => {
+  it("頂端那一條的順序：標題、主導覽、repo 位置（裡面先放 repo、憑證標記、更新時間）、跑派工、開新任務、亮暗", async () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys.slice(0, 7)).toEqual(["title", "nav", "repo", "credential", "updated", "dispatch", "new-task"]);
+    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "credential", "updated", "dispatch", "new-task", "color"]);
+    expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
+    expect(part(host, "repo-slot").contains(part(host, "updated"))).toBe(true);
+    expect(part(host, "color").querySelector("input[type=radio]")).not.toBeNull();
     expect(part(host, "title").textContent).toContain("工廠控制台");
     expect(part(host, "repo").textContent).toBe("o/r");
     expect(btn(host, "跑派工")).toHaveLength(1);
@@ -239,6 +242,22 @@ describe("2.1 頂端一條", () => {
       expect(block, sel).toContain("flex-wrap: wrap");
     }
     expect(css).not.toContain("shell-side");
+  });
+
+  it("樣式規則存在：固定一列高度、橘色圓角筆數標、現在這一頁字重加底線、靠右從跑派工開始", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    const rule = (sel: string): string => new RegExp(`${sel.replace(/[.[\]"=]/g, "\\$&")}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
+    expect(rule(".top-bar")).toMatch(/min-height:\s*56px/);
+    expect(rule(".nav-count")).toMatch(/border-radius/);
+    expect(rule(".nav-count")).toMatch(/--nav-pill/);
+    expect(rule(".main-nav-item.current")).toMatch(/font-weight:\s*700/);
+    expect(rule(".main-nav-item.current")).toMatch(/border-bottom-color/);
+    expect(rule('.top-bar [data-top="dispatch"]')).toContain("margin-left: auto");
+    expect(rule('.top-bar [data-top="color"]')).not.toContain("margin-left");
+    expect(css).toMatch(/--nav-pill:/);
+    expect(css).toMatch(/--nav-cur-fg:/);
   });
 });
 
