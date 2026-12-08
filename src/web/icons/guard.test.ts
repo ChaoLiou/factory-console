@@ -10,15 +10,6 @@ export const PENDING = [
   // 第 2 塊 產線圖框
   "map/PipelineMap.tsx",
   "map/layout.ts",
-  // 第 4 塊 等級與警示
-  "map/MapCard.tsx",
-  "severity/SeverityBadge.tsx",
-  "standing/StatusRow.tsx",
-  "load/LoadGapBanner.tsx",
-  "poll/UpdatedAt.tsx",
-  "gate/GateContainerAlert.tsx",
-  "related/RelatedCard.tsx",
-  "related/RelatedColumn.tsx",
   // 第 5 塊 狀態與方向
   "line/TraceCard.tsx",
   "detail/ContainerCard.tsx",

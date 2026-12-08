@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Heading } from "../heading/Heading.tsx";
+import { Icon } from "../icons/Icon.tsx";
+import { Warn } from "../icons/index.ts";
 import { staleText } from "./UpdatedAt.tsx";
 import type { Stale } from "./usePoll.ts";
 
@@ -8,7 +10,11 @@ export function StaleBanner({ stale }: { stale: Stale | null }): ReactNode {
   if (stale === null) return null;
   return (
     <div className="stale-banner" role="region" aria-label="重讀失敗">
-      <Heading title="重讀" sub={staleText(stale.at)} order={3} />
+      <Heading title="重讀" sub={
+          <>
+            <Icon of={Warn} /> {staleText(stale.at)}
+          </>
+        } order={3} />
       <p className="stale-reason">{stale.reason}</p>
     </div>
   );

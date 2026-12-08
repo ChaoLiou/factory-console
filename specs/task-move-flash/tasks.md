@@ -2,22 +2,22 @@
 
 三塊，依序做：初始資料與預覽情境 → 換框比對 → 閃的畫面。第一塊先放，第三塊的畫面才錄得到換框。
 
-- [ ] 1. 初始資料與預覽情境
-- [ ] 1.1 新增變化檔 `seed/poll/move-three.json`
+- [x] 1. 初始資料與預覽情境
+- [x] 1.1 新增變化檔 `seed/poll/move-three.json`
   - 格式照 `seed/poll/change.json`：`issues[].number` 加 `labels`（取代標籤）。
   - 從 `seed/issues.json` 挑三筆開著的任務，各換到另一框。三筆換進去的框，換完之後它排在框內順序的前 3 位（`CELLS` 的 `cap` 是 3）；`cap` 是 0 的框（不處理）不選。
   - 三筆裡有一筆，標題在產線圖卡片上超過兩行。
   - 可觀察完成狀態：`seed/poll/move-three.json` 存在且是合法 JSON；套用之後（labels 整個取代，沒列到的不動）有三筆任務的 `place.box` 與套用前不同，三筆都在各自那一框的前 3 位；其中一筆的標題長度超過 80 個字元。
   - _Requirements: 3.1, 3.2_
   - _Boundary: 初始資料與預覽情境_
-- [ ] 1.2 `seed:verify` 檢查它
+- [x] 1.2 `seed:verify` 檢查它
   - `scripts/seed-verify.mjs` 的變化檔清單加 `move-three`，現有的存在、合法、編號都在 `issues.json` 那幾條檢查照樣套用。
   - 加兩條檢查：套用後至少三筆任務換框；其中一筆標題長度夠長。數字從 `seed/` 算，不寫死編號。
   - `scripts/seed-verify.test.mjs` 加失敗案例：缺檔、壞 JSON、換框不到三筆、沒有長標題，各一個，訊息指出檔名。
   - 可觀察完成狀態：`npm run seed:verify` 在現有 `seed/` 上成功；把 `move-three.json` 改成只換兩筆，它失敗並印出「seed/poll/move-three.json」與實際換了幾筆；`seed-verify.test.mjs` 的四個新案例都過。
   - _Requirements: 3.1, 3.2_
   - _Boundary: 初始資料與預覽情境_
-- [ ] 1.3 登記預覽情境
+- [x] 1.3 登記預覽情境
   - `.factory/contract.json` 的 `preview.scenarios` 加一條：`name` 「同時換框三筆」，`how` 「seed 模式，網址加 `?seed-poll-ms=2000&seed-poll-script=change:move-three`」，`from` 「specs/task-move-flash/」。
   - 任務內文寫明「改 `contract.json` 的 `preview.scenarios`」。
   - 可觀察完成狀態：`contract.json` 是合法 JSON，`preview.scenarios` 多一條，三個欄位都有值，`how` 裡的變化檔名與 1.1 的檔名相同。
@@ -25,14 +25,14 @@
   - _Requirements: 3.1, 3.2_
   - _Boundary: 初始資料與預覽情境_
 
-- [ ] 2. 換框比對
-- [ ] 2.1 新增 `src/web/map/moves.ts`
+- [x] 2. 換框比對
+- [x] 2.1 新增 `src/web/map/moves.ts`
   - 匯出 `positionsOf`、`visibleNumbers`、`diffMoves`、`takeMoves`、`resetLastSeen`，介面照 design 6.1。
   - `lastSeen` 是模組變數，不匯出，不寫進任何瀏覽器儲存。
   - 可觀察完成狀態：`moves.test.ts` 的案例全過，涵蓋：`prev` 是 `null` 時 `moved` 是空的；編號不在 `prev` 時不在 `moved`；框相同不在 `moved`；已關掉或 `place` 是 `null` 的不在 `next`；換框但排在 `cap` 之後或 `cap` 是 0 的不在 `moved`；`tasks` 是空時 `next` 是空 Map、不是 `null`；同一份 `tasks` 連續呼叫 `takeMoves` 兩次，第二次回空陣列；`resetLastSeen` 之後再呼叫一次，回到「第一次」的行為。
   - _Requirements: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.6, 2.7_
   - _Boundary: 換框比對_
-- [ ] 2.2 `moves.ts` 沒有碰瀏覽器儲存
+- [x] 2.2 `moves.ts` 沒有碰瀏覽器儲存
   - 可觀察完成狀態：`moves.ts` 的原始碼不含 `localStorage`、`sessionStorage`、`document.cookie`、`location`；測試用字串比對確認。
   - _Requirements: 2.4, 2.5_
   - _Boundary: 換框比對_

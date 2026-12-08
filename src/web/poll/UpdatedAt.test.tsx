@@ -6,6 +6,7 @@ import { Providers } from "../Providers.tsx";
 import type { Route } from "../route.ts";
 import { Shell } from "../Shell.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { staleText } from "./UpdatedAt.tsx";
 import type { Stale } from "./usePoll.ts";
 
 beforeAll(() => {
@@ -82,10 +83,18 @@ describe("頂端的更新時間", () => {
     const host = await render({ stale: { at: "2026-01-01T03:20:00Z", reason: "讀取失敗：額度用完" } });
     const top = host.querySelector(".updated-at")!;
     expect(top.classList.contains("updated-at-stale")).toBe(true);
-    expect(top.textContent).toContain("⚠ 讀不到，顯示的是 03:20 UTC 的資料");
+    expect(top.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
+    expect(top.querySelector("svg.tabler-icon")!.getAttribute("aria-hidden")).toBe("true");
     const banner = host.querySelector(".stale-banner")!;
-    expect(banner.textContent).toContain("⚠ 讀不到，顯示的是 03:20 UTC 的資料");
+    expect(banner.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
+    expect(banner.querySelector(".heading-sub svg.tabler-icon")).not.toBeNull();
     expect(banner.textContent).toContain("讀取失敗：額度用完");
+  });
+
+  it("staleText 只回傳文字，不以 ⚠ 開頭", () => {
+    const t = staleText("2026-01-01T03:20:00Z");
+    expect(t).toBe("讀不到，顯示的是 03:20 UTC 的資料");
+    expect(t.startsWith("⚠")).toBe(false);
   });
 
   it("原因含 <b> 字樣：畫出來是文字，不是元素", async () => {
@@ -119,7 +128,9 @@ describe("頂端的更新時間", () => {
     for (const scheme of ["light", "dark"] as const) {
       document.body.innerHTML = "";
       const host = await render({ scheme, stale: { at: "2026-01-01T03:20:00Z", reason: "x" } });
-      expect(host.querySelector(".updated-at-stale")!.textContent).toMatch(/^⚠ .*讀不到/);
+      const stale = host.querySelector(".updated-at-stale")!;
+      expect(stale.textContent).toMatch(/讀不到/);
+      expect(stale.querySelector("svg.tabler-icon")).not.toBeNull();
     }
   });
 

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import type { LoadGap } from "../load/gaps.ts";
+import { Icon } from "../icons/Icon.tsx";
+import { SeverityMajor, Warn } from "../icons/index.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -27,8 +29,8 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
           {gaps.some((g) => g.key === "specs") ? <span className="count-warn">可能少算</span> : null}
         </span>
         <span data-cell="major" className="stat-cell is-major">
-          <span className="cell-glyph" aria-hidden="true">
-            ▲
+          <span className="cell-glyph">
+            <Icon of={SeverityMajor} label="重大" />
           </span>{" "}
           <span className="stat-title">
             重大 <span className="stat-sub">{major.length} 筆 · 其中 {majorWaiting} 筆等你</span>
@@ -41,8 +43,8 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
           <StateIcon state="queued" /> <span className="stat-num">{count("queued")} 筆</span>
         </span>
         <span data-cell="anomaly" className="stat-cell is-anomaly">
-          <span className="cell-glyph" aria-hidden="true">
-            ⚠
+          <span className="cell-glyph">
+            <Icon of={Warn} label="異常" />
           </span>{" "}
           <span className="stat-title">
             異常 <span className="stat-num">{tasksInBox(tasks, "異常").length} 筆</span>
