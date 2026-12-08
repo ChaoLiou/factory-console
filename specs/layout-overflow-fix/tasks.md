@@ -21,15 +21,17 @@
   - _Requirements: 7.1, 7.2, 7.3, 7.4_
   - _Boundary: 狀態圖示 SVG_
 
-- [ ] 3. 產線頁版面
-- [ ] 3.1 現況五格與 1024 寬
+- [x] 3. 產線頁版面
+- [x] 3.1 現況五格與 1024 寬
+  - _偏離原計畫：只改了 `styles.css`，沒改 `StatusRow.tsx`（標籤本來就在格內，問題在樣式）。`.map-stats-row` 取「提高 minmax 下限到 160px，五格同排」那一條，沒有做整格換排。實作站沒有瀏覽器可量，測試只比對樣式規則，實際寬度由驗證站量。_
   - `StatusRow.tsx`、`styles.css` 的 `.stat-cell`、`.map-stats-row`：標籤放進格內，字不直排，放不下整格換排或同排
   - 1024 寬時右欄「等你決定」清單有明確高度與自己的捲動
   - 可觀察完成狀態：在 seed 模式下 1440、1280、1024 寬，現況每一格的標題字寬度大於一個字、每個 `.age-badge` 的右邊不超過所在格的右邊；1024 寬時五格同排或整格換排，沒有單獨一格掉下去；右欄清單的最後一筆可以捲動到
   - 驗證站證據：三種寬度的現況截圖與量測結果（有沒有超出父框）
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.1, 3.2_
   - _Boundary: 產線頁版面_
-- [ ] 3.2 站卡片與任務列
+- [x] 3.2 站卡片與任務列
+  - _偏離原計畫：只改了 `styles.css`，`StationList.tsx` 與 `PipelineMap.tsx` 的結構不動，用 `order` 把編號、等級、等待標籤排到第二行。_
   - `StationList.tsx` 的 `TaskLink`、`PipelineMap.tsx`、`styles.css` 的 `.map-box`、`.box-head`、`.box-count`、`.task-link`、`.sev`、`.age-badge`
   - 窄框內標題獨佔一行並以「…」收尾，編號與等級與等待標籤在下一行，不收縮
   - 站名與筆數允許換行

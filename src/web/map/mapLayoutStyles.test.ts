@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// 註解先去掉，不然它會被當成下一條規則的選擇器。
+const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+// 取出選擇器完全等於 selector 的規則內文，全部串起來（含 @media 裡的）。
+function block(selector: string): string {
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  let out = "";
+  while ((m = re.exec(css)) !== null) {
+    const sels = m[1]!.split(",").map((s) => s.trim());
+    if (sels.includes(selector)) out += m[2]!;
+  }
+  return out;
+}
+
+describe("現況五格（3.1）", () => {
+  it("格子可換行、不撐開，標題有最小寬度不直排", () => {
+    const cell = block(".stat-cell");
+    expect(cell).toMatch(/flex-wrap:\s*wrap;/);
+    expect(cell).toMatch(/min-width:\s*0;/);
+    expect(block(".stat-title")).toMatch(/min-width:\s*[1-9][^;]*em;/);
+  });
+
+  it("標籤不比所在格寬", () => {
+    expect(block(".stat-cell .age-badge")).toMatch(/max-width:\s*100%;/);
+  });
+
+  it("1024 寬五格同排：五格的下限加間距放得進 1024 扣掉邊距", () => {
+    const m = /minmax\(\s*min\(100%,\s*(\d+)px\)\s*,\s*1fr\)/.exec(block(".map-stats-row"));
+    expect(m, ".map-stats-row 的 minmax 下限").not.toBeNull();
+    const gap = Number(/gap:\s*(\d+)px/.exec(block(".map-stats-row"))![1]);
+    expect(5 * Number(m![1]) + 4 * gap).toBeLessThanOrEqual(1024 - 100);
+  });
+
+  it("1024 寬右欄清單有明確高度與自己的捲動", () => {
+    const m = /@media\s*\(max-width:\s*1099px\)\s*\{([\s\S]*?\n\})/.exec(css);
+    expect(m, "沒有 1099px 以下的規則").not.toBeNull();
+    expect(m![1]).toMatch(/\.waiting-col\s*\{[^}]*max-height:/);
+    expect(m![1]).toMatch(/\.waiting-scroll\s*\{[^}]*overflow-y:\s*auto;/);
+  });
+});
+
+describe("站卡片與任務列（3.2）", () => {
+  it("站名與筆數允許換行", () => {
+    expect(block(".box-head")).toMatch(/flex-wrap:\s*wrap;/);
+    expect(block(".box-name")).not.toMatch(/white-space:\s*nowrap;/);
+    expect(block(".box-count")).not.toMatch(/white-space:\s*nowrap;/);
+  });
+
+  it("框內任務列可換行，標題獨佔一行，標籤不收縮", () => {
+    expect(block(".map-box .task-link")).toMatch(/flex-wrap:\s*wrap;/);
+    expect(block(".map-box .task-title")).toMatch(/flex:\s*1 1 calc\(100% - [^)]+\);/);
+    expect(block(".map-box .task-no")).toMatch(/order:\s*2;/);
+    expect(block(".map-box .sev")).toMatch(/order:\s*2;/);
+    expect(block(".map-box .age-badge")).toMatch(/flex:\s*none;/);
+  });
+});
