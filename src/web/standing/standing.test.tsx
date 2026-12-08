@@ -261,6 +261,12 @@ describe("StatusRow", () => {
     for (const k of CELLS) expect(cell(host, k), k).not.toBeNull();
   });
 
+  it("styles.css：「N 筆」的字級跟它所在那一格的文字一樣，沒有哪一格的數字特別大", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css.match(/\.stat-num\s*\{([^}]*)\}/)![1]).not.toMatch(/font-size:\s*(?!inherit)\S/);
+    expect(css).not.toMatch(/\.stat-cell\.is-main\s+\.stat-num\s*\{[^}]*font-size/);
+  });
+
   it("styles.css 的 .map-stats-row 是格線，不是依內容撐大的 flex，也不橫向捲動", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
     const rule = css.match(/\.map-stats-row\s*\{([^}]*)\}/)![1]!;
