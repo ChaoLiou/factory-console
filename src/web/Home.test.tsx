@@ -250,12 +250,12 @@ describe("首頁是一張產線圖（seed 模式）", () => {
 });
 
 describe("首頁的按鈕", () => {
-  it("動作按鈕只有「開新任務」與「跑一輪派工」兩顆，圖上沒有按鈕做動作", async () => {
+  it("首頁沒有動作按鈕：「開新任務」與「跑派工」在頂端那一條，圖上沒有按鈕做動作", async () => {
     const host = await mount();
     const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav])")];
-    expect(actions).toHaveLength(2);
-    expect(host.querySelector('[aria-label="開新任務"] button')).not.toBeNull();
-    expect(host.querySelector('[aria-label="跑派工"] button')).not.toBeNull();
+    expect(actions).toHaveLength(0);
+    expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
+    expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
     for (const b of host.querySelectorAll('section[aria-label="產線圖"] button')) {
       expect(b.hasAttribute("data-nav"), b.textContent ?? "").toBe(true);
     }
@@ -293,11 +293,6 @@ describe("關掉的任務", () => {
 });
 
 describe("首頁頂端", () => {
-  it("側欄的三個錨點在首頁都有對應的區塊", async () => {
-    const host = await mount();
-    for (const id of ["waiting", "open", "closed"]) expect(host.querySelector(`#${id}`), id).not.toBeNull();
-  });
-
   it("頂端有 repo 名稱與「沒有憑證，按鈕不會送出」", () => {
     const html = renderToStaticMarkup(
       <TestShell>

@@ -1,22 +1,42 @@
 /* 這個產品自己的靜態 CSS。Mantine 的變數與 class 來自 @mantine/core/styles.css。 */
-/* 版面：左側欄、右內容區。顏色用 Mantine 的變數，亮暗自動跟。 */
+/* 版面：頂端一條、下面是內容區。顏色用 Mantine 的變數，亮暗自動跟。 */
 .shell {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
 }
-.shell-side {
-  flex: 0 0 14rem;
+/* 頂端一條。窄視窗換行，不橫向捲動。 */
+.top-bar {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
   background: var(--mantine-color-body);
-  border-right: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  overflow-wrap: anywhere;
 }
-.shell-side nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.top-bar [data-top] {
+  min-width: 0;
+}
+.top-bar [data-top="color"] {
+  margin-left: auto;
+}
+.top-bar .no-credential {
+  color: var(--mantine-color-red-filled);
+}
+.nav-count {
+  margin-left: 0.25rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--mantine-color-default-hover);
+  font-size: 0.8em;
+}
+.top-panel {
+  padding: 0.75rem 1rem;
+  background: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 .shell-main {
   flex: 1;

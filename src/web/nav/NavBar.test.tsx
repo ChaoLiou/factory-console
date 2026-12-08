@@ -4,62 +4,73 @@ import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Route } from "../route.ts";
-import { NavBar } from "./NavBar.tsx";
+import { Breadcrumb, MainNav } from "./NavBar.tsx";
+import { navModel } from "./navModel.ts";
 
 const routes: Route[] = [
   { page: "home" },
+  { page: "done" },
   { page: "specs" },
   { page: "spec", name: "alpha" },
   { page: "task", number: 7, raw: "7" },
   { page: "task", number: null, raw: "abc" },
+  { page: "decide", number: 7, raw: "7" },
 ];
 
-const html = (r: Route): string =>
+const mainNav = (r: Route): string =>
   renderToStaticMarkup(
     <MantineProvider>
-      <NavBar route={r} />
+      <MainNav current={navModel(r).current} tasks={[]} />
     </MantineProvider>,
   );
-const mainNav = (s: string): string => /<nav aria-label="主導覽"[^>]*>.*?<\/nav>/s.exec(s)?.[0] ?? "";
+const crumbs = (r: Route): string =>
+  renderToStaticMarkup(
+    <MantineProvider>
+      <Breadcrumb crumbs={navModel(r).crumbs} />
+    </MantineProvider>,
+  );
 const count = (s: string, re: RegExp): number => s.match(re)?.length ?? 0;
 
-describe("NavBar", () => {
-  it("主導覽恰好兩個連結：#/ 與 #/specs，文字固定", () => {
+describe("MainNav", () => {
+  it("主導覽恰好四個連結：產線、等你決定、已完成、規格，文字固定", () => {
     for (const r of routes) {
-      const m = mainNav(html(r));
-      expect(count(m, /<a /g)).toBe(2);
-      expect(m).toMatch(/<a [^>]*href="#\/"[^>]*>首頁<\/a>/);
-      expect(m).toMatch(/<a [^>]*href="#\/specs"[^>]*>規格列表<\/a>/);
+      const m = mainNav(r);
+      expect(count(m, /<a /g)).toBe(4);
+      expect(m).toMatch(/<a [^>]*href="#\/"[^>]*><span class="nav-label">產線<\/span><\/a>/);
+      expect(m).toMatch(/<a [^>]*href="#\/decide"[^>]*><span class="nav-label">等你決定<\/span><\/a>/);
+      expect(m).toMatch(/<a [^>]*href="#\/done"[^>]*><span class="nav-label">已完成<\/span><\/a>/);
+      expect(m).toMatch(/<a [^>]*href="#\/specs"[^>]*><span class="nav-label">規格<\/span><\/a>/);
     }
   });
 
   it("任一路由下最多一個 aria-current=page", () => {
-    for (const r of routes) {
-      expect(count(html(r), /aria-current="page"/g)).toBeLessThanOrEqual(1);
-    }
+    for (const r of routes) expect(count(mainNav(r), /aria-current="page"/g)).toBeLessThanOrEqual(1);
   });
 
-  it("首頁亮首頁、規格內頁亮規格列表", () => {
-    expect(mainNav(html({ page: "home" }))).toMatch(/aria-current="page"[^>]*>首頁/);
-    expect(mainNav(html({ page: "spec", name: "a" }))).toMatch(/aria-current="page"[^>]*>規格列表/);
+  it("產線頁亮產線、規格內頁亮規格、決定頁亮等你決定、已完成頁亮已完成", () => {
+    expect(mainNav({ page: "home" })).toMatch(/aria-current="page"[^>]*><span class="nav-label">產線/);
+    expect(mainNav({ page: "spec", name: "a" })).toMatch(/aria-current="page"[^>]*><span class="nav-label">規格/);
+    expect(mainNav({ page: "decide", number: 1, raw: "1" })).toMatch(/aria-current="page"[^>]*><span class="nav-label">等你決定/);
+    expect(mainNav({ page: "done" })).toMatch(/aria-current="page"[^>]*><span class="nav-label">已完成/);
   });
 
   it("task 路由下主導覽裡沒有 aria-current", () => {
-    expect(mainNav(html({ page: "task", number: 7, raw: "7" }))).not.toContain("aria-current");
+    expect(mainNav({ page: "task", number: 7, raw: "7" })).not.toContain("aria-current");
   });
 
   it("輸出裡沒有 button", () => {
-    for (const r of routes) expect(html(r)).not.toContain("<button");
+    for (const r of routes) expect(mainNav(r)).not.toContain("<button");
   });
+});
 
+describe("Breadcrumb", () => {
   it("crumbs 為空時不畫麵包屑", () => {
-    expect(html({ page: "home" })).not.toContain("麵包屑");
-    expect(html({ page: "specs" })).not.toContain("麵包屑");
+    expect(crumbs({ page: "home" })).not.toContain("麵包屑");
+    expect(crumbs({ page: "specs" })).not.toContain("麵包屑");
   });
 
   it("麵包屑是有序清單，除最後一段都是連結", () => {
-    const s = html({ page: "spec", name: "alpha" });
-    const m = /<nav aria-label="麵包屑"[^>]*>.*?<\/nav>/s.exec(s)?.[0] ?? "";
+    const m = /<nav aria-label="麵包屑"[^>]*>.*?<\/nav>/s.exec(crumbs({ page: "spec", name: "alpha" }))?.[0] ?? "";
     expect(m).toContain("<ol");
     expect(count(m, /<li/g)).toBe(3);
     expect(count(m, /<a /g)).toBe(2);
@@ -73,8 +84,7 @@ describe("NavBar", () => {
       const block = new RegExp(`${sel.replace(".", "\\.")}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
       expect(block, sel).toContain("flex-wrap: wrap");
     }
-    const crumb = /\.breadcrumb[^{]*\{[^}]*overflow-wrap[^}]*\}/.test(css);
-    expect(crumb).toBe(true);
+    expect(/\.breadcrumb[^{]*\{[^}]*overflow-wrap[^}]*\}/.test(css)).toBe(true);
     expect(/\.main-nav[^{]*\{[^}]*overflow-wrap[^}]*\}/.test(css)).toBe(true);
   });
 });

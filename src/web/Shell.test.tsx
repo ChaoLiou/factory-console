@@ -84,46 +84,25 @@ describe("右上的通知提示（gate-notify）", () => {
   });
 });
 
-describe("版面與側欄（R1.2、R4.7、R6.1）", () => {
-  it("側欄有標題、三個頁內錨點連結，目標都在頁面上", async () => {
+describe("版面與頂端一條（R1.1、R1.2、R1.6）", () => {
+  it("沒有側欄；頂端一條在內容區上面，有標題、主導覽、色彩切換", async () => {
     await render(info);
-    const side = document.querySelector("aside")!;
-    expect(side.textContent).toContain("工廠控制台");
-    const links = [...side.querySelectorAll("a")];
-    expect(links.map((a) => a.textContent)).toEqual(["等廠主", "開著的", "關掉的"]);
-    for (const a of links) {
-      const href = a.getAttribute("href")!;
-      expect(href.startsWith("#")).toBe(true);
-      expect(document.getElementById(href.slice(1)), href).not.toBeNull();
-    }
-  });
-
-  it("側欄有三選一的色彩切換：亮、暗、跟著系統", async () => {
-    await render(info);
-    const radios = [...document.querySelectorAll<HTMLInputElement>("aside input[type=radio]")];
-    expect(radios.map((r) => r.value)).toEqual(["light", "dark", "auto"]);
-    expect(radios.filter((r) => r.checked)).toHaveLength(1);
-  });
-
-  it("選「暗」立刻改根元素屬性，不呼叫 fetch", async () => {
-    const f = vi.fn();
-    vi.stubGlobal("fetch", f);
-    await render(info);
-    f.mockClear(); // 首頁的派工按鈕掛載時自己會讀一次狀態，只量切換期間。
-    const dark = document.querySelector<HTMLInputElement>('aside input[value="dark"]')!;
-    await act(async () => {
-      dark.click();
-    });
-    expect(document.documentElement.getAttribute("data-mantine-color-scheme")).toBe("dark");
-    expect(f).not.toHaveBeenCalled();
-  });
-
-  it("沒有憑證時，內容區頂端有 repo 與「沒有憑證，按鈕不會送出」，而且不在側欄", async () => {
-    await render(info);
+    expect(document.querySelector("aside")).toBeNull();
+    const bar = document.querySelector("header.top-bar")!;
+    expect(bar.textContent).toContain("工廠控制台");
+    expect(bar.querySelector('nav[aria-label="主導覽"]')).not.toBeNull();
+    expect(bar.querySelectorAll("input[type=radio]")).toHaveLength(3);
     const main = document.querySelector("main")!;
-    expect(main.textContent).toContain("seed/example");
-    expect(main.textContent).toContain("沒有憑證，按鈕不會送出");
-    expect(document.querySelector("aside")!.textContent).not.toContain("沒有憑證");
+    expect(bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(main.querySelector('nav[aria-label="主導覽"]')).toBeNull();
+  });
+
+  it("沒有憑證時，頂端有 repo 與「沒有憑證，按鈕不會送出」，不在內容區", async () => {
+    await render(info);
+    const bar = document.querySelector("header.top-bar")!;
+    expect(bar.textContent).toContain("seed/example");
+    expect(bar.textContent).toContain("沒有憑證，按鈕不會送出");
+    expect(document.querySelector("main")!.textContent).not.toContain("沒有憑證");
   });
 
   it("有憑證時不標沒有憑證", async () => {
@@ -131,23 +110,11 @@ describe("版面與側欄（R1.2、R4.7、R6.1）", () => {
     expect(document.body.textContent).not.toContain("沒有憑證");
   });
 
-  it("內容區頂端的順序：repo 標記、主導覽、內容", async () => {
-    await render(info);
-    const main = document.querySelector("main")!;
-    const nav = main.querySelector('nav[aria-label="主導覽"]')!;
-    expect(nav).not.toBeNull();
-    expect(document.querySelector("aside")!.querySelector('nav[aria-label="主導覽"]')).toBeNull();
-    const top = main.textContent!.indexOf("seed/example");
-    expect(top).toBeGreaterThanOrEqual(0);
-    const before = nav.compareDocumentPosition(main.querySelector("#waiting")!);
-    expect(before & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("規格內頁：主導覽「規格列表」帶 aria-current，有麵包屑", async () => {
+  it("規格內頁：主導覽「規格」帶 aria-current，內容區有麵包屑", async () => {
     await render(info, undefined, { page: "spec", name: "alpha" });
     const cur = [...document.querySelectorAll('nav[aria-label="主導覽"] [aria-current="page"]')];
-    expect(cur.map((a) => a.textContent)).toEqual(["規格列表"]);
-    expect(document.querySelector('nav[aria-label="麵包屑"]')).not.toBeNull();
+    expect(cur.map((a) => a.textContent)).toEqual(["規格"]);
+    expect(document.querySelector('main nav[aria-label="麵包屑"]')).not.toBeNull();
   });
 
   it("點導覽不呼叫 fetch", async () => {

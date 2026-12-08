@@ -203,10 +203,12 @@ describe("StatusRow", () => {
 });
 
 describe("Home 的順序與並排", () => {
-  it("DOM 順序：缺口標示、現況列、圖與右欄、開新任務、跑一輪派工、關掉的任務", async () => {
+  it("DOM 順序：缺口標示、現況列、圖與右欄、關掉的任務；開新任務與跑派工不在首頁", async () => {
     const host = await mount(<Home tasks={sample.concat(task(8, "實作", "queued", null, { closed: true }))} now={NOW} gaps={[gap("specs")]} />);
     const q = (s: string): Element => host.querySelector(s)!;
-    const order = [q(".load-gap"), q("#waiting"), q(".standing-grid"), q('[aria-label="開新任務"]'), q('[aria-label="跑派工"]'), q("#closed")];
+    expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
+    expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
+    const order = [q(".load-gap"), q("#waiting"), q(".standing-grid"), q("#closed")];
     for (let i = 0; i < order.length - 1; i++) {
       expect(order[i]!.compareDocumentPosition(order[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING, `第 ${i} 與 ${i + 1}`).toBeTruthy();
     }
