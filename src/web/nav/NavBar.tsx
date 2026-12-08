@@ -1,23 +1,31 @@
 import { List } from "@mantine/core";
-import type { Route } from "../route.ts";
-import { navModel, type Crumb, type NavKey } from "./navModel.ts";
+import type { Task } from "../../shared/model.ts";
+import { navCount, oldestWaiting } from "../decide/queue.ts";
+import { waitingTasks } from "../map/PipelineMap.tsx";
+import type { Crumb, NavKey } from "./navModel.ts";
 
-const ITEMS: { key: NavKey; label: string; href: string }[] = [
-  { key: "home", label: "首頁", href: "#/" },
-  { key: "specs", label: "規格列表", href: "#/specs" },
-];
-
-export function MainNav({ current }: { current: NavKey | null }) {
+// 主導覽四格。「等你決定」連到等最久的那一筆；沒有任務在等就連到 #/decide。
+// 筆數用 waitingTasks 算，與圖和清單同一份；不用通知的計數。
+export function MainNav({ current, tasks }: { current: NavKey | null; tasks: Task[] }) {
+  const oldest = oldestWaiting(tasks);
+  const count = navCount(waitingTasks(tasks).length);
+  const items: { key: NavKey; label: string; href: string }[] = [
+    { key: "home", label: "產線", href: "#/" },
+    { key: "decide", label: "等你決定", href: oldest === null ? "#/decide" : `#/decide/${oldest.number}` },
+    { key: "done", label: "已完成", href: "#/done" },
+    { key: "specs", label: "規格", href: "#/specs" },
+  ];
   return (
     <nav aria-label="主導覽" className="main-nav">
-      {ITEMS.map((i) => (
+      {items.map((i) => (
         <a
           key={i.key}
           href={i.href}
           className={i.key === current ? "main-nav-item current" : "main-nav-item"}
           aria-current={i.key === current ? "page" : undefined}
         >
-          {i.label}
+          <span className="nav-label">{i.label}</span>
+          {i.key === "decide" && count !== null ? <span className="nav-count">{count}</span> : null}
         </a>
       ))}
     </nav>
@@ -34,15 +42,5 @@ export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
         ))}
       </List>
     </nav>
-  );
-}
-
-export function NavBar({ route }: { route: Route }) {
-  const v = navModel(route);
-  return (
-    <div className="nav-bar">
-      <MainNav current={v.current} />
-      <Breadcrumb crumbs={v.crumbs} />
-    </div>
   );
 }

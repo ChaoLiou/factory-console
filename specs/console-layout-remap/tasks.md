@@ -27,8 +27,8 @@
   - _Boundary: 路由與清單模型_
 - 驗證：沒有可操作的畫面。證據指向測試。
 
-- [ ] 2. 外殼
-- [ ] 2.1 頂端一條與主導覽
+- [x] 2. 外殼
+- [x] 2.1 頂端一條與主導覽
   - 新增 `src/web/nav/TopBar.tsx`，改 `Shell.tsx`、`nav/NavBar.tsx`、`App.tsx`：拿掉 `aside.shell-side`，每一頁（包括讀取中）畫同一條
   - 頂端七樣依序：標題、主導覽、repo、憑證標記、更新時間、跑派工、開新任務
   - 「等你決定」的筆數用 `waitingTasks(tasks).length`，不用 `useGateWatch.pendingCount`
@@ -38,23 +38,25 @@
   - 可觀察完成狀態：測試顯示任何路由下 DOM 裡都沒有 `aside.shell-side`；頂端那一條有上述七樣；主導覽的現在那一格帶 `aria-current="page"`，任務詳細頁沒有任何一格帶；沒有任務等廠主時「等你決定」沒有筆數標，有 100 筆時標寫「99+」；點主導覽的連結只換 hash，不重新載入；沒有憑證時頂端有那一句字
   - _Requirements: 1.1, 1.2, 1.3, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.8_
   - _Boundary: 外殼_
-- [ ] 2.2 亮暗切換
+  - _偏離原計畫：`NavBar` 這個元件拿掉，拆成 `MainNav`（放頂端）與 `Breadcrumb`（放內容區頂端），因為主導覽搬進頂端一條之後兩者不在同一處。`Shell` 多一個 `tasks` 參數給筆數與「等你決定」的連結用；`info` 可以是 `null`（讀取中）。_
+- [x] 2.2 亮暗切換
   - 在頂端最右邊放橫排的 `SegmentedControl`（亮、暗、跟著系統），用 `useMantineColorScheme`
   - 可觀察完成狀態：測試顯示切換是頂端那一條的最後一個控制項；操作後 `localStorage` 的色彩鍵改了，而且測試攔到的 `fetch` 一次都沒被呼叫
   - _Requirements: 1.4, 1.5_
   - _Boundary: 外殼_
-- [ ] 2.3 面板：開新任務與派工結果
+- [x] 2.3 面板：開新任務與派工結果
   - 新增 `src/web/nav/Panel.tsx`；`dispatch/DispatchButton.tsx` 把按鈕與結果拆成兩個出口共用同一份狀態；`Home.tsx` 拿掉 `NewTask`、`DispatchButton`（`NO_CREDENTIAL` 留著）
   - 面板同一時間只開一個，`aria-expanded` 帶在觸發它的按鈕上
   - 可觀察完成狀態：測試顯示「跑派工」與「開新任務」在整個畫面各只出現一次，而且都在頂端那一條；按「開新任務」後頂端下面出現表單、按鈕 `aria-expanded` 是 `true`，再按「跑派工」時表單收起；送出表單與派工的請求內容與改版前相同
   - _Requirements: 1.7_
   - _Boundary: 外殼_
-- [ ] 2.4 拿掉錨點與跟著改的測試
+- [x] 2.4 拿掉錨點與跟著改的測試
   - 刪 `src/web/useAnchorScroll.ts` 與它的測試，`App.tsx` 不再呼叫它；`styles.css` 拿掉 `.shell-side`；`App.test.tsx`、`Shell.test.tsx` 等引用 `aside.shell-side` 的斷言跟著外殼改
   - 可觀察完成狀態：repo 裡搜不到 `shell-side` 與 `useAnchorScroll`；`npm test` 全過
   - _Requirements: 1.1_
   - _Boundary: 外殼_
-- [ ] 2.5 瀏覽器上一頁
+  - _偏離原計畫：「repo 裡搜不到 `shell-side`」只對 `src/web/` 的非測試檔成立。`TopBar.test.tsx` 要斷言「DOM 裡沒有 `aside.shell-side`」（2.1 寫明），所以那個測試檔裡有這個字。_
+- [x] 2.5 瀏覽器上一頁
   - 可觀察完成狀態：測試顯示從產線點到任務詳細頁再按上一頁（hash 換回去），主導覽標回「產線」
   - _Requirements: 8.6_
   - _Boundary: 外殼_

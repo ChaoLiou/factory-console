@@ -103,6 +103,10 @@ describe("首頁自己重讀（R1）", () => {
     expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新 · 每 0.5 秒重讀");
     expect(box(host, "審查關卡").textContent).toContain("任務7");
 
+    // 開新任務的表單在頂端下面的面板裡；先打開它。
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "開新任務")!.click();
+    });
     const input = host.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "寫到一半");

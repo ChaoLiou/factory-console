@@ -14,7 +14,6 @@ import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad, type LoadState } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, type RelationsState } from "./relations/useRelations.ts";
-import { NavBar } from "./nav/NavBar.tsx";
 import { pageTitle } from "./notify/title.ts";
 import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
@@ -24,7 +23,6 @@ import { MobileAnswer } from "./mobile/MobileAnswer.tsx";
 import { MobileHome, useSpecRefs } from "./mobile/MobileHome.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
 import { MobileSpec } from "./mobile/MobileSpec.tsx";
-import { useAnchorScroll } from "./useAnchorScroll.ts";
 import { useIsMobile } from "./useIsMobile.ts";
 
 function TaskRoute(props: {
@@ -80,7 +78,6 @@ export function App(): ReactNode {
   }, []);
   // 關係從串流來，ready 之後才讀完，慢或壞都不拖住任務。
   const { ready, relations } = load;
-  useAnchorScroll(ready === null ? { page: "specs" } : rawRoute);
   // 手機路由在電腦外殼上當首頁。
   const route: Route = rawRoute.page.startsWith("m-") ? { page: "home" } : rawRoute;
   // 首頁才重讀、才自己算現在。詳細頁與規格頁不用（上面有輸入框，重讀會洗掉字）。
@@ -123,10 +120,9 @@ export function App(): ReactNode {
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (
-      <>
-        <NavBar route={route} />
+      <Shell info={null} route={route}>
         <LoadingScreen state={load} />
-      </>
+      </Shell>
     );
   }
   const state = ready;
@@ -135,21 +131,23 @@ export function App(): ReactNode {
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info} route={route} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
   }
   if (route.page === "home") {
+    const homeTasks = poll.tasks ?? state.tasks;
     return (
       <Shell
         info={state.info}
         route={route}
+        tasks={homeTasks}
         gate={watch.batch}
         poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
       >
         <Home
-          tasks={poll.tasks ?? state.tasks}
+          tasks={homeTasks}
           now={clockNow}
           gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
         />
@@ -158,7 +156,7 @@ export function App(): ReactNode {
   }
   if (route.page === "done") {
     return (
-      <Shell info={state.info} route={route} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
         <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
@@ -166,13 +164,13 @@ export function App(): ReactNode {
   // 決定頁（塊 3）還沒有，先畫成同一筆的現有詳細頁。
   if (route.page === "task" || route.page === "decide") {
     return (
-      <Shell info={state.info} route={route} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
         <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info} route={route} gate={watch.batch}>
+    <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );

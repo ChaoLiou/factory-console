@@ -3,22 +3,33 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { DispatchRun } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
 
-// 純畫面：正在跑時按鈕關掉；跑完顯示派工清單，其他行與錯誤輸出原樣放下面。
-export function DispatchView({
-  run,
-  error,
+// 按鈕：正在跑時關掉。expanded 給頂端用：它帶 aria-expanded，指向結果面板。
+export function DispatchTrigger({
+  running,
   onRun,
+  expanded,
 }: {
-  run: DispatchRun | null;
-  error?: string | undefined;
+  running: boolean;
   onRun: () => void;
+  expanded?: boolean;
 }): ReactNode {
+  return (
+    <Button
+      type="button"
+      disabled={running}
+      onClick={onRun}
+      {...(expanded === undefined ? {} : { "aria-expanded": expanded })}
+    >
+      {running ? "派工跑著" : "跑派工"}
+    </Button>
+  );
+}
+
+// 結果：跑完顯示派工清單，其他行與錯誤輸出原樣放下面。
+export function DispatchResult({ run, error }: { run: DispatchRun | null; error?: string | undefined }): ReactNode {
   const running = run?.running ?? false;
   return (
-    <section className="dispatch" aria-label="跑派工">
-      <Button type="button" disabled={running} onClick={onRun}>
-        {running ? "派工跑著" : "跑派工"}
-      </Button>
+    <>
       {error ? <p className="error">{error}</p> : null}
       {run && !running ? (
         <div className="dispatch-result">
@@ -38,12 +49,37 @@ export function DispatchView({
           {run.stderr !== "" ? <pre className="dispatch-stderr">{run.stderr}</pre> : null}
         </div>
       ) : null}
+    </>
+  );
+}
+
+// 純畫面：按鈕與結果放在一起。
+export function DispatchView({
+  run,
+  error,
+  onRun,
+}: {
+  run: DispatchRun | null;
+  error?: string | undefined;
+  onRun: () => void;
+}): ReactNode {
+  return (
+    <section className="dispatch" aria-label="跑派工">
+      <DispatchTrigger running={run?.running ?? false} onRun={onRun} />
+      <DispatchResult run={run} error={error} />
     </section>
   );
 }
 
+export interface DispatchState {
+  run: DispatchRun | null;
+  error: string | undefined;
+  onRun: () => void;
+}
+
+// 派工的那一份狀態。按鈕與結果是兩個出口，共用它。
 // 正在跑的時候每三秒重讀一次，跑完就停。
-export function DispatchButton(): ReactNode {
+export function useDispatch(): DispatchState {
   const [run, setRun] = useState<DispatchRun | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -74,5 +110,5 @@ export function DispatchButton(): ReactNode {
     });
   };
 
-  return <DispatchView run={run} error={error} onRun={onRun} />;
+  return { run, error, onRun };
 }

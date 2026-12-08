@@ -123,7 +123,7 @@ describe("App 接上 useLoad", () => {
       keys.map((key) => ({ type: "done", key, total: null }) as LoadEvent);
     const listed = (host: HTMLElement): string[] => [...host.querySelectorAll("[data-key]")].map((e) => e.getAttribute("data-key")!);
     const expandAll = async (host: HTMLElement): Promise<void> => {
-      const b = host.querySelector<HTMLElement>("button[aria-expanded]");
+      const b = host.querySelector<HTMLElement>(".loading-screen button[aria-expanded]");
       if (b?.getAttribute("aria-expanded") === "false") {
         await act(async () => {
           b.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -136,7 +136,7 @@ describe("App 接上 useLoad", () => {
       stubOpenLoad([...ready, { type: "run", key: "specs" }]);
       const host = await mount();
       expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
-      expect(host.querySelector("aside.shell-side nav")).not.toBeNull();
+      expect(host.querySelector("header.top-bar nav")).not.toBeNull();
       await expandAll(host);
       expect(listed(host)).toEqual(["specs"]);
     });
@@ -146,7 +146,7 @@ describe("App 接上 useLoad", () => {
       stubOpenLoad([...ready, ...done("specs")]);
       const host = await mount();
       expect(host.querySelector(".loading-screen")).toBeNull();
-      expect(host.querySelector("aside.shell-side")).not.toBeNull();
+      expect(host.querySelector("header.top-bar")).not.toBeNull();
     });
 
     it("三，任務頁、只有 traces 還在讀：只列 traces", async () => {
@@ -183,7 +183,7 @@ describe("App 接上 useLoad", () => {
       expect(screen.querySelector(".why b")).toBeNull();
       expect(screen.textContent).toContain("重新整理瀏覽器再試一次");
       expect([...screen.querySelectorAll("button")].map((b) => b.getAttribute("aria-expanded"))).not.toContain(null);
-      expect(host.querySelector("aside.shell-side nav a")).not.toBeNull();
+      expect(host.querySelector("header.top-bar nav a")).not.toBeNull();
     });
 
     it("已完成頁、關係還在讀：內容區是讀取畫面、不畫表格、導覽列在", async () => {
@@ -192,7 +192,7 @@ describe("App 接上 useLoad", () => {
       const host = await mount();
       expect(host.querySelector(".shell-main .loading-screen")).not.toBeNull();
       expect(host.querySelector("table")).toBeNull();
-      expect(host.querySelector("aside.shell-side nav")).not.toBeNull();
+      expect(host.querySelector("header.top-bar nav")).not.toBeNull();
     });
 
     it("已完成頁、關係讀完：畫已完成頁，沒有讀取畫面", async () => {
@@ -216,11 +216,13 @@ describe("App 接上 useLoad", () => {
     const doneAll = (["specs", "traces", "relations"] as const).map((key) => ({ type: "done", key, total: null }) as LoadEvent);
     const navOf = (host: HTMLElement): Element | null => host.querySelector('nav[aria-label="主導覽"]');
     const cases: { name: string; hash: string; events: LoadEvent[]; open?: boolean; current: string | null }[] = [
-      { name: "首頁", hash: "", events: [...ready, ...doneAll], current: "首頁" },
-      { name: "規格列表", hash: "#/specs", events: [...ready, ...doneAll], current: "規格列表" },
-      { name: "規格內頁", hash: "#/specs/alpha", events: [...ready, ...doneAll], current: "規格列表" },
+      { name: "產線", hash: "", events: [...ready, ...doneAll], current: "產線" },
+      { name: "已完成", hash: "#/done", events: [...ready, ...doneAll], current: "已完成" },
+      { name: "規格列表", hash: "#/specs", events: [...ready, ...doneAll], current: "規格" },
+      { name: "規格內頁", hash: "#/specs/alpha", events: [...ready, ...doneAll], current: "規格" },
+      { name: "決定頁", hash: "#/decide/99999", events: [...ready, ...doneAll], current: "等你決定" },
       { name: "找不到任務", hash: "#/task/99999", events: [...ready, ...doneAll], current: null },
-      { name: "內容區讀取中", hash: "#/specs", events: [...ready, { type: "run", key: "specs" }], open: true, current: "規格列表" },
+      { name: "內容區讀取中", hash: "#/specs", events: [...ready, { type: "run", key: "specs" }], open: true, current: "規格" },
     ];
     for (const c of cases) {
       it(`${c.name}：有主導覽，aria-current 對`, async () => {

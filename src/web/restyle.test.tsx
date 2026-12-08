@@ -1,13 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Console, PullRequest, StationView, Task } from "../shared/model.ts";
-import { Home, Top } from "./Home.tsx";
+import type { PullRequest, StationView, Task } from "../shared/model.ts";
+import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
 import { TestShell } from "./testing.tsx";
 import { Waiting } from "./Waiting.tsx";
-
-const info: Console = { repo: "o/r", has_credential: false } as Console;
 
 const station = (name: string, over: Partial<StationView> = {}): StationView =>
   ({
@@ -57,10 +55,9 @@ const pull = {
 const render = (n: React.ReactNode): string => renderToStaticMarkup(<TestShell>{n}</TestShell>);
 
 describe("換裝：用 Mantine 元件", () => {
-  it("Top 與 Waiting 與任務卡用 Mantine 元件", () => {
+  it("Waiting 與任務卡用 Mantine 元件", () => {
     const html = render(
       <>
-        <Top info={info} />
         <Waiting tasks={[task()]} />
         <LineView task={task()} />
       </>,
