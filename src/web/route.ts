@@ -4,6 +4,7 @@ export type Route =
   | { page: "specs" }
   | { page: "spec"; name: string }
   | { page: "task"; number: number | null; raw: string }
+  | { page: "decide"; number: number | null; raw: string }
   | { page: "done" }
   | { page: "m-home" }
   | { page: "m-spec"; name: string }
@@ -15,6 +16,10 @@ function decoded(s: string): string | null {
   } catch {
     return null;
   }
+}
+
+function taskNumber(raw: string): number | null {
+  return /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : null;
 }
 
 // 手機的三條路由。壞的百分比編碼回手機首頁；壞的編號帶 null 與原字，同 task。
@@ -41,13 +46,15 @@ export function parseRoute(hash: string): Route {
   if (/^#\/done\/?$/.test(hash)) return { page: "done" };
   const t = /^#\/task\/([^/]*)\/?$/.exec(hash);
   if (t) {
-    let raw = t[1] as string;
-    try {
-      raw = decodeURIComponent(raw);
-    } catch {
-      // 讀不懂的百分比編碼，照原字顯示。
-    }
-    return { page: "task", number: /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : null, raw };
+    const raw = decoded(t[1] as string) ?? (t[1] as string);
+    return { page: "task", number: taskNumber(raw), raw };
+  }
+  // #/decide 沒有編號走同一條，raw 是空字串。
+  const d = /^#\/decide(?:\/([^/]*))?\/?$/.exec(hash);
+  if (d) {
+    const rawPart = d[1] ?? "";
+    const raw = decoded(rawPart) ?? rawPart;
+    return { page: "decide", number: taskNumber(raw), raw };
   }
   const m = /^#\/specs(?:\/([^/]+))?\/?$/.exec(hash);
   if (!m) return { page: "home" };

@@ -1,44 +1,85 @@
 import { describe, expect, it } from "vitest";
+import type { Box, Task } from "../../shared/model.ts";
+import type { Route } from "../route.ts";
 import { navModel } from "./navModel.ts";
 
-describe("navModel", () => {
-  it("home：首頁亮，沒有麵包屑", () => {
-    expect(navModel({ page: "home" })).toEqual({ current: "home", crumbs: [] });
+function task(number: number, box: Box | null, closed = false): Task {
+  return {
+    number,
+    title: `任務 ${number}`,
+    state: closed ? "closed" : "open",
+    place: closed || box === null ? null : { box, state: "waiting", since: null },
+  } as unknown as Task;
+}
+
+const HOME = { label: "產線", href: "#/" };
+
+describe("navModel：current 四格", () => {
+  const cases: [Route, string | null][] = [
+    [{ page: "home" }, "home"],
+    [{ page: "decide", number: 12, raw: "12" }, "decide"],
+    [{ page: "task", number: 12, raw: "12" }, null],
+    [{ page: "done" }, "done"],
+    [{ page: "specs" }, "specs"],
+    [{ page: "spec", name: "alpha" }, "specs"],
+  ];
+  for (const [route, current] of cases) {
+    it(`${route.page} → ${current ?? "無"}`, () => {
+      expect(navModel(route, [task(12, "審查關卡")]).current).toBe(current);
+    });
+  }
+});
+
+describe("navModel：麵包屑", () => {
+  it("home、done、specs 沒有麵包屑", () => {
+    expect(navModel({ page: "home" }).crumbs).toEqual([]);
+    expect(navModel({ page: "done" }).crumbs).toEqual([]);
+    expect(navModel({ page: "specs" }).crumbs).toEqual([]);
   });
 
-  it("specs：規格列表亮，沒有麵包屑", () => {
-    expect(navModel({ page: "specs" })).toEqual({ current: "specs", crumbs: [] });
-  });
-
-  it("spec：規格列表亮，三段，只有最後一段沒有網址", () => {
-    const v = navModel({ page: "spec", name: "alpha" });
-    expect(v.current).toBe("specs");
-    expect(v.crumbs).toEqual([
-      { label: "首頁", href: "#/" },
-      { label: "規格列表", href: "#/specs" },
+  it("spec：產線 / 規格 / 名稱，只有最後一段沒有網址", () => {
+    expect(navModel({ page: "spec", name: "alpha" }).crumbs).toEqual([
+      HOME,
+      { label: "規格", href: "#/specs" },
       { label: "alpha", href: null },
     ]);
   });
 
-  it("task：沒有亮的格，兩段，最後一段是 #編號", () => {
-    const v = navModel({ page: "task", number: 12, raw: "12" });
-    expect(v.current).toBeNull();
-    expect(v.crumbs).toEqual([
-      { label: "首頁", href: "#/" },
+  it("task：產線 / 框 / #編號", () => {
+    expect(navModel({ page: "task", number: 12, raw: "12" }, [task(12, "審查關卡")]).crumbs).toEqual([
+      HOME,
+      { label: "審查關卡", href: "#/" },
       { label: "#12", href: null },
     ]);
   });
 
-  it("task：編號不是正整數時最後一段寫原字", () => {
-    const v = navModel({ page: "task", number: null, raw: "abc" });
-    expect(v.current).toBeNull();
-    expect(v.crumbs).toHaveLength(2);
-    expect(v.crumbs[1]).toEqual({ label: "#abc", href: null });
+  it("decide：最後一段是「#編號 · 看任務詳細」，連到詳細頁", () => {
+    expect(navModel({ page: "decide", number: 12, raw: "12" }, [task(12, "審查關卡")]).crumbs).toEqual([
+      HOME,
+      { label: "審查關卡", href: "#/" },
+      { label: "#12 · 看任務詳細", href: "#/task/12" },
+    ]);
+  });
+
+  it("任務已關掉：只有「產線 / #編號」", () => {
+    expect(navModel({ page: "task", number: 12, raw: "12" }, [task(12, "審查關卡", true)]).crumbs).toEqual([
+      HOME,
+      { label: "#12", href: null },
+    ]);
+  });
+
+  it("找不到任務：只有「產線 / #編號」，編號不合法時寫原字", () => {
+    expect(navModel({ page: "task", number: 99, raw: "99" }, []).crumbs).toEqual([HOME, { label: "#99", href: null }]);
+    expect(navModel({ page: "task", number: null, raw: "abc" }).crumbs).toEqual([HOME, { label: "#abc", href: null }]);
+    expect(navModel({ page: "decide", number: null, raw: "abc" }).crumbs).toEqual([HOME, { label: "#abc", href: null }]);
+  });
+
+  it("沒有 place：省略框那一段", () => {
+    expect(navModel({ page: "task", number: 12, raw: "12" }, [task(12, null)]).crumbs).toEqual([HOME, { label: "#12", href: null }]);
   });
 
   it("名稱很長時原字不被截斷", () => {
     const name = "很長的規格名稱-".repeat(40);
-    const v = navModel({ page: "spec", name });
-    expect(v.crumbs[2]?.label).toBe(name);
+    expect(navModel({ page: "spec", name }).crumbs[2]?.label).toBe(name);
   });
 });

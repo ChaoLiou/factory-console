@@ -14,6 +14,9 @@ describe("neededKeys", () => {
   it("任務頁：specs、traces、relations", () => {
     expect(neededKeys({ page: "task", number: 1, raw: "1" })).toEqual(["specs", "traces", "relations"]);
   });
+  it("決定頁：specs、traces、relations", () => {
+    expect(neededKeys({ page: "decide", number: 1, raw: "1" })).toEqual(["specs", "traces", "relations"]);
+  });
   it("已完成頁：relations", () => {
     expect(neededKeys({ page: "done" })).toEqual(["relations"]);
   });
