@@ -38,13 +38,13 @@
   - _Boundary: 換框比對_
   - 驗證：沒有可操作的畫面。這一塊還沒接上畫面，證據指向測試。
 
-- [ ] 3. 閃的畫面
-- [ ] 3.1 hook 與接線
+- [x] 3. 閃的畫面
+- [x] 3.1 hook 與接線
   - 新增 `src/web/map/useMoveFlash.ts`，照 design 6.2。`PipelineMap` 呼叫它，把集合傳給 `BoxView`，再傳 `flash` 給 `MapCard`；`MapCard` 為真時多 class `flash` 與 `data-flash=""`。
   - 可觀察完成狀態：`Home.test.tsx` 的案例全過：第一次掛上沒有任何卡片帶 `data-flash`；換 `tasks`（一筆換框）後那一張帶、別張不帶；同次三筆換框，三張各自帶；用 fake timers 前進 1800 毫秒後全部不帶；換框的卡落在「＋N 筆」之後時沒有任何卡片帶；卸載再掛上、期間換框的那一筆帶；`now` 變而 `tasks` 同一份時不重閃；測試過程中 `localStorage.setItem`、`sessionStorage.setItem`、`document.cookie` 的寫入次數是 0；元件過程中 `fetch` 的呼叫次數沒有增加。
   - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.7, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
   - _Boundary: 閃的畫面_
-- [ ] 3.2 樣式與減少動態
+- [x] 3.2 樣式與減少動態
   - `styles.css` 加 `.map-card.flash`：動畫 0.6 秒、重複 3 次，只動底色與外圈。動畫時間與 hook 的 1800 毫秒來自同一個常數來源。淺色與深色主題都有值。
   - 加 `@media (prefers-reduced-motion: reduce)`：不播動畫，靜態外圈。
   - 可觀察完成狀態：樣式測試確認 `.map-card.flash` 的宣告裡不含 `transform`、`margin`、`padding`、`width`、`height`、`border-width`；`prefers-reduced-motion` 區塊存在，且 `.map-card.flash` 在裡面的 `animation` 是 `none`；動畫的次數乘每次的秒數等於 hook 用的 1800 毫秒。

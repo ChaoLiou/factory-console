@@ -24,7 +24,7 @@ const MARK: Record<SeverityLevel | "unrated", string | null> = {
 
 // 產線圖框裡的任務卡。整張是連到詳細頁的連結。
 // 左邊 4px 色條是等級；第一行：狀態圖示、#編號、等級符號、等待時間；之後是標題（CSS 兩行截斷）。
-export function MapCard({ task, now }: { task: Task; now: string }): ReactNode {
+export function MapCard({ task, now, flash = false }: { task: Task; now: string; flash?: boolean }): ReactNode {
   const place = task.place;
   const level = task.severity.level ?? "unrated";
   const mark = MARK[level];
@@ -32,7 +32,8 @@ export function MapCard({ task, now }: { task: Task; now: string }): ReactNode {
   const full = `#${task.number} ${task.title}`;
   return (
     <a
-      className={`map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}`}
+      className={`map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`}
+      {...(flash ? { "data-flash": "" } : {})}
       href={`#/task/${task.number}`}
       title={full}
       aria-label={`${full}，${levelName}`}

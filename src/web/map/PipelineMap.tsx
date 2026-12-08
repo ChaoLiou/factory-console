@@ -6,6 +6,7 @@ import { Heading } from "../heading/Heading.tsx";
 import { BANDS, CELLS, type Cell, toggleExpanded, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
+import { useMoveFlash } from "./useMoveFlash.ts";
 
 // 每一框自己的圖示。SVG path，照定版畫面。
 const ICON: Record<Box, string> = {
@@ -63,6 +64,7 @@ function BoxView({
   tasks,
   now,
   expanded,
+  flashing,
   onPick,
   onToggle,
 }: {
@@ -70,6 +72,7 @@ function BoxView({
   tasks: Task[];
   now: string;
   expanded: boolean;
+  flashing: ReadonlySet<number>;
   onPick: (box: Box) => void;
   onToggle: () => void;
 }): ReactNode {
@@ -126,7 +129,7 @@ function BoxView({
         </UnstyledButton>
       </div>
       {shown.map((t) => (
-        <MapCard key={t.number} task={t} now={now} />
+        <MapCard key={t.number} task={t} now={now} flash={flashing.has(t.number)} />
       ))}
       {more > 0 ? (
         <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
@@ -152,6 +155,7 @@ export function PipelineMap({
 }): ReactNode {
   // 展開了哪幾框。只存在記憶體，重整就回到空；不寫 localStorage、不改網址。
   const [expandedSet, setExpandedSet] = useState<ReadonlySet<Box>>(new Set());
+  const flashing = useMoveFlash(tasks);
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
   const waiting = waitingTasks(tasks).length;
   const closed = tasks.filter((t) => t.state === "closed").length;
@@ -180,6 +184,7 @@ export function PipelineMap({
                     tasks={inBox}
                     now={now}
                     expanded={inBox.length > 0 && expandedSet.has(c.box)}
+                    flashing={flashing}
                     onPick={onPick}
                     onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
                   />
