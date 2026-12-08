@@ -25,14 +25,14 @@
   - _Requirements: 3.1, 3.2_
   - _Boundary: 初始資料與預覽情境_
 
-- [ ] 2. 換框比對
-- [ ] 2.1 新增 `src/web/map/moves.ts`
+- [x] 2. 換框比對
+- [x] 2.1 新增 `src/web/map/moves.ts`
   - 匯出 `positionsOf`、`visibleNumbers`、`diffMoves`、`takeMoves`、`resetLastSeen`，介面照 design 6.1。
   - `lastSeen` 是模組變數，不匯出，不寫進任何瀏覽器儲存。
   - 可觀察完成狀態：`moves.test.ts` 的案例全過，涵蓋：`prev` 是 `null` 時 `moved` 是空的；編號不在 `prev` 時不在 `moved`；框相同不在 `moved`；已關掉或 `place` 是 `null` 的不在 `next`；換框但排在 `cap` 之後或 `cap` 是 0 的不在 `moved`；`tasks` 是空時 `next` 是空 Map、不是 `null`；同一份 `tasks` 連續呼叫 `takeMoves` 兩次，第二次回空陣列；`resetLastSeen` 之後再呼叫一次，回到「第一次」的行為。
   - _Requirements: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.6, 2.7_
   - _Boundary: 換框比對_
-- [ ] 2.2 `moves.ts` 沒有碰瀏覽器儲存
+- [x] 2.2 `moves.ts` 沒有碰瀏覽器儲存
   - 可觀察完成狀態：`moves.ts` 的原始碼不含 `localStorage`、`sessionStorage`、`document.cookie`、`location`；測試用字串比對確認。
   - _Requirements: 2.4, 2.5_
   - _Boundary: 換框比對_
