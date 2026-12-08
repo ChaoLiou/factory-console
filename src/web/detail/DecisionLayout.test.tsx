@@ -35,7 +35,7 @@ const tasks = ((await (await get("/api/tasks")).json()) as { tasks: Task[] }).ta
 const render = (el: ReactNode): string => renderToStaticMarkup(<TestShell>{el}</TestShell>);
 const page = (n: number, extra: Partial<Parameters<typeof DetailPage>[0]> = {}): string =>
   render(<DetailPage number={n} raw={String(n)} tasks={tasks} now={info.now} {...extra} />);
-const DECISION: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "補資訊", "待決定"];
+const DECISION: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "待補充", "待裁決"];
 const inBox = (box: Box): Task | undefined => tasks.find((t) => t.place?.box === box);
 const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
 
@@ -126,7 +126,7 @@ describe("詳細頁不再用決定的三欄", () => {
     expect(html).not.toContain("decision-layout");
   });
   it("無狀況的任務沒有「容器有狀況」", () => {
-    expect(page(inBox("待決定")!.number)).not.toContain("容器有狀況");
+    expect(page(inBox("待裁決")!.number)).not.toContain("容器有狀況");
   });
   it("左欄讀不到時，詳細頁照畫，不報左欄的失敗框", () => {
     const t = inBox("審查關卡")!;

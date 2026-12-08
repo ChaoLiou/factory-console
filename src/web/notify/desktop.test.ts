@@ -83,10 +83,10 @@ describe("sendDesktop", () => {
 
   it("多筆只送一則，內文最多三行", () => {
     stub("granted");
-    sendDesktop([g(1, "規格關卡"), g(2, "審查關卡"), g(3, "補資訊"), g(4, "待決定")]);
+    sendDesktop([g(1, "規格關卡"), g(2, "審查關卡"), g(3, "待補充"), g(4, "待裁決")]);
     expect(made).toHaveLength(1);
     expect(made[0]!.title).toBe("4 筆任務在等你");
-    expect(made[0]!.options.body).toBe("#1 規格關卡\n#2 審查關卡\n#3 補資訊");
+    expect(made[0]!.options.body).toBe("#1 規格關卡\n#2 審查關卡\n#3 待補充");
     expect(made[0]!.options.tag).toBe("gate-batch");
     expect(made[0]!.options.silent).toBe(true);
   });
@@ -99,9 +99,9 @@ describe("sendDesktop", () => {
 
   it("內容只有編號、標題與關卡名", () => {
     stub("granted");
-    sendDesktop([g(7, "待決定", "只有這個")]);
+    sendDesktop([g(7, "待裁決", "只有這個")]);
     const text = `${made[0]!.title}${made[0]!.options.body}`;
-    expect(text).toBe("#7 到了待決定只有這個");
+    expect(text).toBe("#7 到了待裁決只有這個");
   });
 
   it("點擊：一筆時導到那一筆任務", () => {

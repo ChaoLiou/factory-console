@@ -117,7 +117,7 @@ describe("工廠底層：內容（R8.4–R8.7）", () => {
       ...impl,
       status_labels: ["fac-needs-decision"],
       line: { ...impl.line, current: "fac-needs-decision" },
-      place: { box: "待決定", state: "waiting", since: null },
+      place: { box: "待裁決", state: "waiting", since: null },
     };
     const host = await mount(ok, t);
     await click(toggle(host));

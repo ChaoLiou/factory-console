@@ -328,11 +328,11 @@ describe("「現在」與按鈕（R5、R6.2–R6.6）", () => {
     }
   });
 
-  it("畫面分支：一句話，沒有動作按鈕（退回以外）", () => {
-    const t = pick("畫面分支");
+  it("畫面稿：一句話，沒有動作按鈕（退回以外）", () => {
+    const t = pick("畫面稿");
     const n = names(page(t.number));
     expect(n.every((x) => x.startsWith("從 "))).toBe(true);
-    expect(page(t.number)).toContain("畫面分支");
+    expect(page(t.number)).toContain("畫面稿");
   });
 
   it("關掉的任務：沒有任何按鈕", () => {

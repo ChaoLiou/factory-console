@@ -17,9 +17,9 @@ export type SpecState =
   | { phase: "failed"; reason: string };
 
 export const STATE_TEXT: Record<TaskState, string> = {
-  running: "工人跑中",
-  waiting: "等廠主",
-  queued: "排隊中",
+  running: "進行中",
+  waiting: "待決定",
+  queued: "待派工",
 };
 
 function Sentence({ task }: { task: Task }): ReactNode {
@@ -82,7 +82,7 @@ export function Now({
           ))}
         </>
       );
-  } else if (box === "補資訊" || box === "待決定") {
+  } else if (box === "待補充" || box === "待裁決") {
     body = <Triage task={task} {...done} />;
   } else {
     body = <Sentence task={task} />;

@@ -41,7 +41,7 @@ const LONG = `很長的標題${"Supercalifragilistic".repeat(6)}`;
 
 const tasks: Task[] = [
   task(1, "規格關卡", "waiting", "2026-01-10T09:00:00Z", [gate]),
-  task(2, "補資訊", "waiting", "2026-01-09T09:00:00Z", [ask]),
+  task(2, "待補充", "waiting", "2026-01-09T09:00:00Z", [ask]),
   task(3, "驗證關卡", "waiting", "2026-01-10T10:00:00Z", [other], LONG),
   task(4, "實作", "running", "2026-01-10T11:00:00Z", []),
   task(5, "規格關卡", "waiting", "2026-01-10T08:00:00Z", [gate]),

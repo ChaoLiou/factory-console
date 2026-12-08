@@ -3,16 +3,16 @@ import type { TaskState } from "../../shared/model.ts";
 
 // 24 格 viewBox，用 currentColor 上色。不靠字型，沒有 emoji 字型的環境也看得到。
 const LOOK: Record<TaskState, { path: string; stroke: boolean; text: string }> = {
-  running: { path: "M8 5l11 7-11 7z", stroke: false, text: "工人跑中" },
+  running: { path: "M8 5l11 7-11 7z", stroke: false, text: "進行中" },
   waiting: {
     path: "M12 4a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7zM5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z",
     stroke: false,
-    text: "等廠主",
+    text: "待決定",
   },
   queued: {
     path: "M12 4a8 8 0 1 1 0 16a8 8 0 0 1 0-16zM12 8v4.5l3 2",
     stroke: true,
-    text: "排隊",
+    text: "待派工",
   },
 };
 

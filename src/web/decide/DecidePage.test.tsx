@@ -102,7 +102,7 @@ describe("決定頁骨架（3.1）", () => {
     expect(top).toContain("state-icon");
     expect(top).toContain(`#${t.number}`);
     expect(top).toContain(t.title.replace(/&/g, "&amp;"));
-    expect(top).toContain("審查關卡 · 等廠主");
+    expect(top).toContain("審查關卡 · 待決定");
     expect(top).toContain("age-badge");
     for (const l of [...t.status_labels, ...t.kind_labels]) expect(top).toContain(l);
     expect(top).toContain("sev");
@@ -127,8 +127,8 @@ describe("右欄：決定與容器（3.2）", () => {
     ["規格關卡", "規格關卡"],
     ["審查關卡", "審查關卡"],
     ["驗證關卡", "驗證關卡"],
-    ["補資訊", "補資訊"],
-    ["待決定", "待決定"],
+    ["待補充", "待補充"],
+    ["待裁決", "待裁決"],
   ];
   for (const [box] of cases) {
     it(`${box}：右欄的按鈕與「現在」一致`, () => {
@@ -153,7 +153,7 @@ describe("右欄：決定與容器（3.2）", () => {
       const right = column(html, "decision");
       expect(names(right)).toEqual(["從 fac-in-pr 退回 fac-ready"]);
       // 實作站沒有「等廠主」的句子，只有排隊中那一句；上線、監控寫狀態。
-      expect(right).toContain(box === "實作" ? "實作站排隊中，等派工起工人。" : `${box}站：等廠主。`);
+      expect(right).toContain(box === "實作" ? "實作站排隊中，等派工起工人。" : `${box}站：待決定。`);
     });
   }
 
@@ -162,7 +162,7 @@ describe("右欄：決定與容器（3.2）", () => {
     const open = review.pulls.find((p) => p.state === "open");
     expect(open, "要有開著的 PR").toBeDefined();
     expect(column(pageOf(review), "decision")).toContain(`一次只作用在 PR #${(open as PullRequest).number}`);
-    const noPr = pick("補資訊");
+    const noPr = pick("待補充");
     expect(noPr.pulls.filter((p) => p.state === "open")).toEqual([]);
     expect(column(page(noPr.number), "decision")).not.toContain("一次只作用在 PR");
     const closed = placed(review, "審查關卡", "waiting", { pulls: review.pulls.map((p) => ({ ...p, state: "closed" as const })) });
@@ -206,7 +206,7 @@ describe("右欄：決定與容器（3.2）", () => {
   });
 
   it("送出失敗不顯示成功：決定頁沒有自己的成功字樣，成功與失敗都走現有的 useSend", () => {
-    const html = page(pick("補資訊").number);
+    const html = page(pick("待補充").number);
     expect(html).not.toMatch(/已送出|送出成功|成功/);
   });
 });
@@ -262,7 +262,7 @@ describe("中欄與左欄（3.3）", () => {
   });
 
   it("沒有 PR 時變更清單寫「還沒有資料」，沒有連結", () => {
-    const main = column(page(pick("補資訊").number), "main");
+    const main = column(page(pick("待補充").number), "main");
     expect(main).toMatch(/變更清單[^<]*還沒有資料/);
     expect(main).not.toContain("github.com");
   });

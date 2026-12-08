@@ -67,14 +67,14 @@ describe("框決定表：每一列一筆", () => {
   const gate = [specFile(7, { requirements: { generated: true, approved: false } })];
   const rows: [string, Case, Box][] = [
     ["2 異常（兩個狀態標籤）", { labels: ["fac-ready", "fac-in-pr"] }, "異常"],
-    ["3 ui-branch", { labels: ["ui-branch", "fac-ready"] }, "畫面分支"],
+    ["3 ui-branch", { labels: ["ui-branch", "fac-ready"] }, "畫面稿"],
     ["4 沒有狀態標籤", { labels: [] }, "入口"],
     ["5 規格關卡", { labels: ["fac-needs-spec"], specs: gate }, "規格關卡"],
     ["6 審查關卡", { labels: ["fac-review-flagged"] }, "審查關卡"],
     ["7 驗證關卡", { labels: ["fac-evidence"] }, "驗證關卡"],
-    ["8 補資訊", { labels: ["fac-needs-info"] }, "補資訊"],
-    ["9 待決定", { labels: ["fac-needs-decision"] }, "待決定"],
-    ["10 不做", { labels: ["fac-wont-do"] }, "不做"],
+    ["8 待補充", { labels: ["fac-needs-info"] }, "待補充"],
+    ["9 待裁決", { labels: ["fac-needs-decision"] }, "待裁決"],
+    ["10 不處理", { labels: ["fac-wont-do"] }, "不處理"],
     ["11 fac-triage → 分辨", { labels: ["fac-triage"] }, "分辨"],
     ["11 fac-needs-spec 沒有關卡 → 規格", { labels: ["fac-needs-spec"] }, "規格"],
     ["11 fac-ready → 實作", { labels: ["fac-ready"] }, "實作"],
@@ -101,12 +101,12 @@ describe("框的邊界條件", () => {
 
   it("ui-branch 加 fac-needs-spec：畫面分支先", () => {
     const gate = [specFile(7, { requirements: { generated: true, approved: false } })];
-    expect(place({ labels: ["ui-branch", "fac-needs-spec"], specs: gate })?.box).toBe("畫面分支");
+    expect(place({ labels: ["ui-branch", "fac-needs-spec"], specs: gate })?.box).toBe("畫面稿");
   });
 
   it("派工檔讀不到：不跑中，照等或排隊", () => {
     expect(place({ labels: ["fac-ready"] })).toMatchObject({ box: "實作", state: "queued" });
-    expect(place({ labels: ["fac-needs-info"] })).toMatchObject({ box: "補資訊", state: "waiting" });
+    expect(place({ labels: ["fac-needs-info"] })).toMatchObject({ box: "待補充", state: "waiting" });
   });
 
   it("spec.json 壞掉：當成沒有 spec，落到規格站", () => {

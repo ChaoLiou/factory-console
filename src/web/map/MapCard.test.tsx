@@ -127,7 +127,7 @@ describe("MapLegend", () => {
   const text = host.textContent ?? "";
 
   it("三種狀態", () => {
-    for (const s of ["工人跑中", "等廠主", "排隊"]) expect(text).toContain(s);
+    for (const s of ["進行中", "待決定", "待派工"]) expect(text).toContain(s);
   });
 
   it("五種色條，class 各不相同", () => {

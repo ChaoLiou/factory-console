@@ -3,9 +3,9 @@ import type { Box } from "../../shared/model.ts";
 import { BANDS, cellOf, CELLS, toggleExpanded, weightOf } from "./layout.ts";
 
 const ALL: Box[] = [
-  "畫面分支", "規格關卡", "審查關卡", "驗證關卡",
+  "畫面稿", "規格關卡", "審查關卡", "驗證關卡",
   "入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控",
-  "補資訊", "待決定", "不做", "異常",
+  "待補充", "待裁決", "不處理", "異常",
 ];
 
 describe("產線圖的版面：三條帶", () => {
@@ -25,12 +25,12 @@ describe("產線圖的版面：三條帶", () => {
     }
   });
 
-  it("每一框最多列 3 張，「不做」是 0", () => {
+  it("每一框最多列 3 張，「不處理」是 0", () => {
     expect(cellOf("實作").cap).toBe(3);
-    expect(cellOf("不做").cap).toBe(0);
+    expect(cellOf("不處理").cap).toBe(0);
     for (const c of CELLS) {
       expect(c.cap, c.box).toBeLessThanOrEqual(3);
-      if (c.box !== "不做") expect(c.cap, c.box).toBe(3);
+      if (c.box !== "不處理") expect(c.cap, c.box).toBe(3);
     }
   });
 });

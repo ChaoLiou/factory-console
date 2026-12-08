@@ -38,12 +38,12 @@ describe("pendingGates", () => {
     expect(pendingGates([task(5, ["fac-evidence"])])[0].gate).toBe("驗證關卡");
   });
 
-  it("fac-needs-info 落在補資訊", () => {
-    expect(pendingGates([task(6, ["fac-needs-info"])])[0].gate).toBe("補資訊");
+  it("fac-needs-info 落在待補充", () => {
+    expect(pendingGates([task(6, ["fac-needs-info"])])[0].gate).toBe("待補充");
   });
 
-  it("fac-needs-decision 落在待決定", () => {
-    expect(pendingGates([task(7, ["fac-needs-decision"])])[0].gate).toBe("待決定");
+  it("fac-needs-decision 落在待裁決", () => {
+    expect(pendingGates([task(7, ["fac-needs-decision"])])[0].gate).toBe("待裁決");
   });
 
   it("其他標籤不算", () => {
@@ -69,7 +69,7 @@ describe("pendingGates", () => {
 
   it("同時落在兩格就回兩筆，key 不同，順序照表由上到下", () => {
     const out = pendingGates([task(1, ["fac-needs-decision", "fac-needs-spec"])]);
-    expect(out.map((p) => p.gate)).toEqual(["規格關卡", "待決定"]);
+    expect(out.map((p) => p.gate)).toEqual(["規格關卡", "待裁決"]);
     expect(new Set(out.map((p) => p.key)).size).toBe(2);
   });
 
@@ -80,7 +80,7 @@ describe("pendingGates", () => {
   });
 });
 
-const pg = (number: number, gate: PendingGate["gate"] = "待決定"): PendingGate => ({
+const pg = (number: number, gate: PendingGate["gate"] = "待裁決"): PendingGate => ({
   number,
   title: `t${number}`,
   gate,
@@ -99,20 +99,20 @@ describe("arrivals", () => {
   });
 
   it("一部分：只回不在集合裡的，順序不變", () => {
-    expect(arrivals(pending, new Set(["2:待決定"])).map((p) => p.number)).toEqual([1, 3]);
+    expect(arrivals(pending, new Set(["2:待裁決"])).map((p) => p.number)).toEqual([1, 3]);
   });
 
   it("呼叫前後已知集合的內容相同", () => {
-    const known = new Set(["2:待決定"]);
+    const known = new Set(["2:待裁決"]);
     arrivals(pending, known);
-    expect([...known]).toEqual(["2:待決定"]);
+    expect([...known]).toEqual(["2:待裁決"]);
   });
 
   it("同一個編號換了關卡是新的 key，會回", () => {
-    expect(arrivals([pg(1, "驗證關卡")], new Set(["1:待決定"]))).toHaveLength(1);
+    expect(arrivals([pg(1, "驗證關卡")], new Set(["1:待裁決"]))).toHaveLength(1);
   });
 
   it("同一個 key 在已知集合裡就不再回", () => {
-    expect(arrivals([pg(1)], new Set(["1:待決定"]))).toEqual([]);
+    expect(arrivals([pg(1)], new Set(["1:待裁決"]))).toEqual([]);
   });
 });
