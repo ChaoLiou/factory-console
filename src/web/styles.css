@@ -34,6 +34,54 @@
 .top-bar .no-credential {
   color: var(--mantine-color-red-filled);
 }
+/* 亮暗下拉：自己畫的 icon 選單，沒有字。 */
+.theme-menu {
+  position: relative;
+}
+.theme-menu-button,
+.theme-menu-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.theme-menu-button:hover,
+.theme-menu-item:hover,
+.theme-menu-item:focus-visible {
+  background: var(--mantine-color-default-hover);
+}
+.theme-menu-button:focus-visible,
+.theme-menu-item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.theme-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+}
+.theme-menu-item {
+  border-color: transparent;
+}
+.theme-menu-item[aria-checked="true"] {
+  border-color: var(--mantine-primary-color-filled);
+}
 .nav-count {
   min-width: 18px;
   margin-left: 0.375rem;

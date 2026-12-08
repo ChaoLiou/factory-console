@@ -27,8 +27,9 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 5.1, 5.2, 5.3_
   - _Boundary: repo 元件與浮層_
 
-- [ ] 3. 亮暗下拉
-- [ ] 3.1 ThemeMenu
+- [x] 3. 亮暗下拉
+- [x] 3.1 ThemeMenu
+  - _偏離原計畫：Mantine `Menu.Item` 把 `role` 固定成 `menuitem`，傳不進 `menuitemradio`，所以照設計第 11 節第 1 題改自己畫（按鈕加選單），語意不變。_
   - 新增 `src/web/nav/ThemeMenu.tsx`，按設計 6.3：自己畫的 icon 下拉，三個內嵌 SVG（太陽、月亮、螢幕）
   - 在 `TopBar.tsx` 用它換掉第 1 塊留的亮暗位置，並移除 `ColorSwitch` 與 `SCHEMES`
   - 不動 `src/web/colorScheme.ts` 與 `src/web/Providers.tsx`
