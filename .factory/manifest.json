@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "26b5f51",
-    "commit": "26b5f5178cf07770eb5cc2041e4f253873ffe661"
+    "version": "b2d7bb9",
+    "commit": "b2d7bb9663d26016b415b0b47c633592fce8e12b"
   },
   "tier": "L3",
   "console": {
@@ -73,7 +73,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "f736730104a14b1e54834a24eaab0c554660ebc426bcac7c250afec0fdd8ec4c"
+      "sha256": "bd6c84d1cad113fc30b0a48149a75880737533b0a5243fd91fd49c9d762fed41"
     },
     ".factory/gh-events.py": {
       "mode": "file",
