@@ -14,8 +14,8 @@ export function TaskBody({ body }: { body: string }): ReactNode {
   const long = bodyLineCount(body) > COLLAPSE_OVER;
   const collapsed = long && !open;
   return (
-    <section data-block="body" aria-label="任務內文">
-      <Heading title="內文" sub="任務寫的話" />
+    <section data-block="body" aria-label="描述">
+      <Heading title="描述" sub="來自 GitHub issue" />
       {body === "" ? (
         <MText>這筆任務沒有內文</MText>
       ) : (

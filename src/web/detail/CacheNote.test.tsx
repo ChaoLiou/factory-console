@@ -57,18 +57,19 @@ async function mount(node: React.ReactNode): Promise<HTMLElement> {
 }
 
 const button = (host: HTMLElement): HTMLButtonElement | null =>
-  [...host.querySelectorAll("button")].find((b) => b.textContent === "重新讀取") ?? null;
+  [...host.querySelectorAll("button")].find((b) => b.textContent === "更新") ?? null;
 
 describe("CacheNote", () => {
-  it("(a) cached_at 有值時有「快取」、經過分鐘數與按鈕", async () => {
+  it("(a) cached_at 有值時有經過分鐘數與按鈕", async () => {
     const host = await mount(<CacheNote task={task(5, "2026-01-01T00:48:00Z")} now={NOW} onReloaded={() => {}} />);
-    expect(host.textContent).toContain("快取．12 分鐘前讀");
+    expect(host.textContent).toContain("12 分鐘前更新");
+    expect(host.textContent).not.toContain("快取．");
     expect(button(host)).not.toBeNull();
   });
 
   it("(a) 沒有 cached_at 時兩樣都不在", async () => {
     const host = await mount(<CacheNote task={task(5)} now={NOW} onReloaded={() => {}} />);
-    expect(host.textContent).not.toContain("快取");
+    expect(host.textContent).not.toContain("分鐘前更新");
     expect(button(host)).toBeNull();
   });
 
@@ -102,7 +103,7 @@ describe("CacheNote", () => {
     });
     expect(host.textContent).toContain("失敗");
     expect(host.textContent).toContain("讀取失敗：GitHub 掛了");
-    expect(host.textContent).toContain("快取．12 分鐘前讀");
+    expect(host.textContent).toContain("12 分鐘前更新");
     expect(button(host)).not.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(reloaded).toEqual([]);
@@ -118,7 +119,7 @@ describe("CacheNote", () => {
       button(host)?.click();
     });
     expect(host.textContent).toContain("壞了");
-    expect(host.textContent).toContain("快取．12 分鐘前讀");
+    expect(host.textContent).toContain("12 分鐘前更新");
   });
 });
 
@@ -129,12 +130,12 @@ describe("DetailPage 的快取標示", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const host = await mount(<DetailPage number={5} tasks={[task(5, "2026-01-01T00:48:00Z"), task(6)]} now={NOW} />);
-    expect(host.textContent).toContain("快取．12 分鐘前讀");
+    expect(host.textContent).toContain("12 分鐘前更新");
     expect(host.textContent).toContain("內文還在");
     await act(async () => {
       button(host)?.click();
     });
-    expect(host.textContent).not.toContain("快取．");
+    expect(host.textContent).not.toContain("分鐘前更新");
     expect(button(host)).toBeNull();
     expect(host.textContent).toContain("新內文");
   });
