@@ -10,6 +10,7 @@ import type { TraceIndex } from "../local/traces.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
 import { computeWaitingItems } from "../line/waiting.ts";
+import type { Source } from "../config.ts";
 import { relate, type RawResult } from "../relations/relate.ts";
 import type { IssueRef, OnProgress, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
 import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
@@ -24,6 +25,15 @@ export interface LineContext {
   traces: () => TraceIndex;
   // 派工結果。每一次呼叫重讀；沒給就是沒有結果。
   dispatchOutcomes?: () => Record<number, DispatchOutcome>;
+  // 分類快取層的 cachedAt。沒給（seed 模式）就沒有快取。
+  cachedAt?: (number: number) => string | undefined;
+}
+
+// 預覽情境 ?seed-cache=<編號> 用的固定過去時間。只有 seed 模式才讀那個參數。
+export const SEED_CACHE_AT = "2026-12-04T11:30:00.000Z";
+
+function seedCacheNumber(source: Source | undefined, raw: string | undefined): number | undefined {
+  return source === "seed" && raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : undefined;
 }
 
 function toTask(
@@ -35,6 +45,7 @@ function toTask(
   traces: TraceIndex,
 ): Task {
   const matched = matchPulls(issue.number, pulls);
+  const cachedAt = line.cachedAt?.(issue.number);
   const statusLabels = issue.labels.filter((l) => line.table.statusLabels.has(l));
   const dispatch = line.dispatchRecords()[issue.number];
   const waitingItems = computeWaitingItems(issue, statusLabels, specs);
@@ -71,6 +82,7 @@ function toTask(
     }),
     pulls: matched.map((p) => toPullRequest(p, line.account)),
     ...(issue.closed_at ? { closed_at: issue.closed_at } : {}),
+    ...(cachedAt ? { cached_at: cachedAt } : {}),
   };
 }
 
@@ -167,6 +179,7 @@ export function registerReadRoutes(
   reader: ReadSource | undefined,
   line?: LineContext,
   glossaryDir?: string,
+  source?: Source,
 ): void {
   // 名詞定義：每一次請求重讀，不快取。檔名固定，不收請求帶來的路徑。
   app.get("/api/glossary", async (c) => {
@@ -181,7 +194,9 @@ export function registerReadRoutes(
       const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
       const traces = line.traces();
       const timelines = await readTimelines(reader, issues);
-      return c.json({ tasks: assembleTasks(issues, timelines, pulls, specs, line, traces) });
+      const tasks = assembleTasks(issues, timelines, pulls, specs, line, traces);
+      const seeded = seedCacheNumber(source, c.req.query("seed-cache"));
+      return c.json({ tasks: tasks.map((t) => (t.number === seeded ? { ...t, cached_at: SEED_CACHE_AT } : t)) });
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
@@ -208,7 +223,8 @@ export function registerReadRoutes(
       const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
       const issue = issues.find((i) => i.number === number);
       if (!issue) return c.text("找不到", 404);
-      return c.json(toTask(issue, await reader.getTimeline(number), pulls, specs, line, line.traces()));
+      const task = toTask(issue, await reader.getTimeline(number), pulls, specs, line, line.traces());
+      return c.json(number === seedCacheNumber(source, c.req.query("seed-cache")) ? { ...task, cached_at: SEED_CACHE_AT } : task);
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }

@@ -208,6 +208,8 @@ export interface Task {
   pulls: PullRequest[];
   // 關掉的任務才有，ISO 字串。開著的任務沒有這個欄位。
   closed_at?: string;
+  // 這一筆的時間線是從快取回的才有，值是當初讀 GitHub 的時間（ISO）。讀線上的沒有這個欄位。
+  cached_at?: string;
 }
 
 export interface SpecFeature {

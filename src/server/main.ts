@@ -19,8 +19,11 @@ import { readSeedNow } from "./local/now.ts";
 import { loadDispatchTable } from "./line/table.ts";
 import { readTraceIndex } from "./local/traces.ts";
 import type { LineContext } from "./routes/read.ts";
-import { createGithubSource, createOctokitFromCredential } from "./source/github.ts";
+import { createCachedSource } from "./source/cached.ts";
+import { createConditionalOctokit } from "./source/conditional.ts";
+import { createGithubSource, createOctokitFromCredential, type OctokitLike } from "./source/github.ts";
 import { createSeedSource } from "./source/seed.ts";
+import type { CacheControl, ReadSource } from "./source/types.ts";
 
 // 寫死。不從設定讀。
 export const BIND_HOSTNAME = "127.0.0.1";
@@ -108,6 +111,26 @@ export function createLineContext(
   };
 }
 
+// 組讀取來源。github 模式：請求層包 octokit，分類快取層包 createGithubSource 的結果。
+// seed 模式兩層都不包。
+export function buildReader(o: {
+  source: "github" | "seed";
+  seedDir: string;
+  seedDelayMs: number;
+  octokit?: OctokitLike | undefined;
+  owner: string;
+  repo: string;
+  now: () => number;
+}): { reader?: ReadSource; cache?: CacheControl } {
+  if (o.source === "seed") return { reader: createSeedSource(o.seedDir, { delayMs: o.seedDelayMs }) };
+  if (!o.octokit) return {};
+  const cached = createCachedSource(
+    createGithubSource({ octokit: createConditionalOctokit(o.octokit), owner: o.owner, repo: o.repo }),
+    o.now,
+  );
+  return { reader: cached, cache: cached };
+}
+
 async function main(): Promise<void> {
   // 控制台的根目錄：src/server 或 dist/server 往上兩層。
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -116,16 +139,20 @@ async function main(): Promise<void> {
 
   const [owner, name] = config.repo.split("/") as [string, string];
   const octokit = config.source === "github" ? createOctokitFromCredential() : undefined;
-  const reader =
-    config.source === "seed"
-      ? createSeedSource(join(root, "seed"), { delayMs: config.seed_delay_ms })
-      : octokit
-        ? createGithubSource({ octokit, owner, repo: name })
-        : undefined;
+  const { reader, cache } = buildReader({
+    source: config.source,
+    seedDir: join(root, "seed"),
+    seedDelayMs: config.seed_delay_ms,
+    octokit,
+    owner,
+    repo: name,
+    now: () => Date.now(),
+  });
 
   // seed 模式的 now 啟動時讀一次，讀不到或不是 ISO 8601 就啟動失敗。
   const seedNow = config.source === "seed" ? readSeedNow(join(root, "seed")) : undefined;
-  const line = createLineContext(config, root);
+  const baseLine = createLineContext(config, root);
+  const line: LineContext = cache ? { ...baseLine, cachedAt: (n) => cache.cachedAt(n) } : baseLine;
   // 送 GitHub 事件的環境。只有讀得到又有憑證時才有。repo 在這裡綁死。
   const events =
     octokit && reader ? createEventContext({ octokit, owner, repo: name, reader, account: line.account }) : undefined;
@@ -146,6 +173,7 @@ async function main(): Promise<void> {
   const { address, addresses } = await startServer({
     ...(lan ? { lan } : {}),
     ...(reader ? { reader } : {}),
+    ...(cache ? { cache } : {}),
     ...(events ? { events } : {}),
     ...(monitorLogWriter ? { monitorLog: monitorLogWriter } : {}),
     line,

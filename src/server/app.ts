@@ -15,8 +15,9 @@ import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/act
 import type { Console } from "../shared/model.ts";
 import { registerLoadRoutes } from "./routes/load.ts";
 import { registerPollRoutes } from "./routes/poll.ts";
+import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
-import type { ReadSource } from "./source/types.ts";
+import type { CacheControl, ReadSource } from "./source/types.ts";
 
 export interface AppOptions {
   port: number;
@@ -29,6 +30,8 @@ export interface AppOptions {
   now?: () => string;
   // 讀取來源。由 main.ts 注入；沒給就是沒有東西可讀。
   reader?: ReadSource;
+  // 分類快取層的控制。由 main.ts 在 github 模式注入；沒給就沒有快取，refresh 什麼都不做。
+  cache?: CacheControl;
   // 產品產線推導要的派工表與派工紀錄。由 main.ts 注入。
   line?: LineContext;
   // CONTEXT.md 與 CLAUDE.md 所在的目錄。由 main.ts 注入；沒給就沒有 /api/glossary。
@@ -97,7 +100,8 @@ export function createApp(opts: AppOptions): Hono {
   });
   app.get("/api/console", (c) => c.json(consoleInfo()));
 
-  registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir);
+  registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir, opts.source);
+  registerRefreshRoutes(app, { reader: opts.reader, cache: opts.cache });
   registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo, source: opts.source });
   registerPollRoutes(app, {
     reader: opts.reader,
