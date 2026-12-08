@@ -1054,6 +1054,16 @@
   font-size: 11px;
   opacity: 0.8;
 }
+.box-note svg,
+.map-done svg {
+  vertical-align: -2px;
+  margin-inline: 3px;
+}
+.box-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .task-link {
   display: flex;
   align-items: center;

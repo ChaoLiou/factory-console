@@ -353,6 +353,34 @@ describe("產線圖的展開鈕", () => {
     expect(el.closest(".map-grid")!.hasAttribute("data-has-expanded")).toBe(false);
   });
 
+  it("縮回時按鈕裡是展開圖示，展開時是縮回圖示；aria-expanded 跟著變，文字沒有 ⇤ ⇥", async () => {
+    const { host } = await mountMap();
+    const box = withTasks[0]!;
+    const before = toggler(host, box)!;
+    expect(before.getAttribute("aria-expanded")).toBe("false");
+    expect(before.querySelector("svg.tabler-icon-arrows-maximize")).not.toBeNull();
+    expect(before.querySelector("svg.tabler-icon-arrows-minimize")).toBeNull();
+    expect(before.textContent).toBe("");
+    await act(async () => before.click());
+    const after = toggler(host, box, "縮回")!;
+    expect(after.getAttribute("aria-expanded")).toBe("true");
+    expect(after.querySelector("svg.tabler-icon-arrows-minimize")).not.toBeNull();
+    expect(after.querySelector("svg.tabler-icon-arrows-maximize")).toBeNull();
+    expect(after.textContent).toBe("");
+  });
+
+  it("十六個框各自：有單的框 .box-icon 裡有一個 svg.tabler-icon，沒單的框不畫圖示", async () => {
+    const all = CELLS.map((c) => c.box);
+    const ts: Task[] = all.map((box, i) => ({ ...open[0]!, number: 9000 + i, place: { ...open[0]!.place!, box } }));
+    const full = await mountMap(ts);
+    for (const box of all) {
+      const el = boxEl(full.host, box);
+      expect(el.querySelectorAll(".box-icon svg.tabler-icon"), box).toHaveLength(1);
+    }
+    const empty = await mountMap([]);
+    for (const box of all) expect(boxEl(empty.host, box).querySelector("svg"), box).toBeNull();
+  });
+
   it("按展開鈕不呼叫 onPick、不送請求；按框名才呼叫", async () => {
     const { host, onPick, fetchMock } = await mountMap();
     const box = withTasks[0]!;
@@ -454,7 +482,7 @@ describe("首頁的按鈕", () => {
 });
 
 describe("關掉的任務與圖底部", () => {
-  it("關掉的任務不在圖上；首頁沒有「關掉的」展開清單；圖底部有圖例與「已完成 N 筆 →」連到 #/done", async () => {
+  it("關掉的任務不在圖上；首頁沒有「關掉的」展開清單；圖底部有圖例與「已完成 N 筆」加箭頭圖示連到 #/done", async () => {
     const host = await mount();
     expect(closed.length).toBeGreaterThan(0);
     const map = host.querySelector('section[aria-label="產線圖"]')!;
@@ -465,7 +493,8 @@ describe("關掉的任務與圖底部", () => {
     const foot = map.querySelector(".map-foot")!;
     expect(foot.querySelector(".map-legend")).not.toBeNull();
     const a = foot.querySelector("a")!;
-    expect(a.textContent).toBe(`已完成 ${closed.length} 筆 →`);
+    expect(a.textContent).toBe(`已完成 ${closed.length} 筆`);
+    expect(a.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
     expect(a.getAttribute("href")).toBe("#/done");
   });
 
@@ -475,7 +504,7 @@ describe("關掉的任務與圖底部", () => {
         <Home tasks={tasks.filter((t) => t.state === "closed").slice(0, 2).concat(open)} now={info.now} />
       </TestShell>,
     );
-    expect(html).toContain("已完成 2 筆 →");
+    expect(html).toMatch(/已完成 (<!-- -->)?2(<!-- -->)? 筆<svg[^>]*tabler-icon-arrow-right/);
   });
 
   it("關掉 0 筆：寫「已完成 0 筆」，連結仍在", () => {
@@ -484,7 +513,7 @@ describe("關掉的任務與圖底部", () => {
         <Home tasks={open} now={info.now} />
       </TestShell>,
     );
-    expect(html).toContain("已完成 0 筆 →");
+    expect(html).toMatch(/已完成 (<!-- -->)?0(<!-- -->)? 筆<svg[^>]*tabler-icon-arrow-right/);
     expect(html).toContain('href="#/done"');
   });
 });

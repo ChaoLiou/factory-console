@@ -29,21 +29,22 @@
   - _Boundary: 圖示入口與守門_
   - 驗證：沒有可操作的畫面，證據指向測試與建置輸出
 
-- [ ] 2. 產線圖框
-- [ ] 2.1 框圖示換圖示庫
+- [x] 2. 產線圖框
+- [x] 2.1 框圖示換圖示庫
   - `PipelineMap.tsx` 的 `ICON` 改成 `Record<Box, 圖示元件>`，照 design 6.2 的表；刪掉手寫的 `<svg>` 與 `<path d>`
   - 可觀察完成狀態：測試對十六個 `Box` 各渲染一次，每一個的 `.box-icon` 裡都有一個 `svg.tabler-icon`，而且 `PipelineMap.tsx` 沒有 `<svg`
   - 可觀察完成狀態：「沒有任務」的框（`tasks.length === 0`）維持現在的樣子，不畫圖示
   - _Requirements: 2.1, 2.3_
   - _Boundary: 產線圖框_
-- [ ] 2.2 縮放按鈕（#372）
+- [x] 2.2 縮放按鈕（#372）
   - `box-toggle` 裡的 `⇤ ⇥` 換成 `BoxExpand`、`BoxCollapse`
   - 可觀察完成狀態：測試中 `expanded === false` 時按鈕裡是 `BoxExpand`，`aria-label` 是 `展開<框名>`，`aria-expanded="false"`；`expanded === true` 時是 `BoxCollapse`，`aria-label` 是 `縮回<框名>`，`aria-expanded="true"`；按鈕的文字內容不含 ⇤ ⇥
   - 驗證站證據：產線首頁錄一次點縮放按鈕，框展開與縮回各一次，圖示跟著變
   - _Requirements: 4.1, 4.2, 4.3, 4.4_
   - _Boundary: 產線圖框_
-- [ ] 2.3 備註的符號
+- [x] 2.3 備註的符號
   - `layout.ts` 的 `note` 拿掉「↩ 」前綴，新增選填欄位 `noteIcon: "back"`；`PipelineMap.tsx` 渲染 `GoBack` 加文字
+  - _偏離原計畫：`PipelineMap.tsx` 還有一個「已完成 N 筆 →」（第 5.2 塊列的）。要把這個檔案從清單拿掉，守門測試就要它乾淨，所以這一塊順手換成文字加 `GoTo`，`Home.test.tsx` 的斷言跟著改。第 5.2 塊不用再動這一處。_
   - 可觀察完成狀態：審查關卡、驗證關卡、監控三個框的備註各是一個 `GoBack` 圖示加原本的字（「可退回實作」「開新任務」），`layout.ts` 沒有 `↩`；沒有 `noteIcon` 的框只有字
   - 可觀察完成狀態：從尚未換完清單拿掉 `PipelineMap.tsx`、`layout.ts`
   - 驗證站證據：手機寬度錄一次產線首頁，縮放按鈕可以點、沒被截掉
@@ -64,13 +65,14 @@
   - _Requirements: 2.1, 2.4, 5.1_
   - _Boundary: 主題選單與任務狀態圖示_
 
-- [ ] 4. 等級與警示
-- [ ] 4.1 等級
+- [x] 4. 等級與警示
+- [x] 4.1 等級
   - `MapCard.tsx`、`SeverityBadge.tsx` 的 `MARK` 換成 `SeverityMajor`、`SeverityImportant`、`SeverityUnrated`
   - 可觀察完成狀態：測試中 `major`、`important`、`unrated` 三種各渲染一個圖示，三個彼此的 Tabler 類別名不同；`notice`、`normal` 沒有圖示；`mc-sev` 的 `data-severity` 不變；`MapCard.tsx`、`SeverityBadge.tsx` 沒有 ▲ △ ?（作為符號）
   - _Requirements: 3.1, 3.2_
   - _Boundary: 等級與警示_
-- [ ] 4.2 警示、被擋、失敗、重新整理
+- [x] 4.2 警示、被擋、失敗、重新整理
+  - _偏離原計畫：`RelatedCard` 的 ↑ ↓ 也換成 `Parent`、`Child`（它在這一塊的清單裡，守門不放過）；`StaleBanner` 副標題補畫 `Warn`，不然 `staleText()` 拿掉 ⚠ 之後橫幅只剩文字；`SeverityBadge` 的「留意」原本有 ▲，依 4.1 改成沒有圖示。_
   - `StatusRow`、`LoadGapBanner`、`UpdatedAt`、`GateContainerAlert`、`RelatedCard`、`RelatedColumn` 的 ⚠ ⛔ ✕ ↻ ! 換成 `Warn`、`Blocked`、`Failed`、`Refresh`
   - `staleText()` 只回傳文字，圖示由呼叫端畫；`LoadGapBanner` 同理
   - 可觀察完成狀態：測試中上述每一處都是一個圖示加原本的字；旁邊有字的圖示 `aria-hidden="true"`；`GateContainerAlert` 的三種 `kind`（`container-failed`、`docker-unreadable`、其他）各畫不同的圖示；`staleText(at)` 的回傳字串不以 ⚠ 開頭

@@ -269,6 +269,20 @@ describe("StatusRow", () => {
     expect(cell(host, "waiting").classList.contains("is-main")).toBe(true);
   });
 
+  it("重大與異常那兩格的圖示是帶 label 的圖示庫圖示，不是文字符號", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    const major = cell(host, "major").querySelector("svg.tabler-icon")!;
+    const anomaly = cell(host, "anomaly").querySelector("svg.tabler-icon")!;
+    expect(major.getAttribute("class")).toContain("tabler-icon-alert-triangle-filled");
+    expect(major.getAttribute("role")).toBe("img");
+    expect(major.getAttribute("aria-label")).toBe("重大");
+    expect(major.hasAttribute("aria-hidden")).toBe(false);
+    expect(anomaly.getAttribute("class")).toContain("tabler-icon-alert-circle");
+    expect(anomaly.getAttribute("aria-label")).toBe("異常");
+    expect(cell(host, "major").textContent).not.toMatch(/[▲⚠]/);
+    expect(cell(host, "anomaly").textContent).not.toMatch(/[▲⚠]/);
+  });
+
   const CELLS = ["waiting", "major", "running", "queued", "anomaly"];
 
   it("五格都帶同一個格子共用的 class，三個外框 class 還在", async () => {
@@ -326,8 +340,15 @@ describe("Home 的順序與並排", () => {
     expect(icons.length).toBeGreaterThan(0);
     expect(new Set(icons)).toEqual(new Set(["待決定"]));
     expect(host.querySelector('[data-band="bottom"] .band-name')?.textContent).toBe("暫停");
-    expect(host.querySelector('[data-box="審查關卡"] .box-note')?.textContent).toBe("↩ 退回實作");
-    expect(cellOf("監控").note).toBe("↩ 新任務");
+    const note = host.querySelector('[data-box="審查關卡"] .box-note');
+    expect(note?.textContent).toBe("退回實作");
+    expect(note?.querySelector("svg.tabler-icon-arrow-back-up")).not.toBeNull();
+    expect(cellOf("審查關卡").noteIcon).toBe("back");
+    expect(cellOf("驗證關卡").noteIcon).toBe("back");
+    expect(cellOf("監控").note).toBe("新任務");
+    expect(cellOf("監控").noteIcon).toBe("back");
+    expect(cellOf("不處理").note).toBe("任務留著");
+    expect(cellOf("不處理").noteIcon).toBeUndefined();
   });
 
   it("styles.css 有並排與單欄兩組規則，單欄時右欄的 order 在圖之前；沒有內嵌 <style>", () => {
