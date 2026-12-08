@@ -156,6 +156,25 @@ describe("BlockedGraph", () => {
     const p = seen.at(-1)!;
     expect(p.height).toBe(FLOW_HEIGHT);
     expect(p.fitView).toBeUndefined();
+    const canvas = host.querySelector<HTMLElement>(".blocked-flow > .blocked-canvas")!;
+    expect(canvas.style.height).toBe(`${FLOW_HEIGHT}px`);
+    expect(canvas.style.width).toBe(`${graph(tasks, relations).width}px`);
+    expect(canvas.querySelector(".react-flow")).not.toBeNull();
+  });
+
+  it("畫布容器的行內寬高等於 g.width 與 max(FLOW_HEIGHT, g.height)，每個框都在裡面", async () => {
+    const many = Array.from({ length: 9 }, (_, i) => task(i + 1));
+    const r: Record<number, RelationView> = {};
+    for (const t of many) r[t.number] = rel({ blocked_by: t.number === 1 ? [] : [1] });
+    const host = await mount(many, r);
+    const g = graph(many, r);
+    const canvas = host.querySelector<HTMLElement>(".blocked-flow > .blocked-canvas")!;
+    expect(canvas.style.width).toBe(`${g.width}px`);
+    expect(canvas.style.height).toBe(`${Math.max(FLOW_HEIGHT, g.height)}px`);
+    expect(host.textContent).not.toContain("放不下");
+    for (const b of g.boxes) {
+      expect(canvas.querySelector(`[data-blocked-box="${b.number}"]`)).not.toBeNull();
+    }
   });
 
   it("框太多：不出現「放不下」，內層高度跟著圖長，不加縮放", async () => {
