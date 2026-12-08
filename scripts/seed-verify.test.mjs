@@ -204,7 +204,9 @@ describe("seed-verify", () => {
   const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207]; // 待決定
   // #211–#219 是 gate-related-tasks 補的關聯任務：帶 fac-ready 的在實作框。
   const ADDED_RELATED_QUEUED = [211, 213, 214, 215, 216, 217, 219];
-  const ADDED_ALL = [...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+  // #251–#257 是 layout-overflow-fix 補的極端資料：全在實作框，讓同一站超過 30 筆。
+  const ADDED_EXTREME_QUEUED = [251, 252, 253, 254, 255, 256, 257];
+  const ADDED_ALL = [...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
   const dropIssues = (numbers) => (d) => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
@@ -229,7 +231,7 @@ describe("seed-verify", () => {
       return d;
     }],
     ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
-    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED])],
+    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED])],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
@@ -269,6 +271,26 @@ describe("seed-verify", () => {
   it("沒有含長字串的標題就失敗", () => {
     // #126、#190、#210、#219 是別的任務補的長標題，標題也沒有空格，五筆要一起拿掉。
     failsWith(dropIssues([126, 164, 190, 210, 219]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+  });
+
+  // layout-overflow-fix：三種極端資料。拿掉一種，要失敗並指出缺哪一種。
+  it("沒有等廠主 300 天以上的任務就失敗", () => {
+    failsWith((d) => {
+      const LATE = "2026-11-01T09:00:00Z";
+      for (const i of d.issues) for (const e of i.timeline) if (Date.parse(e.at) < Date.parse("2026-03-01T00:00:00Z")) e.at = LATE;
+      return d;
+    }, "沒有等廠主 300 天以上的任務");
+  });
+
+  it("沒有標題 60 字以上的開著的任務就失敗", () => {
+    failsWith((d) => {
+      for (const i of d.issues) if (Array.from(i.title).length >= 60) i.title = Array.from(i.title).slice(0, 30).join("");
+      return d;
+    }, "沒有標題 60 字以上的開著的任務");
+  });
+
+  it("沒有一站開著 30 筆以上就失敗，並指出現在最多的一站有幾筆", () => {
+    failsWith(dropIssues(ADDED_EXTREME_QUEUED), "沒有任何一站開著 30 筆以上");
   });
 
   // task-severity B2：等級的初始資料。拿掉一種，要失敗並指出缺哪一種。

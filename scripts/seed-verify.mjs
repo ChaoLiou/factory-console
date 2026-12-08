@@ -201,6 +201,27 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
   need(waiting.some((p) => p.box === box), `沒有${name}等廠主的任務`);
 }
 
+// layout-overflow-fix 的極端初始資料（specs/layout-overflow-fix requirements 8.2、8.3）：三種各至少一筆。
+// 數字是下限，比對 seed/ 現有的資料，不寫死總筆數。
+{
+  const DAY = 24 * HOUR;
+  const EXTREME_WAIT_DAYS = 300;
+  const EXTREME_TITLE_CHARS = 60;
+  const EXTREME_BOX_COUNT = 30;
+  need(
+    waiting.some((p) => age(p) !== null && age(p) >= EXTREME_WAIT_DAYS * DAY),
+    `沒有等廠主 ${EXTREME_WAIT_DAYS} 天以上的任務（極端：等很久）`,
+  );
+  need(
+    issues.some((i) => i.state === "open" && Array.from(i.title).length >= EXTREME_TITLE_CHARS),
+    `沒有標題 ${EXTREME_TITLE_CHARS} 字以上的開著的任務（極端：標題很長）`,
+  );
+  const perBox = new Map();
+  for (const p of placed) perBox.set(p.box, (perBox.get(p.box) ?? 0) + 1);
+  const biggest = Math.max(0, ...perBox.values());
+  need(biggest >= EXTREME_BOX_COUNT, `沒有任何一站開著 ${EXTREME_BOX_COUNT} 筆以上（極端：一站很多筆；最多的一站 ${biggest} 筆）`);
+}
+
 // pipeline-standing 的預覽情境：門檻放在 seed/standing.json，這裡不寫死。
 {
   let standing = {};
