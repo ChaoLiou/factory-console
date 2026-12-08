@@ -97,10 +97,13 @@ describe("版面與頂端一條（R1.1、R1.2、R1.6）", () => {
     expect(main.querySelector('nav[aria-label="主導覽"]')).toBeNull();
   });
 
-  it("沒有憑證時，頂端有 repo 與「沒有憑證，按鈕不會送出」，不在內容區", async () => {
+  it("沒有憑證時，頂端有 repo 與紅點，點開浮層有「沒有憑證，按鈕不會送出」，不在內容區", async () => {
     await render(info);
     const bar = document.querySelector("header.top-bar")!;
     expect(bar.textContent).toContain("seed/example");
+    expect(bar.querySelector(".repo-chip-dot")).not.toBeNull();
+    expect(bar.textContent).not.toContain("沒有憑證，按鈕不會送出");
+    await act(async () => bar.querySelector<HTMLButtonElement>(".repo-chip-button")!.click());
     expect(bar.textContent).toContain("沒有憑證，按鈕不會送出");
     expect(document.querySelector("main")!.textContent).not.toContain("沒有憑證");
   });
