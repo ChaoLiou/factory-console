@@ -119,7 +119,7 @@ describe("planLan", () => {
     const out: string[] = [];
     const lan = planLan({ lan: true, interfaces: priv, print: (s) => out.push(s) })!;
     expect(lan.address).toBe("192.168.1.9");
-    expect(out.join("\n")).toContain(lan.pairing.currentCode()!);
+    expect(out.join("\n")).toContain(lan.pairing!.currentCode()!);
   });
   it("pairing 為真：照舊建配對", () => {
     const lan = planLan({ lan: true, pairing: true, interfaces: priv, print: () => {} })!;
