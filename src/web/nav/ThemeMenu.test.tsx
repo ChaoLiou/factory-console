@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { COLOR_SCHEME_KEY } from "../colorScheme.ts";
@@ -72,6 +74,23 @@ describe("ThemeMenu", () => {
       expect(i.querySelector("svg[aria-hidden='true']")).not.toBeNull();
     }
     expect(host.querySelector("select")).toBeNull();
+  });
+
+  it("亮、暗、跟著系統各是不同的圖示庫 svg；ThemeMenu.tsx 沒有手寫 <svg", async () => {
+    await render();
+    await open();
+    const shapes = items().map((i) => i.querySelector("svg.tabler-icon")?.getAttribute("class") ?? "");
+    for (const s of shapes) expect(s).not.toBe("");
+    expect(new Set(shapes).size).toBe(3);
+    const btn = (): string => trigger().querySelector("svg.tabler-icon")?.getAttribute("class") ?? "";
+    expect(btn()).toBe(shapes[2]);
+    await act(async () => items()[0]!.click());
+    expect(btn()).toBe(shapes[0]);
+    await open();
+    await act(async () => items()[1]!.click());
+    expect(btn()).toBe(shapes[1]);
+    expect(trigger().getAttribute("aria-label")).toBe("色彩");
+    expect(readFileSync(join(import.meta.dirname, "ThemeMenu.tsx"), "utf8")).not.toContain("<svg");
   });
 
   it("點按鈕展開三個選項；目前值（預設 auto）aria-checked 為 true，其他 false", async () => {

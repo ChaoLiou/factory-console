@@ -51,13 +51,13 @@
   - _Requirements: 3.1, 5.1, 5.4_
   - _Boundary: 產線圖框_
 
-- [ ] 3. 主題選單與任務狀態圖示
-- [ ] 3.1 主題選單
+- [x] 3. 主題選單與任務狀態圖示
+- [x] 3.1 主題選單
   - `ThemeMenu.tsx` 的 `Icon` 改用 `ThemeLight`、`ThemeDark`、`ThemeAuto`
   - 可觀察完成狀態：測試切到亮、暗、跟著系統，按鈕裡各是不同的 `svg.tabler-icon`；按鈕 `aria-label` 仍是「色彩」，三個選項的 `aria-label` 仍是「亮」「暗」「跟著系統」；`ThemeMenu.tsx` 沒有 `<svg`
   - _Requirements: 2.1, 2.2_
   - _Boundary: 主題選單與任務狀態圖示_
-- [ ] 3.2 任務狀態圖示
+- [x] 3.2 任務狀態圖示
   - `StateIcon.tsx` 的 `LOOK` 去掉 `path`、`stroke`，改放圖示元件
   - 可觀察完成狀態：三種狀態各渲染出不同的圖示；`compact` 時 `aria-label` 是「進行中」「待決定」「待派工」，不 `compact` 時旁邊有同樣的字；`StateIcon.tsx` 沒有 `<svg`、`<path`
   - 可觀察完成狀態：從尚未換完清單拿掉 `ThemeMenu.tsx`、`StateIcon.tsx`

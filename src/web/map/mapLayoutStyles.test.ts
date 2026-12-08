@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FLASH_COUNT, FLASH_EACH_MS, FLASH_MS } from "./useMoveFlash.ts";
 
 // 註解先去掉，不然它會被當成下一條規則的選擇器。
 const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -77,6 +78,40 @@ describe("產線圖的寬度與展開", () => {
     expect(block(".map-box[data-resting]")).toContain("grid-column");
     expect(block(".map-box[data-resting]")).toMatch(/var\(--col\)/);
     expect(block(".map-box[data-resting]")).toMatch(/span var\(--span\)/);
+  });
+});
+
+describe("換框的卡片閃", () => {
+  it(".map-card.flash 只動底色與外圈，不含會影響版面的屬性", () => {
+    const flash = block(".map-card.flash") + block("map-card-flash") + (/@keyframes map-card-flash\s*\{[\s\S]*?\n\}/.exec(css)?.[0] ?? "");
+    expect(flash).toMatch(/animation:/);
+    expect(flash).toMatch(/background-color:/);
+    expect(flash).toMatch(/box-shadow:/);
+    for (const prop of ["transform", "margin", "padding", "width", "height", "border-width"]) {
+      expect(flash, prop).not.toMatch(new RegExp(`(^|[\\s;{])${prop}\\s*:`));
+    }
+  });
+
+  it("次數乘每次秒數等於 hook 的 FLASH_MS", () => {
+    const m = /animation:\s*map-card-flash\s+([\d.]+)s\s+\S+\s+(\d+);/.exec(block(".map-card.flash"));
+    expect(m, "animation 宣告").not.toBeNull();
+    expect(Math.round(Number(m![1]) * 1000)).toBe(FLASH_EACH_MS);
+    expect(Number(m![2])).toBe(FLASH_COUNT);
+    expect(Math.round(Number(m![1]) * 1000 * Number(m![2]))).toBe(FLASH_MS);
+  });
+
+  it("prefers-reduced-motion 裡 animation 是 none，改靜態外圈", () => {
+    const m = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.map-card\.flash\s*\{([^}]*)\}/.exec(css);
+    expect(m, "reduced-motion 區塊").not.toBeNull();
+    expect(m![1]).toMatch(/animation:\s*none;/);
+    expect(m![1]).toMatch(/box-shadow:/);
+  });
+
+  it("淺色與深色主題都有閃的顏色", () => {
+    expect(block(":root")).toMatch(/--flash-bg:/);
+    expect(block(":root")).toMatch(/--flash-ring:/);
+    expect(block(':root[data-mantine-color-scheme="dark"]')).toMatch(/--flash-bg:/);
+    expect(block(':root[data-mantine-color-scheme="dark"]')).toMatch(/--flash-ring:/);
   });
 });
 

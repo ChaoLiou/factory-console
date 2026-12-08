@@ -3,8 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Console, Task } from "../shared/model.ts";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Box, Console, Task } from "../shared/model.ts";
 import { compareSeverity } from "../shared/severity.ts";
 import { createApp } from "../server/app.ts";
 import { loadDispatchTable } from "../server/line/table.ts";
@@ -14,7 +15,9 @@ import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
 import { CELLS, weightOf } from "./map/layout.ts";
+import { resetLastSeen, visibleNumbers } from "./map/moves.ts";
 import { bandIsEmpty, PipelineMap } from "./map/PipelineMap.tsx";
+import { FLASH_MS } from "./map/useMoveFlash.ts";
 import { Providers } from "./Providers.tsx";
 import { loadRelations } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
@@ -643,5 +646,149 @@ describe("任務內文不執行", () => {
     // 原始 HTML 只會變成跳脫過的文字，不會變成有 src 的元素。
     expect(html).not.toMatch(/src="https?:/);
     expect(html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("換框的卡片閃", () => {
+  beforeEach(() => resetLastSeen());
+
+  const moveTo = (ts: Task[], moves: Array<[number, Box]>): Task[] =>
+    ts.map((t) => {
+      const m = moves.find(([n]) => n === t.number);
+      return m === undefined ? t : { ...t, place: { ...t.place!, box: m[1] } };
+    });
+
+  // 從 seed 找 count 筆換框之後仍畫在框裡的移動（編號從 seed 算，不寫死）。
+  function visibleMoves(count: number): Array<[number, Box]> {
+    const picked: Array<[number, Box]> = [];
+    for (const t of open) {
+      for (const c of CELLS) {
+        if (c.cap === 0 || c.box === t.place!.box) continue;
+        const trial = [...picked, [t.number, c.box] as [number, Box]];
+        if (visibleNumbers(moveTo(tasks, trial)).has(t.number) && trial.every(([n]) => visibleNumbers(moveTo(tasks, trial)).has(n))) {
+          picked.push([t.number, c.box]);
+          break;
+        }
+      }
+      if (picked.length === count) return picked;
+    }
+    throw new Error(`seed 找不到 ${count} 筆看得到的換框`);
+  }
+
+  // 換框但畫不出來（排在「＋N 筆」之後，或那一框 cap 是 0）。
+  function hiddenMove(): [number, Box] {
+    for (const t of open) {
+      for (const c of CELLS) {
+        if (c.box === t.place!.box) continue;
+        if (!visibleNumbers(moveTo(tasks, [[t.number, c.box]])).has(t.number)) return [t.number, c.box];
+      }
+    }
+    throw new Error("seed 找不到畫不出來的換框");
+  }
+
+  async function mountFlash(ts: Task[]): Promise<{ host: HTMLElement; root: Root; render: (ts: Task[], now?: string) => Promise<void> }> {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createTestRoot(host);
+    const render = async (next: Task[], now: string = info.now): Promise<void> => {
+      await act(async () => {
+        root.render(
+          <Providers>
+            <PipelineMap tasks={next} now={now} onPick={() => {}} />
+          </Providers>,
+        );
+      });
+    };
+    await render(ts);
+    return { host, root, render };
+  }
+  const flashed = (host: HTMLElement): number[] =>
+    [...host.querySelectorAll<HTMLAnchorElement>("[data-flash]")]
+      .map((a) => Number(a.getAttribute("href")!.slice("#/task/".length)))
+      .sort((a, b) => a - b);
+
+  it("第一次掛上沒有任何卡片閃", async () => {
+    const { host } = await mountFlash(tasks);
+    expect(flashed(host)).toEqual([]);
+  });
+
+  it("一筆換框，只有那一張帶 data-flash 與 class flash", async () => {
+    const [m] = visibleMoves(1) as [[number, Box]];
+    const { host, render } = await mountFlash(tasks);
+    await render(moveTo(tasks, [m]));
+    expect(flashed(host)).toEqual([m[0]]);
+    expect(host.querySelector(`[data-flash]`)!.classList.contains("flash")).toBe(true);
+  });
+
+  it("同次三筆換框，三張各自帶；1800 毫秒後都不帶", async () => {
+    const ms = visibleMoves(3);
+    const { host, render } = await mountFlash(tasks);
+    vi.useFakeTimers();
+    try {
+      await render(moveTo(tasks, ms));
+      expect(flashed(host)).toEqual(ms.map(([n]) => n).sort((a, b) => a - b));
+      await act(async () => {
+        vi.advanceTimersByTime(FLASH_MS - 1);
+      });
+      expect(flashed(host)).toHaveLength(3);
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(flashed(host)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("換框但落在「＋N 筆」之後或 cap 是 0，沒有任何卡片帶", async () => {
+    const m = hiddenMove();
+    const { host, render } = await mountFlash(tasks);
+    await render(moveTo(tasks, [m]));
+    expect(flashed(host)).toEqual([]);
+  });
+
+  it("卸載再掛上，期間換框的那一筆帶", async () => {
+    const [m] = visibleMoves(1) as [[number, Box]];
+    const first = await mountFlash(tasks);
+    await act(async () => first.root.unmount());
+    const second = await mountFlash(moveTo(tasks, [m]));
+    expect(flashed(second.host)).toEqual([m[0]]);
+  });
+
+  it("now 變而 tasks 同一份，不重閃", async () => {
+    const [m] = visibleMoves(1) as [[number, Box]];
+    const moved = moveTo(tasks, [m]);
+    const { host, render } = await mountFlash(tasks);
+    vi.useFakeTimers();
+    try {
+      await render(moved);
+      await act(async () => {
+        vi.advanceTimersByTime(FLASH_MS);
+      });
+      expect(flashed(host)).toEqual([]);
+      await render(moved, "2099-01-01T00:00:00Z");
+      expect(flashed(host)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("不寫任何瀏覽器儲存，也不多送請求", async () => {
+    const ms = visibleMoves(3);
+    const local = vi.spyOn(Storage.prototype, "setItem");
+    const cookie = vi.spyOn(document, "cookie", "set");
+    try {
+      const { render } = await mountFlash(tasks);
+      const fetchMock = vi.mocked(globalThis.fetch);
+      fetchMock.mockClear();
+      await render(moveTo(tasks, ms));
+      expect(local).toHaveBeenCalledTimes(0);
+      expect(cookie).toHaveBeenCalledTimes(0);
+      expect(fetchMock).toHaveBeenCalledTimes(0);
+    } finally {
+      local.mockRestore();
+      cookie.mockRestore();
+    }
   });
 });

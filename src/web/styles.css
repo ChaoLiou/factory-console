@@ -221,9 +221,14 @@
   --age-gray-fg: #495057;
   /* 首頁「有資料沒讀到」標示的警告色。不用紅色，紅色留給整個畫面停住的失敗。 */
   --warn: #b35900;
+  /* 換框的卡片閃的顏色：底色與外圈。 */
+  --flash-bg: #ffe8a3;
+  --flash-ring: #e67700;
 }
 :root[data-mantine-color-scheme="dark"] {
   --warn: #d29922;
+  --flash-bg: #5c4300;
+  --flash-ring: #ffa94d;
   --line-visited: #51cf66;
   --line-current: #4dabf7;
   --line-unvisited: #2c2e33;
@@ -1121,6 +1126,17 @@
   border-left-style: dashed;
   border-left-color: var(--sev-sub);
 }
+/* 換框的卡片閃。0.6 秒 × 3 次 = 1800 毫秒，與 useMoveFlash.ts 的 FLASH_MS 同一個常數來源（樣式測試比對）。
+   只動底色與外圈，不動大小與位置。 */
+.map-card.flash {
+  animation: map-card-flash 0.6s ease-in-out 3;
+}
+@keyframes map-card-flash {
+  50% {
+    background-color: var(--flash-bg);
+    box-shadow: 0 0 0 3px var(--flash-ring);
+  }
+}
 .mc-head {
   display: flex;
   align-items: center;
@@ -1734,6 +1750,13 @@ svg.tabler-icon {
 @media (prefers-reduced-motion: reduce) {
   .loading-screen .tip .count > i {
     animation: none;
+  }
+}
+/* 換框的卡片：減少動態時不播動畫，改靜態外圈（仍由 1800 毫秒的計時器拿掉 class）。 */
+@media (prefers-reduced-motion: reduce) {
+  .map-card.flash {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--flash-ring);
   }
 }
 .tip code,
