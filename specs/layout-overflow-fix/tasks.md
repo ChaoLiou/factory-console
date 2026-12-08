@@ -53,15 +53,15 @@
   - _Requirements: 3.3, 3.4, 4.4, 4.5, 8.1_
   - _Boundary: 決定頁版面_
 
-- [ ] 5. Markdown 顯示
-- [ ] 5.1 風險說明走 `Text`
+- [x] 5. Markdown 顯示
+- [x] 5.1 風險說明走 `Text`
   - `DecidePage.tsx` 的 `<pre className="risk-note-body">` 換成 `Text`，傳 `pull`
   - 更新 `DecidePage.test.tsx`
   - 可觀察完成狀態：風險說明含 `## 風險說明`、`### 1.` 的資料渲染成標題元素，文字裡不再出現 `##`；`<script>` 與外部圖片仍不進 DOM；長字不超出所在欄，程式碼區塊在框內捲動；`npm test` 全過
   - 驗證站證據：`#/decide/110` 的風險說明截圖
   - _Requirements: 5.1, 5.4, 5.5_
   - _Boundary: Markdown 顯示_
-- [ ] 5.2 規格內容預設顯示排版，可切到編輯
+- [x] 5.2 規格內容預設顯示排版，可切到編輯
   - `SpecPage.tsx`：三份文件預設用 `Text` 顯示，加「編輯」切到 `SpecEditor`
   - 可觀察完成狀態：`#/specs/alpha` 預設顯示排版後的標題與清單，沒有灰底等寬字塊；點「編輯」出現 `textarea`，內容與原檔逐字相同；存檔送出的 `content` 與 `sha` 跟修改前一致；`npm test` 全過
   - 驗證站證據：`#/specs/alpha` 排版與編輯兩張截圖
