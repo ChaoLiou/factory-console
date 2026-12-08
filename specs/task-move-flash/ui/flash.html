@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>任務換框閃爍 — 草圖</title>
+<style>
+  body { font: 14px/1.5 sans-serif; margin: 16px; background: #f6f7f9; color: #222; }
+  .bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  button { padding: 6px 10px; cursor: pointer; }
+  .grid { display: flex; gap: 8px; }
+  .box { flex: 1; min-width: 120px; background: #fff; border: 1px solid #ccd; border-radius: 6px; padding: 8px; min-height: 140px; }
+  .box h3 { margin: 0 0 6px; font-size: 13px; }
+  .card { border-left: 4px solid #8a8; background: #fafafa; padding: 4px 6px; margin-bottom: 6px; border-radius: 3px; font-size: 12px; overflow-wrap: anywhere; }
+  .card.flash { animation: flash 0.6s ease-in-out 3; }
+  @keyframes flash {
+    0%, 100% { background: #fafafa; box-shadow: none; }
+    50% { background: #fff3a8; box-shadow: 0 0 0 3px #f5a623; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.flash { animation: none; background: #fff3a8; box-shadow: 0 0 0 3px #f5a623; }
+  }
+  .note { margin-top: 12px; font-size: 12px; color: #555; }
+  .page { display: none; }
+  .page.on { display: block; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button data-act="move">① 在產線頁：#12 從 實作 移到 審查</button>
+  <button data-act="many">② 一次移 3 筆（含長標題）</button>
+  <button data-act="away">③ 去已完成頁</button>
+  <button data-act="moveaway">④ 在別頁時 #14 移到 驗證</button>
+  <button data-act="back">⑤ 回產線頁</button>
+  <button data-act="reset">重設</button>
+</div>
+<div id="home" class="page on"><div class="grid" id="grid"></div></div>
+<div id="done" class="page"><p>（已完成頁。這裡不閃。）</p></div>
+<p class="note">閃法：卡片底色與外圈在黃橘與原色之間來回 3 次，共約 1.8 秒，然後恢復。系統設定「減少動態」時不閃，改成靜態黃橘外圈，停 1.8 秒後消失。第一次打開頁面時不閃。</p>
+<script>
+const BOXES = ["入口", "分辨", "規格", "實作", "審查", "驗證"];
+const init = () => ({ 11: "入口", 12: "實作", 13: "實作", 14: "審查", 15: "規格", 16: "分辨",
+  17: "實作", 18: "實作", 19: "實作" });
+const LONG = "這是一筆標題非常非常長的任務，用來確認卡片閃的時候文字不會被切掉也不會把版面撐開 " .repeat(2);
+let place = init();
+let seen = null; // 上次看到的位置，只放記憶體
+const titles = n => (n === 18 ? LONG : "任務 #" + n);
+function render(flashSet) {
+  const g = document.getElementById("grid"); g.innerHTML = "";
+  for (const b of BOXES) {
+    const d = document.createElement("div"); d.className = "box";
+    d.innerHTML = "<h3>" + b + "</h3>";
+    for (const n of Object.keys(place).filter(n => place[n] === b)) {
+      const c = document.createElement("div");
+      c.className = "card" + (flashSet.has(+n) ? " flash" : "");
+      c.textContent = "#" + n + " " + titles(+n);
+      d.appendChild(c);
+    }
+    g.appendChild(d);
+  }
+}
+function showHome() {
+  const moved = new Set();
+  if (seen) for (const n in place) if (seen[n] && seen[n] !== place[n]) moved.add(+n);
+  seen = { ...place };
+  render(moved);
+}
+function show(id) { for (const p of ["home", "done"]) document.getElementById(p).classList.toggle("on", p === id); }
+const onHome = () => document.getElementById("home").classList.contains("on");
+const act = {
+  move() { place[12] = "審查"; if (onHome()) showHome(); },
+  many() { place[17] = "驗證"; place[18] = "驗證"; place[19] = "審查"; if (onHome()) showHome(); },
+  away() { show("done"); },
+  moveaway() { place[14] = "驗證"; if (onHome()) showHome(); },
+  back() { show("home"); showHome(); },
+  reset() { place = init(); seen = null; show("home"); showHome(); },
+};
+document.querySelectorAll("button").forEach(b => b.onclick = () => act[b.dataset.act]());
+showHome();
+</script>
+</body>
+</html>
