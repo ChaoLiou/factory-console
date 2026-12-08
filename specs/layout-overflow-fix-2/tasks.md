@@ -23,8 +23,9 @@
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
   - _Boundary: 決定頁右欄按鈕_
 
-- [ ] 3. 產線頁關卡卡片
-- [ ] 3.1 標題兩行、標籤不超出
+- 不做 3. 產線頁關卡卡片
+  - 廠主決定先不做（#332 換成 `fac-wont-do`，廠主在 Claude Code 對話裡回答，2026-12-08，原話：「好 好」）。產線圖要改版，另開成 #334，已上線。以下內容保留當紀錄，沒有實作。
+- 不做 3.1 標題兩行、標籤不超出
   - `styles.css`：`.map-box .task-title` 設 `flex: 1 1 100%`、`white-space: normal`、兩行截斷；圖示 `order` 改 2；`.map-box .age-badge` 設 `flex: 0 1 auto`、`min-width: 0`、`max-width: 100%`、`white-space: normal`、`overflow-wrap: anywhere`
   - 不改 `.map-grid` 的欄數與卡片寬度
   - 更新樣式規則測試
