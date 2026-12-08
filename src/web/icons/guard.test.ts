@@ -13,15 +13,6 @@ export const PENDING = [
   // 第 3 塊 主題選單與任務狀態圖示
   "nav/ThemeMenu.tsx",
   "state/StateIcon.tsx",
-  // 第 4 塊 等級與警示
-  "map/MapCard.tsx",
-  "severity/SeverityBadge.tsx",
-  "standing/StatusRow.tsx",
-  "load/LoadGapBanner.tsx",
-  "poll/UpdatedAt.tsx",
-  "gate/GateContainerAlert.tsx",
-  "related/RelatedCard.tsx",
-  "related/RelatedColumn.tsx",
   // 第 5 塊 狀態與方向
   "line/TraceCard.tsx",
   "detail/ContainerCard.tsx",
