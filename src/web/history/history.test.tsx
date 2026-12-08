@@ -129,7 +129,7 @@ async function pick(host: HTMLElement, value: string): Promise<void> {
   });
 }
 
-describe("脈絡表與來龍去脈欄", () => {
+describe("脈絡表與時間線欄", () => {
   it("每條脈絡一個 details，初始只有最新的一條 open", async () => {
     const host = await mount();
     const all = detailsList(host);
@@ -139,11 +139,11 @@ describe("脈絡表與來龍去脈欄", () => {
     expect(all[0]!.querySelector('a[href="#/task/40"]')).not.toBeNull();
   });
 
-  it("標題列：幾張主單、幾張子單、日期範圍（UTC 日期）", async () => {
+  it("標題列：幾筆主任務、幾筆子任務、日期範圍（UTC 日期）", async () => {
     const host = await mount();
     const s = detailsOf(host, 10).querySelector("summary")!.textContent!;
-    expect(s).toContain("2 張主單");
-    expect(s).toContain("2 張子單");
+    expect(s).toContain("2 筆主任務");
+    expect(s).toContain("2 筆子任務");
     expect(s).toContain("2026-03-03");
     expect(s).toContain("2026-03-08");
   });
@@ -171,7 +171,10 @@ describe("脈絡表與來龍去脈欄", () => {
       );
     });
     const s = host.querySelector("summary")!.textContent!;
-    expect(s).toContain("0 張主單");
+    expect(s).toContain("0 筆主任務");
+    expect(s).toContain("0 筆子任務");
+    expect(s).not.toContain("張主單");
+    expect(s).not.toContain("張子單");
     expect(s).not.toContain("undefined");
     expect(s).not.toContain("#");
   });
@@ -182,7 +185,7 @@ describe("脈絡表與來龍去脈欄", () => {
     expect(detailsList(host)[0]!.querySelector("summary")!.textContent).toContain("—");
   });
 
-  it("點另一條的 summary：它的 open 切換，來龍去脈欄換成那一條", async () => {
+  it("點另一條的 summary：它的 open 切換，時間線欄換成那一條", async () => {
     const host = await mount();
     const a = detailsOf(host, 10);
     expect(a.open).toBe(false);
@@ -220,21 +223,21 @@ describe("脈絡表與來龍去脈欄", () => {
     }
   });
 
-  it("子單縮排；沒有子單的主單沒有縮排與「張子單」", async () => {
+  it("子單縮排；沒有子單的主單沒有縮排與「筆子任務」", async () => {
     const host = await mount();
     expect(detailsOf(host, 10).querySelectorAll(".history-child")).toHaveLength(2);
     const b = detailsOf(host, 30);
     expect(b.querySelector(".history-child")).toBeNull();
     const row = b.querySelector("tbody tr")!;
-    expect(row.textContent).not.toContain("張子單");
+    expect(row.textContent).not.toContain("筆子任務");
   });
 
-  it("脈絡表不畫「衍生自」標記，欄位位置留著；起點的子單標「主單 #P 還開著」", async () => {
+  it("脈絡表不畫「來自」標記，欄位位置留著；起點的子任務標「主任務 #P 還開著」", async () => {
     const host = await mount();
-    expect(host.querySelector(".history-threads")!.textContent).not.toContain("衍生自");
+    expect(host.querySelector(".history-threads")!.textContent).not.toContain("來自");
     expect(host.querySelector(".history-threads")!.textContent).not.toContain("不在這一頁");
     expect(detailsOf(host, 10).querySelector("tbody tr .history-derived")).not.toBeNull();
-    expect(detailsOf(host, 51).textContent).toContain("主單 #50 還開著");
+    expect(detailsOf(host, 51).textContent).toContain("主任務 #50 還開著");
   });
 
   it("為什麼：固定句型，只含編號與標題，內文的字不出現在畫面", async () => {
@@ -242,15 +245,15 @@ describe("脈絡表與來龍去脈欄", () => {
     await click(detailsOf(host, 10).querySelector("summary")!);
     const t = aside(host).textContent!;
     expect(t).toContain("起點");
-    expect(t).toContain("衍生自 #10（範例：任務 10）");
+    expect(t).toContain("來自 #10（範例：任務 10）");
     expect(host.textContent).not.toContain("SECRET");
     expect(host.textContent).not.toContain(SECRET);
     // 來源不在這一頁那條
     await click(detailsOf(host, 40).querySelector("summary")!);
-    expect(aside(host).textContent).toContain("衍生自 #99，不在這一頁");
+    expect(aside(host).textContent).toContain("來自 #99，不在這一頁");
   });
 
-  it("來龍去脈欄依關閉時間舊到新列主單", async () => {
+  it("時間線欄依關閉時間舊到新列主單", async () => {
     const host = await mount();
     await click(detailsOf(host, 10).querySelector("summary")!);
     const nums = [...aside(host).querySelectorAll("a")].map((a) => a.textContent);
@@ -303,7 +306,7 @@ describe("脈絡表與來龍去脈欄", () => {
     expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
       "近 30 天還沒有資料",
       "只看重大還沒有資料",
-      "有回頭的還沒有資料",
+      "退回過還沒有資料",
     ]);
   });
 });
@@ -312,20 +315,20 @@ describe("版面：標題列、篩選列、脈絡表、右欄", () => {
   it("四塊都在：標題列與搜尋、篩選列、脈絡表、右欄", async () => {
     const host = await mount();
     expect(host.querySelector("h1")!.textContent).toBe("已完成");
-    expect(host.querySelector(".history-head")!.textContent).toContain("8 筆，串成 5 條脈絡");
+    expect(host.querySelector(".history-head")!.textContent).toContain("8 筆，5 條任務串");
     expect(host.querySelector(".history-head input[type=search]")).not.toBeNull();
     expect(host.querySelector(".history-filters")).not.toBeNull();
     expect(host.querySelector(".history-threads table")).not.toBeNull();
-    expect(aside(host).getAttribute("aria-label")).toBe("來龍去脈");
+    expect(aside(host).getAttribute("aria-label")).toBe("時間線");
   });
 
-  it("脈絡表欄：任務、類型、路線、PR、關閉", async () => {
+  it("脈絡表欄：任務、類型、經過、PR、關閉", async () => {
     const host = await mount();
     const ths = [...detailsOf(host, 10).querySelectorAll("th")].map((th) => th.textContent);
-    expect(ths).toEqual(["任務", "類型", "路線", "PR", "關閉"]);
+    expect(ths).toEqual(["任務", "類型", "經過", "PR", "關閉"]);
   });
 
-  it("路線與 PR 取自 line 與 pulls；回頭次數取自表外的邊；對不到寫「還沒有資料」", async () => {
+  it("經過與 PR 取自 line 與 pulls；回頭次數取自表外的邊；對不到寫「還沒有資料」", async () => {
     const withLine = {
       ...task(10, { day: 5 }),
       line: {
@@ -412,10 +415,29 @@ describe("搜尋與類型篩選", () => {
   it("下拉：全部加四個類型", async () => {
     const host = await mount();
     const opts = [...host.querySelectorAll("select option")].map((o) => o.textContent);
-    expect(opts).toEqual(["全部", "feature", "bug", "copy", "chore"]);
+    expect(opts).toEqual(["全部", "功能", "修錯", "文案", "雜務"]);
   });
 
-  it("沒有命中：一行字，沒有 table，來龍去脈欄也是", async () => {
+  it("選「功能」之後，篩選用的值仍是 feature，選項值沒換字", async () => {
+    const host = await mount();
+    const select = host.querySelector<HTMLSelectElement>("select")!;
+    expect([...select.options].map((o) => o.value)).toEqual(["", "feature", "bug", "copy", "chore"]);
+    const feature = [...select.options].find((o) => o.textContent === "功能")!;
+    await pick(host, feature.value);
+    expect(select.value).toBe("feature");
+    expect(detailsList(host).length).toBeGreaterThan(0);
+    expect(host.querySelector('a[href="#/task/30"]')).not.toBeNull();
+    expect(host.querySelector('a[href="#/task/60"]')).toBeNull();
+  });
+
+  it("表格的類型欄顯示中文，不顯示英文值", async () => {
+    const host = await mount();
+    const t = host.querySelector(".history-threads")!.textContent!;
+    expect(t).toContain("修錯");
+    expect(t).not.toMatch(/\b(feature|bug|copy|chore)\b/);
+  });
+
+  it("沒有命中：一行字，沒有 table，時間線欄也是", async () => {
     const host = await mount();
     await type(host, "zzzz不存在");
     expect(host.textContent).toContain("沒有符合的已完成任務");
@@ -423,7 +445,7 @@ describe("搜尋與類型篩選", () => {
     expect(aside(host).textContent).toContain("沒有符合的已完成任務");
   });
 
-  it("被選的脈絡被篩掉：來龍去脈欄改畫篩出來的第一條，完整的那條", async () => {
+  it("被選的脈絡被篩掉：時間線欄改畫篩出來的第一條，完整的那條", async () => {
     const host = await mount();
     expect(aside(host).textContent).toContain("#40");
     await type(host, "缺值");

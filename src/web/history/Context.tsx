@@ -5,9 +5,9 @@ import type { HistoryEntry, Thread } from "./threads.ts";
 // 每一列「為什麼」只由編號與標題組出來，不放任何內文的字。
 function why(e: HistoryEntry, titles: Map<number, string>): string {
   if (e.derived_from === null) return "起點";
-  if (e.cut) return `衍生自 #${e.derived_from}，但形成環，在這裡斷開`;
-  if (!e.derived_here) return `衍生自 #${e.derived_from}，不在這一頁`;
-  return `衍生自 #${e.derived_from}（${titles.get(e.derived_from) ?? ""}）`;
+  if (e.cut) return `來自 #${e.derived_from}，但形成環，在這裡斷開`;
+  if (!e.derived_here) return `來自 #${e.derived_from}，不在這一頁`;
+  return `來自 #${e.derived_from}（${titles.get(e.derived_from) ?? ""}）`;
 }
 
 const timeOf = (e: HistoryEntry): number => {
