@@ -8,19 +8,19 @@
 
 每一塊合併之後，`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 都要過。
 
-- [ ] 1. 路由與清單模型
-- [ ] 1.1 路由加 `decide`
+- [x] 1. 路由與清單模型
+- [x] 1.1 路由加 `decide`
   - `src/web/route.ts` 加 `decide` 路由，網址 `#/decide/<編號>`；`src/web/load/pageNeeds.ts` 的 `decide` 要 `specs`、`traces`、`relations`
   - `App` 在決定頁畫塊 3 之前，先把 `decide` 畫成同一筆的現有任務詳細頁
   - 可觀察完成狀態：測試顯示 `#/decide/12` 解析成 `{ page: "decide", number: 12, raw: "12" }`；`#/decide/abc`、`#/decide/0`、`#/decide/` 與壞的百分比編碼都解析成 `number: null` 並保留 `raw`；`#/decide/12` 在 `App` 裡畫出 #12 的詳細頁，沒有拋錯
   - _Requirements: 3.1_
   - _Boundary: 路由與清單模型_
-- [ ] 1.2 決定清單與前後筆
+- [x] 1.2 決定清單與前後筆
   - 新增 `src/web/decide/queue.ts`：`decisionQueue`、`neighbours`、`oldestWaiting`、`navCount`
   - 可觀察完成狀態：測試顯示 `decisionQueue` 的順序與右欄清單用的 `waitingTasks` 加 `sortInBox` 完全相同；`neighbours` 在第一筆時 `prev` 是 `null`、最後一筆時 `next` 是 `null`、只有一筆時兩個都是 `null` 而 `total` 是 1、編號不在清單時 `index`、`prev`、`next` 都是 `null`；`oldestWaiting` 在沒有任務等廠主時回 `null`；`navCount` 對 0 回 `null`、1 回 `"1"`、99 回 `"99"`、100 回 `"99+"`
   - _Requirements: 2.2, 2.3, 2.4, 2.9, 2.10, 3.8, 3.9, 3.10_
   - _Boundary: 路由與清單模型_
-- [ ] 1.3 導覽模型改四格與新麵包屑
+- [x] 1.3 導覽模型改四格與新麵包屑
   - `src/web/nav/navModel.ts` 的 `current` 改成四格（產線、等你決定、已完成、規格），麵包屑改成「產線 / 框 / #編號」
   - 可觀察完成狀態：測試對每個路由顯示 `current`：`home` 是產線、`decide` 是等你決定、`task` 是無、`done` 是已完成、`specs` 與 `spec` 是規格；`decide` 的麵包屑最後一段是「#編號 · 看任務詳細」；任務已關掉或找不到時麵包屑只有「產線 / #編號」；沒有 `place` 時省略框那一段
   - _Requirements: 2.1, 2.5, 2.6, 2.7, 2.11, 2.12, 3.11, 4.5_

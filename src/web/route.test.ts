@@ -12,6 +12,24 @@ describe("已完成頁路由", () => {
   });
 });
 
+describe("決定頁路由", () => {
+  it("#/decide/12 解析成編號 12", () => {
+    expect(parseRoute("#/decide/12")).toEqual({ page: "decide", number: 12, raw: "12" });
+    expect(parseRoute("#/decide/12/")).toEqual({ page: "decide", number: 12, raw: "12" });
+  });
+  it("非正整數、沒有編號、壞的百分比編碼：number 是 null，保留 raw", () => {
+    expect(parseRoute("#/decide/abc")).toEqual({ page: "decide", number: null, raw: "abc" });
+    expect(parseRoute("#/decide/0")).toEqual({ page: "decide", number: null, raw: "0" });
+    expect(parseRoute("#/decide/")).toEqual({ page: "decide", number: null, raw: "" });
+    expect(parseRoute("#/decide")).toEqual({ page: "decide", number: null, raw: "" });
+    expect(parseRoute("#/decide/%E0%A4%A")).toEqual({ page: "decide", number: null, raw: "%E0%A4%A" });
+  });
+  it("#/decideX、#/decide/1/2 不是", () => {
+    expect(parseRoute("#/decideX")).toEqual({ page: "home" });
+    expect(parseRoute("#/decide/1/2")).toEqual({ page: "home" });
+  });
+});
+
 describe("手機路由", () => {
   it("#/m 是手機首頁，尾斜線也是", () => {
     expect(parseRoute("#/m")).toEqual({ page: "m-home" });

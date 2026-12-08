@@ -163,7 +163,8 @@ export function App(): ReactNode {
       </Shell>
     );
   }
-  if (route.page === "task") {
+  // 決定頁（塊 3）還沒有，先畫成同一筆的現有詳細頁。
+  if (route.page === "task" || route.page === "decide") {
     return (
       <Shell info={state.info} route={route} gate={watch.batch}>
         <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
