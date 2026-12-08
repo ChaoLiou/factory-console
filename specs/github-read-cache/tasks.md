@@ -2,8 +2,8 @@
 
 依賴順序：A、B 互不依賴；C 等 A 與 B；D 等 C。每一塊合併之後 `npm test` 與 `npm run build` 都過：A、B 只新增模組，沒有人呼叫；C 才接線；D 才顯示。
 
-- [ ] 1. A 請求層
-- [ ] 1.1 ETag 條件式請求與同一時間同一個請求合併
+- [x] 1. A 請求層
+- [x] 1.1 ETag 條件式請求與同一時間同一個請求合併
   - 新增 `src/server/source/conditional.ts`，匯出 `createConditionalOctokit(inner)`，只處理 GET，鍵是 route 加排序後的全部參數
   - 同一個鍵之前有 `etag` 就帶 `if-none-match`；接住 `status === 304` 的錯誤並回上一次的 `data`；200 且有 `etag` 才存；其他錯誤原樣丟出、不存
   - 同一個鍵還有請求在飛就共用同一個 Promise；完成（成功或失敗）後從表裡拿掉
