@@ -1,7 +1,7 @@
 # 實作任務 — pipeline-map-empty-width
 
-- [ ] 1. 預覽情境
-- [ ] 1.1 `seed-board` 參數與登記
+- [x] 1. 預覽情境
+- [x] 1.1 `seed-board` 參數與登記
   - `src/server/routes/load.ts`：seed 模式才讀 `seed-board`，只認 `empty`、`bottom-empty`。`ready` 與補送的 `tasks` 事件兩處都濾
   - `src/web/load/useLoad.ts` 的 `loadUrl` 只放行那兩個值，與 `seed-fail`、`seed-severity` 並存
   - 改 `.factory/contract.json` 的 `preview.scenarios`，加兩條（名稱、怎麼做、從哪來），照設計 6.1。這一筆任務內文寫明要改它
