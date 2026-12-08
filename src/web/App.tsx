@@ -119,20 +119,20 @@ export function App(): ReactNode {
   if (isMobile) {
     if (rawRoute.page === "m-spec") {
       return (
-        <MobileShell>
+        <MobileShell info={ready?.info ?? null} route={route}>
           <MobileSpec key={rawRoute.name} name={rawRoute.name} tasks={ready?.tasks ?? null} relations={relations} />
         </MobileShell>
       );
     }
     if (rawRoute.page === "m-answer") {
       return (
-        <MobileShell>
+        <MobileShell info={ready?.info ?? null} route={route}>
           <MobileAnswerRoute load={load} number={rawRoute.number} />
         </MobileShell>
       );
     }
     return (
-      <MobileShell>
+      <MobileShell info={ready?.info ?? null} route={route}>
         <MobileHomeRoute load={load} />
       </MobileShell>
     );
