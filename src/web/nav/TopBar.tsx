@@ -1,4 +1,4 @@
-import { Button, SegmentedControl, Title, useMantineColorScheme, type MantineColorScheme } from "@mantine/core";
+import { Button, Title } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import type { Console, Task } from "../../shared/model.ts";
 import { DispatchTrigger, useDispatch } from "../dispatch/DispatchButton.tsx";
@@ -8,25 +8,7 @@ import { MainNav } from "./NavBar.tsx";
 import { navModel } from "./navModel.ts";
 import { Panel, type PanelKind } from "./Panel.tsx";
 import { RepoChip } from "./RepoChip.tsx";
-
-const SCHEMES: { value: MantineColorScheme; label: string }[] = [
-  { value: "light", label: "亮" },
-  { value: "dark", label: "暗" },
-  { value: "auto", label: "跟著系統" },
-];
-
-// 只寫 localStorage（Providers 的 colorSchemeManager），不送事件。
-function ColorSwitch(): ReactNode {
-  const { colorScheme, setColorScheme } = useMantineColorScheme();
-  return (
-    <SegmentedControl
-      aria-label="色彩"
-      data={SCHEMES}
-      value={colorScheme}
-      onChange={(v) => setColorScheme(v as MantineColorScheme)}
-    />
-  );
-}
+import { ThemeMenu } from "./ThemeMenu.tsx";
 
 export interface PollView {
   lastOk: string | null;
@@ -79,7 +61,7 @@ export function TopBar({
           </Button>
         </span>
         <span data-top="color">
-          <ColorSwitch />
+          <ThemeMenu />
         </span>
       </header>
       <Panel kind={open} dispatch={dispatch} />

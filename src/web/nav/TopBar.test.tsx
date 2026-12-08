@@ -126,7 +126,7 @@ describe("2.1 頂端一條", () => {
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
     expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "dispatch", "new-task", "color"]);
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
-    expect(part(host, "color").querySelector("input[type=radio]")).not.toBeNull();
+    expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
     expect(part(host, "title").textContent).toContain("工廠控制台");
     expect(part(host, "repo").textContent).toBe("o/r");
     expect(btn(host, "跑派工")).toHaveLength(1);
@@ -270,16 +270,17 @@ describe("2.1 頂端一條", () => {
 });
 
 describe("2.2 亮暗切換", () => {
-  it("切換在頂端那一條的最後一個控制項，橫排、三個值", async () => {
+  it("切換在頂端那一條的最後一個控制項，是一顆 icon 按鈕，展開後三個值", async () => {
     stubFetch();
     const host = await render();
     const controls = [...bar(host).querySelectorAll<HTMLElement>("a, button, input")];
     const last = controls.at(-1)!;
-    expect(last.tagName).toBe("INPUT");
+    expect(last.getAttribute("aria-label")).toBe("色彩");
     expect(last.closest("[data-top='color']")).not.toBeNull();
-    const radios = [...part(host, "color").querySelectorAll<HTMLInputElement>("input[type=radio]")];
-    expect(radios.map((r) => r.value)).toEqual(["light", "dark", "auto"]);
-    expect(part(host, "color").querySelector('[data-orientation="vertical"]')).toBeNull();
+    expect(part(host, "color").querySelector("input, select")).toBeNull();
+    await act(async () => last.click());
+    const radios = [...part(host, "color").querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual(["亮", "暗", "跟著系統"]);
   });
 
   it("選「暗」：localStorage 的色彩鍵改了，fetch 一次都沒被呼叫", async () => {
@@ -288,10 +289,8 @@ describe("2.2 亮暗切換", () => {
     await act(async () => {});
     f.mockClear();
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBeNull();
-    const dark = part(host, "color").querySelector<HTMLInputElement>('input[value="dark"]')!;
-    await act(async () => {
-      dark.click();
-    });
+    await act(async () => part(host, "color").querySelector<HTMLElement>('button[aria-label="色彩"]')!.click());
+    await act(async () => part(host, "color").querySelector<HTMLElement>('[aria-label="暗"]')!.click());
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBe("dark");
     expect(f).not.toHaveBeenCalled();
   });
