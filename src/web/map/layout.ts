@@ -19,8 +19,8 @@ export interface Cell {
 export const CELLS: readonly Cell[] = [
   { box: "畫面稿", row: "top", cap: 3, owner: true },
   { box: "規格關卡", row: "top", cap: 3, owner: true },
-  { box: "審查關卡", row: "top", cap: 3, owner: true, note: "↩ 可退回實作" },
-  { box: "驗證關卡", row: "top", cap: 3, owner: true, note: "↩ 可退回實作" },
+  { box: "審查關卡", row: "top", cap: 3, owner: true, note: "↩ 退回實作" },
+  { box: "驗證關卡", row: "top", cap: 3, owner: true, note: "↩ 退回實作" },
   { box: "入口", row: "mid", cap: 3, owner: false },
   { box: "分辨", row: "mid", cap: 3, owner: false },
   { box: "規格", row: "mid", cap: 3, owner: false },
@@ -28,7 +28,7 @@ export const CELLS: readonly Cell[] = [
   { box: "審查", row: "mid", cap: 3, owner: false },
   { box: "驗證", row: "mid", cap: 3, owner: false },
   { box: "上線", row: "mid", cap: 3, owner: false },
-  { box: "監控", row: "mid", cap: 3, owner: false, note: "↩ 開新任務" },
+  { box: "監控", row: "mid", cap: 3, owner: false, note: "↩ 新任務" },
   { box: "待補充", row: "bottom", cap: 3, owner: true },
   { box: "待裁決", row: "bottom", cap: 3, owner: true },
   { box: "不處理", row: "bottom", cap: 0, owner: false, note: "任務留著" },
@@ -51,9 +51,9 @@ export const toggleExpanded = (set: ReadonlySet<Box>, box: Box): ReadonlySet<Box
 };
 
 export const BANDS: readonly { row: Row; name: string; sub: string }[] = [
-  { row: "top", name: "等你決定", sub: "關卡：工人做完，停下來等你" },
+  { row: "top", name: "待核准", sub: "關卡：工人做完，停下來等你" },
   { row: "mid", name: "產線", sub: "工人在做" },
-  { row: "bottom", name: "停下來", sub: "等你補話或決定" },
+  { row: "bottom", name: "暫停", sub: "等你補話或決定" },
 ];
 
 export const cellOf = (box: Cell["box"]): Cell => {

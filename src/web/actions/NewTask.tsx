@@ -8,8 +8,8 @@ export function NewTask({ onDone }: { onDone?: () => void }): ReactNode {
   const [body, setBody] = useState("");
   const { pending, error, send } = useSend(onDone);
   return (
-    <section className="new-task" aria-label="開新任務">
-      <h2>開新任務</h2>
+    <section className="new-task" aria-label="新任務">
+      <h2>新任務</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();

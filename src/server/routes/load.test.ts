@@ -1,7 +1,8 @@
 import { join, resolve } from "node:path";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { registerLoadRoutes } from "./load.ts";
+import { BOTTOM_BOXES, registerLoadRoutes } from "./load.ts";
+import { CELLS } from "../../web/map/layout.ts";
 import type { Console, LoadEvent, LoadKey, RelationsResponse, Task } from "../../shared/model.ts";
 import { createApp } from "../app.ts";
 import { loadDispatchTable } from "../line/table.ts";
@@ -669,6 +670,78 @@ describe("GET /api/load：seed-severity（預覽情境：沒有任何重大）",
 
   it("github 模式帶 no-major：不讀這個參數，任務都在", async () => {
     expect(await get("github", "?seed-severity=no-major")).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("GET /api/load：seed-board（預覽情境：產線圖沒有任務）", () => {
+  const lab = (number: number, labels: string[], state: "open" | "closed" = "open"): IssueRef => ({ ...issue(number), labels, state });
+  const tasks = [
+    lab(1, []), // 入口
+    lab(2, ["fac-ready"]), // 中帶
+    lab(3, ["fac-needs-info"]), // 待補充
+    lab(4, ["fac-needs-decision"]), // 待裁決
+    lab(5, ["fac-wont-do"]), // 不處理
+    lab(6, ["fac-evidence"]), // 驗證關卡
+    lab(7, ["fac-wont-do"], "closed"), // 關掉的
+    lab(8, [], "closed"),
+  ];
+  // 補送的 tasks 事件要有：traces 先到，specs 晚到失敗，ready 之前沒有兩類都結束。
+  const get = async (source: "seed" | "github", query: string, late = false): Promise<number[]> => {
+    const app = new Hono();
+    registerLoadRoutes(app, {
+      reader: {
+        ...fakeReader({ tasks }),
+        ...(late
+          ? {
+              listSpecFiles: async () => {
+                await sleep(60);
+                return [];
+              },
+            }
+          : {}),
+      } as ReadSource,
+      line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z" }),
+      source,
+    });
+    const text = await (await app.request(`/api/load${query}`)).text();
+    const evs = text.split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as LoadEvent);
+    const ready = evs.find((e) => e.type === "ready");
+    if (ready?.type !== "ready") throw new Error("沒有 ready");
+    const later = evs.find((e) => e.type === "tasks");
+    if (late && later?.type !== "tasks") throw new Error("沒有補送的 tasks 事件");
+    return (later?.type === "tasks" ? later.tasks : ready.tasks).map((t) => t.number);
+  };
+
+  it("下帶四框與 layout.ts 的 CELLS 裡 row 是 bottom 的框相同", () => {
+    expect([...BOTTOM_BOXES]).toEqual(CELLS.filter((c) => c.row === "bottom").map((c) => c.box));
+  });
+
+  it("empty：開著的任務都拿掉，關掉的仍在", async () => {
+    expect(await get("seed", "?seed-board=empty")).toEqual([7, 8]);
+  });
+
+  it("bottom-empty：待補充、待裁決、不處理、異常的開著任務拿掉，其他都在", async () => {
+    expect(await get("seed", "?seed-board=bottom-empty")).toEqual([1, 2, 6, 7, 8]);
+  });
+
+  it("其他值與空值：任務都在", async () => {
+    for (const q of ["", "?seed-board=", "?seed-board=Empty", "?seed-board=all", "?seed-board=empty,bottom-empty"]) {
+      expect(await get("seed", q)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    }
+  });
+
+  it("github 模式帶 empty：不讀這個參數，任務都在", async () => {
+    expect(await get("github", "?seed-board=empty")).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it("補送的 tasks 事件也是濾過的", async () => {
+    expect(await get("seed", "?seed-board=empty", true)).toEqual([7, 8]);
+    expect(await get("seed", "?seed-board=bottom-empty", true)).toEqual([1, 2, 6, 7, 8]);
+  });
+
+  it("與 seed-severity 並存", async () => {
+    expect(await get("seed", "?seed-severity=no-major&seed-board=empty")).toEqual([7, 8]);
   });
 });
 
