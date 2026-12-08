@@ -519,8 +519,8 @@ describe("一站的資訊（seed 模式）", () => {
     const html = panel(107, "實作");
     expect(html).toContain("#201");
     expect(html).toContain("task/107");
-    expect(html).toContain("開著");
-    expect(html).toContain("跑著");
+    expect(html).toContain("未合併");
+    expect(html).toContain("進行中");
   });
 
   it("動作紀錄是「沒有」時標「沒有動作紀錄」", () => {
