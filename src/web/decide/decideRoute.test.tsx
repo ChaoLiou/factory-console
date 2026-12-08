@@ -62,10 +62,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mountAt(hash: string): Promise<HTMLElement> {
+async function mountAt(hash: string, useTasks: Task[] = tasks): Promise<HTMLElement> {
   window.location.hash = hash;
   const events: LoadEvent[] = [
-    { type: "ready", info, tasks },
+    { type: "ready", info, tasks: useTasks },
     ...(["specs", "traces", "relations"] as const).map((key) => ({ type: "done", key, total: null }) as LoadEvent),
     { type: "relations", body: { status: "ok", relations: {} } },
   ];
@@ -138,5 +138,51 @@ describe("App 的 decide 路由", () => {
     const host = await mountAt("#/decide/abc");
     expect(host.textContent).toContain("找不到 #abc");
     expect(host.querySelector('a[href="#/done"]')).not.toBeNull();
+  });
+});
+
+describe("不帶編號的決定頁", () => {
+  const navHref = (host: HTMLElement): string | null =>
+    [...host.querySelectorAll<HTMLAnchorElement>('nav[aria-label="主導覽"] a')].find((a) => a.textContent?.includes("等你決定"))?.getAttribute("href") ?? null;
+
+  for (const hash of ["#/decide", "#/decide/"]) {
+    it(`${hash}：隊列不空，畫等最久那一筆並換網址，不新增歷史、不打 API`, async () => {
+      window.location.hash = hash;
+      const before = history.length;
+      const host = await mountAt(hash);
+      const href = navHref(host);
+      expect(href).toMatch(/^#\/decide\/\d+$/);
+      expect(host.textContent).not.toContain("找不到 #");
+      expect(host.querySelector(".decision-layout")).not.toBeNull();
+      expect(window.location.hash).toBe(href);
+      const n = href!.slice("#/decide/".length);
+      expect(host.querySelector(`[data-decide="${n}"]`)).not.toBeNull();
+      expect(history.length).toBe(before);
+    });
+  }
+
+  it("隊列是空的：寫現在沒有任務在等你決定，不換網址", async () => {
+    const host = await mountAt("#/decide", []);
+    expect(host.textContent).toContain("現在沒有任務在等你決定");
+    expect(window.location.hash).toBe("#/decide");
+  });
+
+  it("#/decide/99999：寫找不到，不換網址", async () => {
+    const host = await mountAt("#/decide/99999");
+    expect(host.textContent).toContain("找不到 #99999");
+    expect(window.location.hash).toBe("#/decide/99999");
+  });
+
+  it("#/decide/abc：寫找不到，不換網址", async () => {
+    const host = await mountAt("#/decide/abc");
+    expect(host.textContent).toContain("找不到 #abc");
+    expect(window.location.hash).toBe("#/decide/abc");
+  });
+
+  it("編號對但不在等：寫現在不在等你決定，不換網址", async () => {
+    const t = tasks.find((x) => x.state === "open" && x.place?.state !== "waiting")!;
+    const host = await mountAt(`#/decide/${t.number}`);
+    expect(host.textContent).toContain(`#${t.number} 現在不在等你決定`);
+    expect(window.location.hash).toBe(`#/decide/${t.number}`);
   });
 });

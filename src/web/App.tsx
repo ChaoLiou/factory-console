@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Task } from "../shared/model.ts";
 import { DecidePage } from "./decide/DecidePage.tsx";
+import { oldestWaiting } from "./decide/queue.ts";
 import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
@@ -54,16 +55,24 @@ function DecideRoute(props: {
   relations: RelationsState;
   repo: string;
 }): ReactNode {
-  const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
+  // 網址不帶編號而且有任務在等：用等最久那一筆（導覽列連的同一筆），並把網址換成帶編號的。
+  const oldest = props.raw === "" ? oldestWaiting(props.tasks) : null;
+  const number = oldest === null ? props.number : oldest.number;
+  const raw = oldest === null ? props.raw : String(oldest.number);
+  const task = number === null ? undefined : props.tasks.find((t) => t.number === number);
   const spec = useSpec(task);
+  const replaceTo = oldest === null ? null : oldest.number;
+  useEffect(() => {
+    if (replaceTo !== null) window.location.replace(`#/decide/${replaceTo}`);
+  }, [replaceTo]);
   return (
     <DecidePage
-      number={props.number}
-      raw={props.raw}
+      number={number}
+      raw={raw}
       tasks={props.tasks}
       now={props.now}
       repo={props.repo}
-      relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
+      relation={number === null ? undefined : relationOf(props.relations, number)}
       relations={props.relations.phase === "loaded" && props.relations.status === "ok" ? props.relations.relations : undefined}
       spec={spec}
     />
