@@ -1,7 +1,8 @@
 # 實作任務 — layout-overflow-fix-2
 
-- [ ] 1. 決定頁先後圖
-- [ ] 1.1 先後圖有明確畫布，外框捲動
+- [x] 1. 決定頁先後圖
+- [x] 1.1 先後圖有明確畫布，外框捲動
+  _偏離原計畫：沒有在 seed 模式用瀏覽器量 `.react-flow` 實際高度（這個執行環境沒有可用的瀏覽器量測），成因照 design 6.1 的推測做；由驗證站的量測確認。_
   - 先在 seed 模式量 `#/decide/110` 的 `.react-flow` 實際高度，確認成因；不一樣就寫 `_偏離原計畫_`
   - `BlockedGraph.tsx`：`ReactFlow` 外包一層 `div`，行內寬 `g.width`、高 `max(FLOW_HEIGHT, g.height)`
   - `.blocked-flow` 保持 `overflow: auto`、`max-width: 100%`

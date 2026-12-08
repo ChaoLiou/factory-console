@@ -111,28 +111,31 @@ export function BlockedGraph({
         先後
       </Title>
       <div className="blocked-flow" role="group" aria-label="任務的先後">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          forceColorMode={scheme}
-          width={g.width}
-          height={height}
-          defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          nodesFocusable={false}
-          edgesFocusable={false}
-          edgesReconnectable={false}
-          elementsSelectable={false}
-          panOnDrag={false}
-          panOnScroll={false}
-          zoomOnScroll={false}
-          zoomOnPinch={false}
-          zoomOnDoubleClick={false}
-          preventScrolling={false}
-        />
+        {/* .react-flow 是 100% × 100% 的父層尺寸，所以父層要有明確寬高。 */}
+        <div className="blocked-canvas" style={{ width: g.width, height }}>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            forceColorMode={scheme}
+            width={g.width}
+            height={height}
+            defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            nodesFocusable={false}
+            edgesFocusable={false}
+            edgesReconnectable={false}
+            elementsSelectable={false}
+            panOnDrag={false}
+            panOnScroll={false}
+            zoomOnScroll={false}
+            zoomOnPinch={false}
+            zoomOnDoubleClick={false}
+            preventScrolling={false}
+          />
+        </div>
       </div>
     </Box>
   );
