@@ -83,6 +83,14 @@ export interface RawRelations {
 // 拿到清單後先呼叫 (0, total)，每讀完一筆再呼叫一次。
 export type OnProgress = (done: number, total: number) => void;
 
+// 分類快取層另外提供的操作。ReadSource 本身不帶它們，只有 createCachedSource 回的物件有。
+export interface CacheControl {
+  // 只標記：這一筆與它的 PR 下一次讀線上，讀成功才換掉快取，讀失敗留舊的。
+  refreshTask(number: number, pullNumbers: number[]): void;
+  // 有值＝這一筆的 getTimeline 最近一次是從快取回的，值是當初讀 GitHub 的時間（ISO）。
+  cachedAt(number: number): string | undefined;
+}
+
 export interface ReadSource {
   listTasks(): Promise<IssueRef[]>;
   // 其中一次讀取失敗就丟例外，不回一半。沒有關係是空陣列，父任務沒有就不帶 parent。
