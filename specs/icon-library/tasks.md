@@ -1,26 +1,28 @@
 # 實作任務 — icon-library
 
-- [ ] 1. 圖示入口與守門
-- [ ] 1.1 加依賴
+- [x] 1. 圖示入口與守門
+- [x] 1.1 加依賴
   - `package.json` 加 `@tabler/icons-react`，`package-lock.json` 同一個 commit 更新
   - 可觀察完成狀態：`npm ci` 之後 `node_modules/@tabler/icons-react` 存在；`npm run check:lockfile` 與 `npm audit --audit-level=high` 都過
   - _Requirements: 1.2_
   - _Boundary: 圖示入口與守門_
-- [ ] 1.2 圖示入口與 `Icon` 元件
+- [x] 1.2 圖示入口與 `Icon` 元件
   - 新增 `src/web/icons/index.ts`，照 design 6.1 的對照表，一個意思一個具名匯出
   - 新增 `src/web/icons/Icon.tsx`：`of`、`size`（預設 16）、`label`
   - 可觀察完成狀態：元件測試渲染 `<Icon of={Done} />` 得到一個 `svg.tabler-icon`，`aria-hidden="true"`，`width` 與 `height` 都是 16；加 `label="成功"` 之後 `role="img"` 且 `aria-label="成功"`，沒有 `aria-hidden`
   - 可觀察完成狀態：`tsc` 通過，表示每一個匯出的 Tabler 名字都真的存在。找不到同義圖示的意思，PR 描述列出，那個位置照 requirements 1.5 改用文字
+  - _偏離原計畫：`IconSignpost` 套件裡沒有，待裁決框改用同義的 `IconSignRight`（路標）。_
+  - _偏離原計畫：十六個框的圖示不是 `Box[框名]` 十六個匯出，而是一個 `BoxIcon: Record<Box, 圖示元件>`，第 2 塊直接用 `BoxIcon[box]`。_
   - _Requirements: 1.1, 1.3, 1.4, 1.5, 3.3_
   - _Boundary: 圖示入口與守門_
-- [ ] 1.3 守門測試
+- [x] 1.3 守門測試
   - 新增 `src/web/icons/guard.test.ts`，四個檢查照 design 6.1
   - 帶一份「尚未換完的檔案清單」，一行一個，內容是第 2 到第 5 塊會動的全部檔案
   - 可觀察完成狀態：測試在清單內的檔案上不報錯；把清單外任一個檔案加一個 `<svg`、一個 `✕` 的渲染字串、或 `import { IconX } from "@tabler/icons-react"`，測試各自變紅（用 fixture 字串驗掃描函式，不改真檔案）
   - 可觀察完成狀態：`LineView.tsx`、`BlockedGraph.tsx` 的 `<path` 不報錯；註解裡的符號不報錯
   - _Requirements: 1.1, 2.1, 3.1, 3.4, 5.3_
   - _Boundary: 圖示入口與守門_
-- [ ] 1.4 建置不退步
+- [x] 1.4 建置不退步
   - 可觀察完成狀態：`npm run build` 通過；`dist/web/assets/*.js` 不含一個沒用到的圖示名（PR 描述寫出抽樣的是哪一個）；PR 描述附加依賴前後的 js 大小；既有的「執行時不插 `<style>`」測試仍過
   - 可觀察完成狀態：測試環境載入入口的時間，PR 描述寫出；過慢就依 design 11 第 2 條設別名
   - _Requirements: 5.2, 5.3_

@@ -798,10 +798,13 @@
 .waiting-col {
   min-width: 0;
   position: relative;
+  border: 2px solid var(--map-waiting-border);
+  border-radius: 8px;
 }
 .waiting-scroll {
   position: absolute;
   inset: 0;
+  padding: 8px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
