@@ -9,12 +9,12 @@ import { labelTimeline } from "./summary.ts";
 export function Timeline({ task }: { task: Task }): ReactNode {
   const rows = labelTimeline(task.line.stations);
   return (
-    <section data-block="timeline" aria-label="標籤事件時間線">
-      <Heading title="標籤事件" sub="由舊到新" />
+    <section data-block="timeline" aria-label="標籤紀錄">
+      <Heading title="標籤紀錄" sub="由舊到新" />
       {rows.length === 0 ? (
         <MText>沒有標籤事件</MText>
       ) : (
-        <List type="ordered" listStyleType="none" className="timeline" aria-label="標籤事件">
+        <List type="ordered" listStyleType="none" className="timeline" aria-label="標籤紀錄清單">
           {rows.map((r, i) => (
             <List.Item key={`${r.at}-${r.station}-${r.label}-${r.action}-${i}`} className="timeline-row" data-row>
               <time dateTime={r.at}>{formatTime(r.at)}</time>

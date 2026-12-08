@@ -67,7 +67,7 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
       </div>
       {/* 只是連到決定頁的連結，不送任何事件。不在等廠主的任務沒有它。 */}
       {waiting ? (
-        <a href={`#/decide/${task.number}`} className="detail-decide-link">去做決定 →</a>
+        <a href={`#/decide/${task.number}`} className="detail-decide-link">決定 →</a>
       ) : null}
     </section>
   );
@@ -75,8 +75,8 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
 
 function Relations({ relation, tasks }: { relation: RelationView | undefined; tasks: Task[] }): ReactNode {
   return (
-    <section data-block="relations" aria-label="關係">
-      <Heading title="關係" sub="父子、擋住與被提到" />
+    <section data-block="relations" aria-label="相關">
+      <Heading title="相關" sub="父子關係、先後關係與被提到" />
       <Card withBorder className="relations">
         {relation === undefined ? (
           <MText>關係還沒讀</MText>
@@ -100,13 +100,13 @@ function Relations({ relation, tasks }: { relation: RelationView | undefined; ta
 
 // 跳轉的目標都是主欄區塊的外框 id（前綴 detail-，不跟首頁的錨點撞名）。
 const JUMPS: JumpItem[] = [
-  { id: "detail-walked", label: "走過的路" },
-  { id: "detail-stations", label: "各站做過的事" },
+  { id: "detail-walked", label: "經過" },
+  { id: "detail-stations", label: "各站紀錄" },
   { id: "detail-pull", label: "PR" },
-  { id: "detail-container", label: "容器" },
+  { id: "detail-container", label: "container" },
 ];
 
-// 詳細頁：頂端一塊（含「去做決定 →」）與跳轉，下面兩欄。
+// 詳細頁：頂端一塊（含「決定 →」）與跳轉，下面兩欄。
 // 主欄：路線、各站紀錄、PR 與證據、內文、容器。側欄：這筆任務、關係、名詞、退回上一個標籤。
 // 核准、退回、送評論、合併都在決定頁，這一頁只有「退回上一個標籤」一種按鈕。
 export function DetailPage({
