@@ -71,9 +71,12 @@ describe("產線圖的寬度與展開", () => {
     expect(block(sel)).toMatch(/min-width:\s*110px;/);
   });
 
-  it("格線的舊規則不見了", () => {
-    expect(css).not.toMatch(/grid-template-columns:\s*repeat\(8/);
-    expect(css).not.toMatch(/var\(--col\)|var\(--span\)/);
+  it("空帶是八欄等寬的格線，框照 --col／--span 放", () => {
+    expect(block(".map-grid[data-band-empty]")).toMatch(/display:\s*grid;/);
+    expect(block(".map-grid[data-band-empty]")).toContain("repeat(8, minmax(0, 1fr))");
+    expect(block(".map-box[data-resting]")).toContain("grid-column");
+    expect(block(".map-box[data-resting]")).toMatch(/var\(--col\)/);
+    expect(block(".map-box[data-resting]")).toMatch(/span var\(--span\)/);
   });
 });
 

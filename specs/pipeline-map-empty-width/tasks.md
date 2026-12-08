@@ -10,14 +10,14 @@
   - _Requirements: 3.1, 3.2, 3.3_
   - _Boundary: 預覽情境_
 
-- [ ] 2. 空帶版面
-- [ ] 2.1 `layout.ts` 補回欄位
+- [x] 2. 空帶版面
+- [x] 2.1 `layout.ts` 補回欄位
   - `Cell` 補 `col`、`span`，值照設計 6.2。`weightOf`、`toggleExpanded`、`cap` 不動
   - 可觀察完成狀態：`layout.test.ts` 看得到：上帶畫面稿 1／2、規格關卡 3／1、審查關卡 5／1、驗證關卡 6／1；中帶八框各 1 欄，依序 1 到 8；下帶待補充 1／2、待裁決 3／2、不處理 5／1、異常 6／2；同一條帶沒有兩框的欄重疊，也沒有超過第 8 欄；上帶第 4、7、8 欄與下帶第 8 欄沒有框
   - 驗證：沒有可操作的畫面。證據指向測試
   - _Requirements: 1.2, 1.3_
   - _Boundary: 空帶版面_
-- [ ] 2.2 空帶畫成八欄
+- [x] 2.2 空帶畫成八欄
   - `PipelineMap.tsx` 加 `bandIsEmpty(tasks, row)`，逐條帶算；空的那一條 `map-grid` 加 `data-band-empty`，BoxView 收 `resting`：輸出 `data-resting` 與 `--col`、`--span`，不輸出 `data-empty`，不畫展開鈕、圖示、說明，框名橫寫、下面寫 0
   - `styles.css` 照設計 6.4：`.map-grid[data-band-empty]` 八欄 `minmax(0, 1fr)`，`.map-box[data-resting]` 用 `grid-column`、`min-width: 0`
   - 有任務的帶一律照 #334，不動
@@ -25,7 +25,7 @@
   - 驗證站證據：預覽加 `?seed-board=empty` 的首頁截圖，三條帶都是八欄、框名橫寫、沒有 40px 細條，1440、1280、1024 寬都沒有水平捲動；預覽加 `?seed-board=bottom-empty` 的截圖，只有下帶是八欄，上帶與中帶仍是動態寬度
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4_
   - _Boundary: 空帶版面_
-- [ ] 2.3 更新被空帶改掉的測試
+- [x] 2.3 更新被空帶改掉的測試
   - `Home.test.tsx` 等只動會因為空帶而紅的斷言，例如整張圖沒任務時原本斷言每框是 `data-empty` 的地方
   - 可觀察完成狀態：`npm test` 與 `npm run build` 通過，沒有被刪掉卻沒替代的斷言；有任務的帶的既有斷言（`data-empty`、展開、`cap`）沒有被放寬
   - 驗證：沒有可操作的畫面。證據指向測試
