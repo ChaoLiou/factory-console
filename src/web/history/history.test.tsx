@@ -8,6 +8,7 @@ import { Providers } from "../Providers.tsx";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { History } from "./History.tsx";
+import { ThreadTable } from "./ThreadTable.tsx";
 import type { SourceTask } from "./threads.ts";
 
 beforeAll(() => {
@@ -145,6 +146,34 @@ describe("脈絡表與來龍去脈欄", () => {
     expect(s).toContain("2 張子單");
     expect(s).toContain("2026-03-03");
     expect(s).toContain("2026-03-08");
+  });
+
+  it("收起來的列顯示起點主單的編號與標題", async () => {
+    const host = await mount();
+    for (const d of detailsList(host)) {
+      const s = d.querySelector("summary")!.textContent!;
+      expect(s).toMatch(/#\d+ 範例：/);
+    }
+    const s = detailsOf(host, 10).querySelector("summary")!.textContent!;
+    expect(s).toContain("#10 範例：任務 10");
+  });
+
+  it("entries 為空：只顯示原本的字，沒有 #undefined", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createTestRoot(host);
+    const th = { id: 1, entries: [], masters: 0, children_count: 0, first: null, last: null };
+    await act(async () => {
+      root.render(
+        <Providers forceColorScheme="light">
+          <ThreadTable threads={[th]} query="" isOpen={() => false} onPick={() => {}} />
+        </Providers>,
+      );
+    });
+    const s = host.querySelector("summary")!.textContent!;
+    expect(s).toContain("0 張主單");
+    expect(s).not.toContain("undefined");
+    expect(s).not.toContain("#");
   });
 
   it("沒有日期的脈絡寫「—」", async () => {
