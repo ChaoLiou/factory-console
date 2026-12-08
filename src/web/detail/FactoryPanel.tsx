@@ -24,9 +24,9 @@ function Row({ row, glossary }: { row: FactoryRow; glossary: GlossaryState }): R
 export function FactoryPanel({ task, glossary }: { task: Task; glossary: GlossaryState }): ReactNode {
   const [open, setOpen] = useState(false);
   return (
-    <section data-block="factory" aria-label="工廠底層" className="factory-panel">
+    <section data-block="factory" aria-label="專有名詞" className="factory-panel">
       <Group justify="space-between" wrap="nowrap">
-        <Heading title="工廠底層" sub="標籤、skill、派工" />
+        <Heading title="專有名詞" sub="標籤、skill、派工" />
         <Button
           data-factory-toggle
           variant="default"
@@ -34,7 +34,7 @@ export function FactoryPanel({ task, glossary }: { task: Task; glossary: Glossar
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? "收起工廠底層" : "展開工廠底層"}
+          {open ? "收起專有名詞" : "展開專有名詞"}
         </Button>
       </Group>
       {open ? (

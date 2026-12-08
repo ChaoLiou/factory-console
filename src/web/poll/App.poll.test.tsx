@@ -110,7 +110,7 @@ describe("首頁自己重讀（R1）", () => {
 
     // 開新任務的表單在頂端下面的面板裡；先打開它。
     await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "開新任務")!.click();
+      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "新任務")!.click();
     });
     const input = host.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {

@@ -82,7 +82,7 @@ function Decide({ task, onDone }: { task: Task; onDone: (() => void) | undefined
   const { pending, error, send } = useSend(onDone);
   return (
     <div className="decide">
-      <h4>等你決定</h4>
+      <h4>待決定</h4>
       {DECISION_OPTIONS.map((o) => (
         <Button
           key={o}

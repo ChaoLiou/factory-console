@@ -384,8 +384,8 @@ describe("首頁的按鈕", () => {
     const host = await mount();
     const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav])")];
     expect(actions).toHaveLength(0);
-    expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
-    expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
+    expect(host.querySelector('[aria-label="新任務"]')).toBeNull();
+    expect(host.querySelector('[aria-label="派工"]')).toBeNull();
     for (const b of host.querySelectorAll('section[aria-label="產線圖"] button')) {
       expect(b.hasAttribute("data-nav"), b.textContent ?? "").toBe(true);
     }
@@ -519,8 +519,8 @@ describe("一站的資訊（seed 模式）", () => {
     const html = panel(107, "實作");
     expect(html).toContain("#201");
     expect(html).toContain("task/107");
-    expect(html).toContain("開著");
-    expect(html).toContain("跑著");
+    expect(html).toContain("未合併");
+    expect(html).toContain("進行中");
   });
 
   it("動作紀錄是「沒有」時標「沒有動作紀錄」", () => {

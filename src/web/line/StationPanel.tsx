@@ -11,11 +11,11 @@ import { TraceCard } from "./TraceCard.tsx";
 
 const PR_STATIONS = new Set(["實作", "審查", "驗證", "上線"]);
 
-const PR_STATE: Record<PullRequest["state"], string> = { open: "開著", closed: "關掉", merged: "已合併" };
+const PR_STATE: Record<PullRequest["state"], string> = { open: "未合併", closed: "已關閉", merged: "已合併" };
 const CI_STATE: Record<PullRequest["ci"], string> = {
   success: "通過",
   failure: "失敗",
-  pending: "跑著",
+  pending: "進行中",
   none: "沒有",
 };
 
@@ -142,7 +142,7 @@ export function StationPanel({
         : null}
 
       <Divider my="sm" />
-      <Title order={4} size="h5">標籤事件</Title>
+      <Title order={4} size="h5">標籤紀錄</Title>
       {station.label_events.length === 0 ? (
         <MText>沒有標籤事件</MText>
       ) : (

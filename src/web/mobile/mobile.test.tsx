@@ -139,13 +139,13 @@ describe("寬度切換", () => {
 });
 
 describe("手機外殼", () => {
-  it("標題、底部導覽只有「等你決定」一項、有「電腦版」連結、首頁內容是等你決定清單", async () => {
+  it("標題、底部導覽只有「待決定」一項、有「電腦版」連結、首頁內容是待決定清單", async () => {
     const host = await mount(390);
     expect(host.querySelector(".m-header")!.textContent).toContain("工廠控制台");
     const nav = [...host.querySelectorAll(".m-nav a")].map((a) => a.textContent);
-    expect(nav).toEqual(["等你決定"]);
+    expect(nav).toEqual(["待決定"]);
     expect([...host.querySelectorAll("a")].map((a) => a.textContent)).toContain("電腦版");
-    expect(host.querySelector(".m-main")!.textContent).toBe("沒有等你決定的");
+    expect(host.querySelector(".m-main")!.textContent).toBe("沒有待決定的");
   });
 
   it("三條手機路由都畫手機外殼，而且都有「電腦版」連結", async () => {
@@ -162,7 +162,7 @@ describe("手機外殼", () => {
     window.location.hash = "#/m/spec/x";
     const host = await mount(1024);
     expect(isDesktopShell(host)).toBe(true);
-    expect(host.textContent).toContain("產品產線");
+    expect(host.textContent).toContain("產線圖");
   });
 
   it("執行時不插 <style>", async () => {

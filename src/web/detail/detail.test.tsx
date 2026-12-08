@@ -112,15 +112,42 @@ describe("詳細頁骨架（R4、R6）", () => {
       expect(n.join("")).not.toMatch(/核准|合併|送出評論|送出回答|送回分辨|不做/);
     }
   }, 60_000);
-  it("「去做決定 →」：只有 place.state 是 waiting 的任務有，連到決定頁", () => {
+  it("用新區塊名取得每一區：標題與 aria-label 都是表上的新字，舊字不在", () => {
+    const html = page(107);
+    const section = (block: string): string =>
+      new RegExp(`<section data-block="${block}"[\\s\\S]*?</section>`).exec(html)?.[0] ?? "";
+    const expected: Record<string, { label: string; title: string; sub?: string }> = {
+      walked: { label: "經過", title: "經過" },
+      timeline: { label: "標籤紀錄", title: "標籤紀錄" },
+      stations: { label: "各站紀錄", title: "各站紀錄" },
+      body: { label: "描述", title: "描述", sub: "來自 GitHub issue" },
+      container: { label: "container", title: "container" },
+      summary: { label: "摘要", title: "摘要" },
+      relations: { label: "相關", title: "相關", sub: "父子關係、先後關係與被提到" },
+      factory: { label: "專有名詞", title: "專有名詞" },
+    };
+    for (const [block, e] of Object.entries(expected)) {
+      const s = section(block);
+      expect(s, block).toContain(`aria-label="${e.label}"`);
+      expect(s, block).toContain(`>${e.title}<`);
+      if (e.sub) expect(s, block).toContain(e.sub);
+    }
+    for (const old of ["走過的路", "各站做過的事", "工廠底層", "任務寫的話", "這筆任務<", "父子、擋住與被提到"]) {
+      expect(html, old).not.toContain(old);
+    }
+    const jumps = [...html.matchAll(/<button[^>]*data-jump[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""));
+    expect(jumps).toEqual(["經過", "各站紀錄", "PR", "container"]);
+  });
+  it("「決定 →」：只有 place.state 是 waiting 的任務有，連到決定頁", () => {
     const waiting = tasks.filter((x) => x.state === "open" && x.place?.state === "waiting");
     const others = tasks.filter((x) => !(x.state === "open" && x.place?.state === "waiting"));
     expect(waiting.length).toBeGreaterThan(0);
     for (const t of waiting) {
       const html = page(t.number);
-      expect(html, `#${t.number}`).toMatch(new RegExp(`<a [^>]*href="#/decide/${t.number}"[^>]*>去做決定 →</a>`));
+      expect(html, `#${t.number}`).toMatch(new RegExp(`<a [^>]*href="#/decide/${t.number}"[^>]*>決定 →</a>`));
+      expect(html, `#${t.number}`).not.toContain("去做決定");
     }
-    for (const t of others) expect(page(t.number), `#${t.number}`).not.toContain("去做決定");
+    for (const t of others) expect(page(t.number), `#${t.number}`).not.toContain("決定 →");
   }, 60_000);
   it("「等級」旁沒有「改」；時間線寫「貼上 / 撕掉 標籤名」", () => {
     const html = page(107);
@@ -173,7 +200,7 @@ describe("詳細頁骨架（R4、R6）", () => {
     const html = page(t.number);
     expect(html).toContain("已關掉");
     expect(html).not.toContain('data-block="stepback"');
-    expect(html).not.toContain("去做決定");
+    expect(html).not.toContain("決定 →");
     expect(names(html)).toEqual([]);
   });
   it("窄的時候側欄接在主欄後面：styles.css 有兩欄與窄時單欄的規則", () => {

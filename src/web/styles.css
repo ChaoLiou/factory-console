@@ -779,7 +779,7 @@
   font-size: 16px;
 }
 .stat-num {
-  font-size: 22px;
+  font-size: inherit;
   font-weight: 700;
 }
 .stat-cell.is-main {
@@ -787,9 +787,6 @@
   border: 2px solid var(--map-waiting-border);
   background: var(--map-waiting-bg);
   font-size: 20px;
-}
-.stat-cell.is-main .stat-num {
-  font-size: 40px;
 }
 .standing-grid {
   display: grid;

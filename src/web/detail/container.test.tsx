@@ -166,7 +166,7 @@ describe("ContainerSlot 六種狀態（R1、R5）", () => {
   });
   it("標題是主加副，並標明來源", () => {
     const html = slot(loaded({ status: "ok", containers: [view()] }));
-    expect(html).toContain('class="heading-title">容器<');
+    expect(html).toContain('class="heading-title">container<');
     expect(html).toContain("來自 Docker，不是 GitHub");
   });
   it("跑中：副標題「1 個容器在跑」", () => {

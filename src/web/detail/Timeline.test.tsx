@@ -46,9 +46,10 @@ async function mount(stations: StationView[]): Promise<HTMLElement> {
 }
 
 describe("Timeline", () => {
-  it("沒有任何標籤事件時寫「沒有標籤事件」", async () => {
+  it("沒有任何標籤事件時仍寫原本的「沒有標籤事件」（不在表上），標題是「標籤紀錄」", async () => {
     const host = await mount([view("入口", [])]);
     expect(host.textContent).toContain("沒有標籤事件");
+    expect(host.querySelector("section")?.getAttribute("aria-label")).toBe("標籤紀錄");
     expect(host.querySelectorAll("[data-row]").length).toBe(0);
   });
   it("列由舊到新，每一列有時間、站、誰、貼上或撕掉、標籤", async () => {
