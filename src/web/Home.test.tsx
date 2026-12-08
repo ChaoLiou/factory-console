@@ -244,8 +244,8 @@ describe("首頁是一張產線圖（seed 模式）", () => {
 
   it("點框名也列出那一框", async () => {
     const host = await mount();
-    await clickNav(boxEl(host, "待決定"), "待決定");
-    expect(numbersIn(host.querySelector('[data-list="待決定"]')!)).toEqual(expectedOrder("待決定"));
+    await clickNav(boxEl(host, "待裁決"), "待裁決");
+    expect(numbersIn(host.querySelector('[data-list="待裁決"]')!)).toEqual(expectedOrder("待裁決"));
   });
 
   it("有等廠主任務的框帶橘色底的 class，副標題寫「N 筆等你」；沒有的不帶", async () => {
@@ -281,8 +281,8 @@ describe("首頁是一張產線圖（seed 模式）", () => {
         expect(a.querySelector(".mc-title"), c.box).not.toBeNull();
         expect(a.querySelector(".state-text"), c.box).toBeNull();
         const icon = a.querySelector(".state-icon");
-        expect(icon?.getAttribute("aria-label"), c.box).toMatch(/工人跑中|等廠主|排隊/);
-        expect(icon?.getAttribute("title"), c.box).toMatch(/工人跑中|等廠主|排隊/);
+        expect(icon?.getAttribute("aria-label"), c.box).toMatch(/進行中|待決定|待派工/);
+        expect(icon?.getAttribute("title"), c.box).toMatch(/進行中|待決定|待派工/);
       }
     }
     expect(seen).toBeGreaterThan(0);

@@ -15,9 +15,9 @@ const HOURS_AGO = (h: number): string => new Date(Date.parse(NOW) - h * 3600_000
 
 describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
   const rows: [TaskState, string][] = [
-    ["running", "工人跑中"],
-    ["waiting", "等廠主"],
-    ["queued", "排隊"],
+    ["running", "進行中"],
+    ["waiting", "待決定"],
+    ["queued", "待派工"],
   ];
   const pathOf = (html: string): string => /<path[^>]*\sd="([^"]+)"/.exec(html)?.[1] ?? "";
   for (const [state, text] of rows) {

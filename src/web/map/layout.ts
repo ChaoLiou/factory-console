@@ -17,7 +17,7 @@ export interface Cell {
 }
 
 export const CELLS: readonly Cell[] = [
-  { box: "畫面分支", row: "top", cap: 3, owner: true },
+  { box: "畫面稿", row: "top", cap: 3, owner: true },
   { box: "規格關卡", row: "top", cap: 3, owner: true },
   { box: "審查關卡", row: "top", cap: 3, owner: true, note: "↩ 可退回實作" },
   { box: "驗證關卡", row: "top", cap: 3, owner: true, note: "↩ 可退回實作" },
@@ -29,9 +29,9 @@ export const CELLS: readonly Cell[] = [
   { box: "驗證", row: "mid", cap: 3, owner: false },
   { box: "上線", row: "mid", cap: 3, owner: false },
   { box: "監控", row: "mid", cap: 3, owner: false, note: "↩ 開新任務" },
-  { box: "補資訊", row: "bottom", cap: 3, owner: true },
-  { box: "待決定", row: "bottom", cap: 3, owner: true },
-  { box: "不做", row: "bottom", cap: 0, owner: false, note: "任務留著" },
+  { box: "待補充", row: "bottom", cap: 3, owner: true },
+  { box: "待裁決", row: "bottom", cap: 3, owner: true },
+  { box: "不處理", row: "bottom", cap: 0, owner: false, note: "任務留著" },
   { box: "異常", row: "bottom", cap: 3, owner: false },
 ];
 

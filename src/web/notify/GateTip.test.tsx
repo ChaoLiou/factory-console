@@ -97,7 +97,7 @@ describe("GateTip 內容", () => {
   });
 
   it("標題空字串寫（沒有標題）", async () => {
-    const host = await show([g(5, "待決定", "")]);
+    const host = await show([g(5, "待裁決", "")]);
     expect(host.textContent).toContain("（沒有標題）");
   });
 

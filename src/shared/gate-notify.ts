@@ -1,7 +1,7 @@
 // 「待決定」與「新到」的判斷。純函式：不讀時鐘、不碰網路、不存。
 import type { Task } from "./model.ts";
 
-export type GateName = "規格關卡" | "審查關卡" | "驗證關卡" | "補資訊" | "待決定";
+export type GateName = "規格關卡" | "審查關卡" | "驗證關卡" | "待補充" | "待裁決";
 
 export interface PendingGate {
   number: number;
@@ -19,8 +19,8 @@ function gatesOf(task: Task): GateName[] {
     out.push("審查關卡");
   }
   if (labels.includes("fac-evidence")) out.push("驗證關卡");
-  if (labels.includes("fac-needs-info")) out.push("補資訊");
-  if (labels.includes("fac-needs-decision")) out.push("待決定");
+  if (labels.includes("fac-needs-info")) out.push("待補充");
+  if (labels.includes("fac-needs-decision")) out.push("待裁決");
   return out;
 }
 

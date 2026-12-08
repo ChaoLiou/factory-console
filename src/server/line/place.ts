@@ -47,14 +47,14 @@ function hasOpenGate(spec: SpecJson | undefined): boolean {
 
 function boxOf(i: PlaceInput, label: string | undefined, spec: SpecJson | undefined): Box {
   if (i.line.anomaly) return "異常";
-  if (i.task.labels.includes(UI_BRANCH)) return "畫面分支";
+  if (i.task.labels.includes(UI_BRANCH)) return "畫面稿";
   if (label === undefined) return "入口";
   if (label === "fac-needs-spec" && hasOpenGate(spec)) return "規格關卡";
   if (label === "fac-review-flagged") return "審查關卡";
   if (label === "fac-evidence") return "驗證關卡";
-  if (label === "fac-needs-info") return "補資訊";
-  if (label === "fac-needs-decision") return "待決定";
-  if (label === "fac-wont-do") return "不做";
+  if (label === "fac-needs-info") return "待補充";
+  if (label === "fac-needs-decision") return "待裁決";
+  if (label === "fac-wont-do") return "不處理";
   const node = i.table.nodeOf(label);
   // 表外的標籤歸不到站：沒有地方放，當成異常。
   return node.kind === "station" ? node.station : "異常";
@@ -91,7 +91,7 @@ function sinceOf(i: PlaceInput, box: Box, label: string | undefined, state: Task
   return base;
 }
 
-const GATE_BOXES: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"];
+const GATE_BOXES: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "畫面稿"];
 
 // design B1：任務在圖上的位置。關掉的任務是 null。
 export function derivePlace(i: PlaceInput): Place | null {
