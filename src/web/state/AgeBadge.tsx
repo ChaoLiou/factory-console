@@ -22,6 +22,17 @@ export function ageOf(now: string, since: string | null): { tone: AgeTone; text:
   return { tone, text: `等了 ${Math.floor(ms / 60_000)} 分鐘` };
 }
 
+// 產線圖卡片用的短字：≥1 天「N天」、≥1 小時「N時」、其他「N分」，讀不懂「?」。
+export function ageShort(now: string, since: string | null): string {
+  const a = Date.parse(now);
+  const b = since === null ? Number.NaN : Date.parse(since);
+  if (Number.isNaN(a) || Number.isNaN(b)) return "?";
+  const ms = Math.max(0, a - b);
+  if (ms >= DAY) return `${Math.floor(ms / DAY)}天`;
+  if (ms >= HOUR) return `${Math.floor(ms / HOUR)}時`;
+  return `${Math.floor(ms / 60_000)}分`;
+}
+
 export function AgeBadge({ now, since }: { now: string; since: string | null }): ReactNode {
   const { tone, text } = ageOf(now, since);
   return <span className={`age-badge age-${tone}`}>{text}</span>;

@@ -84,11 +84,14 @@ describe("站卡片與任務列（3.2）", () => {
     expect(block(".box-count")).not.toMatch(/white-space:\s*nowrap;/);
   });
 
-  it("框內任務列可換行，標題獨佔一行，標籤不收縮", () => {
-    expect(block(".map-box .task-link")).toMatch(/flex-wrap:\s*wrap;/);
-    expect(block(".map-box .task-title")).toMatch(/flex:\s*1 1 calc\(100% - [^)]+\);/);
-    expect(block(".map-box .task-no")).toMatch(/order:\s*2;/);
-    expect(block(".map-box .sev")).toMatch(/order:\s*2;/);
-    expect(block(".map-box .age-badge")).toMatch(/flex:\s*none;/);
+  it("框內卡片：標題兩行截斷，第一行各欄不收縮", () => {
+    expect(block(".mc-title")).toMatch(/-webkit-line-clamp:\s*2;/);
+    expect(block(".mc-head")).toMatch(/display:\s*flex;/);
+    expect(block(".mc-age")).toMatch(/margin-left:\s*auto;/);
+  });
+
+  it("框內舊的任務列規則已拿掉", () => {
+    expect(css).not.toMatch(/\.map-box \.task-link/);
+    expect(css).not.toMatch(/\.map-box \.task-title/);
   });
 });

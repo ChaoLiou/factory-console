@@ -25,8 +25,13 @@ describe("產線圖的版面：三條帶", () => {
     }
   });
 
-  it("實作框的筆數上限是 6", () => {
-    expect(cellOf("實作").cap).toBe(6);
+  it("每一框最多列 3 張，「不做」是 0", () => {
+    expect(cellOf("實作").cap).toBe(3);
+    expect(cellOf("不做").cap).toBe(0);
+    for (const c of CELLS) {
+      expect(c.cap, c.box).toBeLessThanOrEqual(3);
+      if (c.box !== "不做") expect(c.cap, c.box).toBe(3);
+    }
   });
 });
 

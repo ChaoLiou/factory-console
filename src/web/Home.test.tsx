@@ -189,7 +189,8 @@ describe("首頁是一張產線圖（seed 模式）", () => {
       expect(h.querySelectorAll("[data-box]")).toHaveLength(CELLS.length);
     }
     const h = await run(crowded);
-    expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe(`＋${crowded.length - 6} 筆`);
+    expect(boxEl(h, "實作").querySelectorAll('a[href^="#/task/"]')).toHaveLength(3);
+    expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe(`＋${crowded.length - 3} 筆`);
     expect(boxEl(h, "實作").textContent).toContain(long.slice(0, 20));
   });
 
@@ -202,20 +203,34 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
   });
 
+  it("每一框列出 min(筆數, cap) 張，超過才有「＋N 筆」，N 是筆數減列出的；沒有任何一框 cap 大於 3", async () => {
+    const host = await mount();
+    for (const c of CELLS) {
+      expect(c.cap, c.box).toBeLessThanOrEqual(3);
+      const n = open.filter((t) => t.place!.box === c.box).length;
+      const el = boxEl(host, c.box);
+      const shown = el.querySelectorAll('a[href^="#/task/"]').length;
+      expect(shown, c.box).toBe(Math.min(n, c.cap));
+      const more = el.querySelector("button.more");
+      if (n > shown) expect(more?.textContent, c.box).toBe(`＋${n - shown} 筆`);
+      else expect(more, c.box).toBeNull();
+    }
+  });
+
   it("異常是圖上的一格（底下那條），不是圖外的清單", async () => {
     const host = await mount();
     const el = host.querySelector<HTMLElement>("[data-anomaly]")!;
     expect(el.dataset.box).toBe("異常");
     expect(el.closest('[data-band="bottom"]')).not.toBeNull();
-    for (const t of open.filter((x) => x.place!.box === "異常").slice(0, 4)) expect(numbersIn(el)).toContain(t.number);
+    for (const t of open.filter((x) => x.place!.box === "異常").slice(0, 3)) expect(numbersIn(el)).toContain(t.number);
   });
 
   it("實作框放不下的收成「＋N 筆」，N 等於多出來的筆數", async () => {
     const host = await mount();
     const all = expectedOrder("實作");
-    expect(all.length, "seed 的實作框要多過上限").toBeGreaterThan(6);
+    expect(all.length, "seed 的實作框要多過上限").toBeGreaterThan(3);
     const more = boxEl(host, "實作").querySelector<HTMLButtonElement>("button.more");
-    expect(more?.textContent).toBe(`＋${all.length - 6} 筆`);
+    expect(more?.textContent).toBe(`＋${all.length - 3} 筆`);
   });
 
   it("點「＋N 筆」：圖下面列出實作框全部任務，順序同框內", async () => {
@@ -253,17 +268,17 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     for (const t of open) {
       const a = host.querySelector(`section[aria-label="產線圖"] a[href="#/task/${t.number}"]`);
       if (a === null) continue; // 收進「＋N 筆」的不在圖上
-      expect(a.querySelector(".age-badge") !== null, `#${t.number}`).toBe(t.place!.state === "waiting");
+      expect(a.querySelector(".mc-age") !== null, `#${t.number}`).toBe(t.place!.state === "waiting");
     }
   });
 
-  it("每一格的任務列有單行標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
+  it("每一格的卡片有標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
     const host = await mount();
     let seen = 0;
     for (const c of CELLS) {
       for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
         seen++;
-        expect(a.querySelector(".task-title"), c.box).not.toBeNull();
+        expect(a.querySelector(".mc-title"), c.box).not.toBeNull();
         expect(a.querySelector(".state-text"), c.box).toBeNull();
         const icon = a.querySelector(".state-icon");
         expect(icon?.getAttribute("aria-label"), c.box).toMatch(/工人跑中|等廠主|排隊/);
@@ -272,7 +287,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
     expect(seen).toBeGreaterThan(0);
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).toMatch(/\.task-title\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/);
+    expect(css).toMatch(/\.mc-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
   });
 
   it("等待標籤不換行", () => {
@@ -395,7 +410,7 @@ describe("關掉的任務與圖底部", () => {
     expect(host.querySelector("#closed, .closed-toggle")).toBeNull();
     expect(host.textContent).not.toMatch(/關掉的 \d+ 筆/);
     const foot = map.querySelector(".map-foot")!;
-    expect(foot.querySelectorAll(".legend").length).toBeGreaterThan(0);
+    expect(foot.querySelector(".map-legend")).not.toBeNull();
     const a = foot.querySelector("a")!;
     expect(a.textContent).toBe(`已完成 ${closed.length} 筆 →`);
     expect(a.getAttribute("href")).toBe("#/done");
