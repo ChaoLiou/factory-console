@@ -26,12 +26,12 @@ const openPulls = (t: Task): PullRequest[] => t.pulls.filter((p) => p.state === 
 function spentText(task: Task): string {
   const station = task.line.stations.find((s) => s.station === task.line.current);
   const trace = station?.trace ?? null;
-  if (trace === null) return `這一站花了：${NO_DATA}`;
+  if (trace === null) return `花費：${NO_DATA}`;
   const s = trace.summary;
   const tools = trace.rounds.reduce((sum, r) => sum + r.tools.length, 0);
   const tokens = s.tokens === null ? NO_DATA : `${formatTokens(s.tokens)} tokens`;
   const time = s.duration_ms === null ? NO_DATA : formatDuration(s.duration_ms);
-  return `這一站花了：${s.rounds} 輪 · ${tokens} · ${time} · ${tools} 次工具呼叫`;
+  return `花費：${s.rounds} 輪 · ${tokens} · ${time} · ${tools} 次工具呼叫`;
 }
 
 function Decision({ task, spec, onSpecDone }: { task: Task; spec: SpecState; onSpecDone: () => void }): ReactNode {
@@ -140,7 +140,7 @@ export function DecidePage({
     if (raw === "" && queue.length === 0) {
       return (
         <article className="decide" data-decide="empty">
-          <MText>現在沒有任務在等你決定</MText>
+          <MText>無</MText>
           <a href="#/">回產線</a>
         </article>
       );
@@ -155,7 +155,7 @@ export function DecidePage({
     return (
       <article className="decide" data-decide="not-waiting">
         <MText>{`#${task.number} 現在不在等你決定`}</MText>
-        <a href={`#/task/${task.number}`}>看任務詳細</a>
+        <a href={`#/task/${task.number}`}>任務詳情 →</a>
       </article>
     );
   }
