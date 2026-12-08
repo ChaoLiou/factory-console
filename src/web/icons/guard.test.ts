@@ -7,9 +7,6 @@ import { describe, expect, it } from "vitest";
 // 尚未換完的檔案，一行一個。第 2 到第 5 塊各自拿掉自己那一塊的檔案，
 // 最後一塊合併後這份清單必須是空的。
 export const PENDING = [
-  // 第 3 塊 主題選單與任務狀態圖示
-  "nav/ThemeMenu.tsx",
-  "state/StateIcon.tsx",
   // 第 5 塊 狀態與方向
   "line/TraceCard.tsx",
   "detail/ContainerCard.tsx",

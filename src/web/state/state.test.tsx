@@ -19,12 +19,13 @@ describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
     ["waiting", "待決定"],
     ["queued", "待派工"],
   ];
-  const pathOf = (html: string): string => /<path[^>]*\sd="([^"]+)"/.exec(html)?.[1] ?? "";
+  const shapeOf = (html: string): string => /<svg[^>]*class="([^"]*tabler-icon[^"]*)"/.exec(html)?.[1] ?? "";
   for (const [state, text] of rows) {
-    it(`${state}：圓形 svg 圖示與文字「${text}」同時在，沒有 emoji 字元`, () => {
+    it(`${state}：圖示庫的 svg 與文字「${text}」同時在，沒有 emoji 字元`, () => {
       const html = render(<StateIcon state={state} />);
       expect(html).toContain(`state-icon ${state}`);
       expect(html).toContain("<svg");
+      expect(html).toContain("tabler-icon");
       expect(html).toContain('viewBox="0 0 24 24"');
       expect(html).toContain("currentColor");
       expect(html).toContain(`state-text">${text}`);
@@ -39,10 +40,15 @@ describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
       expect(html).not.toContain("state-text");
     });
   }
-  it("三個圖示的 path 各不相同", () => {
-    const paths = rows.map(([s]) => pathOf(render(<StateIcon state={s} />)));
-    for (const p of paths) expect(p).not.toBe("");
-    expect(new Set(paths).size).toBe(3);
+  it("三個圖示的形狀各不相同", () => {
+    const shapes = rows.map(([s]) => shapeOf(render(<StateIcon state={s} />)));
+    for (const p of shapes) expect(p).not.toBe("");
+    expect(new Set(shapes).size).toBe(3);
+  });
+  it("StateIcon.tsx 沒有手寫 <svg、<path", () => {
+    const src = readFileSync(join(import.meta.dirname, "StateIcon.tsx"), "utf8");
+    expect(src).not.toContain("<svg");
+    expect(src).not.toContain("<path");
   });
   it("大的版本多一個 large class", () => {
     expect(render(<StateIcon state="waiting" large />)).toContain("large");
