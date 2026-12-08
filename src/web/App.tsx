@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Task } from "../shared/model.ts";
+import { DecidePage } from "./decide/DecidePage.tsx";
 import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
@@ -46,6 +47,30 @@ function TaskRoute(props: {
       spec={spec}
       glossary={glossary}
       repo={props.repo}
+    />
+  );
+}
+
+function DecideRoute(props: {
+  number: number | null;
+  raw: string;
+  tasks: Task[];
+  now: string;
+  relations: RelationsState;
+  repo: string;
+}): ReactNode {
+  const task = props.number === null ? undefined : props.tasks.find((t) => t.number === props.number);
+  const spec = useSpec(task);
+  return (
+    <DecidePage
+      number={props.number}
+      raw={props.raw}
+      tasks={props.tasks}
+      now={props.now}
+      repo={props.repo}
+      relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
+      relations={props.relations.phase === "loaded" && props.relations.status === "ok" ? props.relations.relations : undefined}
+      spec={spec}
     />
   );
 }
@@ -161,8 +186,14 @@ export function App(): ReactNode {
       </Shell>
     );
   }
-  // 決定頁（塊 3）還沒有，先畫成同一筆的現有詳細頁。
-  if (route.page === "task" || route.page === "decide") {
+  if (route.page === "decide") {
+    return (
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
+        <DecideRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
+      </Shell>
+    );
+  }
+  if (route.page === "task") {
     return (
       <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
         <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />

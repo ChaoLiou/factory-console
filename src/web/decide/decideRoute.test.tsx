@@ -89,17 +89,54 @@ async function mountAt(hash: string): Promise<HTMLElement> {
   return host;
 }
 
-describe("App 的 decide 路由（塊 3 之前）", () => {
-  it("#/decide/<編號> 畫出同一筆的詳細頁，沒有拋錯", async () => {
-    const t = tasks[0]!;
+const waiting = (): Task => tasks.find((t) => t.state === "open" && t.place?.state === "waiting")!;
+
+describe("App 的 decide 路由", () => {
+  it("#/decide/<編號> 畫決定頁的三欄，沒有拋錯", async () => {
+    const t = waiting();
     const host = await mountAt(`#/decide/${t.number}`);
     expect(host.querySelector(".loading-screen")).toBeNull();
+    expect(host.querySelector(".decision-layout")).not.toBeNull();
+    expect(host.querySelector('[data-column="decision"]')).not.toBeNull();
+    expect(host.querySelector('[data-column="related"]')).not.toBeNull();
+    expect(host.querySelector('[data-column="main"]')).not.toBeNull();
     expect(host.textContent).toContain(t.title);
     expect(host.textContent).not.toContain("找不到");
   });
 
-  it("#/decide/abc 寫找不到 #abc", async () => {
+  it("頂端下面一行是麵包屑：前兩段連到產線，最後一段連到任務詳細頁", async () => {
+    const t = waiting();
+    const host = await mountAt(`#/decide/${t.number}`);
+    const crumbs = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label] a, .breadcrumb a")];
+    const hrefs = crumbs.map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("#/");
+    expect(hrefs).toContain(`#/task/${t.number}`);
+    const last = crumbs.find((a) => a.getAttribute("href") === `#/task/${t.number}`)!;
+    expect(last.textContent).toBe(`#${t.number} · 看任務詳細`);
+    expect(crumbs.find((a) => a.textContent === t.place!.box)?.getAttribute("href")).toBe("#/");
+  });
+
+  it("上一筆與下一筆是 <a>，點了不打 API", async () => {
+    const q = tasks.filter((t) => t.state === "open" && t.place?.state === "waiting");
+    expect(q.length).toBeGreaterThanOrEqual(3);
+    const host = await mountAt(`#/decide/${waiting().number}`);
+    const pager = host.querySelector(".decide-pager")!;
+    expect(pager).not.toBeNull();
+    expect(pager.querySelectorAll("button").length).toBe(0);
+    for (const a of pager.querySelectorAll("a")) expect(a.getAttribute("href")).toMatch(/^#\/decide\/\d+$/);
+  });
+
+  it("任務不在等廠主的框：寫現在不在等你決定，頂端與主導覽照樣顯示", async () => {
+    const t = tasks.find((x) => x.state === "open" && x.place?.state !== "waiting")!;
+    const host = await mountAt(`#/decide/${t.number}`);
+    expect(host.textContent).toContain(`#${t.number} 現在不在等你決定`);
+    expect(host.querySelector(".decision-layout")).toBeNull();
+    expect(host.querySelector('a[href="#/done"]')).not.toBeNull();
+  });
+
+  it("#/decide/abc 寫找不到 #abc，主導覽照樣顯示", async () => {
     const host = await mountAt("#/decide/abc");
     expect(host.textContent).toContain("找不到 #abc");
+    expect(host.querySelector('a[href="#/done"]')).not.toBeNull();
   });
 });

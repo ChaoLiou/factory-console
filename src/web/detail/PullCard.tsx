@@ -4,7 +4,7 @@ import type { PullRequest } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 
 const PR_STATE: Record<PullRequest["state"], string> = { open: "開著", closed: "關掉", merged: "已合併" };
-const CI_STATE: Record<PullRequest["ci"], string> = { success: "通過", failure: "失敗", pending: "跑著", none: "沒有" };
+export const CI_STATE: Record<PullRequest["ci"], string> = { success: "通過", failure: "失敗", pending: "跑著", none: "沒有" };
 
 // PR 一張卡。沒有按鈕，合併在「現在」。
 export function PullCard({ pulls }: { pulls: PullRequest[] }): ReactNode {

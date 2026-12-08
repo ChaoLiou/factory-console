@@ -428,6 +428,63 @@
   max-height: calc(100vh - 16px);
   overflow-y: auto;
 }
+/* 決定頁頂端一塊：左圖示與標題，右邊上一筆、下一筆與完整歷史；窄時換行，不橫向捲動。 */
+.decide-header {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+.decide-header-main {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.decide-header-title {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.decide-header-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+}
+.decide-pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.risk-note-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0 8px;
+  font: inherit;
+}
+.risk-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.risk-cell {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+  opacity: 0.6;
+}
+.risk-cell[data-lit="true"] {
+  opacity: 1;
+  border-width: 2px;
+  border-color: var(--mantine-color-orange-filled);
+  font-weight: 700;
+}
+.risk-cell-axes {
+  font-size: var(--mantine-font-size-xs);
+}
 .decision-slot-alert:empty {
   display: none;
 }
