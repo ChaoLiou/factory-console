@@ -5,7 +5,10 @@ import { relationOf, type RelationsState } from "../relations/useRelations.ts";
 // 已完成頁的脈絡推導。純函式：不讀狀態、不呼叫網路。
 // 內文是資料：只取第一行比對出的一個數字，其餘不進結果。
 
-export type SourceTask = Pick<Task, "number" | "title" | "body" | "state" | "kind_labels" | "closed_at" | "severity">;
+export type SourceTask = Pick<Task, "number" | "title" | "body" | "state" | "kind_labels" | "closed_at" | "severity"> & {
+  line?: Pick<Task["line"], "stations" | "edges">;
+  pulls?: Pick<Task["pulls"][number], "number">[];
+};
 
 export interface HistoryTask {
   number: number;
@@ -13,6 +16,12 @@ export interface HistoryTask {
   kind_labels: string[];
   severity: SeverityView;
   closed_at: string | null;
+  // 走過幾站。沒有路線資料是 null，不是 0。
+  stations: number | null;
+  // 表外的邊的次數合計（回頭）。沒有路線資料是 null。
+  back: number | null;
+  // 沒有 PR 資料是 null。
+  prs: number[] | null;
   // 只有 filterThreads 的結果會填：這一張自己命中。沒填就是沒有搜尋。
   matched?: boolean;
 }
@@ -63,6 +72,9 @@ function toHistoryTask(t: SourceTask): HistoryTask {
     kind_labels: [...t.kind_labels],
     severity: t.severity,
     closed_at: t.closed_at ?? null,
+    stations: t.line === undefined ? null : t.line.stations.filter((s) => s.visited).length,
+    back: t.line === undefined ? null : t.line.edges.filter((e) => !e.required).reduce((n, e) => n + e.count, 0),
+    prs: t.pulls === undefined ? null : t.pulls.map((p) => p.number),
   };
 }
 

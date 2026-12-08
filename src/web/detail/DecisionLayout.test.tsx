@@ -34,7 +34,7 @@ const tasks = ((await (await get("/api/tasks")).json()) as { tasks: Task[] }).ta
 
 const render = (el: ReactNode): string => renderToStaticMarkup(<TestShell>{el}</TestShell>);
 const page = (n: number, extra: Partial<Parameters<typeof DetailPage>[0]> = {}): string =>
-  render(<DetailPage number={n} raw={String(n)} tasks={tasks} now={info.now} repo={info.repo} {...extra} />);
+  render(<DetailPage number={n} raw={String(n)} tasks={tasks} now={info.now} {...extra} />);
 const DECISION: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "補資訊", "待決定"];
 const inBox = (box: Box): Task | undefined => tasks.find((t) => t.place?.box === box);
 const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
@@ -70,69 +70,20 @@ describe("DecisionLayout 元件", () => {
   });
 });
 
-describe("詳細頁在決定框用三欄", () => {
+// 三欄的決定排法搬到決定頁了（#/decide/<編號>）。詳細頁每一框都是兩欄。
+describe("詳細頁不再用決定的三欄", () => {
   for (const box of DECISION) {
-    it(`${box}：三欄、左欄與 Now 都在`, () => {
+    it(`${box}：兩欄，沒有 decision-layout 也沒有左欄`, () => {
       const t = inBox(box);
       expect(t, `seed 裡沒有放在「${box}」的任務`).toBeDefined();
       const html = page(t!.number);
-      expect(html).toContain("decision-layout");
-      expect(html).toContain('data-block="now"');
-      expect(html).toContain('aria-label="關聯的任務"');
-      expect(html.indexOf('data-block="now"')).toBeLessThan(html.indexOf('aria-label="關聯的任務"'));
+      expect(html).not.toContain("decision-layout");
+      expect(html).not.toContain('aria-label="關聯的任務"');
+      expect(html).toContain('data-column="main"');
+      expect(html).toContain('data-column="side"');
     });
   }
-  it("其他框不用三欄、沒有左欄", () => {
-    const others = tasks.filter((t) => t.place !== null && !DECISION.includes(t.place.box));
-    expect(others.length).toBeGreaterThan(0);
-    for (const t of others) {
-      const html = page(t.number);
-      expect(html, `#${t.number}`).not.toContain("decision-layout");
-      expect(html, `#${t.number}`).not.toContain('aria-label="關聯的任務"');
-    }
-  });
-  it("按鈕在 Now 裡，Now 之外沒有決定按鈕", () => {
-    const t = inBox("審查關卡")!;
-    const html = page(t.number);
-    const now = /data-block="now"[\s\S]*?data-slot="alert"/.exec(html)?.[0] ?? "";
-    expect(now).toContain("<button");
-    const outside = html.replace(now, "");
-    expect(/<button(?![^>]*(role="tab"|data-factory-toggle|data-jump|data-body-toggle))/.test(outside)).toBe(false);
-  });
-  it("規格關卡：ApprovalBar 仍在 Now 裡", () => {
-    const t = inBox("規格關卡")!;
-    const html = page(t.number);
-    const now = /data-block="now"[\s\S]*?data-slot="alert"/.exec(html)?.[0] ?? "";
-    expect(now.length).toBeGreaterThan(0);
-    expect(html.match(/data-block="now"/g)?.length).toBe(1);
-  });
-  it("驗證關卡：Now 仍在右欄", () => {
-    const t = inBox("驗證關卡")!;
-    const html = page(t.number);
-    const right = /class="decision-right"[\s\S]*?data-slot="alert"/.exec(html)?.[0] ?? "";
-    expect(right).toContain('data-block="now"');
-  });
-  it("data-slot=alert 存在，而且在「現在」之後", () => {
-    for (const box of DECISION) {
-      const html = page(inBox(box)!.number);
-      expect(html, box).toMatch(/data-block="now"[\s\S]*data-slot="alert"/);
-    }
-  });
-  it("四種決定頁都把 GateContainerAlert 放進 slot（有狀況時渲染，在「現在」之後）", () => {
-    const boxes: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "待決定"];
-    for (const box of boxes) {
-      const t = inBox(box)!;
-      const html = render(<DetailPage number={t.number} raw={String(t.number)} tasks={tasks} now={info.now} repo={info.repo} />);
-      expect(html, box).toContain('data-slot="alert"');
-    }
-  });
-  it("無狀況的任務，DOM 裡沒有「容器有狀況」，slot 是空的", () => {
-    const t = inBox("待決定")!;
-    const html = page(t.number);
-    expect(html).not.toContain("容器有狀況");
-    expect(html).toMatch(/<div[^>]*data-slot="alert"[^>]*><\/div>/);
-  });
-  it("有第 N 輪失敗的任務，「容器有狀況」在「現在」之後、slot 裡", () => {
+  it("容器有狀況：GateContainerAlert 在側欄，詳細頁沒有決定按鈕", () => {
     const failing = structuredClone(inBox("審查關卡")!);
     const cur = failing.line.stations.find((s) => s.current);
     expect(cur).toBeDefined();
@@ -149,16 +100,19 @@ describe("詳細頁在決定框用三欄", () => {
         },
       ],
     };
-    const html = render(<DetailPage number={failing.number} raw="x" tasks={[failing, ...tasks.filter((t) => t.number !== failing.number)]} now={info.now} repo={info.repo} />);
-    expect(html).toMatch(/data-block="now"[\s\S]*data-slot="alert"[^>]*>[\s\S]*容器有狀況/);
+    const html = render(<DetailPage number={failing.number} raw="x" tasks={[failing, ...tasks.filter((t) => t.number !== failing.number)]} now={info.now} />);
+    const side = /data-column="side"[\s\S]*/.exec(html)?.[0] ?? "";
+    expect(side).toContain("容器有狀況");
+    expect(html).not.toContain("decision-layout");
   });
-  it("左欄讀不到時中間與右欄照畫、按鈕可點", () => {
+  it("無狀況的任務沒有「容器有狀況」", () => {
+    expect(page(inBox("待決定")!.number)).not.toContain("容器有狀況");
+  });
+  it("左欄讀不到時，詳細頁照畫，不報左欄的失敗框", () => {
     const t = inBox("審查關卡")!;
     const html = page(t.number, { relation: { status: "unreadable", reason: "壞了" } as never });
-    expect(html).toContain('data-frame="unreadable"');
     expect(html).toContain('data-block="top"');
     expect(html).toContain('data-block="walked"');
-    expect(html).toMatch(/data-block="now"[\s\S]*<button/);
-    expect(html).not.toMatch(/<button[^>]*disabled/);
+    expect(html).toContain('data-block="relations"');
   });
 });

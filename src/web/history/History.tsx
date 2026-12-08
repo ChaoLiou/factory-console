@@ -1,6 +1,7 @@
 import { List, NativeSelect, TextInput } from "@mantine/core";
 import { useMemo, useState, type ReactNode } from "react";
 import type { RelationsState } from "../relations/useRelations.ts";
+import { FilterChips } from "./FilterChips.tsx";
 import { Context } from "./Context.tsx";
 import { filterThreads } from "./filter.ts";
 import { dayOf, kindOf, ThreadTable } from "./ThreadTable.tsx";
@@ -45,6 +46,7 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
   }
 
   const all = view.threads;
+  const total = all.reduce((n, th) => n + th.masters + th.children_count, 0);
   const filtering = query.trim() !== "" || kind !== "";
   const shown = filterThreads(all, query, kind === "" ? null : `fac-kind-${kind}`);
   // 被選的被篩掉了，改畫篩出來的第一條。來龍去脈欄永遠畫完整的那一條。
@@ -59,15 +61,24 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
 
   return (
     <section className="history">
-      {heading}
-      <div className="history-bar">
+      <div className="history-head">
+        <div>
+          {heading}
+          <p>
+            {total} 筆，串成 {all.length} 條脈絡
+          </p>
+        </div>
         <TextInput type="search" label="搜尋標題、編號" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+      </div>
+      <div className="history-filters">
+        <span>篩選</span>
         <NativeSelect
-          label="類型"
+          aria-label="類型"
           value={kind}
           onChange={(e) => setKind(e.currentTarget.value)}
           data={[{ value: "", label: "全部" }, ...KINDS.map((k) => ({ value: k, label: k }))]}
         />
+        <FilterChips />
       </div>
       <div className="history-cols">
         <div className="history-list">

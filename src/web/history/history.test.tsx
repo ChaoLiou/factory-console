@@ -200,13 +200,11 @@ describe("脈絡表與來龍去脈欄", () => {
     expect(row.textContent).not.toContain("張子單");
   });
 
-  it("衍生主單標「衍生自 #N」；來源不在這一頁的標「不在這一頁」；起點的子單標「主單 #P 還開著」", async () => {
+  it("脈絡表不畫「衍生自」標記，欄位位置留著；起點的子單標「主單 #P 還開著」", async () => {
     const host = await mount();
-    const a = detailsOf(host, 10);
-    expect(a.textContent).toContain("衍生自 #10");
-    expect(a.textContent).not.toContain("不在這一頁");
-    expect(detailsOf(host, 40).textContent).toContain("衍生自 #99");
-    expect(detailsOf(host, 40).textContent).toContain("不在這一頁");
+    expect(host.querySelector(".history-threads")!.textContent).not.toContain("衍生自");
+    expect(host.querySelector(".history-threads")!.textContent).not.toContain("不在這一頁");
+    expect(detailsOf(host, 10).querySelector("tbody tr .history-derived")).not.toBeNull();
     expect(detailsOf(host, 51).textContent).toContain("主單 #50 還開著");
   });
 
@@ -261,16 +259,88 @@ describe("脈絡表與來龍去脈欄", () => {
   });
 
   it("新檔案的原始碼沒有 button、fetch、localStorage", () => {
-    for (const f of ["History.tsx", "ThreadTable.tsx", "Context.tsx", "Mark.tsx"]) {
+    for (const f of ["History.tsx", "ThreadTable.tsx", "Context.tsx", "Mark.tsx", "FilterChips.tsx"]) {
       const src = readFileSync(join(import.meta.dirname, f), "utf8");
-      expect(src, f).not.toMatch(/<button/i);
+      // 唯一的按鈕是 FilterChips 那三顆沒有資料的鈕，它沒有點擊處理。
+      if (f === "FilterChips.tsx") expect(src, f).not.toContain("onClick");
+      else expect(src, f).not.toMatch(/<(button|Button)/);
       expect(src, f).not.toContain("fetch");
       expect(src, f).not.toContain("localStorage");
     }
   });
 
-  it("畫面上沒有 button 元素", async () => {
+  it("畫面上只有三顆沒有資料的篩選鈕是 button", async () => {
     const host = await mount();
+    expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+      "近 30 天還沒有資料",
+      "只看重大還沒有資料",
+      "有回頭的還沒有資料",
+    ]);
+  });
+});
+
+describe("版面：標題列、篩選列、脈絡表、右欄", () => {
+  it("四塊都在：標題列與搜尋、篩選列、脈絡表、右欄", async () => {
+    const host = await mount();
+    expect(host.querySelector("h1")!.textContent).toBe("已完成");
+    expect(host.querySelector(".history-head")!.textContent).toContain("8 筆，串成 5 條脈絡");
+    expect(host.querySelector(".history-head input[type=search]")).not.toBeNull();
+    expect(host.querySelector(".history-filters")).not.toBeNull();
+    expect(host.querySelector(".history-threads table")).not.toBeNull();
+    expect(aside(host).getAttribute("aria-label")).toBe("來龍去脈");
+  });
+
+  it("脈絡表欄：任務、類型、路線、PR、關閉", async () => {
+    const host = await mount();
+    const ths = [...detailsOf(host, 10).querySelectorAll("th")].map((th) => th.textContent);
+    expect(ths).toEqual(["任務", "類型", "路線", "PR", "關閉"]);
+  });
+
+  it("路線與 PR 取自 line 與 pulls；回頭次數取自表外的邊；對不到寫「還沒有資料」", async () => {
+    const withLine = {
+      ...task(10, { day: 5 }),
+      line: {
+        stations: [{ visited: true }, { visited: true }, { visited: false }],
+        edges: [
+          { count: 1, required: true },
+          { count: 2, required: false },
+        ],
+      },
+      pulls: [{ number: 140 }],
+    } as unknown as SourceTask;
+    const bare = task(30, { day: 2 });
+    const tasks = [withLine, bare];
+    const host = await mount(tasks, loaded({}, tasks));
+    const rowOf = (n: number) => host.querySelector(`a[href="#/task/${n}"]`)!.closest("tr")!;
+    expect(rowOf(10).textContent).toContain("2 站");
+    expect(rowOf(10).textContent).toContain("↩2");
+    expect(rowOf(10).textContent).toContain("#140");
+    expect(rowOf(30).textContent).toContain("還沒有資料");
+    expect(rowOf(30).textContent).not.toContain("↩");
+  });
+
+  it("三顆沒有資料的篩選鈕：點了不改清單、不打 API", async () => {
+    const spy = vi.fn(() => {
+      throw new Error("不該呼叫 fetch");
+    });
+    vi.stubGlobal("fetch", spy);
+    const host = await mount();
+    const before = host.querySelector(".history-list")!.innerHTML;
+    for (const b of host.querySelectorAll(".history-filters button")) await click(b);
+    expect(host.querySelector(".history-list")!.innerHTML).toBe(before);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("沒有「載入更多」", async () => {
+    const host = await mount();
+    expect(host.textContent).not.toContain("載入更多");
+  });
+
+  it("沒有任何關掉的任務：標題列還在，畫空的狀態，沒有篩選鈕", async () => {
+    const tasks = [task(1, { state: "open" })];
+    const host = await mount(tasks, loaded({}, tasks));
+    expect(host.querySelector("h1")!.textContent).toBe("已完成");
+    expect(host.textContent).toContain("還沒有已完成的任務");
     expect(host.querySelector("button")).toBeNull();
   });
 });
