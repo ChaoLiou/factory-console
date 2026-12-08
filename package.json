@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/main.js",
-    "test": "vitest run",
+    "test": "tsc --noEmit && vitest run",
     "seed:verify": "node scripts/seed-verify.mjs",
     "check:secrets": "node scripts/check-secrets.mjs dist",
     "check:node": "node scripts/check-node.mjs",
