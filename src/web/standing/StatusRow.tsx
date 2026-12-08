@@ -19,7 +19,7 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
   const majorWaiting = major.filter((t) => t.place?.state === "waiting").length;
   return (
     <section id="waiting" aria-label="等廠主" className="map-stats">
-      <Heading title="現況" sub="工人跑中、等廠主、排隊各幾筆" />
+      <Heading title="狀態" sub="進行中、待決定、待派工各幾筆" />
       <div className="map-stats-row">
         <span data-cell="waiting" className="stat-cell is-main">
           <StateIcon state="waiting" /> <span className="stat-num">{waiting.length} 筆</span>

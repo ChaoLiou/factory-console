@@ -384,8 +384,8 @@ describe("首頁的按鈕", () => {
     const host = await mount();
     const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav])")];
     expect(actions).toHaveLength(0);
-    expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
-    expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
+    expect(host.querySelector('[aria-label="新任務"]')).toBeNull();
+    expect(host.querySelector('[aria-label="派工"]')).toBeNull();
     for (const b of host.querySelectorAll('section[aria-label="產線圖"] button')) {
       expect(b.hasAttribute("data-nav"), b.textContent ?? "").toBe(true);
     }
