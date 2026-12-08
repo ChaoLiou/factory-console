@@ -621,11 +621,15 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.risk-note-body {
-  white-space: pre-wrap;
+.text {
+  min-width: 0;
   overflow-wrap: anywhere;
-  margin: 4px 0 8px;
-  font: inherit;
+}
+.text pre {
+  overflow-x: auto;
+}
+.text pre code {
+  overflow-wrap: normal;
 }
 .risk-matrix-grid {
   display: grid;

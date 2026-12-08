@@ -189,8 +189,6 @@ describe("SpecView", () => {
   it("spec.json 唯讀：只有 pre，沒有編輯框指向它", () => {
     const out = html(createElement(SpecView, { feature: feature(), reload: () => {} }));
     expect(out).toContain("spec.json");
-    // 三份文件各自有一個編輯框，spec.json 沒有
-    expect((out.match(/<textarea/g) ?? []).length).toBeLessThanOrEqual(3 + 1); // 三個編輯框，加退回原因一個
     expect(out).not.toMatch(/data-file="spec\.json"[^>]*>\s*<textarea/);
   });
 
@@ -199,11 +197,27 @@ describe("SpecView", () => {
     expect(out).toContain("找不到來源任務");
   });
 
-  it("三道核准表、按鈕、編輯框都是 Mantine 的元件", () => {
+  it("三道核准表、按鈕都是 Mantine 的元件", () => {
     const out = html(createElement(SpecView, { feature: feature(), reload: () => {} }));
     expect(out).toContain("mantine-Table-table");
     expect(out).toContain("mantine-Button-root");
-    expect(out).toContain("mantine-Textarea-input");
+  });
+
+  it("三份文件預設顯示排版，不是編輯框；每份旁邊有「編輯」", () => {
+    const f = feature({
+      files: {
+        "requirements.md": { content: "# 需求標題\n\n- 項目甲", sha: "s1" },
+        "design.md": { content: "## 設計標題", sha: "s2" },
+        "tasks.md": { content: "### 任務標題", sha: "s3" },
+      },
+    });
+    const out = html(createElement(SpecView, { feature: f, reload: () => {} }));
+    expect(out).toMatch(/<h1>需求標題<\/h1>/);
+    expect(out).toMatch(/<li>項目甲<\/li>/);
+    expect(out).toMatch(/<h2>設計標題<\/h2>/);
+    expect(out).toMatch(/<h3>任務標題<\/h3>/);
+    expect(out).not.toContain('data-file="requirements.md"');
+    expect((out.match(/>編輯</g) ?? []).length).toBe(3);
   });
 
   it("有 issue 時不標", () => {

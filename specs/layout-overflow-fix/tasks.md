@@ -53,29 +53,29 @@
   - _Requirements: 3.3, 3.4, 4.4, 4.5, 8.1_
   - _Boundary: 決定頁版面_
 
-- [ ] 5. Markdown 顯示
-- [ ] 5.1 風險說明走 `Text`
+- [x] 5. Markdown 顯示
+- [x] 5.1 風險說明走 `Text`
   - `DecidePage.tsx` 的 `<pre className="risk-note-body">` 換成 `Text`，傳 `pull`
   - 更新 `DecidePage.test.tsx`
   - 可觀察完成狀態：風險說明含 `## 風險說明`、`### 1.` 的資料渲染成標題元素，文字裡不再出現 `##`；`<script>` 與外部圖片仍不進 DOM；長字不超出所在欄，程式碼區塊在框內捲動；`npm test` 全過
   - 驗證站證據：`#/decide/110` 的風險說明截圖
   - _Requirements: 5.1, 5.4, 5.5_
   - _Boundary: Markdown 顯示_
-- [ ] 5.2 規格內容預設顯示排版，可切到編輯
+- [x] 5.2 規格內容預設顯示排版，可切到編輯
   - `SpecPage.tsx`：三份文件預設用 `Text` 顯示，加「編輯」切到 `SpecEditor`
   - 可觀察完成狀態：`#/specs/alpha` 預設顯示排版後的標題與清單，沒有灰底等寬字塊；點「編輯」出現 `textarea`，內容與原檔逐字相同；存檔送出的 `content` 與 `sha` 跟修改前一致；`npm test` 全過
   - 驗證站證據：`#/specs/alpha` 排版與編輯兩張截圖
   - _Requirements: 5.2, 5.3, 5.4, 5.5_
   - _Boundary: Markdown 顯示_
 
-- [ ] 6. 已完成頁與手機回答頁
-- [ ] 6.1 已完成頁收起來的列
+- [x] 6. 已完成頁與手機回答頁
+- [x] 6.1 已完成頁收起來的列
   - `ThreadTable.tsx` 的 `summary` 加 `th.entries[0].task` 的編號與標題
   - 可觀察完成狀態：`#/done` 每一條收起來的脈絡都顯示一個編號與標題；`entries` 為空時只顯示原本的字，不出現「#undefined」；`history.test.tsx` 有對應斷言；`npm test` 全過
   - 驗證站證據：`#/done` 收起狀態截圖
   - _Requirements: 6.1, 6.2_
   - _Boundary: 已完成頁與手機回答頁_
-- [ ] 6.2 手機回答頁不在等回答時不畫改判
+- [x] 6.2 手機回答頁不在等回答時不畫改判
   - `MobileAnswer.tsx`：`waiting` 為 false 時只畫「這筆現在不在等回答」
   - 可觀察完成狀態：`#/m/answer/110` 沒有改判選單與按鈕；等回答的任務仍有回答欄、送出與改判；`MobileAnswer.test.tsx` 有兩種狀態的斷言；`npm test` 全過
   - 驗證站證據：390 寬兩種狀態各一張截圖

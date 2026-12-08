@@ -122,6 +122,17 @@ describe("MobileAnswer 畫面", () => {
     expect(host.textContent).toContain("這筆現在不在等回答");
     expect(host.querySelector("textarea")).toBeNull();
     expect(button(host, "送出回答")).toBeUndefined();
+    expect(host.querySelector("select")).toBeNull();
+    expect(button(host, "改判")).toBeUndefined();
+    expect(host.textContent).not.toContain("改判狀態");
+  });
+
+  it("等回答的任務：有回答欄、送出與改判", async () => {
+    const host = await mount(task());
+    expect(host.querySelector("textarea")).not.toBeNull();
+    expect(button(host, "送出回答")).toBeDefined();
+    expect(host.querySelector("select")).not.toBeNull();
+    expect(button(host, "改判")).toBeDefined();
   });
 
   it("讀不到提問：寫「讀不到提問」，仍可改判", async () => {
