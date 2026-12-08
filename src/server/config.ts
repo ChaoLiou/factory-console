@@ -13,6 +13,8 @@ export interface Config {
   seed_delay_ms: number;
   // 區網模式。只有明確開才開；seed 模式一律關。
   lan: boolean;
+  // 區網模式要不要配對。只有 lan 開、非 seed、且明確關才是 false；其他一律 true。
+  lan_pairing: boolean;
   // 工廠的工人留言用的帳號。沒寫就問 gh。
   account?: string;
 }
@@ -24,6 +26,7 @@ export interface RawConfig {
   port?: number;
   source?: string;
   lan?: unknown;
+  lan_pairing?: unknown;
 }
 
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -78,13 +81,17 @@ export function loadConfig(opts: {
   }
   if (!REPO_RE.test(repo)) throw new Error(`設定的 repo 必須是 <owner>/<name>，拿到 ${repo}`);
 
+  const lan = source !== "seed" && (env.CONSOLE_LAN === "1" || raw.lan === true);
+  const pairingOff = env.CONSOLE_LAN_PAIRING === "0" || raw.lan_pairing === false;
+
   return {
     repo,
     local_path: localPath,
     port: raw.port ?? 4870,
     source,
     seed_delay_ms: source === "seed" ? parseDelay(env.CONSOLE_SEED_DELAY_MS) : 0,
-    lan: source !== "seed" && (env.CONSOLE_LAN === "1" || raw.lan === true),
+    lan,
+    lan_pairing: !(lan && pairingOff),
     ...(raw.account ? { account: raw.account } : {}),
   };
 }

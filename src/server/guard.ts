@@ -22,7 +22,8 @@ export function securityHeaders(): MiddlewareHandler {
 // 對端不是本機時要有效的 session cookie（/pair 除外）。沒給就跟以前完全一樣。
 export interface LanGuard {
   address: string;
-  pairing: Pairing;
+  // 沒有就是不要配對：不查 session cookie，其餘三道照舊。
+  pairing?: Pairing;
 }
 
 export function guard(port: number, lan?: LanGuard): MiddlewareHandler {
@@ -48,7 +49,7 @@ export function guard(port: number, lan?: LanGuard): MiddlewareHandler {
       if (type !== "application/json") return c.text("內容型別必須是 application/json", 415);
     }
 
-    if (lan && !isLoopbackPeer(peer) && c.req.path !== "/pair") {
+    if (lan?.pairing && !isLoopbackPeer(peer) && c.req.path !== "/pair") {
       const session = readCookie(c.req.header("Cookie"), SESSION_COOKIE);
       if (!lan.pairing.hasSession(session)) return c.text("要先配對", 403);
     }

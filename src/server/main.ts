@@ -65,22 +65,32 @@ export async function startServer(
 // 區網模式開著才有東西。挑不到私有位址就丟錯，讓啟動失敗。
 export function planLan(opts: {
   lan: boolean;
+  // 沒給當要配對。只有明確給 false 才不建 Pairing。
+  pairing?: boolean;
   interfaces: Parameters<typeof pickLanAddress>[0];
   print: (line: string) => void;
 }): LanGuard | undefined {
   if (!opts.lan) return undefined;
   const address = pickLanAddress(opts.interfaces);
+  if (opts.pairing === false) return { address };
   return { address, pairing: createPairing({ print: opts.print }) };
 }
+
+export const NO_PAIRING_NOTICE =
+  "區網模式沒有配對：同一個區網上的任何裝置都能在關卡上操作，用的是你的 GitHub 權限";
 
 export function startupLines(o: {
   local: string;
   repo: string;
   source: string;
-  lan?: { url: string };
+  // pairing 沒給當要配對。只有明確給 false 才多印提醒。
+  lan?: { url: string; pairing?: boolean };
 }): string[] {
   const lines = [`控制台在 ${o.local}，看 ${o.repo}（${o.source}）`];
-  if (o.lan) lines.push(`區網模式已開，區網網址 ${o.lan.url}`);
+  if (o.lan) {
+    lines.push(`區網模式已開，區網網址 ${o.lan.url}`);
+    if (o.lan.pairing === false) lines.push(NO_PAIRING_NOTICE);
+  }
   return lines;
 }
 
@@ -168,7 +178,7 @@ async function main(): Promise<void> {
       : undefined;
 
   // 配對碼在這裡就印（createPairing 產生時），啟動失敗時不會有碼。
-  const lan = planLan({ lan: config.lan, interfaces: networkInterfaces(), print: (l) => console.log(l) });
+  const lan = planLan({ lan: config.lan, pairing: config.lan_pairing, interfaces: networkInterfaces(), print: (l) => console.log(l) });
 
   const { address, addresses } = await startServer({
     ...(lan ? { lan } : {}),
@@ -193,7 +203,9 @@ async function main(): Promise<void> {
     local: `http://${address.address}:${address.port}`,
     repo: config.repo,
     source: config.source,
-    ...(lanAddress ? { lan: { url: `http://${lanAddress.address}:${lanAddress.port}` } } : {}),
+    ...(lanAddress
+      ? { lan: { url: `http://${lanAddress.address}:${lanAddress.port}`, pairing: config.lan_pairing } }
+      : {}),
   })) {
     console.log(line);
   }

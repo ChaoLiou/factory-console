@@ -1,22 +1,23 @@
 # 實作任務 — lan-no-pairing
 
-- [ ] 1. 配對開關
-- [ ] 1.1 設定讀得出 `lan_pairing`
+- [x] 1. 配對開關
+- [x] 1.1 設定讀得出 `lan_pairing`
   - `src/server/config.ts` 的 `Config` 加 `lan_pairing: boolean`，`RawConfig` 加 `lan_pairing?: unknown`
   - 設定檔的值恰好是 `false`，或環境變數 `CONSOLE_LAN_PAIRING` 恰好是 `"0"`，才算明確關。任何一處明確關就關
   - `lan` 為假或 `source` 是 `seed` 時，值一律是 `true`
   - 可觀察完成狀態：`config.test.ts` 有測試顯示：沒設、`true`、字串 `"false"`、數字 `0`、環境變數 `"false"` 都得 `true`；設定檔 `false` 與環境變數 `"0"`（`lan` 開、`github` 模式）得 `false`；`lan` 關或 `seed` 模式即使明確關也得 `true`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
   - _Boundary: 配對開關_
-- [ ] 1.2 `planLan` 與 `guard` 與 `/pair` 跟著設定走
+- [x] 1.2 `planLan` 與 `guard` 與 `/pair` 跟著設定走
   - `planLan` 收 `pairing` 旗標，旗標為假時不呼叫 `createPairing`，回傳沒有 `pairing`
   - `LanGuard.pairing` 改成選填；`guard` 的 session cookie 那一道只在 `lan.pairing` 有時才查，其餘三道不動
   - `app.ts` 只在 `lan.pairing` 有時註冊 `/pair`
   - 不改 `pairing.ts`
+  - _偏離原計畫：設計寫 `planLan` 與 `startupLines` 收 `pairing: boolean`。實作改成選填，沒給當要配對，只有明確給 `false` 才不配對。這樣既有的測試與呼叫不用改，符合「要配對時既有的測試照舊通過」。_
   - 可觀察完成狀態：測試顯示不要配對時，不帶 cookie 的私有網段請求得 200；公網對端、別的 Host、POST 別的 Origin 各得 403；`planLan` 回傳沒有 `pairing` 且 `print` 沒被呼叫；POST `/pair` 帶任何碼都沒有 `Set-Cookie`。要配對時既有的測試全部照舊通過，沒有改動
   - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: 配對開關_
-- [ ] 1.3 `main` 把設定傳下去，啟動輸出提醒
+- [x] 1.3 `main` 把設定傳下去，啟動輸出提醒
   - `main.ts` 的 `main` 把 `config.lan_pairing` 傳給 `planLan` 與 `startupLines`
   - `startupLines` 在不要配對時，於區網網址那一行之後多一行：`區網模式沒有配對：同一個區網上的任何裝置都能在關卡上操作，用的是你的 GitHub 權限`
   - 可觀察完成狀態：`main.test.ts` 顯示不要配對時輸出的最後一行是這一行、它在區網網址那一行之後；要配對時輸出與這一筆之前逐字相同；`lan` 沒給時不印
