@@ -17,22 +17,22 @@ export interface Cell {
 }
 
 export const CELLS: readonly Cell[] = [
-  { box: "畫面分支", row: "top", cap: 2, owner: true },
-  { box: "規格關卡", row: "top", cap: 5, owner: true },
+  { box: "畫面分支", row: "top", cap: 3, owner: true },
+  { box: "規格關卡", row: "top", cap: 3, owner: true },
   { box: "審查關卡", row: "top", cap: 3, owner: true, note: "↩ 可退回實作" },
-  { box: "驗證關卡", row: "top", cap: 2, owner: true, note: "↩ 可退回實作" },
-  { box: "入口", row: "mid", cap: 1, owner: false },
-  { box: "分辨", row: "mid", cap: 2, owner: false },
-  { box: "規格", row: "mid", cap: 2, owner: false },
-  { box: "實作", row: "mid", cap: 6, owner: false },
-  { box: "審查", row: "mid", cap: 2, owner: false },
-  { box: "驗證", row: "mid", cap: 2, owner: false },
-  { box: "上線", row: "mid", cap: 1, owner: false },
-  { box: "監控", row: "mid", cap: 1, owner: false, note: "↩ 開新任務" },
-  { box: "補資訊", row: "bottom", cap: 2, owner: true },
-  { box: "待決定", row: "bottom", cap: 5, owner: true },
+  { box: "驗證關卡", row: "top", cap: 3, owner: true, note: "↩ 可退回實作" },
+  { box: "入口", row: "mid", cap: 3, owner: false },
+  { box: "分辨", row: "mid", cap: 3, owner: false },
+  { box: "規格", row: "mid", cap: 3, owner: false },
+  { box: "實作", row: "mid", cap: 3, owner: false },
+  { box: "審查", row: "mid", cap: 3, owner: false },
+  { box: "驗證", row: "mid", cap: 3, owner: false },
+  { box: "上線", row: "mid", cap: 3, owner: false },
+  { box: "監控", row: "mid", cap: 3, owner: false, note: "↩ 開新任務" },
+  { box: "補資訊", row: "bottom", cap: 3, owner: true },
+  { box: "待決定", row: "bottom", cap: 3, owner: true },
   { box: "不做", row: "bottom", cap: 0, owner: false, note: "任務留著" },
-  { box: "異常", row: "bottom", cap: 4, owner: false },
+  { box: "異常", row: "bottom", cap: 3, owner: false },
 ];
 
 // 一框的份數。沒單是 0（直欄，不分寬度）；展開是 7（比最多 6 份再多 1，同條帶裡一定最大）；其餘 1 到 6。

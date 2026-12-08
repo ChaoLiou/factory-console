@@ -903,28 +903,28 @@
 .map-done {
   margin-left: auto;
 }
-.legend::before {
-  content: "";
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.legend-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend-bar {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 4px;
-  border-radius: 3px;
-  vertical-align: -2px;
-  border: 2px solid var(--map-idle-border);
-}
-.legend-waiting::before {
-  background: var(--map-waiting-bg);
-  border-color: var(--map-waiting-border);
-}
-.legend-running::before {
-  border-color: var(--map-running-border);
-}
-.legend-anomaly::before {
-  border: 3px dashed var(--sev-anomaly, #c92a2a);
-}
-.legend:last-of-type::before {
-  display: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
 }
 .map-box {
   flex: var(--w) 1 0;
@@ -1061,34 +1061,93 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.task-link.compact .state-glyph {
-  width: 20px;
-  height: 20px;
-}
 .task-no {
   flex: none;
 }
-/* 站卡片裡窄：圖示與標題一行（標題「…」收尾），編號、等級、等待標籤在下一行，不收縮。 */
-.map-box .task-link {
-  flex-wrap: wrap;
-  row-gap: 2px;
+/* 產線圖框裡的卡片：左邊 4px 色條是等級；第一行四樣；標題最多兩行。 */
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--map-idle-border);
+  border-left: 4px solid var(--sev-sub);
+  border-radius: 6px;
+  background: var(--mantine-color-body);
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
 }
-.map-box .task-title {
-  flex: 1 1 calc(100% - 26px);
-  order: 1;
+.map-card.waiting {
+  border-top-color: var(--map-waiting-border);
+  border-right-color: var(--map-waiting-border);
+  border-bottom-color: var(--map-waiting-border);
 }
-.map-box .task-link .state-icon {
-  order: 1;
+.map-card.bar-major {
+  border-left-color: var(--sev-s3);
 }
-.map-box .task-no {
-  order: 2;
+.map-card.bar-important {
+  border-left-color: var(--sev-s2);
 }
-.map-box .sev {
-  order: 2;
+.map-card.bar-notice {
+  border-left-color: var(--sev-s1);
 }
-.map-box .age-badge {
+.map-card.bar-normal {
+  border-left-color: var(--sev-sub);
+}
+.map-card.bar-unrated {
+  border-left-style: dashed;
+  border-left-color: var(--sev-sub);
+}
+.mc-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mc-head .state-glyph {
+  width: 16px;
+  height: 16px;
+}
+.mc-no {
   flex: none;
-  order: 2;
+  font-weight: 700;
+}
+.mc-sev {
+  flex: none;
+  font-weight: 700;
+}
+.mc-age {
+  flex: none;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mc-title {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.legend-bar.bar-major {
+  background: var(--sev-s3);
+}
+.legend-bar.bar-important {
+  background: var(--sev-s2);
+}
+.legend-bar.bar-notice {
+  background: var(--sev-s1);
+}
+.legend-bar.bar-normal {
+  background: var(--sev-sub);
+}
+.legend-bar.bar-unrated {
+  background: repeating-linear-gradient(135deg, var(--sev-sub) 0 2px, transparent 2px 4px);
 }
 /* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
 :root {

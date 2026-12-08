@@ -11,25 +11,22 @@ export function TaskLink({
   task,
   now,
   showTitle = true,
-  compact = false,
 }: {
   task: Task;
   now: string;
   showTitle?: boolean;
-  // 產線圖框裡的任務列一律 compact：不畫狀態字，狀態字在 aria-label 與 title。
-  compact?: boolean;
 }): ReactNode {
   const place = task.place;
   return (
     <a
-      className={`task-link${place === null ? " closed" : ` ${place.state}`}${compact ? " compact" : ""}`}
+      className={`task-link${place === null ? " closed" : ` ${place.state}`}`}
       href={`#/task/${task.number}`}
       title={`#${task.number} ${task.title}`}
     >
       {place === null ? (
         <span className="state-text">已關掉</span>
       ) : (
-        <StateIcon state={place.state} compact={compact} />
+        <StateIcon state={place.state} />
       )}
       <span className="task-no">#{task.number}</span>
       {showTitle ? <span className="task-title">{task.title}</span> : null}

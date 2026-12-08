@@ -4,7 +4,8 @@ import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { BANDS, CELLS, type Cell, toggleExpanded, weightOf } from "./layout.ts";
-import { TaskLink } from "./StationList.tsx";
+import { MapCard } from "./MapCard.tsx";
+import { MapLegend } from "./MapLegend.tsx";
 
 // 每一框自己的圖示。SVG path，照定版畫面。
 const ICON: Record<Box, string> = {
@@ -125,7 +126,7 @@ function BoxView({
         </UnstyledButton>
       </div>
       {shown.map((t) => (
-        <TaskLink key={t.number} task={t} now={now} compact />
+        <MapCard key={t.number} task={t} now={now} />
       ))}
       {more > 0 ? (
         <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
@@ -188,10 +189,7 @@ export function PipelineMap({
           </section>
         ))}
         <div className="map-foot">
-          <span className="legend legend-waiting">有任務等你</span>
-          <span className="legend legend-running">工人跑中</span>
-          <span className="legend legend-anomaly">異常</span>
-          <span className="legend">▲ 重大：紫色外框與標籤</span>
+          <MapLegend />
           <a className="map-done" href="#/done">
             已完成 {closed} 筆 →
           </a>
