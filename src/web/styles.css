@@ -689,57 +689,78 @@
     overflow-y: auto;
   }
 }
-.map-scroll {
-  overflow-x: auto;
-  border: 1px solid var(--map-idle-border);
-  border-radius: 8px;
-}
-.map-scaled {
-  margin: 0 auto;
+/* 產線圖：三條帶，每條八欄等寬。欄寬是 minmax(0, 1fr)，內容再長也不撐開。 */
+.map-frame {
+  min-width: 0;
   overflow: hidden;
-}
-.map-scale-inner {
-  width: 1400px;
-  height: 970px;
-}
-.map-canvas {
-  position: relative;
-  margin: 0 auto;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 10px;
 }
 .map-band {
-  position: absolute;
-  left: 0;
-  right: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--map-idle-border);
 }
 .map-band.top,
 .map-band.bottom {
   background: var(--map-band-owner);
 }
+.band-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .band-name {
-  position: absolute;
-  left: 20px;
-  top: 10px;
-  font-size: 13px;
+  margin: 0;
+  font-size: 15px;
   font-weight: 700;
 }
 .band-sub {
-  margin-left: 6px;
-  font-weight: 400;
+  font-size: 13px;
   opacity: 0.8;
 }
-.map-lines {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  stroke: var(--map-line);
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
 }
-.map-lines marker path {
-  fill: var(--map-line);
-  stroke: none;
+.map-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 16px;
+  font-size: 12px;
+}
+.map-done {
+  margin-left: auto;
+}
+.legend::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -2px;
+  border: 2px solid var(--map-idle-border);
+}
+.legend-waiting::before {
+  background: var(--map-waiting-bg);
+  border-color: var(--map-waiting-border);
+}
+.legend-running::before {
+  border-color: var(--map-running-border);
+}
+.legend-anomaly::before {
+  border: 3px dashed var(--sev-anomaly, #c92a2a);
+}
+.legend:last-of-type::before {
+  display: none;
 }
 .map-box {
-  position: absolute;
+  grid-column: var(--col) / span var(--span);
+  min-width: 0;
+  min-height: 120px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -749,6 +770,9 @@
   border-radius: 10px;
   border: 1px solid var(--map-idle-border);
   background: var(--mantine-color-body);
+}
+.map-box.anomaly {
+  border: 3px dashed var(--sev-anomaly, #c92a2a);
 }
 .map-box.owner.idle {
   border-style: dashed;
@@ -907,10 +931,18 @@
   min-height: 44px;
   font-size: 14px;
 }
-.map-anomaly {
+.stat-cell.is-anomaly {
+  border: 3px dashed var(--sev-anomaly, #c92a2a);
+}
+.waiting-foot {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.waiting-foot .waiting-go {
+  margin: 0 0 0 auto;
 }
 
 /* 容器那一塊。顏色用 Mantine 的變數，亮暗兩種模式各有對應。 */

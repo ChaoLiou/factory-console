@@ -3,12 +3,22 @@ import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { sortInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
+import type { RelationsState } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
+import { relationLine } from "./relationLine.ts";
 
 // 右欄：等你決定的任務，等級高的在最上面，同級等最久的在前，還沒分級的在已分級之後。
 // 只收 tasks 與 now，沒有函式 prop，沒有按鈕；「處理」是連到詳細頁的連結。
 // 標題與說明是別人寫的，一律當文字節點放。
-export function WaitingList({ tasks, now }: { tasks: Task[]; now: string }): ReactNode {
+export function WaitingList({
+  tasks,
+  now,
+  relations,
+}: {
+  tasks: Task[];
+  now: string;
+  relations?: RelationsState | undefined;
+}): ReactNode {
   // waitingTasks 回新陣列。等級排序用框內同一個比較，不另寫一份。
   const list = waitingTasks(tasks).sort(sortInBox);
   return (
@@ -29,9 +39,12 @@ export function WaitingList({ tasks, now }: { tasks: Task[]; now: string }): Rea
             </div>
             <p className="waiting-title">{t.title}</p>
             <p className="waiting-what">{what}</p>
-            <a className="waiting-go" href={`#/task/${t.number}`}>
-              處理
-            </a>
+            <div className="waiting-foot">
+              <span className="waiting-rel">{relationLine(t, relations, tasks)}</span>
+              <a className="waiting-go" href={`#/decide/${t.number}`}>
+                處理
+              </a>
+            </div>
           </article>
         );
       })}
