@@ -98,6 +98,15 @@ describe("RelatedColumn：有卡", () => {
     }
   });
 
+  it("父、子各畫不同的方向圖示，不再用 ↑ ↓", () => {
+    const ts = [task(2)];
+    const parent = view(cards([{ number: 2, kinds: ["parent"] }], ts), ts);
+    const child = view(cards([{ number: 2, kinds: ["child"] }], ts), ts);
+    expect(parent).toContain("tabler-icon-arrow-up");
+    expect(child).toContain("tabler-icon-arrow-down");
+    for (const h of [parent, child]) expect(h).not.toMatch(/[↑↓]/);
+  });
+
   it("兩種種類的卡：兩個標籤都在，只有一張卡", () => {
     const ts = [task(2)];
     const html = view(cards([{ number: 2, kinds: ["blocked_by", "blocks"] }], ts), ts);

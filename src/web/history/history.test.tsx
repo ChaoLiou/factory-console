@@ -342,10 +342,12 @@ describe("版面：標題列、篩選列、脈絡表、右欄", () => {
     const host = await mount(tasks, loaded({}, tasks));
     const rowOf = (n: number) => host.querySelector(`a[href="#/task/${n}"]`)!.closest("tr")!;
     expect(rowOf(10).textContent).toContain("2 站");
-    expect(rowOf(10).textContent).toContain("↩2");
+    expect(rowOf(10).querySelector(".history-back svg.tabler-icon-arrow-back-up")).not.toBeNull();
+    expect(rowOf(10).querySelector(".history-back")!.textContent).toContain("2");
+    expect(rowOf(10).textContent).not.toContain("↩");
     expect(rowOf(10).textContent).toContain("#140");
     expect(rowOf(30).textContent).toContain("還沒有資料");
-    expect(rowOf(30).textContent).not.toContain("↩");
+    expect(rowOf(30).querySelector("svg.tabler-icon-arrow-back-up")).toBeNull();
   });
 
   it("三顆沒有資料的篩選鈕：點了不改清單、不打 API", async () => {

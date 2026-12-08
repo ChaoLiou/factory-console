@@ -4,6 +4,8 @@ import type { Task } from "../../shared/model.ts";
 import { STATE_TEXT } from "../detail/Now.tsx";
 import { Walked } from "../detail/Walked.tsx";
 import { Heading } from "../heading/Heading.tsx";
+import { GoTo } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -35,7 +37,9 @@ export function Header({ task, now, pager = null }: { task: Task; now: string; p
         </div>
         <div className="decide-header-side">
           {pager}
-          <a href={`#/task/${task.number}`} className="decide-history-link">任務詳情 →</a>
+          <a href={`#/task/${task.number}`} className="decide-history-link">
+            任務詳情 <Icon of={GoTo} size={14} />
+          </a>
         </div>
       </div>
       <Walked line={task.line} />

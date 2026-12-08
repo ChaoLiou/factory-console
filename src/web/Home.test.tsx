@@ -412,7 +412,8 @@ describe("關掉的任務與圖底部", () => {
     const foot = map.querySelector(".map-foot")!;
     expect(foot.querySelector(".map-legend")).not.toBeNull();
     const a = foot.querySelector("a")!;
-    expect(a.textContent).toBe(`已完成 ${closed.length} 筆 →`);
+    expect(a.textContent!.trim()).toBe(`已完成 ${closed.length} 筆`);
+    expect(a.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
     expect(a.getAttribute("href")).toBe("#/done");
   });
 
@@ -422,7 +423,7 @@ describe("關掉的任務與圖底部", () => {
         <Home tasks={tasks.filter((t) => t.state === "closed").slice(0, 2).concat(open)} now={info.now} />
       </TestShell>,
     );
-    expect(html).toContain("已完成 2 筆 →");
+    expect(html).toContain("已完成 2 筆 <svg");
   });
 
   it("關掉 0 筆：寫「已完成 0 筆」，連結仍在", () => {
@@ -431,7 +432,7 @@ describe("關掉的任務與圖底部", () => {
         <Home tasks={open} now={info.now} />
       </TestShell>,
     );
-    expect(html).toContain("已完成 0 筆 →");
+    expect(html).toContain("已完成 0 筆 <svg");
     expect(html).toContain('href="#/done"');
   });
 });

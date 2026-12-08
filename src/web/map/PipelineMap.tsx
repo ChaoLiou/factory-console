@@ -3,6 +3,8 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { GoTo } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { BANDS, CELLS, type Cell, toggleExpanded, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
@@ -191,7 +193,7 @@ export function PipelineMap({
         <div className="map-foot">
           <MapLegend />
           <a className="map-done" href="#/done">
-            已完成 {closed} 筆 →
+            已完成 {closed} 筆 <Icon of={GoTo} size={14} />
           </a>
         </div>
       </div>

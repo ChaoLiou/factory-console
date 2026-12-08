@@ -2,15 +2,22 @@ import { Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { RelatedCard as Card, RelatedKind } from "../../shared/related.ts";
 import { historyOf } from "../../shared/related.ts";
+import { Child, Parent, type IconComponent } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { formatTime } from "../time.ts";
 
-const KIND_TEXT: Record<RelatedKind, { icon: string; text: string }> = {
-  parent: { icon: "↑", text: "父任務" },
-  child: { icon: "↓", text: "子任務" },
+const KIND_TEXT: Record<RelatedKind, { icon: IconComponent | string; text: string }> = {
+  parent: { icon: Parent, text: "父任務" },
+  child: { icon: Child, text: "子任務" },
   blocked_by: { icon: "⛔", text: "擋住這筆" },
   blocks: { icon: "⏸", text: "被這筆擋住" },
   mentioned_by: { icon: "@", text: "提到這筆" },
 };
+
+// 父、子換成圖示；其餘仍是文字符號（第 4 塊處理）。
+function KindIcon({ of }: { of: IconComponent | string }): ReactNode {
+  return typeof of === "string" ? <span aria-hidden="true">{of}</span> : <Icon of={of} size={14} />;
+}
 
 function placeText(card: Card): string {
   if (card.task === null) return "讀不到";
@@ -27,7 +34,7 @@ export function RelatedCard({ card, repo }: { card: Card; repo: string }): React
         <span className="related-kinds">
           {card.kinds.map((k) => (
             <span key={k} className="related-kind">
-              <span aria-hidden="true">{KIND_TEXT[k].icon}</span> {KIND_TEXT[k].text}
+              <KindIcon of={KIND_TEXT[k].icon} /> {KIND_TEXT[k].text}
             </span>
           ))}
         </span>

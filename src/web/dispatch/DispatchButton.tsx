@@ -2,6 +2,8 @@ import { Button, List } from "@mantine/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { DispatchRun } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
+import { GoTo } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 
 // 按鈕：正在跑時關掉。expanded 給頂端用：它帶 aria-expanded，指向結果面板。
 export function DispatchTrigger({
@@ -40,7 +42,7 @@ export function DispatchResult({ run, error }: { run: DispatchRun | null; error?
             <List>
               {run.jobs.map((j) => (
                 <List.Item key={`${j.issue}-${j.label}`}>
-                  #{j.issue} {j.label} → {j.skill}
+                  #{j.issue} {j.label} <Icon of={GoTo} size={14} /> {j.skill}
                 </List.Item>
               ))}
             </List>

@@ -115,17 +115,19 @@ describe("isPinnedToBottom（R3.7）", () => {
 });
 
 describe("ContainerCard（R1.4、R1.5、R5.2、R5.3、R5.6）", () => {
-  it("跑中：▶ 加「跑中」，名稱、站、跑了多久", () => {
+  it("跑中：播放圖示加「跑中」，名稱、站、跑了多久", () => {
     const html = render(<ContainerCard container={view()} />);
-    expect(html).toContain("▶");
+    expect(html).toContain("tabler-icon-player-play");
+    expect(html).not.toContain("▶");
     expect(html).toContain("跑中");
     expect(html).toContain("fac-fac-implement-59-143012");
     expect(html).toContain("實作");
     expect(html).toContain(formatElapsed(760));
   });
-  it("失敗：✕ 加「失敗」", () => {
+  it("失敗：叉圖示加「失敗」", () => {
     const html = render(<ContainerCard container={view({ state: "failed" })} />);
-    expect(html).toContain("✕");
+    expect(html).toContain("tabler-icon-x");
+    expect(html).not.toContain("✕");
     expect(html).toContain("失敗");
   });
   it("station 是 null：顯示 skill 原文", () => {

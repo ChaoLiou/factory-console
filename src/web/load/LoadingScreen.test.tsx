@@ -143,10 +143,12 @@ describe("LoadingScreen", () => {
     ]);
     const host = await show(s);
     await expand(host);
-    expect(row(host, "console").querySelector(".ic")?.textContent).toBe("✓");
-    expect(row(host, "tasks").querySelector(".ic")?.textContent).toBe("◐");
-    expect(row(host, "pulls").querySelector(".ic")?.textContent).toBe("✗");
-    expect(row(host, "specs").querySelector(".ic")?.textContent).toBe("·");
+    const shape = (k: Parameters<typeof row>[1]) =>
+      row(host, k).querySelector(".ic svg.tabler-icon")?.getAttribute("class")?.split(" ")[1];
+    expect(shape("console")).toBe("tabler-icon-check");
+    expect(shape("tasks")).toBe("tabler-icon-loader-2");
+    expect(shape("pulls")).toBe("tabler-icon-x");
+    expect(shape("specs")).toBe("tabler-icon-circle-dashed");
     expect(row(host, "specs").className).toContain("wait");
     expect(row(host, "pulls").className).toContain("fail");
   });

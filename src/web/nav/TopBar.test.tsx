@@ -387,7 +387,8 @@ describe("2.3 面板：新任務與派工結果", () => {
     expect((call[1] as RequestInit).method).toBe("POST");
     expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({});
     const panel = host.querySelector<HTMLElement>(".top-panel")!;
-    expect(panel.textContent).toContain("#5 fac-ready → fac-implement");
+    expect(panel.textContent!.replace(/\s+/g, " ")).toContain("#5 fac-ready fac-implement");
+    expect(panel.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
     expect(bar(host).contains(panel)).toBe(false);
   });
 });

@@ -71,6 +71,16 @@ describe("LoadGapBanner", () => {
     expect(host.textContent).not.toContain("讀不了");
   });
 
+  it("展開鈕的圖示：aria-expanded 為 false 與 true 時方向不同", async () => {
+    const host = await show(<LoadGapBanner gaps={[specs]} />);
+    const chev = () => btn(host).querySelector<HTMLElement>(".chev")!;
+    expect(chev().querySelector("svg.tabler-icon-chevron-right")).not.toBeNull();
+    expect(chev().getAttribute("data-open")).toBe("false");
+    await click(btn(host));
+    expect(btn(host).getAttribute("aria-expanded")).toBe("true");
+    expect(chev().getAttribute("data-open")).toBe("true");
+  });
+
   it("展開後每一類一行：名稱、原因、影響；再按收起", async () => {
     const host = await show(<LoadGapBanner gaps={[specs, traces]} />);
     await click(btn(host));

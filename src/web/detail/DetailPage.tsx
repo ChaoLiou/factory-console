@@ -5,6 +5,8 @@ import { stepBackOf, StepBack } from "../actions/StepBack.tsx";
 import { GateContainerAlert } from "../gate/GateContainerAlert.tsx";
 import { SEVERITY } from "../../shared/severity.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { GoTo } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { Blocked } from "../relations/Blocked.tsx";
 import { Children } from "../relations/Children.tsx";
@@ -67,7 +69,9 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
       </div>
       {/* 只是連到決定頁的連結，不送任何事件。不在等廠主的任務沒有它。 */}
       {waiting ? (
-        <a href={`#/decide/${task.number}`} className="detail-decide-link">決定 →</a>
+        <a href={`#/decide/${task.number}`} className="detail-decide-link">
+          決定 <Icon of={GoTo} size={14} />
+        </a>
       ) : null}
     </section>
   );

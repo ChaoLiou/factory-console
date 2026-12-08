@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Details, fmt, ICON, TEXT } from "./Details.tsx";
+import { Icon } from "../icons/Icon.tsx";
 import { Tip } from "./Tip.tsx";
 import type { LoadKey } from "../../shared/model.ts";
 import { BLOCKING, LOAD_KEYS, type LoadLine, type LoadState } from "./useLoad.ts";
@@ -38,7 +39,7 @@ function Now(props: { line: LoadLine }): ReactNode {
   const text = TEXT[line.key];
   return (
     <div className="now">
-      <span className={`ic${line.state === "run" ? " spin" : ""}`}>{ICON[line.state]}</span>
+      <span className={`ic${line.state === "run" ? " spin" : ""}`}><Icon of={ICON[line.state]} /></span>
       <span className="nm">{text.name}</span>
       <span className="sub">{text.sub}</span>
       <span className="cnt">{countText(line)}</span>

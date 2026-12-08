@@ -22,19 +22,6 @@ export const PENDING = [
   "gate/GateContainerAlert.tsx",
   "related/RelatedCard.tsx",
   "related/RelatedColumn.tsx",
-  // 第 5 塊 狀態與方向
-  "line/TraceCard.tsx",
-  "detail/ContainerCard.tsx",
-  "load/Tip.tsx",
-  "load/Details.tsx",
-  "specs/SpecPage.tsx",
-  "history/ThreadTable.tsx",
-  "detail/Walked.tsx",
-  "detail/DetailPage.tsx",
-  "decide/DecidePage.tsx",
-  "decide/Header.tsx",
-  "dispatch/DispatchButton.tsx",
-  "styles.css",
 ];
 
 // 第 11 節第 1 條：React Flow 連線的線段與箭頭是圖的幾何，不是圖示。
