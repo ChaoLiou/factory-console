@@ -10,9 +10,6 @@ export const PENDING = [
   // 第 2 塊 產線圖框
   "map/PipelineMap.tsx",
   "map/layout.ts",
-  // 第 3 塊 主題選單與任務狀態圖示
-  "nav/ThemeMenu.tsx",
-  "state/StateIcon.tsx",
   // 第 4 塊 等級與警示
   "map/MapCard.tsx",
   "severity/SeverityBadge.tsx",
