@@ -596,12 +596,13 @@
   --map-band-owner: #25262b;
 }
 .map-stats-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-  align-items: center;
+  align-items: stretch;
 }
 .stat-cell {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;

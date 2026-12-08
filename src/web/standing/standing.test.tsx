@@ -242,6 +242,34 @@ describe("StatusRow", () => {
     expect(cell(host, "waiting").className).not.toBe(cell(host, "running").className);
     expect(cell(host, "waiting").classList.contains("is-main")).toBe(true);
   });
+
+  const CELLS = ["waiting", "major", "running", "queued", "anomaly"];
+
+  it("五格都帶同一個格子共用的 class，三個外框 class 還在", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    expect([...host.querySelectorAll(".map-stats-row > [data-cell]")].map((c) => c.getAttribute("data-cell"))).toEqual(CELLS);
+    for (const k of CELLS) expect(cell(host, k).classList.contains("stat-cell"), k).toBe(true);
+    expect(cell(host, "waiting").classList.contains("is-main")).toBe(true);
+    expect(cell(host, "major").classList.contains("is-major")).toBe(true);
+    expect(cell(host, "anomaly").classList.contains("is-anomaly")).toBe(true);
+  });
+
+  it("任務數為 0 時五格仍都畫出來", async () => {
+    const host = await mount(<StatusRow tasks={[]} now={NOW} gaps={[]} />);
+    for (const k of CELLS) expect(cell(host, k), k).not.toBeNull();
+  });
+
+  it("styles.css 的 .map-stats-row 是格線，不是依內容撐大的 flex，也不橫向捲動", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    const rule = css.match(/\.map-stats-row\s*\{([^}]*)\}/)![1]!;
+    expect(rule).toMatch(/display:\s*grid/);
+    expect(rule).toMatch(/grid-template-columns:\s*repeat\(\s*auto-fit\s*,\s*minmax\(/);
+    expect(rule).not.toMatch(/flex/);
+    expect(rule).not.toMatch(/overflow-x:\s*(auto|scroll)/);
+    expect(css).toMatch(/\.stat-cell\.is-main\s*\{[^}]*border:\s*2px solid/);
+    expect(css).toMatch(/\.stat-cell\.is-major\s*\{[^}]*border:\s*3px solid/);
+    expect(css).toMatch(/\.stat-cell\.is-anomaly\s*\{[^}]*border:\s*3px dashed/);
+  });
 });
 
 describe("Home 的順序與並排", () => {
