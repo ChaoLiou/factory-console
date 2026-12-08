@@ -4,6 +4,8 @@ import type { PullRequest, Task } from "../../shared/model.ts";
 import { reloadPage } from "../actions/common.tsx";
 import { GateContainerAlert } from "../gate/GateContainerAlert.tsx";
 import { Heading } from "../heading/Heading.tsx";
+import { GoTo } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { formatDuration, formatTokens } from "../line/TraceCard.tsx";
 import { RelatedColumn } from "../related/RelatedColumn.tsx";
 import { BlockedGraph } from "../relations/BlockedGraph.tsx";
@@ -155,7 +157,7 @@ export function DecidePage({
     return (
       <article className="decide" data-decide="not-waiting">
         <MText>{`#${task.number} 現在不在等你決定`}</MText>
-        <a href={`#/task/${task.number}`}>任務詳情 →</a>
+        <a href={`#/task/${task.number}`}>任務詳情 <Icon of={GoTo} size={14} /></a>
       </article>
     );
   }

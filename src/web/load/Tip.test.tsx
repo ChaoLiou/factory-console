@@ -252,11 +252,11 @@ describe("暫停鍵與視覺提示", () => {
     const b = pz(host);
     expect(b.getAttribute("type")).toBe("button");
     expect(b.getAttribute("aria-label")).toBe("暫停名詞提示");
-    expect(b.textContent).toBe("▮▮");
-    expect(b.textContent).not.toMatch(/[一-鿿]/);
+    expect(b.querySelector("svg.tabler-icon-player-pause")).not.toBeNull();
+    expect(b.textContent).toBe("");
   });
 
-  it("二，按下去 aria-pressed 變 true、卡片有停住的 class、圖示變 ▶；再按變回來", async () => {
+  it("二，按下去 aria-pressed 變 true、卡片有停住的 class、圖示變播放；再按變回來", async () => {
     glossary = okGlossary("甲", "乙");
     const host = await show(makeClock().clock);
     expect(pz(host).getAttribute("aria-pressed")).toBe("false");
@@ -264,11 +264,13 @@ describe("暫停鍵與視覺提示", () => {
     await click(pz(host));
     expect(pz(host).getAttribute("aria-pressed")).toBe("true");
     expect(card(host).className).toContain("held");
-    expect(pz(host).textContent).toBe("▶");
+    expect(pz(host).querySelector("svg.tabler-icon-player-play")).not.toBeNull();
+    expect(pz(host).getAttribute("aria-label")).toBe("暫停名詞提示");
     await click(pz(host));
     expect(pz(host).getAttribute("aria-pressed")).toBe("false");
     expect(card(host).className).not.toContain("held");
-    expect(pz(host).textContent).toBe("▮▮");
+    expect(pz(host).querySelector("svg.tabler-icon-player-pause")).not.toBeNull();
+    expect(pz(host).getAttribute("aria-label")).toBe("暫停名詞提示");
   });
 
   it("游標停住時外框與圖示也變，但 aria-pressed 不變", async () => {
@@ -276,7 +278,7 @@ describe("暫停鍵與視覺提示", () => {
     const host = await show(makeClock().clock);
     await hoverOn(host);
     expect(card(host).className).toContain("held");
-    expect(pz(host).textContent).toBe("▶");
+    expect(pz(host).querySelector("svg.tabler-icon-player-play")).not.toBeNull();
     expect(pz(host).getAttribute("aria-pressed")).toBe("false");
   });
 

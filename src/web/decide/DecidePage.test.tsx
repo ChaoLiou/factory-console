@@ -107,7 +107,8 @@ describe("決定頁骨架（3.1）", () => {
     for (const l of [...t.status_labels, ...t.kind_labels]) expect(top).toContain(l);
     expect(top).toContain("sev");
     expect(top).toContain('data-block="walked"');
-    expect(top).toMatch(new RegExp(`<a [^>]*href="#/task/${t.number}"[^>]*>任務詳情 →</a>`));
+    expect(top).toMatch(new RegExp(`<a [^>]*href="#/task/${t.number}"[^>]*>任務詳情 <svg[^>]*tabler-icon-arrow-right[^>]*>[\\s\\S]*?</svg></a>`));
+    expect(top).not.toContain("任務詳情 →");
   });
 
   it("沒有 place 的欄位寫「還沒有資料」", () => {
@@ -353,7 +354,9 @@ describe("邊界情況（3.4）", () => {
     const html = page(t.number);
     expect(html).toContain(`#${t.number} 現在不在等你決定`);
     expect(html).toContain(`href="#/task/${t.number}"`);
-    expect(html).toContain("任務詳情 →");
+    expect(html).toContain("任務詳情 <svg");
+    expect(html).toContain("tabler-icon-arrow-right");
+    expect(html).not.toContain("→");
     expect(html).not.toContain("decision-layout");
     expect(html).not.toContain("上一筆");
   });

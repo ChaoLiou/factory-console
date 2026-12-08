@@ -1,6 +1,8 @@
 import { UnstyledButton } from "@mantine/core";
 import { useEffect, useState, type ReactNode } from "react";
 import type { LoadKey } from "../../shared/model.ts";
+import { Collapsed, Done, Failed, LoadRun, LoadWait, type IconComponent } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { BLOCKING, type LoadLine } from "./useLoad.ts";
 
 // 名稱與說明是廠主的話，寫死在畫面。照 specs/console-loading-lazy/ui/loading.html。
@@ -26,14 +28,14 @@ export function meta(l: LoadLine, failed: boolean, now: number): string {
   return failed ? "沒有讀" : "等待";
 }
 
-export const ICON: Record<LoadLine["state"], string> = { wait: "·", run: "◐", done: "✓", fail: "✗" };
+export const ICON: Record<LoadLine["state"], IconComponent> = { wait: LoadWait, run: LoadRun, done: Done, fail: Failed };
 
 function Row(props: { line: LoadLine; failed: boolean; now: number }): ReactNode {
   const { line, failed, now } = props;
   const text = TEXT[line.key];
   return (
     <div className={`load-row ${line.state}`} role="listitem" data-key={line.key}>
-      <span className={`ic${line.state === "run" ? " spin" : ""}`}>{ICON[line.state]}</span>
+      <span className={`ic${line.state === "run" ? " spin" : ""}`}><Icon of={ICON[line.state]} /></span>
       <span className="name">
         {text.name}
         {BLOCKING.has(line.key) ? null : <span className="tag">不擋進入</span>}
@@ -73,6 +75,9 @@ export function Details(props: { lines: LoadLine[]; failed: boolean; now: number
   return (
     <div className="details">
       <UnstyledButton type="button" className="details-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="chev" data-open={open}>
+          <Icon of={Collapsed} size={14} />
+        </span>
         {`詳細　${doneCount}／${lines.length}`}
       </UnstyledButton>
       {open ? (

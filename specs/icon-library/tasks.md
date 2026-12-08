@@ -82,17 +82,20 @@
   - _Requirements: 3.1, 3.3, 5.1_
   - _Boundary: 等級與警示_
 
-- [ ] 5. 狀態與方向
-- [ ] 5.1 成功、失敗、被擋、載入、暫停
+- [x] 5. 狀態與方向
+- [x] 5.1 成功、失敗、被擋、載入、暫停
   - `TraceCard.tsx` 的 `icon` 欄位、`Details.tsx` 的 `ICON`、`ContainerCard.tsx` 的 `GLYPH`、`Tip.tsx` 的暫停鍵、`SpecPage.tsx` 的 ✓ 換成入口的圖示
   - 可觀察完成狀態：測試中 `TraceCard` 的成功、失敗、被擋、完成各是一個圖示加原本的字；`Details` 的四種 `LoadLine["state"]` 各是不同的圖示；暫停鍵跑時是 `Pause`、停住時是 `Resume`，`aria-label` 不變；`SpecPage` 的 ✓ 是帶 `label` 的 `Done`，「—」與「讀不懂」維持文字
+  - _偏離原計畫：`TraceCard` 的 ▲「偏高」守門會擋，換成 `SeverityMajor`（同為實心三角）。「其他」結果的「？」不在守門符號清單、也沒有同義圖示，維持文字。_
   - _Requirements: 3.1, 3.3, 3.4_
   - _Boundary: 狀態與方向_
-- [ ] 5.2 方向與連結
+- [x] 5.2 方向與連結
   - 「任務詳情 →」「決定 →」「已完成 N 筆 →」、派工清單的 `→`、`Walked.tsx` 的 `→`、`ThreadTable` 的 `↩N`、`TraceCard` 的 ▾ ▸、父子關係的 ↑ ↓ 換成 `GoTo`、`GoBack`、`Expanded`、`Collapsed`、`Parent`、`Child`
   - CSS 兩處 `content: "▸"` 改成元件內畫 `Collapsed`；旋轉 90 度的規則搬到圖示上
   - 可觀察完成狀態：測試中每個連結仍是同一個 `href`，內容是原本的字加一個圖示；`ThreadTable` 的退回次數為 0 或沒有時不畫 `GoBack`；`details-toggle`、`load-gap-toggle` 在 `aria-expanded` 為 `true` 與 `false` 時圖示方向不同；`styles.css` 沒有 `content: "▸"`
   - 可觀察完成狀態：從尚未換完清單拿掉這一塊的全部檔案。**這一塊或最後合併的那一塊要讓清單是空的**
+  - _偏離原計畫：「已完成 N 筆 →」在 `PipelineMap.tsx`、`load-gap-toggle` 的 `Collapsed` 在 `LoadGapBanner.tsx`、父子 ↑ ↓ 在 `RelatedCard.tsx`，這三個檔案設計歸第 2、4 塊，但任務內文點名要在這一塊換，所以只改那一處，其餘符號留給原本那一塊；三個檔案仍在尚未換完清單裡。_
+  - _偏離原計畫：清單拿掉的是這一塊的全部檔案；第 2、4 塊的檔案還在，清單尚未空。`details-toggle`、`load-gap-toggle` 照設計畫 `Collapsed` 並在圖示上轉 90 度（`data-open`）；`TraceCard` 的 ▾ ▸ 原本就是換字，改成依 `open` 換 `Expanded`／`Collapsed`。_
   - 驗證站證據：載入畫面展開與收合「詳細」、首頁橫幅展開與收合，各錄一次；手機寬度錄一次任務詳情頁的連結
   - _Requirements: 3.1, 3.3, 3.4, 5.1, 5.4_
   - _Boundary: 狀態與方向_

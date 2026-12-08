@@ -187,7 +187,7 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(box).not.toBeNull();
     expect(box!.textContent).toContain("失敗多次");
     expect(box!.textContent).toContain("2 輪");
-    expect(box!.querySelector('[data-icon]')).not.toBeNull();
+    expect(box!.querySelector("svg.tabler-icon-x")).not.toBeNull();
   });
 
   it("失敗多次的框：「失敗多次」與「這一站失敗」之間有分隔", async () => {
@@ -218,7 +218,7 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     // 只有 token 偏高：token 旁有，時間旁沒有
     expect(high(0)).toHaveLength(1);
     expect(high(0)[0]!.textContent).toContain("偏高");
-    expect(high(0)[0]!.querySelector("[data-icon]")).not.toBeNull();
+    expect(high(0)[0]!.querySelector("svg.tabler-icon")).not.toBeNull();
     expect(high(0)[0]!.closest('[data-col="tokens"]')).not.toBeNull();
     // 只有時間偏高：時間旁有，token 旁沒有
     expect(high(1)).toHaveLength(1);
@@ -287,7 +287,7 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     const host = await mount(trace([round({ id: "a", blocked: 2 }), round({ id: "b", blocked: 0 })]));
     const rows = host.querySelectorAll('[data-part="round"]');
     expect(rows[0]!.textContent).toContain("被擋 2 次");
-    expect(rows[0]!.querySelector('[data-flag="blocked"] [data-icon]')).not.toBeNull();
+    expect(rows[0]!.querySelector('[data-flag="blocked"] svg.tabler-icon')).not.toBeNull();
     expect(rows[1]!.textContent).not.toContain("被擋");
   });
 
@@ -297,7 +297,10 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     );
     const outs = [...host.querySelectorAll('[data-part="round"] [data-result]')];
     expect(outs).toHaveLength(3);
-    const icons = outs.map((o) => o.querySelector("[data-icon]")?.textContent);
+    // 成功、失敗是圖示；「其他」沒有同義圖示，仍是文字符號
+    const icons = outs.map((o) => o.querySelector("svg.tabler-icon")?.getAttribute("class") ?? o.querySelector("[data-icon]")?.textContent);
+    expect(icons[0]).toContain("tabler-icon-check");
+    expect(icons[1]).toContain("tabler-icon-x");
     const texts = outs.map((o) => o.textContent);
     expect(icons.every((i) => !!i)).toBe(true);
     expect(new Set(icons).size).toBe(3);
@@ -450,7 +453,32 @@ describe("TraceCard 4.2：工具呼叫清單", () => {
     await act(async () => toggle(host).click());
     const row = host.querySelector('[data-part="tool"]')!;
     expect(row.textContent).toContain("被擋");
-    expect(row.querySelector("[data-icon]")).not.toBeNull();
+    expect(row.querySelector("svg.tabler-icon-ban")).not.toBeNull();
+  });
+
+  it("工具呼叫的三種狀態各是不同的圖示加原本的字", async () => {
+    const host = await mount(
+      withTools([tool({ name: "A", denied: true }), tool({ name: "B", failed: true }), tool({ name: "C" })]),
+    );
+    await act(async () => toggle(host).click());
+    const cols = [...host.querySelectorAll('[data-part="tool"] [data-col="status"]')];
+    expect(cols.map((c) => c.querySelector("svg.tabler-icon")?.getAttribute("class")?.split(" ")[1])).toEqual([
+      "tabler-icon-ban",
+      "tabler-icon-x",
+      "tabler-icon-check",
+    ]);
+    expect(cols.map((c) => c.textContent!.trim())).toEqual(["被擋", "失敗", "完成"]);
+  });
+
+  it("展開鈕：收合時是 chevron-right，展開後是 chevron-down，aria-label 不變", async () => {
+    const host = await mount(withTools([tool()]));
+    const b = toggle(host);
+    expect(b.querySelector("svg.tabler-icon-chevron-right")).not.toBeNull();
+    expect(b.textContent).not.toMatch(/[▾▸]/);
+    await act(async () => b.click());
+    expect(b.querySelector("svg.tabler-icon-chevron-down")).not.toBeNull();
+    expect(b.querySelector("svg.tabler-icon-chevron-right")).toBeNull();
+    expect(b.getAttribute("aria-label")).toBe("第 1 輪，展開看工具呼叫");
   });
 
   it("零個工具呼叫：展開處是「這一輪沒有工具呼叫」", async () => {

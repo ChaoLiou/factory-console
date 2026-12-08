@@ -2,23 +2,28 @@ import { Alert, Box, Collapse, Group, Table, Text as MText, Title, UnstyledButto
 import { useId, useState, type ReactNode } from "react";
 import type { StationTrace, TraceRound, TraceToolCall } from "../../shared/model.ts";
 import { highRule, repeatedFailureRule } from "../../shared/trace-rules.ts";
+import { Blocked as BlockedIcon, Collapsed, Done, Expanded, Failed, SeverityMajor, type IconComponent } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { formatTime } from "../time.ts";
 
-// 動作紀錄卡。全部純文字，只用 Mantine 主題色。圖示是裝飾（aria-hidden），意思靠旁邊的字。
+// 動作紀錄卡。圖示是裝飾（aria-hidden），意思靠旁邊的字。
 
 const NONE = "沒有";
 
-const RESULT: Record<TraceRound["result"], { icon: string; text: string; color: string }> = {
-  success: { icon: "✔", text: "成功", color: "teal" },
-  failure: { icon: "✖", text: "失敗", color: "red" },
+// 「其他」沒有同義的圖示，維持文字符號。
+const RESULT: Record<TraceRound["result"], { icon: IconComponent | string; text: string; color: string }> = {
+  success: { icon: Done, text: "成功", color: "teal" },
+  failure: { icon: Failed, text: "失敗", color: "red" },
   other: { icon: "？", text: "其他", color: "gray" },
 };
 
-function Icon({ children }: { children: string }): ReactNode {
-  return (
+function Glyph({ of }: { of: IconComponent | string }): ReactNode {
+  return typeof of === "string" ? (
     <span data-icon aria-hidden="true">
-      {children}
+      {of}
     </span>
+  ) : (
+    <Icon of={of} size={14} />
   );
 }
 
@@ -56,7 +61,7 @@ function High(): ReactNode {
   return (
     <MText span size="xs" fw={700} c="grape" data-flag="high">
       {" "}
-      <Icon>▲</Icon> 偏高
+      <Glyph of={SeverityMajor} /> 偏高
     </MText>
   );
 }
@@ -64,7 +69,7 @@ function High(): ReactNode {
 function Blocked({ n }: { n: number }): ReactNode {
   return (
     <MText span size="xs" fw={700} c="orange" data-flag="blocked">
-      <Icon>⛔</Icon> 被擋 {n} 次
+      <Glyph of={BlockedIcon} /> 被擋 {n} 次
     </MText>
   );
 }
@@ -89,7 +94,7 @@ function Summary({ trace }: { trace: StationTrace }): ReactNode {
         <Cell label="失敗">
           {s.failed_rounds > 0 ? (
             <MText span inherit c="red">
-              <Icon>✖</Icon> {s.failed_rounds} 輪
+              <Glyph of={Failed} /> {s.failed_rounds} 輪
             </MText>
           ) : (
             `${s.failed_rounds} 輪`
@@ -112,7 +117,7 @@ function Summary({ trace }: { trace: StationTrace }): ReactNode {
             NONE
           ) : s.blocked > 0 ? (
             <MText span inherit c="orange">
-              <Icon>⛔</Icon> {s.blocked} 次
+              <Glyph of={BlockedIcon} /> {s.blocked} 次
             </MText>
           ) : (
             `${s.blocked} 次`
@@ -157,17 +162,17 @@ function sortTools(tools: TraceToolCall[]): TraceToolCall[] {
 
 function ToolRow({ tool }: { tool: TraceToolCall }): ReactNode {
   const status = tool.denied
-    ? { icon: "⛔", text: "被擋", color: "orange" }
+    ? { icon: BlockedIcon, text: "被擋", color: "orange" }
     : tool.failed
-      ? { icon: "✖", text: "失敗", color: "red" }
-      : { icon: "✔", text: "完成", color: "teal" };
+      ? { icon: Failed, text: "失敗", color: "red" }
+      : { icon: Done, text: "完成", color: "teal" };
   return (
     <Group data-part="tool" gap="sm" align="flex-start" wrap="nowrap" py={2}>
       <MText size="sm" fw={700} data-col="name" style={{ minWidth: 70 }}>
         {tool.name}
       </MText>
       <MText size="sm" c={status.color} data-col="status" style={{ minWidth: 70 }}>
-        <Icon>{status.icon}</Icon> {status.text}
+        <Glyph of={status.icon} /> {status.text}
       </MText>
       <MText size="xs" c="dimmed" data-col="time" style={{ minWidth: 150 }}>
         {tool.started_at === null ? NONE : formatTime(tool.started_at)}
@@ -198,13 +203,13 @@ function RoundRow({ round, index }: { round: TraceRound; index: number }): React
             aria-label={`第 ${index} 輪，展開看工具呼叫`}
             onClick={() => setOpen((v) => !v)}
           >
-            <Icon>{open ? "▾" : "▸"}</Icon> {index}
+            <Glyph of={open ? Expanded : Collapsed} /> {index}
           </UnstyledButton>
         </Table.Td>
         <Table.Td data-col="started">{formatTime(round.started_at)}</Table.Td>
         <Table.Td data-col="result">
           <MText span size="sm" fw={700} c={r.color} data-result={round.result}>
-            <Icon>{r.icon}</Icon> {r.text}
+            <Glyph of={r.icon} /> {r.text}
           </MText>
         </Table.Td>
         <Table.Td data-col="model">{round.model ?? NONE}</Table.Td>
@@ -261,7 +266,7 @@ export function TraceCard({ trace }: { trace: StationTrace | null }): ReactNode 
       </MText>
       {trace.repeated_failure ? (
         <Alert color="red" variant="outline" my="xs" data-part="repeated-failure">
-          <Icon>✖</Icon> <MText span inherit fw={700}>失敗多次</MText>{" "}這一站失敗 {trace.summary.failed_rounds} 輪
+          <Glyph of={Failed} /> <MText span inherit fw={700}>失敗多次</MText>{" "}這一站失敗 {trace.summary.failed_rounds} 輪
         </Alert>
       ) : null}
       <Summary trace={trace} />

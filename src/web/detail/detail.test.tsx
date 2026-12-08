@@ -144,10 +144,21 @@ describe("詳細頁骨架（R4、R6）", () => {
     expect(waiting.length).toBeGreaterThan(0);
     for (const t of waiting) {
       const html = page(t.number);
-      expect(html, `#${t.number}`).toMatch(new RegExp(`<a [^>]*href="#/decide/${t.number}"[^>]*>決定 →</a>`));
+      expect(html, `#${t.number}`).toMatch(new RegExp(`<a [^>]*href="#/decide/${t.number}"[^>]*>\\s*決定 <svg[^>]*tabler-icon-arrow-right[^>]*>[\\s\\S]*?</svg>\\s*</a>`));
       expect(html, `#${t.number}`).not.toContain("去做決定");
     }
-    for (const t of others) expect(page(t.number), `#${t.number}`).not.toContain("決定 →");
+    for (const t of others) expect(page(t.number), `#${t.number}`).not.toContain("detail-decide-link");
+  }, 60_000);
+  it("「經過」站與站之間是 GoTo 圖示，不是「→」", () => {
+    const withArrow = tasks
+      .filter((x) => x.state === "open")
+      .map((t) => page(t.number))
+      .filter((h) => h.includes("walked-arrow"));
+    expect(withArrow.length).toBeGreaterThan(0);
+    for (const h of withArrow) {
+      expect(/class="walked-arrow"[^>]*>\s*<svg[^>]*tabler-icon-arrow-right/.test(h)).toBe(true);
+      expect(h).not.toContain("→");
+    }
   }, 60_000);
   it("「等級」旁沒有「改」；時間線寫「貼上 / 撕掉 標籤名」", () => {
     const html = page(107);
@@ -200,7 +211,7 @@ describe("詳細頁骨架（R4、R6）", () => {
     const html = page(t.number);
     expect(html).toContain("已關掉");
     expect(html).not.toContain('data-block="stepback"');
-    expect(html).not.toContain("決定 →");
+    expect(html).not.toContain("detail-decide-link");
     expect(names(html)).toEqual([]);
   });
   it("窄的時候側欄接在主欄後面：styles.css 有兩欄與窄時單欄的規則", () => {

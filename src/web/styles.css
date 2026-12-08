@@ -1301,6 +1301,11 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+/* 行內圖示與文字對齊；在 flex 裡不被壓扁 */
+svg.tabler-icon {
+  flex: none;
+  vertical-align: -0.2em;
+}
 .container-icon {
   display: inline-flex;
   align-items: center;
@@ -1471,12 +1476,11 @@
   color: var(--load-dim);
   cursor: pointer;
 }
-.loading-screen .details-toggle::before {
-  content: "▸";
-  display: inline-block;
+.loading-screen .details-toggle .chev {
+  display: inline-flex;
   transition: transform 0.15s;
 }
-.loading-screen .details-toggle[aria-expanded="true"]::before {
+.loading-screen .details-toggle .chev[data-open="true"] {
   transform: rotate(90deg);
 }
 .loading-screen .grp {
@@ -1688,7 +1692,7 @@
     transform: scaleX(0);
   }
 }
-/* 暫停鍵：只有圖示。跑的時候 ▮▮（淡），停住的時候 ▶（黃） */
+/* 暫停鍵：只有圖示。跑的時候暫停圖示（淡），停住的時候播放圖示（黃） */
 .loading-screen .tip .pz {
   position: absolute;
   top: 6px;
@@ -1703,7 +1707,9 @@
   color: var(--load-dim);
   opacity: 0.55;
   cursor: pointer;
-  letter-spacing: -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .loading-screen .tip .pz:hover,
 .loading-screen .tip .pz:focus-visible {
@@ -1712,7 +1718,7 @@
 .loading-screen .tip .pz:focus-visible {
   outline: 2px solid var(--load-run);
 }
-/* 停住的三個變化：外框變黃、圖示變 ▶、倒數條停住 */
+/* 停住的三個變化：外框變黃、圖示變播放、倒數條停住 */
 .loading-screen .tip.held {
   border-color: var(--load-hl);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--load-hl) 35%, transparent);
@@ -1720,7 +1726,6 @@
 .loading-screen .tip.held .pz {
   opacity: 1;
   color: var(--load-hl);
-  letter-spacing: 0;
 }
 .loading-screen .tip.held .count > i,
 .loading-screen .tip.grace .count > i {
@@ -1779,11 +1784,11 @@
   font-weight: 700;
   text-align: left;
 }
-.load-gap-toggle::after {
-  content: "▸";
+.load-gap-toggle .chev {
+  display: inline-flex;
   margin-left: auto;
 }
-.load-gap-toggle[aria-expanded="true"]::after {
+.load-gap-toggle .chev[data-open="true"] {
   transform: rotate(90deg);
 }
 .load-gap-toggle:focus-visible {
