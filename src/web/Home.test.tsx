@@ -339,7 +339,7 @@ describe("關掉的任務與圖底部", () => {
 });
 
 describe("首頁頂端", () => {
-  it("頂端有 repo 名稱與「沒有憑證，按鈕不會送出」", () => {
+  it("頂端有 repo 名稱與沒有憑證的紅點；「沒有憑證，按鈕不會送出」在浮層裡，平常不畫", () => {
     const html = renderToStaticMarkup(
       <TestShell>
         <Shell info={info} route={{ page: "home" }}>
@@ -348,7 +348,8 @@ describe("首頁頂端", () => {
       </TestShell>,
     );
     expect(html).toContain("seed/example");
-    expect(html).toContain("沒有憑證，按鈕不會送出");
+    expect(html).toContain("repo-chip-dot");
+    expect(html).not.toContain("沒有憑證，按鈕不會送出");
   });
 
   it("有憑證時不標沒有憑證", () => {

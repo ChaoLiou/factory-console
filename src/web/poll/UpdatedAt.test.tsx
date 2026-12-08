@@ -48,6 +48,8 @@ async function render(opts: { route?: Route; stale?: Stale | null; scheme?: "lig
       </Providers>,
     );
   });
+  // 更新時間在 repo 元件的浮層裡，平常不畫；點開才查得到。
+  await act(async () => void host.querySelector<HTMLButtonElement>(".repo-chip-button")!.click());
   return host;
 }
 
@@ -72,6 +74,7 @@ describe("頂端的更新時間", () => {
         </Providers>,
       );
     });
+    await act(async () => void host.querySelector<HTMLButtonElement>(".repo-chip-button")!.click());
     expect(host.querySelector(".updated-at")!.textContent).toContain("每 2 秒重讀");
   });
 
