@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DOC_STALE, type SpecFeature } from "../../shared/model.ts";
 import { TestShell } from "../testing.tsx";
-import { ApprovalBar, approvableGate, gateRequest, isDocStale } from "./ApprovalBar.tsx";
+import { ApprovalBar, GATES, GATE_LABEL, approvableGate, gateRequest, gateStates, isDocStale } from "./ApprovalBar.tsx";
 import { SpecEditor, lineDiff } from "./SpecEditor.tsx";
 import { SpecView } from "./SpecPage.tsx";
 
@@ -179,11 +179,21 @@ describe("SpecEditor", () => {
 });
 
 describe("SpecView", () => {
-  it("顯示三道各自的 generated 與 approved", () => {
+  it("顯示三道各自的已產出與已核准，值是 ✓／—", () => {
     const out = html(createElement(SpecView, { feature: feature(), reload: () => {} }));
-    for (const g of ["requirements", "design", "tasks"]) expect(out).toContain(g);
-    expect(out).toMatch(/generated/);
-    expect(out).toMatch(/approved/);
+    for (const g of ["需求", "設計", "拆單"]) expect(out).toContain(g);
+    for (const h of ["步驟", "已產出", "已核准"]) expect(out).toContain(h);
+    expect(out).toContain("✓");
+    expect(out).toContain("—");
+    expect(out).not.toMatch(/>(true|false)</);
+    expect(out).toContain("待核准");
+  });
+
+  it("畫面用新詞，送出的請求與 spec.json 欄位仍是原值", () => {
+    expect(GATES).toEqual(["requirements", "design", "tasks"]);
+    expect(GATE_LABEL).toEqual({ requirements: "需求", design: "設計", tasks: "拆單" });
+    expect(gateRequest(feature(), "tasks", "approve", "").gate).toBe("tasks");
+    expect(gateStates(feature())).toHaveProperty("requirements.generated", true);
   });
 
   it("spec.json 唯讀：只有 pre，沒有編輯框指向它", () => {

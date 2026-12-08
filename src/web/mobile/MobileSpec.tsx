@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Relations, SpecFeature, Task } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
 import { relationOf, type RelationsState } from "../relations/useRelations.ts";
-import { GATES, approvableGate, gateRequest, gateStates, isDocStale, type Gate } from "../specs/ApprovalBar.tsx";
+import { GATES, GATE_LABEL, approvableGate, gateRequest, gateStates, isDocStale, type Gate } from "../specs/ApprovalBar.tsx";
 
 const BACK = (
   <a className="m-back" href="#/m">
@@ -93,7 +93,7 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
         <div data-testid="steps" className="m-steps">
           {GATES.map((g) => (
             <p key={g} data-gate={g} aria-current={g === gate ? "step" : undefined}>
-              {g}：{states[g].approved ? "已核准" : states[g].generated ? "等核准" : "還沒寫"}
+              {GATE_LABEL[g]}：{states[g].approved ? "已核准" : states[g].generated ? "等核准" : "還沒寫"}
               {g === gate ? "（這一道）" : ""}
             </p>
           ))}
