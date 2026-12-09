@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseContext } from "./glossary.ts";
 import { parseBlockHelp } from "./blockHelp.ts";
@@ -26,7 +28,7 @@ _避免_：作坊
 
 ##### 這一區是什麼
 
-列出等廠主決定的任務。
+列出待決定的任務。
 
 ##### 名詞與筆數
 
@@ -61,6 +63,24 @@ _避免_：作坊
 3. 不存在的名詞
 `;
 
+describe("真實的 CONTEXT.md", () => {
+  const text = readFileSync(join(process.cwd(), "CONTEXT.md"), "utf8");
+
+  it("解析出的區塊名單與換字之前相同", () => {
+    expect(parseBlockHelp(text).blocks.map((b) => b.name)).toEqual([
+      "狀態", "待決定", "產線圖", "各站的框", "重讀", "摘要", "目前", "經過", "各站紀錄", "標籤紀錄",
+      "描述", "PR", "container", "相關", "專有名詞", "任務串（依賴圖）", "決定頁頭", "風險說明", "變更",
+      "這一輪派了", "關卡的 container 警示", "規格功能頁", "三份文件", "spec.json", "核准列", "時間線",
+      "手機首頁", "手機規格", "手機答覆",
+    ]);
+  });
+
+  it("「這個產品」那一節沒有把「等廠主」當狀態名用", () => {
+    const mine = text.slice(text.indexOf("## 這個產品"));
+    expect(mine).not.toMatch(/等廠主/);
+  });
+});
+
 describe("parseBlockHelp", () => {
   const r = parseBlockHelp(FRAGMENT);
 
@@ -68,7 +88,7 @@ describe("parseBlockHelp", () => {
     const b = r.blocks.find((x) => x.name === "待決定");
     expect(b).toEqual({
       name: "待決定",
-      what: "列出等廠主決定的任務。",
+      what: "列出待決定的任務。",
       terms: "**待決定**：筆數是 `fac-needs-decision` 的任務數。",
       todo: "先看最舊的那一筆，再回答。",
       learn: "等級",
