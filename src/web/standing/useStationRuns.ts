@@ -3,9 +3,10 @@ import type { StandingRuns } from "../../shared/model.ts";
 import { fetchStandingRuns } from "../api.ts";
 
 // 站內時間：整個首頁只問一次 /api/standing/runs。
-// 還沒回來、讀不到都給 null。不自己開計時器：只在 now 變（poll 帶來新的）才重讀。
+// 還沒回來、讀不到都給 null。不自己開計時器：只在 pollAt（poll.lastOk，輪詢成功的時間）變才重讀，
+// 每秒更新的時鐘不會觸發重讀。pollAt 是 null 只讀一次。
 // cleanup 之後晚到的回應不採用。
-export function useStationRuns(now: string): StandingRuns | null {
+export function useStationRuns(pollAt: string | null): StandingRuns | null {
   const [held, setHeld] = useState<StandingRuns | null>(null);
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export function useStationRuns(now: string): StandingRuns | null {
     return () => {
       alive = false;
     };
-  }, [now]);
+  }, [pollAt]);
 
   return held;
 }

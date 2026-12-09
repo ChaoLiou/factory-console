@@ -44,7 +44,7 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    const seeded = (JSON.parse(readFileSync(join(seedDir, "issues.json"), "utf8")) as { issues: { number: number }[] }).issues;
+    const seeded = (JSON.parse(readFileSync(join(seedDir, "issues.json"), "utf8")) as { issues: { number: number; hidden_until?: string }[] }).issues.filter((i) => !i.hidden_until);
     expect(tasks.map((t) => t.number)).toEqual(seeded.map((i) => i.number));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
   });

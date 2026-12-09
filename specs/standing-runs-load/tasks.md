@@ -1,0 +1,36 @@
+# 實作任務 — standing-runs-load
+
+- [x] 1. 伺服器快取
+- [x] 1.1 各站平常以動作紀錄的簽名做快取
+  - 新增 `src/server/local/typical-cache.ts`：`createTypicalCache(traceDir)`，簽名由 `.json` 檔的檔名、大小、`mtimeMs` 組成，只用 `lstat`，不讀檔
+  - 簽名相同回上次算出的 `typical`；不同或第一次才呼叫 `readTraceIndex` 並以 `typicalOf` 重算
+  - 目錄讀不到回空物件，不快取失敗；單一檔案 `lstat` 失敗就略過那一個
+  - 可觀察完成狀態：單元測試以計次的讀取函式證明，簽名不變連打兩次只讀一次；新增一個檔、或改一個既有檔的內容與大小之後，下一次呼叫的結果反映它；目錄不存在時回 `{}` 且不丟錯
+  - _Requirements: 3.1, 3.2, 3.4_
+  - _Boundary: 伺服器快取_
+- [x] 1.2 `/api/standing/runs` 改用快取
+  - `registerStandingRoutes` 內為 `opts.dirs.traceDir` 建一個快取實例；路由不再直接呼叫 `readTraceIndex`
+  - `dispatch-running.json` 每個請求照舊重讀，不進快取
+  - 可觀察完成狀態：路由測試中，動作紀錄沒變時連打兩次，第二次回應的 `typical` 與第一次相同且沒有重新解析；打一次後改 `dispatch-running.json` 再打，`runs` 反映新內容；回應仍只有 `ok`、`runs`、`typical` 三欄；測試前後 `.factory/` 與 `seed/` 沒有被寫入；既有的路由測試全部仍通過
+  - _Requirements: 3.3, 3.5, 3.6_
+  - _Boundary: 伺服器快取_
+- 這一塊沒有畫面。驗證：沒有可操作的畫面。驗證站照 `fac-verify` 3.4 不錄影，證據指向測試。
+
+- [x] 2. 前端重讀節奏
+- [x] 2.1 `useStationRuns` 改依輪詢時間重讀
+  - 參數換成 `pollAt`（`poll.lastOk`），`useEffect` 依賴它；更新檔頭說明文字，不再寫「now」
+  - `Home` 新增 `pollAt` prop 傳給 `StatusRow`，`StatusRow` 傳給 `useStationRuns`；`App.tsx` 把 `poll.lastOk` 傳給 `Home`；`computeCells` 仍用每秒更新的 `now`
+  - 可觀察完成狀態：以假時鐘與假 `fetch` 的測試，走過多個一秒，`/api/standing/runs` 的請求次數不增加；`pollAt` 換一次，才多一次；unmount 之後再走時鐘或換 `pollAt`，次數不增加；`fetch` 失敗時 `useStationRuns` 回 null；沒有 `pollAt` 變動時，`pollAt` 若為 null 也只讀一次，不丟錯
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 4.2_
+  - _Boundary: 前端重讀節奏_
+- [x] 2.2 站內時間仍每秒走
+  - 不改 `computeCells`；補測試證明行為沒變
+  - 可觀察完成狀態：測試中假時鐘走過幾秒，狀態那一格的站內時間文字隨之變大，且請求次數不增加；`runs` 換成新的清單後，站內時間與警示照新清單重算；沒有進行中任務時，那一格照現有寫法顯示空狀態
+  - _Requirements: 2.1, 2.2, 2.3_
+  - _Boundary: 前端重讀節奏_
+- [x] 2.3 初始資料保有進行中任務
+  - 不新增檔案。測試讀 `seed/dispatch-running.json`，確認至少一筆
+  - 可觀察完成狀態：該測試通過
+  - _Requirements: 4.1_
+  - _Boundary: 前端重讀節奏_
+- 驗證站證據：預覽首頁，錄狀態那一格「進行中」的站內時間一秒一秒前進。請求次數由 2.1 的測試證明，不靠錄影。

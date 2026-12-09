@@ -37,7 +37,7 @@ export interface Place {
   since: string | null;
   // 這一站派工會因擋住者而不派（實作；規格看 spec.json 的 phase，同 dispatch.py 的 spec_reads_code）。
   blocker_station: boolean;
-  // 待裁決的來源。第 2 塊才算值，現在一律 null。
+  // 待裁決的來源：固定站名或「來源不明」。只有 box 是待裁決才不是 null。
   stopped_from: Station | "來源不明" | null;
 }
 
