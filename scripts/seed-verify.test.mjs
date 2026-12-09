@@ -201,7 +201,8 @@ describe("seed-verify", () => {
   const ADDED_INFO = [173, 174, 175, 176]; // 補資訊
   // #204–#210 是 task-severity 補的等級初始資料：207 在待決定框，其餘在實作框。
   const ADDED_SEV_QUEUED = [204, 205, 206, 208, 209, 210];
-  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207]; // 待決定
+  // #259 是 status-fix 補的：只帶 fac-needs-decision，在待決定框。
+  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 259]; // 待決定
   // #211–#219 是 gate-related-tasks 補的關聯任務：帶 fac-ready 的在實作框。
   const ADDED_RELATED_QUEUED = [211, 213, 214, 215, 216, 217, 219];
   // #251–#257 是 layout-overflow-fix 補的極端資料：全在實作框，讓同一站超過 30 筆。
@@ -502,7 +503,7 @@ describe("seed-verify", () => {
   });
 
   it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
-    failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" }, 123: { signature: "fac-ready", result: "advanced" }, 121: { signature: "fac-ready", result: "advanced" }, 122: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
+    failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" }, 123: { signature: "fac-ready", result: "advanced" }, 121: { signature: "fac-ready", result: "advanced" }, 122: { signature: "fac-ready", result: "advanced" }, 259: { signature: "fac-needs-decision", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
   });
 
   it("拿掉有 30 個子任務的父任務就失敗並指出", () => {
@@ -750,6 +751,34 @@ describe("seed-verify", () => {
     } finally {
       rmSync(dir, { recursive: true });
     }
+  });
+
+  // status-fix 1.1：兩筆初始資料。拿掉哪一筆，就要說出缺的是哪一筆。
+  it("拿掉停在 fac-needs-decision 的那一筆就失敗並指出", () => {
+    failsWith(dropIssues([259]), "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務");
+  });
+
+  it("停在 fac-needs-decision 的那一筆，結果簽名等於現在的簽名就失敗並指出", () => {
+    failsWith((d) => ({ ...d, 259: { signature: "fac-needs-decision", result: "advanced" } }), "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務", "dispatch-outcome.json");
+  });
+
+  it("停在 fac-needs-decision 的那一筆，派工紀錄沒有它就失敗並指出", () => {
+    failsWith((d) => {
+      delete d[259];
+      return d;
+    }, "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務", "dispatch-state.json");
+  });
+
+  // #111 本來就同時帶兩個標籤，所以檢查要兩筆；拿掉 #260 要紅，並寫出現在幾筆。
+  it("拿掉同時帶 fac-ready 與 fac-in-pr 的那一筆就失敗並指出", () => {
+    failsWith(dropIssues([260]), "同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 2 筆（現在 1 筆）");
+  });
+
+  it("同時帶 fac-ready 與 fac-in-pr 的那一筆多帶 fac-evidence 就失敗並指出", () => {
+    failsWith((d) => {
+      d.issues.find((i) => i.number === 260).labels.push("fac-evidence");
+      return d;
+    }, "同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 2 筆（現在 1 筆）");
   });
 
   it("只有一種派工簽名格式就失敗", () => {
