@@ -1,8 +1,7 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Box, DispatchRecord, Place } from "../../shared/model.ts";
-import { composeSignature, type DispatchOutcome } from "../local/dispatch-outcome.ts";
-import { parseSignature } from "../local/dispatch-state.ts";
 import type { IssueRef, SpecFile, TimelineEvent } from "../source/types.ts";
 import { deriveLine } from "./derive.ts";
 import { derivePlace } from "./place.ts";
@@ -20,8 +19,7 @@ interface Case {
   state?: "open" | "closed";
   timeline?: TimelineEvent[];
   specs?: SpecFile[];
-  dispatchSig?: string;
-  outcome?: DispatchOutcome;
+  running?: boolean;
 }
 
 function specFile(issue: number, approvals: Record<string, { generated: boolean; approved: boolean }>, extra: object = {}): SpecFile {
@@ -45,7 +43,7 @@ function place(c: Case, number = 7): Place | null {
   const timeline = c.timeline ?? [];
   const statusLabels = labels.filter((l) => table.statusLabels.has(l));
   const specs = c.specs ?? [];
-  const dispatch: DispatchRecord | undefined = c.dispatchSig ? parseSignature(c.dispatchSig) : undefined;
+  const dispatch: DispatchRecord | undefined = undefined;
   const waiting = computeWaiting(issue, statusLabels, specs);
   const line = deriveLine({
     task: issue,
@@ -58,7 +56,7 @@ function place(c: Case, number = 7): Place | null {
     account: null,
     traces: { get: () => [] },
   });
-  return derivePlace({ task: issue, statusLabels, line, timeline, specs, table, dispatch, outcome: c.outcome });
+  return derivePlace({ task: issue, statusLabels, line, timeline, specs, table, running: c.running ?? false });
 }
 
 const labeled = (label: string, at: string): TimelineEvent => ({ type: "labeled", label, at, actor: "a" });
@@ -130,48 +128,86 @@ describe("狀態", () => {
   });
 });
 
-describe("跑中規則", () => {
-  const sig = "fac-ready";
-
-  it("簽名相同、沒有結果：running", () => {
-    expect(place({ labels: ["fac-ready"], dispatchSig: sig })?.state).toBe("running");
+describe("跑中規則：只看 dispatch-running.json", () => {
+  it("在 dispatch-running.json 裡：running", () => {
+    expect(place({ labels: ["fac-ready"], running: true })?.state).toBe("running");
   });
 
-  it("簽名相同、有同一個簽名的結果：不跑中", () => {
-    const p = place({
-      labels: ["fac-ready"],
-      dispatchSig: sig,
-      outcome: { signature: sig, result: "stopped" },
-    });
-    expect(p?.state).toBe("queued");
+  it("不在裡面：不跑中，照等或排隊（派工紀錄對得上也一樣）", () => {
+    expect(place({ labels: ["fac-ready"] })?.state).toBe("queued");
+    expect(place({ labels: ["fac-needs-decision"] })?.state).toBe("waiting");
   });
 
-  it("簽名不同（派過的是別的標籤）：不跑中", () => {
-    expect(place({ labels: ["fac-ready"], dispatchSig: "fac-triage" })?.state).toBe("queued");
+  it("沒有狀態標籤、有單一標籤、有 skill 的標籤：在裡面就是 running", () => {
+    expect(place({ labels: [], running: true })?.state).toBe("running");
+    expect(place({ labels: ["fac-in-pr"], running: true })?.state).toBe("running");
+    expect(place({ labels: ["fac-review-clean"], running: true })?.state).toBe("running");
   });
 
-  it("結果的簽名是上一輪的，這一輪簽名相同而還沒結果：running", () => {
-    const p = place({
-      labels: ["fac-ready"],
-      dispatchSig: sig,
-      outcome: { signature: "fac-triage", result: "advanced" },
-    });
-    expect(p?.state).toBe("running");
-  });
-
-  it("fac-needs-spec 的簽名要帶 spec 的 phase 與三道記號", () => {
-    const spec = specFile(7, { requirements: { generated: true, approved: true } });
-    const s = composeSignature("fac-needs-spec", JSON.parse(spec.content));
-    expect(place({ labels: ["fac-needs-spec"], specs: [spec], dispatchSig: s })?.state).toBe("running");
-    // 只有標籤的舊簽名不等於現在的簽名
-    expect(place({ labels: ["fac-needs-spec"], specs: [spec], dispatchSig: "fac-needs-spec" })?.state).toBe("queued");
-  });
-
-  it("跑中的框不變：fac-review-flagged 仍在審查關卡", () => {
-    expect(place({ labels: ["fac-review-flagged"], dispatchSig: "fac-review-flagged" })).toMatchObject({
+  it("跑中的框不變：fac-review-flagged 在裡面時仍在審查關卡、是 running", () => {
+    expect(place({ labels: ["fac-review-flagged"], running: true })).toMatchObject({
       box: "審查關卡",
       state: "running",
     });
+  });
+
+  it("fac-review-flagged 不在裡面：待決定", () => {
+    expect(place({ labels: ["fac-review-flagged"] })).toMatchObject({ box: "審查關卡", state: "waiting" });
+  });
+
+  it("不派工標籤：不在裡面就不是 running，是 waiting", () => {
+    for (const l of ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-evidence"]) {
+      expect(place({ labels: [l] })?.state, l).toBe("waiting");
+    }
+  });
+
+  it("fac-needs-spec 帶 spec 在裡面：running", () => {
+    const spec = specFile(7, { requirements: { generated: true, approved: true } });
+    expect(place({ labels: ["fac-needs-spec"], specs: [spec], running: true })?.state).toBe("running");
+  });
+});
+
+describe("異常框先判待決定", () => {
+  const some: [string, Case][] = [
+    ["多狀態", { labels: ["fac-ready", "fac-in-pr"] }],
+    ["多狀態加要廠主做的標籤", { labels: ["fac-ready", "fac-needs-info"] }],
+  ];
+  for (const [name, c] of some) {
+    it(`${name}：box 是異常，state 是 waiting，since 是 null`, () => {
+      expect(place(c)).toMatchObject({ box: "異常", state: "waiting", since: null });
+    });
+    it(`${name}：就算在 dispatch-running.json 裡也不是 running`, () => {
+      expect(place({ ...c, running: true })).toMatchObject({ box: "異常", state: "waiting" });
+    });
+  }
+
+  it("多PR：已合併與未合併各一個，是異常、待決定", () => {
+    const issue: IssueRef = { number: 7, title: "t", body: "", state: "open", labels: ["fac-ready"], created_at: T1 };
+    const pulls = [
+      { number: 8, state: "open", comments: [] },
+      { number: 9, state: "merged", comments: [] },
+    ] as never[];
+    const line = deriveLine({ task: issue, timeline: [], pulls, table, dispatch: undefined, waiting: [], waiting_items: [], account: null, traces: { get: () => [] } });
+    const p = derivePlace({ task: issue, statusLabels: ["fac-ready"], line, timeline: [], specs: [], table, running: true });
+    expect(p).toMatchObject({ box: "異常", state: "waiting" });
+  });
+});
+
+describe("進行中的筆數不超過 parallel + 1", () => {
+  it("任何一組在跑的編號下，進行中的筆數都不超過 dispatch.parallel + 1", () => {
+    const factory = JSON.parse(readFileSync(resolve(import.meta.dirname, "..", "..", "..", ".factory", "factory.json"), "utf8"));
+    const limit = (factory.dispatch.parallel as number) + 1;
+    expect(Number.isInteger(limit)).toBe(true);
+    // 派工記的 dispatch-running.json 最多 limit 筆（能並行的站最多 parallel 個，跑在主 checkout 的站一次一個）。
+    // 控制台只認「在裡面」的任務，所以進行中的筆數不會比它多。
+    const inFile = new Set(Array.from({ length: limit }, (_, k) => 100 + k));
+    const labelsPool = [[], ["fac-ready"], ["fac-in-pr"], ["fac-needs-decision"], ["fac-evidence"], ["fac-ready", "fac-in-pr"], ["fac-review-flagged"]];
+    let running = 0;
+    for (let n = 100; n < 100 + 3 * limit; n++) {
+      const p = place({ labels: labelsPool[n % labelsPool.length]!, running: inFile.has(n) }, n);
+      if (p?.state === "running") running++;
+    }
+    expect(running).toBeLessThanOrEqual(limit);
   });
 });
 
@@ -260,7 +296,7 @@ describe("stopped_from：待裁決的來源", () => {
       account: null,
       traces: { get: () => [] },
     });
-    const p = derivePlace({ task: issue, statusLabels: [decision], line, timeline, specs: [], table, dispatch: undefined, outcome: undefined });
+    const p = derivePlace({ task: issue, statusLabels: [decision], line, timeline, specs: [], table, running: false });
     expect(p?.stopped_from).toBe("上線");
   });
 
@@ -273,7 +309,7 @@ describe("stopped_from：待裁決的來源", () => {
       { type: "commented", body: "順便 commit", at: T3, actor: "a" } as TimelineEvent,
     ];
     const line = deriveLine({ task: issue, timeline, pulls: [], table, dispatch: undefined, waiting: [], waiting_items: [], account: null, traces: { get: () => [] } });
-    const p = derivePlace({ task: issue, statusLabels: [decision], line, timeline, specs: [], table, dispatch: undefined, outcome: undefined });
+    const p = derivePlace({ task: issue, statusLabels: [decision], line, timeline, specs: [], table, running: false });
     expect(p?.stopped_from).toBe("實作");
   });
 });

@@ -13,9 +13,10 @@
   - _Requirements: 1.1, 1.2, 2.1, 2.6_
   - _Boundary: 初始資料_
 
-- [ ] 2. 判狀態
-- [ ] 2.1 `derivePlace` 改判法
-  - 照 design 6.1 的順序：異常框先判待決定；進行中加「標籤在派工表裡有 skill」
+- [x] 2. 判狀態
+- [x] 2.1 `derivePlace` 改判法
+  - _偏離原計畫：廠主在任務 #502 追加（2026-12-09）：進行中改成「在 `dispatch-running.json` 裡」，取代 skill 條件。`PlaceInput` 的 `dispatch`、`outcome` 換成 `running`，`LineContext` 加 `runningTasks`，`main.ts` 接 `readRuns`。因此「沒有 log 的進行中」不再存在：`seed-runs.test.ts`、`cells.seed.test.ts`、`seed-verify.mjs` 的那一種拿掉；`scenarios.test.ts` 的 #163 與 clear 的期望照新判法改；加「進行中 ≤ parallel + 1」的測試。_
+  - 照 design 6.1 的順序：異常框先判待決定；進行中只看在不在 `dispatch-running.json`
   - `scripts/seed-verify.mjs` 的 `placeAll` 照新判法改，並更新「異常框的任務不算排隊」那句註解；`seed-verify.test.mjs` 跟著改
   - `place` 測試新增案例：`fac-needs-info`、`fac-needs-decision`、`fac-wont-do`、`fac-evidence` 各一案、紀錄對得上也不是進行中；`fac-review-flagged` 紀錄對得上是進行中；有 skill 的單一標籤紀錄對得上、結果簽名不同是進行中；異常三種原因各一案是待決定；異常加紀錄對得上是待決定；異常加要廠主做的標籤是待決定
   - 狀態列測試：異常框的任務算進待決定筆數，不算進進行中與待派工筆數，待決定區與筆數是同一批

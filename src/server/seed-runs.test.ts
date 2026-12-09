@@ -7,6 +7,7 @@ import { createApp } from "./app.ts";
 import { loadDispatchTable } from "./line/table.ts";
 import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
+import { readRuns } from "./local/runs.ts";
 import { standingDirs } from "./main.ts";
 import { createSeedSource } from "./source/seed.ts";
 
@@ -32,6 +33,7 @@ async function load(): Promise<{ tasks: Task[]; standing: StandingRuns; now: num
       dispatchRecords: () => readDispatchState(dispatchStatePath(o)),
       dispatchOutcomes: () => readDispatchOutcome(dispatchOutcomePath(o)),
       traces: () => ({ get: () => [] }),
+      runningTasks: () => new Set(readRuns(standingDirs({ source: "seed", local_path: ROOT }, ROOT).runningFile).runs.map((r) => r.task)),
     },
   });
   const tasks = ((await (await app.request("/api/tasks", { headers: HOST })).json()) as { tasks: Task[] }).tasks;
@@ -48,7 +50,8 @@ describe("seed 的站內時間情境", () => {
     expect(Object.keys(standing.typical).length).toBeGreaterThan(0);
   });
 
-  it("進行中的任務同時有四種：沒有 log、log 早於 place.since、有 log 且正常、有 log 且超過平常的 HIGH_FACTOR 倍", async () => {
+  // 進行中只看 dispatch-running.json（status-fix #502），所以不會再有「沒有 log」的進行中任務。
+  it("進行中的任務同時有三種：log 早於 place.since、有 log 且正常、有 log 且超過平常的 HIGH_FACTOR 倍", async () => {
     const { tasks, standing, now } = await load();
     const running = tasks.filter((t) => t.state === "open" && t.place?.state === "running");
     const kinds = new Set<string>();
@@ -68,7 +71,7 @@ describe("seed 的站內時間情境", () => {
       if (typical === undefined) continue;
       kinds.add(now - Date.parse(run.started_at) >= typical * HIGH_FACTOR ? "超過平常" : "正常");
     }
-    expect([...kinds].sort()).toEqual(["正常", "早於 since", "沒有 log", "超過平常"].sort());
+    expect([...kinds].sort()).toEqual(["正常", "早於 since", "超過平常"].sort());
   });
 
   it("派工沒記的任務不出現在結果裡", async () => {

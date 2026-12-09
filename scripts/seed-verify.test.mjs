@@ -195,7 +195,7 @@ describe("seed-verify", () => {
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
   const STATUS = /^fac-(?!kind-|sev-)/;
   // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
-  const ADDED_QUEUED = [163]; // 實作框，重讀後變跑中
+  const ADDED_QUEUED = [163]; // 實作框
   const ADDED_REVIEW = [166, 167, 168, 169]; // 審查關卡
   const ADDED_UI = [170, 171, 172]; // 畫面分支
   const ADDED_INFO = [173, 174, 175, 176]; // 補資訊
@@ -478,32 +478,46 @@ describe("seed-verify", () => {
     });
   });
 
-  it("沒有跑中的任務就失敗", () => {
-    failsWith(() => ({}), "沒有跑中的任務", "dispatch-state.json");
+  // 進行中只看 dispatch-running.json（status-fix #502）：派工紀錄對得上、結果簽名不同都不算數。
+  it("dispatch-running.json 是空的就沒有跑中的任務，派工紀錄對得上也一樣", () => {
+    failsWith(() => ({}), "沒有跑中的任務", "dispatch-running.json");
   });
 
-  it("沒有排隊的任務就失敗", () => {
-    // 每一筆只有一個狀態標籤的任務都當成跑中（規格站的簽名比較長，那兩筆本來就在等廠主）。
+  it("dispatch-running.json 只有異常框的任務：異常先判待決定，不算跑中", () => {
     const dir = copySeed();
     try {
       const issues = JSON.parse(readFileSync(join(dir, "issues.json"), "utf8")).issues;
-      const state = {};
+      const anomaly = issues.filter((i) => i.state === "open" && i.labels.filter((l) => STATUS.test(l)).length >= 2);
+      expect(anomaly.length).toBeGreaterThan(0);
+      const running = {};
+      for (const i of anomaly) running[i.number] = { skill: "fac-implement", signature: "fac-ready", started: "2026-12-04T11:59:50Z" };
+      writeFileSync(join(dir, "dispatch-running.json"), JSON.stringify(running));
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("沒有跑中的任務");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("沒有排隊的任務就失敗", () => {
+    // 每一筆開著的、不是異常框的任務都當成跑中。
+    const dir = copySeed();
+    try {
+      const issues = JSON.parse(readFileSync(join(dir, "issues.json"), "utf8")).issues;
+      const running = {};
       for (const i of issues) {
-        const s = i.labels.filter((l) => STATUS.test(l));
-        if (s.length === 1 && s[0] !== "fac-needs-spec") state[i.number] = s[0];
-        if (s.length === 0 && i.state === "open") state[i.number] = "（沒有）";
+        if (i.state !== "open") continue;
+        if (i.labels.filter((l) => STATUS.test(l)).length >= 2) continue;
+        running[i.number] = { skill: "fac-implement", signature: "fac-ready", started: "2026-12-04T11:59:50Z" };
       }
-      writeFileSync(join(dir, "dispatch-state.json"), JSON.stringify(state));
+      writeFileSync(join(dir, "dispatch-running.json"), JSON.stringify(running));
       const r = run(dir);
       expect(r.status).toBe(1);
       expect(r.stderr).toContain("沒有排隊的任務");
     } finally {
       rmSync(dir, { recursive: true });
     }
-  });
-
-  it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
-    failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" }, 123: { signature: "fac-ready", result: "advanced" }, 121: { signature: "fac-ready", result: "advanced" }, 122: { signature: "fac-ready", result: "advanced" }, 259: { signature: "fac-needs-decision", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
   });
 
   it("拿掉有 30 個子任務的父任務就失敗並指出", () => {

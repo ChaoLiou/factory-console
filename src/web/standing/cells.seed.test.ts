@@ -6,6 +6,7 @@ import { createApp } from "../../server/app.ts";
 import { loadDispatchTable } from "../../server/line/table.ts";
 import { dispatchOutcomePath, readDispatchOutcome } from "../../server/local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "../../server/local/dispatch-state.ts";
+import { readRuns } from "../../server/local/runs.ts";
 import { standingDirs } from "../../server/main.ts";
 import { createSeedSource } from "../../server/source/seed.ts";
 import { tasksInBox } from "../map/PipelineMap.tsx";
@@ -32,6 +33,7 @@ async function seedData(): Promise<{ tasks: Task[]; runs: StandingRuns; now: str
       dispatchRecords: () => readDispatchState(dispatchStatePath(o)),
       dispatchOutcomes: () => readDispatchOutcome(dispatchOutcomePath(o)),
       traces: () => ({ get: () => [] }),
+      runningTasks: () => new Set(readRuns(standingDirs({ source: "seed", local_path: ROOT }, ROOT).runningFile).runs.map((r) => r.task)),
     },
   });
   const tasks = ((await (await app.request("/api/tasks", { headers: { Host: HOST } })).json()) as { tasks: Task[] }).tasks;
@@ -52,12 +54,13 @@ describe("seed 涵蓋第 2 塊要錄的情境", () => {
     expect(tasksInBox(tasks, "異常").length).toBeGreaterThan(0);
   });
 
-  it("進行中：筆數含沒有 log 的，副標是有 log 的那一筆的站內時間，而且是可點的連結", async () => {
+  // 進行中只看 dispatch-running.json（status-fix #502），所以進行中的任務都有 run；
+  // 筆數含沒有 log 的情形只剩 run 的站與所在框對不上時。
+  it("進行中：副標是有 log 的那一筆的站內時間，而且是可點的連結", async () => {
     const { tasks, runs, now } = await seedData();
     const running = tasks.filter((t) => t.place?.state === "running" && t.state === "open");
     const withLog = running.filter((t) => runs.runs.some((r) => r.task === t.number && r.station === t.place!.box));
     expect(withLog.length).toBeGreaterThan(0);
-    expect(withLog.length).toBeLessThan(running.length);
     const cell = computeCells(tasks, now, runs).find((c) => c.key === "running")!;
     expect(cell.title).toBe(`進行中 ${running.length} 筆`);
     expect(cell.sub).toHaveLength(1);
