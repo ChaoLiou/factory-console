@@ -4,15 +4,15 @@
 
 三塊，依序做：A → B → C。每一塊合併之後 CI 照綠：A 與 B 只加新檔案與還沒掛上的元件，畫面不變。
 
-- [ ] 1. A 紀錄的邏輯與儲存
-- [ ] 1.1 紀錄的型別與純函式
+- [x] 1. A 紀錄的邏輯與儲存
+- [x] 1.1 紀錄的型別與純函式
   - 新增 `src/shared/skipped.ts`：`SkipReason`、`SkippedEntry`、`SKIP_LIMIT`、`addSkipped`、`parseSkipped`
   - `gate` 型別取自 `gate-notify.ts` 既有的 `GateName`，不重寫
   - 新增 `src/shared/skipped.test.ts`
   - 可觀察完成狀態：測試看得到：`addSkipped` 結果新的在前、批內順序照 `batch`；同編號同關卡只留新的、同編號不同關卡兩筆都留；超過 50 筆從尾端切掉；空批次回內容相同的新陣列；輸入陣列沒被改。`parseSkipped` 對非陣列、缺欄位、`gate` 或 `reason` 不合法都回 `[]`；超過 50 筆只留前 50；多出來的欄位不在回傳裡
   - _Requirements: 1.2, 1.8, 2.4, 3.3, 3.4_
   - _Boundary: A 紀錄的邏輯與儲存_
-- [ ] 1.2 `localStorage` 的讀與寫
+- [x] 1.2 `localStorage` 的讀與寫
   - 新增 `src/web/notify/skipStore.ts`：`SKIPPED_KEY`（`console-skipped-gates`）、`readSkipped`、`writeSkipped`
   - 新增 `src/web/notify/skipStore.test.ts`
   - 可觀察完成狀態：測試看得到：沒有值、壞 JSON、`getItem` 丟錯，`readSkipped` 都回 `[]` 且不丟錯；`setItem` 丟錯時 `writeSkipped` 不丟錯；寫了之後讀得回同一份；整個 `localStorage` 只多一個 key；寫進去的值只有五個欄位，字串裡沒有 `token`。`localStorage` 在 `src/` 底下只出現在 `skipStore.ts`（`GateTip.test.tsx` 既有的邊界測試照過）
