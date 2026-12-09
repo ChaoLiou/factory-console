@@ -1,0 +1,22 @@
+{
+  "feature_name": "multi-pr-closed",
+  "issue": 514,
+  "language": "zh-TW",
+  "created_at": "2026-12-09T15:30:00Z",
+  "phase": "requirements-generated",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "updated_at": "2026-12-09T15:23:11Z"
+}
