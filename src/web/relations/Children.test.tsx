@@ -10,7 +10,7 @@ const line = (current: string | null, anomaly = false) =>
   ({ stations: [], edges: [], current, previous_state: null, anomaly, anomaly_reasons: [], unknown_labels: [], waiting: [], waiting_items: [] }) as Task["line"];
 const task = (number: number, title: string, state: "open" | "closed", current: string | null, anomaly = false): Task =>
   ({ number, title, body: "", state, status_labels: [], kind_labels: [], severity: { level: null, labels: [], conflict: false }, line: line(current, anomaly), label_events: [], place: null, pulls: [] }) as Task;
-const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o });
+const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o });
 const render = (n: React.ReactNode): string => renderToStaticMarkup(<TestShell>{n}</TestShell>);
 
 const all = [

@@ -12,6 +12,7 @@ function empty(status: Relations["status"], reason?: string): Relations {
     parent: null,
     children: [],
     blocked_by: [],
+    blocked_by_unlisted: [],
     blocks: [],
     mentioned_by: [],
     ...(reason === undefined ? {} : { reason }),
@@ -38,6 +39,7 @@ export function relate(tasks: { number: number }[], results: Record<number, RawR
         parent: r.raw.parent !== undefined && inList.has(r.raw.parent) && r.raw.parent !== n ? r.raw.parent : null,
         children: keep(r.raw.sub_issues, n),
         blocked_by: keep(r.raw.blocked_by, n),
+        blocked_by_unlisted: [...new Set(r.raw.blocked_by)].filter((b) => !inList.has(b) && b !== n).sort(asc),
         blocks: [],
         mentioned_by: keep(r.raw.mentioned_by, n),
       };

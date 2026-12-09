@@ -8,26 +8,27 @@
 
 沒有二進位檔、沒有改 `.factory/` 與 `fac-*`、沒有改工廠自己的零件。有畫面的三塊（4、5、6）的真瀏覽器完成狀態寫成驗證站證據。
 
-- [ ] 1. 在等的判斷
-- [ ] 1.1 型別與 `relate` 保留不在清單的擋住者
+- [x] 1. 在等的判斷
+- [x] 1.1 型別與 `relate` 保留不在清單的擋住者
   - `src/shared/model.ts`：`Relations` 加 `blocked_by_unlisted: number[]`；`Place` 加 `blocker_station: boolean`、`stopped_from`（型別先加，預設 `false` 與 `null`，Boundary 2 才算值）
   - `src/server/relations/relate.ts`：同 repo 的擋住者不在已載入清單時，放進 `blocked_by_unlisted`；`status` 不是 `ok` 時一律空陣列
   - `src/web/relations/useRelations.ts`：`empty` 補新欄位；既有測試補欄位
   - 可觀察完成狀態：`relate` 的測試有一筆「擋住者不在清單」，結果的 `blocked_by_unlisted` 含它的編號，而 `blocked_by` 不含；`status` 為 `failed` 或 `no-credential` 時該欄是空陣列；`npm test` 與 `npm run build` 通過
   - _Requirements: 2.6, 1.8_
   - _Boundary: 在等的判斷_
-- [ ] 1.2 `Place.blocker_station`
+- [x] 1.2 `Place.blocker_station`
   - `src/server/line/place.ts`：實作站為真；規格站看 `spec.json` 的 `phase`，與派工的 `spec_reads_code` 同一張表；其他站為假
   - 可觀察完成狀態：`derivePlace` 的測試涵蓋實作、規格 requirements、規格 implementing、非實作站四種輸入，`blocker_station` 依序為真、假、真、假（規格各 `phase` 對照 `spec_reads_code` 的三條判斷）
+  - _偏離原計畫：完成狀態寫「規格 requirements 假、規格 implementing 真」，與同一行括號的「對照 `spec_reads_code`」互相矛盾。`dispatch.py` 的 `spec_reads_code` 是 `implementing`、`done` 為假，`initialized` 或空看 `preapproved`，其餘（design 起）為真。照 `dispatch.py` 做；測試涵蓋 initialized、預先核准、design-generated、implementing、done、沒有 spec.json 六種_
   - _Requirements: 1.6, 1.7_
   - _Boundary: 在等的判斷_
-- [ ] 1.3 `waitingOn` 與情況表
+- [x] 1.3 `waitingOn` 與情況表
   - 新增 `src/shared/waiting-on.ts`：輸出 `free`、`waiting`、`unknown`、`pending`，規則照 design 6.1
   - 新增 `src/shared/waiting-on.test.ts`：情況表含自己擋、主任務擋、擋住者已關、兩者重疊、擋住者不在清單、讀不到、規格 requirements、規格 implementing、非實作站、擋住者是自己、擋住者重複、主任務自己是擋住者、關係還沒讀到、沒有憑證
   - 可觀察完成狀態：上述每一種情況各有一個測試；只有 `place.state === "queued"` 的任務會被分類；擋住者重複時 `blockers` 只有一筆；`blocker_station` 為假時永遠 `free`；`phase` 為 `loading` 時是 `pending`，`failed` 或 `no-credential` 時是 `unknown`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 2.7, 7.1, 7.2, 7.3_
   - _Boundary: 在等的判斷_
-- [ ] 1.4 對照派工的測試
+- [x] 1.4 對照派工的測試
   - 新增 `src/shared/waiting-on.dispatch.test.ts`：讀 `.factory/dispatch.py` 的 `WAIT_FOR_BLOCKERS` 與 `spec_reads_code`，與 `place.ts` 用的常數比對
   - 可觀察完成狀態：測試通過；把比對的一側改掉（測試裡用一份改過的假內容）就紅；`dispatch.py` 的寫法取不出來時，測試紅並寫明「派工的規則改了，要對照更新」，不默默通過
   - _Requirements: 1.9_

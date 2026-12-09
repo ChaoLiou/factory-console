@@ -8,7 +8,7 @@ import { Blocked } from "./Blocked.tsx";
 const line = { stations: [], edges: [], current: null, previous_state: null, anomaly: false, anomaly_reasons: [], unknown_labels: [], waiting: [] };
 const task = (number: number, state: "open" | "closed"): Task =>
   ({ number, title: `範例：${number}`, body: "", state, status_labels: [], kind_labels: [], line, label_events: [], pulls: [] }) as unknown as Task;
-const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o });
+const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o });
 const render = (n: React.ReactNode): string => renderToStaticMarkup(<TestShell>{n}</TestShell>);
 
 const all = [task(1, "open"), task(2, "closed"), task(3, "open"), task(4, "open")];
