@@ -177,6 +177,35 @@ const placeAll = (list) => list
   });
 const placed = placeAll(issues);
 
+// status-fix 1.1：兩筆初始資料。照 specs/status-fix design 6.4。
+// 一筆停在 fac-needs-decision：開著、只帶這一個狀態標籤，派工紀錄記的就是它，結果簽名是別的。
+need(
+  issues.some(
+    (i) =>
+      i.state === "open" &&
+      i.labels.filter(isStatus).length === 1 &&
+      i.labels.includes("fac-needs-decision") &&
+      sigState[i.number] === "fac-needs-decision" &&
+      outcomes[i.number]?.signature !== undefined &&
+      outcomes[i.number].signature !== "fac-needs-decision",
+  ),
+  "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務",
+);
+// 一筆異常：開著、同時帶 fac-ready 與 fac-in-pr，不帶要廠主做的標籤。
+// 既有的 #111 已經符合，所以要兩筆：拿掉新加的那一筆才會紅。
+const BOTH_MIN = 2;
+const bothCount = issues.filter(
+  (i) =>
+    i.state === "open" &&
+    i.labels.includes("fac-ready") &&
+    i.labels.includes("fac-in-pr") &&
+    !WAITING_LABELS.some((l) => i.labels.includes(l)),
+).length;
+need(
+  bothCount >= BOTH_MIN,
+  `同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 ${BOTH_MIN} 筆（現在 ${bothCount} 筆）`,
+);
+
 const ROWS = {
   上排: ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"],
   中排: ["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"],

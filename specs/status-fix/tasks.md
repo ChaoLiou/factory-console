@@ -2,8 +2,9 @@
 
 四塊。第 1 塊（初始資料）先，其他塊的預覽要有東西可以錄。第 2、3 塊各自合併之後 CI 都是綠的。第 4 塊最後。
 
-- [ ] 1. 初始資料
-- [ ] 1.1 預覽的初始資料加兩筆任務
+- [x] 1. 初始資料
+- [x] 1.1 預覽的初始資料加兩筆任務
+  - _偏離原計畫：#111 已經同時帶 `fac-ready` 與 `fac-in-pr`，「有一筆」的檢查擋不住拿掉新那筆，所以改成要求至少兩筆。另外 `seed/poll/clear.json` 補了 #259，`src/server/routes.tasks.test.ts` 寫死的兩份編號清單補了 259、260（廠主在任務留言確認過）。_
   - 一筆開著、只帶 `fac-needs-decision`，`dispatch-state.json` 記的是 `fac-needs-decision`，`dispatch-outcome.json` 的簽名是別的標籤
   - 一筆開著、同時帶 `fac-ready` 與 `fac-in-pr`，不帶 `fac-needs-info`、`fac-needs-decision`、`fac-evidence`、`fac-wont-do`
   - 改 `scripts/seed-verify.mjs` 的檢查，要求這兩筆存在；`scripts/seed-verify.test.mjs` 跟著改
