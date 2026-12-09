@@ -16,8 +16,8 @@
   - _Boundary: 規範文件_
   - 驗證：沒有可操作的畫面。證據指向測試
 
-- [ ] 2. 路徑宣告
-- [ ] 2.1 在 `contract.json` 宣告規範路徑
+- [x] 2. 路徑宣告
+- [x] 2.1 在 `contract.json` 宣告規範路徑
   - 在 `.factory/contract.json` 最上層加 `"design": { "system": "docs/design-system.md" }`
   - 在 `src/server/contract.test.ts` 加一條測試：讀 `design.system`，斷言那個檔案存在
   - 不改 `CLAUDE.md`
