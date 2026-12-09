@@ -75,8 +75,10 @@ function BoxView({
         style={{ "--col": cell.col, "--span": cell.span } as CSSProperties}
       >
         <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：0 筆`} onClick={() => onPick(cell.box)}>
+          <span className="box-icon" aria-hidden="true">
+            <Icon of={BoxIcon[cell.box]} />
+          </span>
           <span className="box-name">{cell.box}</span>
-          <span className="box-count">0</span>
         </UnstyledButton>
       </div>
     );
@@ -91,8 +93,10 @@ function BoxView({
         style={{ "--w": 0 } as CSSProperties}
       >
         <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：0 筆`} onClick={() => onPick(cell.box)}>
+          <span className="box-icon" aria-hidden="true">
+            <Icon of={BoxIcon[cell.box]} />
+          </span>
           <span className="box-name">{cell.box}</span>
-          <span className="box-count">0</span>
         </UnstyledButton>
       </div>
     );
