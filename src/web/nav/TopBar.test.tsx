@@ -392,3 +392,53 @@ describe("2.3 面板：新任務與派工結果", () => {
     expect(bar(host).contains(panel)).toBe(false);
   });
 });
+
+describe("--top-bar-h（overlay-float 2.2）", () => {
+  type Cb = (e: { target: Element }[]) => void;
+  let cbs: Cb[] = [];
+  let disconnect = vi.fn();
+  function stubRO(): void {
+    cbs = [];
+    disconnect = vi.fn();
+    const d = disconnect;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: Cb) {
+          cbs.push(cb);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {
+          d();
+        }
+      },
+    );
+  }
+  const h = (): string => document.documentElement.style.getPropertyValue("--top-bar-h");
+
+  it("高度 80 之後是 80px，變 120 之後是 120px；卸載時 disconnect", async () => {
+    stubFetch();
+    stubRO();
+    const host = await render();
+    const header = host.querySelector<HTMLElement>("header.top-bar")!;
+    const set = (n: number): void => {
+      Object.defineProperty(header, "offsetHeight", { configurable: true, value: n });
+      for (const cb of cbs) cb([{ target: header }]);
+    };
+    await act(async () => set(80));
+    expect(h()).toBe("80px");
+    await act(async () => set(120));
+    expect(h()).toBe("120px");
+    expect(disconnect).not.toHaveBeenCalled();
+    cleanupTestRoots();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("沒有 ResizeObserver 不丟錯", async () => {
+    stubFetch();
+    vi.stubGlobal("ResizeObserver", undefined);
+    const host = await render();
+    expect(host.querySelector("header.top-bar")).not.toBeNull();
+  });
+});
