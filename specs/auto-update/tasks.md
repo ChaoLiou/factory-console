@@ -4,8 +4,8 @@
 
 四塊都沒有可操作的畫面。驗證：沒有可操作的畫面，證據指向測試。
 
-- [ ] 1. 更新判斷
-- [ ] 1.1 實作 `decide.mjs` 的純函式
+- [x] 1. 更新判斷
+- [x] 1.1 實作 `decide.mjs` 的純函式
   - 新增 `scripts/auto-update/decide.mjs`，輸入 `main`、`running`、`lastSeen`、`lastFailed`、`changed`，輸出 `action`、`installDeps`、`reason`
   - 規則依序判：`up-to-date`、`already-failed`、`already-seen`、`docs-only`、`code-changed`
   - 路徑比對含結尾斜線：`specs-old/x`、`docs.md` 不算在 `specs/`、`docs/` 底下
@@ -15,18 +15,20 @@
   - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 4.5_
   - _Boundary: 更新判斷_
 
-- [ ] 2. 更新程序
-- [ ] 2.1 實作 `run.mjs` 的一輪步驟，依賴可注入
+- [x] 2. 更新程序
+- [x] 2.1 實作 `run.mjs` 的一輪步驟，依賴可注入
   - 新增 `scripts/auto-update/run.mjs`，git、`npm`、`systemctl`、檔案系統、健康檢查都包成可注入的依賴
   - 照設計 6.2 的第 0 到 12 步；`skip`、`record` 在第 3 步結束
   - 在 `releases/<main>.tmp` 建置，只取 `origin/main` 的內容；成功才改名並用 `current.new` 加 `rename` 換 `current`
   - `fetch-failed` 不寫 `last-failed`；其他建置失敗寫 `last-failed`
   - 設定從環境變數讀，沒設定用預設並在紀錄說明
   - 可觀察完成狀態：`run.test.mjs` 用假依賴驗證 `fetch`、`checkout`、`install`、`build` 各自失敗時 `current` 沒被動、沒呼叫重啟、`last-failed` 的寫入符合設計（`fetch-failed` 不寫）；`last-failed` 等於 `main` 時不建置；成功時 `current` 指向新目錄、`last-seen` 是 `main`、只留 `current` 與 `previous` 兩份 releases
+  - _偏離原計畫：「沒設定用預設並在紀錄說明」改成只在進入點（CLI）多印一行 `<ISO 時間> config defaults-used`，`runOnce` 的紀錄仍只有 Step 與 ErrorKind 兩種值。設計沒給這一行的格式，猜的。_
+  - _偏離原計畫：第 1 步的 `git diff --name-only` 失敗也歸 `fetch-failed`（不寫 `last-failed`）。設計沒說這一步失敗算哪一種。_
   - _Requirements: 1.1, 1.2, 1.3, 2.3, 3.1, 3.2, 4.1, 4.2, 4.3, 4.5, 6.2_
   - _Boundary: 更新程序_
 
-- [ ] 2.2 換回、打斷與紀錄格式
+- [x] 2.2 換回、打斷與紀錄格式
   - 重啟或健康檢查沒過就把 `current` 指回 `state/previous`、重啟、寫 `last-failed`、紀錄 `rolled-back`；換回自己失敗紀錄 `rollback-failed` 並停下來
   - 第一次跑、`current` 不存在：不更新，紀錄 `swap-failed`
   - 紀錄一行：`<ISO 時間> <步驟> <錯誤種類>`，子程序的輸出一律丟掉
@@ -35,8 +37,8 @@
   - _Requirements: 4.4, 4.6, 5.2, 6.1_
   - _Boundary: 更新程序_
 
-- [ ] 3. 排程與安裝
-- [ ] 3.1 service、timer 範本與安裝說明
+- [x] 3. 排程與安裝
+- [x] 3.1 service、timer 範本與安裝說明
   - 新增 `deploy/factory-console-update.service`：`Type=oneshot`，`ExecStart` 是 `node <根目錄>/current/scripts/auto-update/run.mjs`，根目錄用環境變數，預設 `~/.local/share/factory-console/`
   - 新增 `deploy/factory-console-update.timer`：`OnBootSec` 加 `OnUnitActiveSec=1min`
   - 新增 `deploy/README.md`：第一次遷移步驟（建根目錄、現在的目錄放成第一個 `releases/<commit>`、`current` 指過去、`factory-console` 服務的 `WorkingDirectory` 改成 `current`、啟用 timer、停用 `console-update`），以及安裝後檢查（`systemctl --user list-timers`、手動 `start` 一次看 journal）
@@ -45,8 +47,8 @@
   - _Requirements: 1.1, 5.1_
   - _Boundary: 排程與安裝_
 
-- [ ] 4. 技術規格
-- [ ] 4.1 改 `docs/tech-spec.md` 的「部署」與「目錄結構」
+- [x] 4. 技術規格
+- [x] 4.1 改 `docs/tech-spec.md` 的「部署」與「目錄結構」
   - 「部署」：生產是廠主筆電上的 systemd user 服務 `factory-console`；更新由 timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責；保留「生產的密鑰由生產部署那一邊注入，工人讀不到」
   - 拿掉「廠主自己 `npm run build && npm start`」
   - 「目錄結構」表加 `scripts/auto-update/` 與 `deploy/` 兩列

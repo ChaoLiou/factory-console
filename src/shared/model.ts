@@ -148,7 +148,7 @@ export interface StationTrace {
 }
 
 // GET /api/standing/runs。進行中那一格的「站內時間」用。
-// runs：每一筆任務每一站最新一份、非空、檔名讀得出時間的 run log。started_at 是 ISO UTC。
+// runs：派工記的 dispatch-running.json 裡，每一筆還在跑的任務與它這一站的開始時間。started_at 是 ISO UTC。
 // typical：每一站的「平常」毫秒（中位數）。輪數不足或沒有任何一輪有時間的站不放。
 export interface StandingRuns {
   ok: boolean;
