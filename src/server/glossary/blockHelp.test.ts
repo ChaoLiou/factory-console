@@ -75,6 +75,13 @@ describe("真實的 CONTEXT.md", () => {
     ]);
   });
 
+  it("產線圖的筆數說明：寫放滿兩排與框上數字是那一框的筆數，不再寫放不下", () => {
+    const terms = parseBlockHelp(text).blocks.find((b) => b.name === "產線圖")!.terms!;
+    expect(terms).toContain("放滿兩排");
+    expect(terms).toContain("框上的數字是那一框的筆數");
+    expect(terms).not.toContain("框內放不下的寫");
+  });
+
   it("「這個產品」那一節沒有把「等廠主」當狀態名用", () => {
     const mine = text.slice(text.indexOf("## 這個產品"));
     expect(mine).not.toMatch(/等廠主/);
