@@ -13,7 +13,8 @@ import { Children } from "../relations/Children.tsx";
 import { MentionedBy } from "../relations/MentionedBy.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
-import type { RelationView } from "../relations/useRelations.ts";
+import type { RelationsState, RelationView } from "../relations/useRelations.ts";
+import { BlockedNow } from "./BlockedNow.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { CacheNote } from "./CacheNote.tsx";
@@ -120,6 +121,7 @@ export function DetailPage({
   tasks,
   now,
   relation,
+  relations,
   initialStation,
   glossary = { phase: "idle" },
 }: {
@@ -130,6 +132,8 @@ export function DetailPage({
   tasks: Task[];
   now: string;
   relation?: RelationView;
+  // 全部任務的關係。「目前」段用它判在不在等。
+  relations?: RelationsState;
   initialStation?: Station;
 }): ReactNode {
   // 重新讀取換回來的那一筆。只在編號對得上時蓋過清單裡的。
@@ -147,6 +151,7 @@ export function DetailPage({
     <article className="detail" data-detail={task.number}>
       <Top task={task} now={now} onReloaded={setFresh} />
       <JumpBar items={JUMPS} />
+      <BlockedNow task={task} tasks={tasks} relations={relations} />
       <div className="detail-columns">
         <div className="detail-main" data-column="main">
           <div id="detail-walked">

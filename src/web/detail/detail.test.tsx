@@ -385,4 +385,29 @@ describe("「現在」與按鈕（R5、R6.2–R6.6）", () => {
     const q = tasks.find((x) => x.place?.state === "queued")!;
     expect(page(q.number)).not.toContain("age-badge");
   });
+
+  it("「目前」的擋住者段（#522）：在等時有 data-block=\"blocked\"，沒有 data-block=\"now\"", () => {
+    const q = tasks.find((x) => x.place?.state === "queued" && x.place.blocker_station)!;
+    const other = tasks.find((x) => x.number !== q.number && x.state === "open")!;
+    const relations = {
+      phase: "loaded" as const,
+      status: "ok" as const,
+      relations: {
+        [q.number]: {
+          status: "ok" as const,
+          parent: null,
+          children: [],
+          blocked_by: [other.number],
+          blocked_by_unlisted: [],
+          blocks: [],
+          mentioned_by: [],
+        },
+      },
+    };
+    const out = page(q.number, { relations });
+    expect(out).toContain('data-block="blocked"');
+    expect(out).toContain(`href="#/task/${other.number}"`);
+    expect(out).not.toContain('data-block="now"');
+    expect(page(q.number)).not.toContain('data-block="now"');
+  });
 });

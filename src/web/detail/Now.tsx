@@ -8,6 +8,7 @@ import { Triage } from "../actions/Triage.tsx";
 import { Heading } from "../heading/Heading.tsx";
 import { Notes } from "../line/StationPanel.tsx";
 import { ApprovalBar } from "../specs/ApprovalBar.tsx";
+import { sourceText } from "./sourceText.ts";
 
 // 規格那一道文件的讀取狀態。只有任務在規格關卡才會去讀。
 export type SpecState =
@@ -83,7 +84,12 @@ export function Now({
         </>
       );
   } else if (box === "待補充" || box === "待裁決") {
-    body = <Triage task={task} {...done} />;
+    body = (
+      <>
+        {task.place?.stopped_from ? <MText className="stopped-from">來源：{sourceText(task.place.stopped_from)}</MText> : null}
+        <Triage task={task} {...done} />
+      </>
+    );
   } else {
     body = <Sentence task={task} />;
   }
