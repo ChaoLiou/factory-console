@@ -4,8 +4,8 @@
 
 浮層上下順序（每一塊只設自己的那一個值）：頁內提示 50 < 頂端面板 60 < 提示氣泡 70 < repo 資訊 100 < 亮暗下拉 300。
 
-- [ ] 1. A 頂端面板浮起來
-- [ ] 1.1 `TopBar` 回傳頂端容器，面板改成浮在下緣靠右
+- [x] 1. A 頂端面板浮起來
+- [x] 1.1 `TopBar` 回傳頂端容器，面板改成浮在下緣靠右
   - `TopBar` 回傳 `<div className="top-wrap">`，裡面依序是 `<header className="top-bar">` 與 `<Panel>`
   - `.top-wrap` 是 `position: relative`，不設 `z-index`
   - `.top-panel` 改成 `position: absolute; top: 100%; right: 0; z-index: 60`，寬度 `min(420px, calc(100vw - 24px))`，`max-height: calc(100vh - 120px)`，`overflow: auto`
@@ -14,7 +14,7 @@
   - 驗證站證據：錄按「開新任務」「跑派工」，面板浮在頂端下緣靠右，下面的內容位置不跳
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 4.3, 4.4, 5.5, 6.2_
   - _Boundary: A 頂端面板浮起來_
-- [ ] 1.2 守住已經浮著的下拉
+- [x] 1.2 守住已經浮著的下拉
   - 加一條測試，讀 `styles.css`，斷言 `.repo-popover` 與 `.theme-menu-list` 仍是 `absolute`，`z-index` 分別為 100 與 300，都高過 `.gate-tip` 與 `.top-panel`
   - 不改這兩個元件的樣式
   - 可觀察完成狀態：測試通過；`.repo-popover` 與 `.theme-menu-list` 在 `styles.css` 的規則與改動前逐字相同
