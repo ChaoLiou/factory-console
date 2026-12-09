@@ -211,6 +211,14 @@ describe("seed-verify", () => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
   };
+  // 實作框的任務：開著、只帶 fac-ready 一個狀態標籤、不是畫面分支。只留前 n 筆。
+  const isImplementBox = (i) =>
+    i.state === "open" && !i.labels.includes("ui-branch") && i.labels.filter((l) => STATUS.test(l)).length === 1 && i.labels.includes("fac-ready");
+  const keepImplement = (n) => (d) => {
+    let seen = 0;
+    d.issues = d.issues.filter((i) => !isImplementBox(i) || ++seen <= n);
+    return d;
+  };
   const failsWith = (mutate, expected, file = "issues.json") => {
     const dir = copySeed();
     try {
@@ -231,7 +239,7 @@ describe("seed-verify", () => {
       return d;
     }],
     ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
-    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED])],
+    ["實作框的任務不到 13 筆", keepImplement(12)],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
@@ -287,6 +295,46 @@ describe("seed-verify", () => {
       for (const i of d.issues) if (Array.from(i.title).length >= 60) i.title = Array.from(i.title).slice(0, 30).join("");
       return d;
     }, "沒有標題 60 字以上的開著的任務");
+  });
+
+  // pipeline-map-card-row：初始資料守衛（requirements 6.1 到 6.3）。
+  it("實作框剛好 12 筆就失敗，訊息寫出現在幾筆", () => {
+    failsWith(keepImplement(12), "實作框的任務不到 13 筆（現在 12 筆）");
+  });
+
+  it("實作框 13 筆不因這一條失敗", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", keepImplement(13));
+      const r = run(dir);
+      expect(r.stderr).not.toContain("實作框的任務不到");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("開著的任務標題都不超過 30 字就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) i.title = Array.from(i.title).slice(0, 30).join("");
+      return d;
+    }, "沒有標題超過 30 字的開著的任務");
+  });
+
+  it("沒有任何一框開著 1 到 2 筆就失敗，並列出各框筆數", () => {
+    // 只留實作框的任務：只剩一框，而且遠多於 2 筆。
+    const r = failsWith((d) => {
+      d.issues = d.issues.filter(isImplementBox);
+      return d;
+    }, "沒有任何一框（不含不處理）開著 1 到 2 筆的任務");
+    expect(r.stderr).toContain("實作 ");
+  });
+
+  it("只有不處理框有 1 到 2 筆不算", () => {
+    failsWith((d) => {
+      const wont = d.issues.filter((i) => i.state === "open" && i.labels.includes("fac-wont-do"));
+      d.issues = [...d.issues.filter(isImplementBox), ...wont.slice(0, 2)];
+      return d;
+    }, "沒有任何一框（不含不處理）開著 1 到 2 筆的任務");
   });
 
   it("沒有一站開著 30 筆以上就失敗，並指出現在最多的一站有幾筆", () => {
