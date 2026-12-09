@@ -2093,13 +2093,15 @@ svg.tabler-icon {
 }
 
 /* 到關卡時的頁內提示。沒有動畫、沒有聲音。照 specs/gate-notify/ui/notify.html。 */
-.shell-tip {
-  display: flex;
-  justify-content: flex-end;
-}
 .gate-tip {
+  position: fixed;
+  right: 12px;
+  top: calc(var(--top-bar-h, 56px) + 8px);
+  z-index: 50;
   box-sizing: border-box;
-  max-width: min(420px, 100%);
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--top-bar-h, 56px) - 24px);
+  overflow: auto;
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--mantine-color-dark-8);

@@ -1,5 +1,5 @@
 import { Button, Title } from "@mantine/core";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Console, Task } from "../../shared/model.ts";
 import { DispatchTrigger, useDispatch } from "../dispatch/DispatchButton.tsx";
 import type { Stale } from "../poll/usePoll.ts";
@@ -34,10 +34,22 @@ export function TopBar({
   const dispatch = useDispatch();
   const toggle = (k: PanelKind): void => setOpen((cur) => (cur === k ? null : k));
   const v = navModel(route, tasks);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // 把頂端的高度寫進 --top-bar-h，頁內提示用它排在頂端下面。沒有 ResizeObserver 就不量。
+  useEffect(() => {
+    const el = headerRef.current;
+    if (el === null || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--top-bar-h", `${el.offsetHeight}px`);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <>
-      <header className="top-bar">
+      <header className="top-bar" ref={headerRef}>
         <Title order={1} size="h3" data-top="title">
           工廠控制台
         </Title>
