@@ -1324,9 +1324,31 @@
 .stat-cell .age-badge {
   max-width: 100%;
 }
+.stat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.stat-subline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  flex-basis: 100%;
+}
 .stat-sub {
   font-size: 13px;
   font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.stat-sub.is-link {
+  color: #1971c2;
+  text-decoration: underline;
+}
+.stat-sub.is-plain {
+  color: #868e96;
 }
 .station-list-grid {
   display: grid;

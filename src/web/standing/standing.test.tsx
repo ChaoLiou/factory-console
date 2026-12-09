@@ -52,7 +52,7 @@ function task(
     state: extra.closed ? "closed" : "open",
     status_labels: [],
     kind_labels: [],
-    line: { waiting: extra.waiting ?? [] },
+    line: { waiting: extra.waiting ?? [], unknown_labels: [] },
     label_events: [],
     place: extra.closed ? null : { box, state, since },
     pulls: [],
@@ -226,13 +226,105 @@ describe("WaitingList", () => {
 describe("StatusRow", () => {
   const cell = (host: HTMLElement, k: string): HTMLElement => host.querySelector<HTMLElement>(`[data-cell="${k}"]`)!;
 
-  it("五格依序是待決定、重大、進行中、待派工、異常；異常只寫「異常」與幾筆，沒有副標", async () => {
+  it("五格依序是待決定、重大、進行中、待派工、異常；各有標題與副標兩行", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     expect([...host.querySelectorAll("[data-cell]")].map((c) => c.getAttribute("data-cell"))).toEqual([
       "waiting", "major", "running", "queued", "anomaly",
     ]);
-    expect(cell(host, "anomaly").textContent).not.toContain("還沒有資料");
-    expect(cell(host, "anomaly").querySelector(".stat-sub")).toBeNull();
+    for (const c of host.querySelectorAll("[data-cell]")) {
+      expect(c.querySelectorAll(".stat-head"), c.getAttribute("data-cell")!).toHaveLength(1);
+      expect(c.querySelector(".stat-subline")?.textContent?.length).toBeGreaterThan(0);
+    }
+    expect(cell(host, "waiting").querySelector(".stat-head")?.textContent).toContain("待決定 4 筆");
+    expect(cell(host, "running").querySelector(".stat-head")?.textContent).toContain("進行中 1 筆");
+  });
+
+  it("可點的副標是 <a> 且 href 對：待決定、進行中、待派工、異常", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    const href = (k: string): string[] => [...cell(host, k).querySelectorAll("a")].map((a) => a.getAttribute("href")!);
+    expect(href("waiting")).toEqual(["#/decide/2"]);
+    expect(href("running")).toEqual(["#/task/4"]);
+    expect(href("queued")).toEqual([]); // 待派工那一筆沒有 since：沒有等待時間，不可點
+    expect(href("anomaly")).toEqual(["#/task/6"]);
+    const queued = await mount(<StatusRow tasks={[task(5, "實作", "queued", "2026-01-10T11:00:00Z")]} now={NOW} gaps={[]} />);
+    expect([...cell(queued, "queued").querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#/task/5"]);
+  });
+
+  it("重大的副標與「沒有」不是連結", async () => {
+    const major = { ...task(1, "審查關卡", "waiting", NOW), severity: { level: "major", labels: [], conflict: false } } as Task;
+    const host = await mount(<StatusRow tasks={[major]} now={NOW} gaps={[]} />);
+    expect(cell(host, "major").querySelector("a")).toBeNull();
+    expect(cell(host, "major").textContent).toContain("1 筆待決定");
+    expect(cell(host, "running").querySelector("a")).toBeNull();
+    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe("沒有");
+  });
+
+  it("可點的副標可用鍵盤聚焦（有 href 的 <a>，沒有 tabindex=-1）", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    for (const a of host.querySelectorAll(".stat-subline a")) {
+      expect(a.getAttribute("href")).not.toBeNull();
+      expect(a.getAttribute("tabindex")).not.toBe("-1");
+    }
+  });
+
+  it("容器讀不到：進行中畫「從貼標籤算，讀不到容器」，不畫猜測的時間", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe(
+      "最久已在這站 1 小時（從貼標籤算，讀不到容器）",
+    );
+  });
+
+  it("容器讀得到：進行中畫「從容器開始算」", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ status: "ok", containers: [{ state: "running", started_at: "2026-01-10T10:00:00Z" }] }))),
+    );
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(<Providers><StatusRow tasks={sample} now={NOW} gaps={[]} /></Providers>);
+    });
+    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe("最久已執行 2 小時（從容器開始算）");
+  });
+
+  it("異常有多個原因時各是一個連結", async () => {
+    const a = { ...task(8, "異常", "waiting", NOW), status_labels: ["x", "y"], pulls: [1, 2] } as unknown as Task;
+    const b = { ...task(9, "異常", "waiting", NOW), status_labels: ["x", "y"] } as unknown as Task;
+    const host = await mount(<StatusRow tasks={[a, b]} now={NOW} gaps={[]} />);
+    const links = [...cell(host, "anomaly").querySelectorAll("a")];
+    expect(links.map((l) => l.textContent)).toEqual(["多標 2 筆", "多PR 1 筆"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#/task/8", "#/task/8"]);
+  });
+
+  it("點副標後沒有任何非 GET 請求", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(<Providers><StatusRow tasks={sample} now={NOW} gaps={[]} /></Providers>);
+    });
+    const before = fetchMock.mock.calls.length;
+    for (const a of host.querySelectorAll<HTMLAnchorElement>(".stat-subline a")) {
+      await act(async () => {
+        a.click();
+      });
+    }
+    expect(fetchMock.mock.calls.length).toBe(before);
+    for (const c of fetchMock.mock.calls as unknown as [string, RequestInit?][]) {
+      expect((c[1]?.method ?? "GET").toUpperCase()).toBe("GET");
+    }
+  });
+
+  it("styles.css：副標可點加底線、不可點灰字、換行；沒有 text-overflow", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.stat-sub\.is-link\s*\{[^}]*text-decoration:\s*underline/);
+    expect(css).toMatch(/\.stat-sub\.is-plain\s*\{[^}]*color:/);
+    expect(css).toMatch(/\.stat-sub\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    // 別的元件可以截斷；狀態五格的規則不行。
+    const rules = [...css.matchAll(/([^{}]*\.stat-[^{}]*)\{([^}]*)\}/g)];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r[2], r[1]!.trim()).not.toMatch(/text-overflow/);
   });
 
   it("五格都在，筆數對得上", async () => {
