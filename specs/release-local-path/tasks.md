@@ -16,8 +16,8 @@
   - 可觀察完成狀態：`config.test.ts` 有案例顯示：沒 `local_path`、找到的目錄在 `releases/` 底下，丟錯且訊息含該目錄與提示；`current` 連結的目標一樣丟錯；有 `local_path` 指到 release 目錄，照用不丟錯；repo 工作目錄不丟錯，結果是那個 repo 的根目錄；`source` 是 seed 時不丟錯；`monitor-log/cli.ts` 不再有自己拼 `local_path` 的程式，`grep` 該檔找不到 `findFactoryRoot` 的直接呼叫。
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: 設定與路徑解析_
-- [ ] 2. 遷移文件
-- [ ] 2.1 `deploy/README.md` 的遷移步驟與安裝後檢查
+- [x] 2. 遷移文件
+- [x] 2.1 `deploy/README.md` 的遷移步驟與安裝後檢查
   - 第一次遷移多一步：把 `console.config.json` 放到 `<根目錄>/console.config.json` 的指令；服務檔可選地加 `Environment=CONSOLE_CONFIG=<根目錄>/console.config.json`。
   - 安裝後檢查多一項：確認控制台讀的 `local_path` 是工廠的本機路徑，不是 release 目錄。
   - 新增一個讀 `deploy/README.md` 做斷言的測試，先例是 `design-system.test.ts`。
