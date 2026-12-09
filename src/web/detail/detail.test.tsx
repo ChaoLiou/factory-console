@@ -55,6 +55,7 @@ const names = (html: string): string[] =>
     .filter(
       (m) =>
         !(m[1] as string).includes('role="tab"') &&
+        !(m[1] as string).includes("help-button") &&
         !(m[1] as string).includes("data-factory-toggle") &&
         !(m[1] as string).includes("data-jump") &&
         !(m[1] as string).includes("data-body-toggle"),

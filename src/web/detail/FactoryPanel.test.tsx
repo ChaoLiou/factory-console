@@ -102,7 +102,7 @@ describe("工廠底層：收合（R8.2、R8.3、R8.8）", () => {
   it("收起來時，整頁的動作按鈕跟沒有這一塊時一樣多、順序一樣（沒有推開或遮住）", async () => {
     const host = await mount(ok);
     // 收起來時這一塊只有一顆按鈕：開關本身。
-    expect([...host.querySelectorAll("button")]).toHaveLength(1);
+    expect([...host.querySelectorAll("button:not(.help-button)")]).toHaveLength(1);
   });
 });
 

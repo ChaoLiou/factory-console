@@ -12,7 +12,7 @@ import { useMoveFlash } from "./useMoveFlash.ts";
 
 const RANK = { running: 0, waiting: 1, queued: 2 } as const;
 
-// 現有的順序，不看等級：跑中、等廠主、排隊。等廠主照 since 由早到晚，找不到 since 的排最後。
+// 現有的順序，不看等級：進行中、等廠主、排隊。等廠主照 since 由早到晚，找不到 since 的排最後。
 export function compareSince(a: Task, b: Task): number {
   const pa = a.place;
   const pb = b.place;
@@ -169,7 +169,7 @@ export function PipelineMap({
   const closed = tasks.filter((t) => t.state === "closed").length;
   return (
     <section id="open" aria-label="產線圖" className="pipeline-map">
-      <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} />
+      <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} help="產線圖" />
       <div className="map-frame">
         {BANDS.map((b) => {
           const bandEmpty = bandIsEmpty(tasks, b.row);

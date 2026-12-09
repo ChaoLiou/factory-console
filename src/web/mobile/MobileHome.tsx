@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Task, WaitingItem } from "../../shared/model.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { sortInBox } from "../map/PipelineMap.tsx";
 import { ageOf } from "../state/AgeBadge.tsx";
 import { formatTime } from "../time.ts";
@@ -52,6 +53,9 @@ interface MobileHomeProps {
 export function MobileHome(props: MobileHomeProps): ReactNode {
   return (
     <>
+      <div className="heading-row">
+        <HelpButton block="手機首頁" />
+      </div>
       <MobileHomeBody {...props} />
       <p className="m-learn-link">
         <a href="#/m/learn">前情知識</a>

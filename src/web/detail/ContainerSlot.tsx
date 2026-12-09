@@ -75,7 +75,7 @@ export function ContainerSlotView({ task, state }: { task: Task; state: Containe
   }
   return (
     <section data-block="container" aria-label="container">
-      <Heading title="container" sub={sub} />
+      <Heading title="container" sub={sub} help="container" />
       <p className="container-source">來自 Docker，不是 GitHub。只能看，不能啟動或停止。</p>
       {body}
     </section>

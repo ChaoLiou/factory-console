@@ -147,6 +147,15 @@ export interface StationTrace {
   repeated_failure: boolean;
 }
 
+// GET /api/standing/runs。進行中那一格的「站內時間」用。
+// runs：每一筆任務每一站最新一份、非空、檔名讀得出時間的 run log。started_at 是 ISO UTC。
+// typical：每一站的「平常」毫秒（中位數）。輪數不足或沒有任何一輪有時間的站不放。
+export interface StandingRuns {
+  ok: boolean;
+  runs: { task: number; station: Station; started_at: string }[];
+  typical: Partial<Record<Station, number>>;
+}
+
 export interface StationView {
   station: Station;
   visited: boolean;

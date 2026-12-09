@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>草圖：狀態五格（#433 改版）</title>
+<style>
+:root{--bg:#f1f3f5;--card:#fff;--line:#ced4da;--ink:#212529;--sub:#59636e;--wait-bg:#fff4e6;--wait:#ffa94d;--bad:#c92a2a;--bad-bg:#fff5f5;--link:#1971c2}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--card:#1f2124;--line:#3b3f45;--ink:#e9ecef;--sub:#a5adb5;--wait-bg:#3a2a14;--wait:#e8943a;--bad:#ff8787;--bad-bg:#3a1c1c;--link:#74c0fc}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,'Noto Sans TC','PingFang TC',sans-serif;font-size:14px}
+.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#212529;color:#fff;font-size:12px}
+.sketch select{font:inherit;padding:3px 8px}
+.stats{display:flex;flex-wrap:wrap;gap:12px;padding:14px 20px}
+/* 格有最小高度：兩行的高度。副標沒字時標題在格內垂直置中。 */
+.cell{flex:1 1 190px;min-width:0;min-height:70px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:4px}
+.cell.nosub{justify-content:center}
+.cell.wait{background:var(--wait-bg);border:2px solid var(--wait)}
+.cell.bad{border:3px dashed var(--bad)}
+.t{font-size:16px;font-weight:700;display:flex;gap:6px;align-items:center}
+.t .n{font-variant-numeric:tabular-nums}
+.s{font-size:13px;color:var(--sub);min-width:0;display:flex;flex-wrap:wrap;gap:2px 10px}
+.s a,.s .plain{overflow-wrap:anywhere}
+.s a{color:var(--link);text-decoration:underline;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.s a.alert{color:var(--bad);font-weight:700}
+.s a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.q{margin-left:auto;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12px;cursor:pointer;padding:0}
+.pop{margin:0 20px 12px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:13px;display:none}
+.pop.on{display:block}
+.pop dt{font-weight:700;margin-top:6px}.pop dd{margin:0}
+.go{margin:0 20px 16px;padding:10px 14px;border:1px dashed var(--line);border-radius:8px;font-size:13px;min-height:42px}
+</style>
+</head>
+<body>
+<div class="sketch">
+  <b>草圖（假資料）</b>
+  <label>資料量
+    <select id="scn">
+      <option value="normal">一般</option>
+      <option value="empty">全部 0 筆（副標留空、標題置中）</option>
+      <option value="one">每格 1 筆</option>
+      <option value="many">很多筆、很長的時間</option>
+      <option value="nolog">進行中 3 筆，全部沒有 log（筆數算、副標留空）</option>
+      <option value="mixed">進行中 3 筆，只有 1 筆有 log（副標只看那 1 筆）</option>
+      <option value="stuck">進行中最久那筆比這站平常久（警示）</option>
+    </select>
+  </label>
+  <span>點副標看會去哪裡；重大那格的副標不能點。</span>
+</div>
+<section class="stats" id="row"></section>
+<div class="pop" id="pop">
+  <b>狀態的說明（問號開的視窗，節錄）</b>
+  <dl>
+    <dt>進行中</dt><dd>開著、狀態是進行中的任務數。旁邊的時間是「站內」的時間：從這一站這一輪開始算，不是整張任務。沒有 log 的任務算在筆數裡，但不進這個時間。</dd>
+    <dt>多狀態</dt><dd>同時帶兩個以上狀態標籤</dd>
+    <dt>多PR</dt><dd>對到兩個以上 PR</dd>
+    <dt>例外</dt><dd>狀態標籤不在派工表裡</dd>
+  </dl>
+</div>
+<div class="go" id="go">點了副標，會去哪裡，顯示在這裡。</div>
+<script>
+// 寫死的假資料。n 是筆數，t 是時間字，no 是最久那一筆的編號，norm 是這一站平常的時間，
+// 有 norm 而且 t 比它久（超過 2 倍）就是警示。logs 是進行中有 log 的筆數。
+var S={
+ normal:{w:{n:4,t:"2 天 3 小時",no:301},m:{n:1,k:1},r:{n:2,logs:2,t:"47 分",no:322},q:{n:3,t:"12 分",no:330},an:2,a:[["多狀態",1,310],["例外",1,311]]},
+ empty:{w:{n:0},m:{n:0,k:0},r:{n:0,logs:0},q:{n:0},an:0,a:[]},
+ one:{w:{n:1,t:"5 分",no:401},m:{n:1,k:1},r:{n:1,logs:1,t:"1 分",no:402},q:{n:1,t:"1 分",no:403},an:1,a:[["多PR",1,404]]},
+ many:{w:{n:128,t:"37 天 22 小時",no:9001},m:{n:57,k:41},r:{n:64,logs:60,t:"19 小時 40 分",no:9002},q:{n:212,t:"6 天 4 小時",no:9003},an:150,a:[["多狀態",33,9004],["多PR",120,9005],["例外",5,9006]]},
+ nolog:{w:{n:4,t:"2 天 3 小時",no:301},m:{n:1,k:1},r:{n:3,logs:0},q:{n:3,t:"12 分",no:330},an:0,a:[]},
+ mixed:{w:{n:4,t:"2 天 3 小時",no:301},m:{n:1,k:1},r:{n:3,logs:1,t:"6 分",no:323},q:{n:3,t:"12 分",no:330},an:0,a:[]},
+ stuck:{w:{n:4,t:"2 天 3 小時",no:301},m:{n:1,k:1},r:{n:2,logs:2,t:"52 分",no:429,norm:"18 分"},q:{n:3,t:"12 分",no:330},an:0,a:[]}
+};
+function go(msg){document.getElementById("go").textContent=msg}
+function sub(text,msg,alert){var a=document.createElement("a");a.tabIndex=0;a.setAttribute("role","link");if(alert)a.className="alert";a.textContent=text;a.onclick=function(){go(msg)};a.onkeydown=function(e){if(e.key==="Enter")go(msg)};return a}
+function plain(text){var s=document.createElement("span");s.className="plain";s.textContent=text;return s}
+function cell(cls,title,subs){var c=document.createElement("div");c.className="cell "+cls+(subs.length?"":" nosub");var t=document.createElement("div");t.className="t";t.innerHTML=title;c.appendChild(t);if(subs.length){var s=document.createElement("div");s.className="s";subs.forEach(function(x){s.appendChild(x)});c.appendChild(s)}return c}
+function render(){
+ var d=S[document.getElementById("scn").value],row=document.getElementById("row");row.innerHTML="";
+ var w=d.w,m=d.m,r=d.r,q=d.q;
+ row.appendChild(cell("wait","待決定 <span class=n>"+w.n+" 筆</span>",w.n?[sub("最久已等 "+w.t,"→ 開 #"+w.no+" 的決定頁")]:[]));
+ row.appendChild(cell("","重大 <span class=n>"+m.n+" 筆</span>",m.n?[plain(m.k+" 筆待決定")]:[]));
+ var rsub=[];
+ if(r.n&&r.logs){
+  rsub=[r.norm?sub("⚠ #"+r.no+" 已進行 "+r.t+"（站內，平常 "+r.norm+"）","→ 開 #"+r.no+" 的任務頁",true)
+              :sub("最久已進行 "+r.t+"（站內）","→ 開 #"+r.no+" 的任務頁")];
+ }
+ row.appendChild(cell("","進行中 <span class=n>"+r.n+" 筆</span>",rsub));
+ row.appendChild(cell("","待派工 <span class=n>"+q.n+" 筆</span>",q.n?[sub("最久已等 "+q.t,"→ 開 #"+q.no+" 的任務頁")]:[]));
+ var as=d.a.map(function(a){return sub(a[0]+" "+a[1]+" 筆","→ 開 #"+a[2]+" 的任務頁（"+a[0]+"裡等級最高的那筆）")});
+ var ac=cell("bad","異常 <span class=n>"+d.an+" 筆</span>",as);
+ var qb=document.createElement("button");qb.className="q";qb.textContent="?";qb.setAttribute("aria-label","說明：狀態");qb.onclick=function(){document.getElementById("pop").classList.toggle("on")};
+ ac.querySelector(".t").appendChild(qb);
+ row.appendChild(ac);
+}
+document.getElementById("scn").onchange=render;render();
+</script>
+</body>
+</html>

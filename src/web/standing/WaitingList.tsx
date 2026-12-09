@@ -24,7 +24,7 @@ export function WaitingList({
   return (
     <section aria-label="待決定" className="waiting-col">
       <div className="waiting-scroll">
-      <Heading title="待決定" sub={`${list.length} 筆 · 等級高、等最久的在最上面`} />
+      <Heading title="待決定" sub={`${list.length} 筆 · 等級高、等最久的在最上面`} help="待決定" />
       {list.length === 0 ? <p className="waiting-empty">無</p> : null}
       {list.map((t) => {
         const place = t.place!;

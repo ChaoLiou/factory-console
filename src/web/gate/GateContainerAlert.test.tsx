@@ -123,7 +123,7 @@ describe("GateContainerAlertView", () => {
 
   it("整塊沒有 button 元素，有連結，有來源說明", () => {
     const html = draw(taskWith(["failure"]), ok([view()]));
-    expect(html).not.toContain("<button");
+    expect(html.replace(/<button[^>]*help-button[^>]*>[\s\S]*?<\/button>/g, "")).not.toContain("<button");
     expect(html).toContain('href="#/task/202"');
     expect(html).toContain('data-block-target="container"');
     expect(html).toContain("來自 Docker，不是 GitHub");

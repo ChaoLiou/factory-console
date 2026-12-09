@@ -104,7 +104,7 @@ describe("ApprovalBar", () => {
       }),
     );
     expect(out).toContain("全文載入失敗");
-    expect(out).not.toContain("<button");
+    expect(out.replace(/<button[^>]*help-button[^>]*>[\s\S]*?<\/button>/g, "")).not.toContain("<button");
   });
 
   it("退回原因是空的時，退回按鈕是關的；核准按鈕不受影響", () => {

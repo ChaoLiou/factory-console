@@ -56,7 +56,7 @@ export function Walked({ line }: { line: Line }): ReactNode {
   const currentAt = steps.findLastIndex((s) => s.station === current);
   return (
     <section data-block="walked" aria-label="經過">
-      <Heading title="經過" sub={`${distinct} 站 · 退回 ${returns} 次`} />
+      <Heading title="經過" sub={`${distinct} 站 · 退回 ${returns} 次`} help="經過" />
       <List type="ordered" listStyleType="none" className="walked" aria-label="走過的站">
         {steps.map((s, i) => (
           <List.Item key={`${s.station}-${i}`} className="walked-item">

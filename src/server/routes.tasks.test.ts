@@ -64,7 +64,7 @@ describe("GET /api/tasks", () => {
     const t = tasks.find((x) => x.number === 111) as Task;
     expect(t.line.anomaly).toBe(true);
     expect(t.line.current).toBeNull();
-    expect(tasks.filter((x) => x.line.anomaly).map((x) => x.number)).toEqual([111]);
+    expect(tasks.filter((x) => x.line.anomaly).map((x) => x.number)).toEqual([111, 258]); // 258 是對到兩個 PR 的那一筆
   });
 
   it("走過回頭二兩次的那筆，路上寫 2", async () => {

@@ -399,7 +399,7 @@ describe("seed-verify", () => {
   });
 
   it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
-    failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
+    failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" }, 123: { signature: "fac-ready", result: "advanced" }, 121: { signature: "fac-ready", result: "advanced" }, 122: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
   });
 
   it("拿掉有 30 個子任務的父任務就失敗並指出", () => {

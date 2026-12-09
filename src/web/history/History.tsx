@@ -1,5 +1,6 @@
 import { List, NativeSelect, TextInput } from "@mantine/core";
 import { useMemo, useState, type ReactNode } from "react";
+import { HelpButton } from "../help/HelpButton.tsx";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { FilterChips } from "./FilterChips.tsx";
 import { Context } from "./Context.tsx";
@@ -20,7 +21,12 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
 
   if (view.kind === "loading") return null;
 
-  const heading = <h1>已完成</h1>;
+  const heading = (
+    <div className="heading-row">
+      <h1>已完成</h1>
+      <HelpButton block="時間線" />
+    </div>
+  );
   if (view.kind === "empty") {
     return (
       <section className="history">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { summarize } from "./trace-stats.ts";
+import { HIGH_MIN_ROUNDS } from "../../shared/trace-rules.ts";
+import { summarize, typicalOf } from "./trace-stats.ts";
 import type { RoundRead } from "./traces.ts";
 
 let n = 0;
@@ -158,6 +159,33 @@ describe("summarize 偏高", () => {
       [2, [round({ duration_ms: 900000 }), round({ duration_ms: 900000 }), round({ duration_ms: 900000 })]],
     ]);
     expect(summarize(index.get(1)!).rounds.map((r) => r.duration_high)).toEqual([false, false, true]);
+  });
+});
+
+describe("typicalOf", () => {
+  it("輪數不足 HIGH_MIN_ROUNDS 回 null", () => {
+    expect(typicalOf([1000, 2000])).toBeNull();
+    expect(typicalOf(Array.from({ length: HIGH_MIN_ROUNDS - 1 }, () => 1000))).toBeNull();
+  });
+  it("剛好 HIGH_MIN_ROUNDS 輪就算", () => {
+    expect(typicalOf(Array.from({ length: HIGH_MIN_ROUNDS }, () => 1000))).toBe(1000);
+  });
+  it("沒有任何一輪有時間回 null", () => {
+    expect(typicalOf([null, null, null, null])).toBeNull();
+  });
+  it("缺值算在輪數裡，但不進中位數", () => {
+    expect(typicalOf([1000, null, 3000])).toBe(2000);
+  });
+  it("奇數個取中間", () => {
+    expect(typicalOf([5000, 1000, 3000])).toBe(3000);
+  });
+  it("偶數個取中間兩個平均", () => {
+    expect(typicalOf([1000, 4000, 2000, 3000])).toBe(2500);
+  });
+  it("不改輸入", () => {
+    const xs = [3, 1, 2];
+    typicalOf(xs);
+    expect(xs).toEqual([3, 1, 2]);
   });
 });
 

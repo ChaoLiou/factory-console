@@ -14,7 +14,7 @@ export function StaleBanner({ stale }: { stale: Stale | null }): ReactNode {
           <>
             <Icon of={Warn} /> {staleText(stale.at)}
           </>
-        } order={3} />
+        } help="重讀" order={3} />
       <p className="stale-reason">{stale.reason}</p>
     </div>
   );

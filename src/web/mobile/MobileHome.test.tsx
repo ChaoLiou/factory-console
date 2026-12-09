@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MantineProvider } from "@mantine/core";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Box, Task, TaskState, WaitingItem } from "../../shared/model.ts";
@@ -9,6 +10,17 @@ import { MobileHome, waitingCards, type SpecRef } from "./MobileHome.tsx";
 const NOW = "2026-01-10T12:00:00Z";
 
 beforeAll(() => {
+  // jsdom 沒有 matchMedia（Mantine 要用）。補一個不做事的。
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
@@ -53,7 +65,11 @@ async function mount(props: Partial<Parameters<typeof MobileHome>[0]> = {}): Pro
   document.body.append(host);
   const root = createTestRoot(host);
   await act(async () => {
-    root.render(<MobileHome tasks={tasks} now={NOW} failure={null} specs={specs} {...props} />);
+    root.render(
+      <MantineProvider>
+        <MobileHome tasks={tasks} now={NOW} failure={null} specs={specs} {...props} />
+      </MantineProvider>,
+    );
   });
   return host;
 }
@@ -131,7 +147,9 @@ describe("手機首頁", () => {
 
   it("沒有任何一筆：寫「沒有待決定的」", async () => {
     const host = await mount({ tasks: [tasks[3] as Task] });
-    expect(host.textContent).toBe("沒有待決定的前情知識");
+    // MantineProvider 會在容器裡放一個 <style>，它的文字不算畫面。
+    const shown = [...host.querySelectorAll("style")].reduce((t, s) => t.replace(s.textContent ?? "", ""), host.textContent ?? "");
+    expect(shown).toBe("沒有待決定的前情知識");
     expect(cards(host)).toHaveLength(0);
   });
 

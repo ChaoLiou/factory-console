@@ -490,6 +490,36 @@
 .heading-title {
   margin: 0;
 }
+.heading-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 區塊問號：與 #78 的 i 圖示並存，各自獨立。 */
+.help-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.help-button:hover,
+.help-button:focus-visible {
+  opacity: 1;
+}
+.help-section h3 {
+  margin: 0.75em 0 0.25em;
+  font-size: 1em;
+}
+.help-learn {
+  margin-top: 1em;
+}
 .heading-sub {
   margin: 0;
   opacity: 0.75;
@@ -1324,9 +1354,40 @@
 .stat-cell .age-badge {
   max-width: 100%;
 }
+.stat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.stat-subline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  flex-basis: 100%;
+}
 .stat-sub {
   font-size: 13px;
   font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.stat-sub.is-link {
+  color: #1971c2;
+  text-decoration: underline;
+}
+.stat-sub.is-plain {
+  color: #868e96;
+}
+/* 警示：紅字加粗；開頭的「⚠」讓它不只靠顏色分辨。 */
+.stat-sub.is-link.is-alert {
+  color: var(--sev-anomaly, #c92a2a);
+  font-weight: 700;
+}
+/* 副標沒有字：標題在格內垂直置中。格高由格線拉成一樣。 */
+.stat-cell.is-nosub {
+  align-content: center;
 }
 .station-list-grid {
   display: grid;

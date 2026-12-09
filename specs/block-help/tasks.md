@@ -50,18 +50,22 @@
   - _Boundary: 前情知識頁_
 - 驗證站證據：桌面與手機寬度各錄一段，開前情知識頁、點目錄、點下一課。
 
-- [ ] 4. 問號與視窗
-- [ ] 4.1 視窗與按鈕
+- [x] 4. 問號與視窗
+- [x] 4.1 視窗與按鈕
   - 新增 `HelpButton`、`HelpDialog`、`HelpProvider`，Providers 掛上；視窗用 Mantine `Modal`，手機寬度 `fullScreen`
   - 視窗每次開啟請求 `/api/block-help`，取 `name` 等於區塊名稱的那條，畫三節與最底下「想了解更多：<課名>」連結；沒有 `todo` 就不畫那一節
   - 讀取中、`unreadable`、找不到區塊三種狀態各有文字
   - 可觀察完成狀態：RTL 測試確認按鈕的無障礙名稱是「說明：<區塊名稱>」；Enter 與空白鍵開啟；Esc、點外面、關閉鈕都關閉且焦點回到按鈕；同時開第二個時只剩一個；視窗內沒有 `button` 以外會改狀態的元素，也沒有送出請求的表單；說明文字含 `<b>` 時顯示為字面文字；`unreadable` 時畫出原因；找不到區塊時寫「這一區還沒有說明」
   - _Requirements: 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.3, 3.4, 3.5, 3.6, 4.2, 4.4, 4.5, 7.1, 7.2, 7.3_
   - _Boundary: 問號與視窗_
-- [ ] 4.2 接到每一個區塊
+  - _偏離原計畫：問號按鈕用 Mantine `ActionIcon` 包 `IconHelpCircle`，不是直接寫 `<button>`（`noDefaultControls.test.ts` 禁止）。它渲染出來仍是原生 `button`，帶 `help-button` class。廠主在 #420 留言確認。_
+  - _偏離原計畫：`HelpDialog` 只在開啟時才掛，否則伺服端渲染的測試會因為 `window` 不存在而失敗。_
+- [x] 4.2 接到每一個區塊
   - `Heading` 加必填 `help`，依設計 6.6 把每一個畫標題的檔案接上；不是 `Heading` 畫的標題直接放 `HelpButton`；手機版三個檔案同樣接上
   - 加 `coverage.test.ts`，規則見設計 6.7
   - 可觀察完成狀態：`npm run build` 型別檢查通過（`Heading` 少 `help` 會失敗）；`coverage.test.ts` 在用真正的 `CONTEXT.md` 時通過，把某一條區塊說明從片段拿掉時失敗並指出區塊名稱；既有 `FactoryPanel.test.tsx` 與 `Tip.test.tsx` 不改且通過；產線、任務、決定、規格、已完成與手機三頁的每個標題旁各有一顆問號
   - _Requirements: 1.1, 1.2, 1.5, 4.2, 6.1, 6.2, 6.3_
   - _Boundary: 問號與視窗_
+  - _偏離原計畫：廠主在 #420 授權改既有「沒有按鈕」的斷言，把問號排除（`button:not(.help-button)`），含 `FactoryPanel.test.tsx`。共改 14 個測試檔；`MobileHome.test.tsx` 另加 `MantineProvider` 與 `matchMedia`。_
+  - _偏離原計畫：任務頁最上面的標題沒有對應條目，借用「摘要」；手機首頁沒有標題，只放一顆問號；「時間線」的問號放在已完成頁的 `h1` 旁，因為說明講的是整頁。_
 - 驗證站證據：桌面與手機寬度各錄一段，在產線頁與任務頁點問號開視窗、點「想了解更多」到前情知識頁；一個需要廠主介入的區塊（待決定）與一個不需要的區塊並排，看得出前者多一節「你該怎麼做」。

@@ -64,7 +64,7 @@ const pageOf = (t: Task, extra: Partial<Parameters<typeof DecidePage>[0]> = {}):
 // 動作按鈕的名字。
 const names = (html: string): string[] =>
   [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)]
-    .filter((m) => !(m[1] as string).includes('role="tab"') && !(m[1] as string).includes("data-body-toggle"))
+    .filter((m) => !(m[1] as string).includes('role="tab"') && !(m[1] as string).includes("help-button") && !(m[1] as string).includes("data-body-toggle"))
     .map((m) => (m[2] as string).replace(/<[^>]*>/g, ""));
 const column = (html: string, name: "decision" | "related" | "main"): string => {
   const start = html.indexOf(`data-column="${name}"`);
