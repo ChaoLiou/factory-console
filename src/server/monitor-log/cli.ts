@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { findFactoryRoot, readConfigFile } from "../config.ts";
+import { readConfigFile, resolveLocalPath } from "../config.ts";
 import { monitorLogPath } from "./record.ts";
 import { errorsReport, summarize, trafficReport } from "./summarize.ts";
 
@@ -45,7 +45,7 @@ function main(): void {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   let localPath: string;
   try {
-    localPath = readConfigFile(root).local_path ?? findFactoryRoot(root) ?? root;
+    localPath = resolveLocalPath({ root, env: process.env, raw: readConfigFile(root, process.env) });
   } catch {
     process.stdout.write(`${JSON.stringify({ error: "讀不到設定" })}\n`);
     process.exitCode = 1;
