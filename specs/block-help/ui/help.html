@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>block-help 草圖</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--dim:#667085;--line:#d9dde3;--accent:#2f6fed;--warn:#b54708;--warnbg:#fff4e5}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2127;--fg:#e8eaed;--dim:#9aa3af;--line:#343a43;--accent:#7aa2ff;--warn:#f7b267;--warnbg:#2b2216}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--fg)}
+.bar{padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar select{font:inherit}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.heading{display:flex;align-items:center;gap:8px}
+.heading h2{margin:0;font-size:16px}
+.heading p{margin:0;color:var(--dim);font-size:13px}
+.q{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:13px;cursor:pointer;padding:0;flex:none}
+.q:hover,.q:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+.num{font-size:28px;font-weight:600}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
+.mask.on{display:flex}
+.dlg{background:var(--card);border-radius:12px;width:min(560px,100%);max-height:80vh;display:flex;flex-direction:column;border:1px solid var(--line)}
+.dlg header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlg header h3{margin:0;font-size:16px}
+.dlg .x{border:0;background:transparent;color:var(--fg);font-size:18px;cursor:pointer}
+.dlg .body{padding:12px 16px;overflow:auto}
+.dlg h4{margin:12px 0 4px;font-size:13px;color:var(--dim)}
+.dlg h4:first-child{margin-top:0}
+.dlg .act{background:var(--warnbg);border-left:3px solid var(--warn);padding:6px 10px;border-radius:4px}
+.dlg footer{padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+a{color:var(--accent)}
+code{background:rgba(127,127,127,.18);padding:0 4px;border-radius:3px;font-size:13px}
+.learn{display:none}
+.learn.on{display:grid;grid-template-columns:200px 1fr;gap:16px}
+.toc a{display:block;padding:4px 0}
+.lesson{margin-bottom:20px}
+.lesson h3{margin:0 0 4px}
+.next{font-size:14px;color:var(--dim)}
+.narrow .wrap,.narrow .bar{max-width:390px}
+.narrow .learn.on{grid-template-columns:1fr}
+.narrow .mask{padding:0;align-items:stretch}
+.narrow .dlg{width:100%;max-height:100%;border-radius:0}
+</style>
+</head>
+<body>
+<div class="bar">
+  <label>情況
+    <select id="sc">
+      <option value="normal">一般區塊（只有名詞與筆數）</option>
+      <option value="human">需要廠主介入的區塊（多一節「你該怎麼做」）</option>
+      <option value="long">很長的說明（視窗內捲動）</option>
+      <option value="fail">讀不到 CONTEXT.md</option>
+      <option value="missing">這一區沒有說明</option>
+      <option value="learn">前情知識頁</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="nw"> 手機寬度</label>
+  <span style="color:var(--dim);font-size:13px">先選情況，再點區塊標題旁的 ?</span>
+</div>
+
+<div class="wrap" id="app">
+  <div id="page">
+    <section class="card">
+      <div class="heading"><h2>狀態</h2><button class="q" data-b="狀態" aria-label="說明：狀態">?</button><p>進行中、待決定、待派工各幾筆</p></div>
+      <p>進行中 <span class="num">3</span>　待決定 <span class="num">2</span>　待派工 <span class="num">0</span></p>
+    </section>
+    <section class="card">
+      <div class="heading"><h2>待決定</h2><button class="q" data-b="待決定" aria-label="說明：待決定">?</button><p>2 筆 · 等級高、等最久的在最上面</p></div>
+      <p>#416　每個區塊加問號說明……（假資料）</p>
+    </section>
+    <section class="card">
+      <div class="heading"><h2>異常</h2><button class="q" data-b="異常" aria-label="說明：異常">?</button><p>0 筆</p></div>
+      <p style="color:var(--dim)">還沒有資料</p>
+    </section>
+    <section class="card">
+      <div class="heading"><h2>空區塊（沒有說明的）</h2><button class="q" data-b="沒登記的區塊" aria-label="說明：沒登記的區塊">?</button><p>用來看「這一區還沒有說明」</p></div>
+    </section>
+  </div>
+
+  <div class="learn" id="learn">
+    <nav class="toc card">
+      <strong>前情知識</strong>
+      <a href="#l1">1　工廠與產品</a>
+      <a href="#l2">2　八站與三個關卡</a>
+      <a href="#l3">3　廠主在哪裡介入</a>
+      <a href="#l4">4　格：要不要讀 diff</a>
+      <a href="#l5">5　待決定與它的子集</a>
+    </nav>
+    <div>
+      <article class="lesson card" id="l1"><h3>1　工廠與產品</h3><p><strong>工廠</strong>是這個 repo，它的產出是<strong>產品</strong>。這一課之後你會知道控制台在看什麼。</p><p class="next"><a href="#l2">下一課：八站與三個關卡 →</a></p></article>
+      <article class="lesson card" id="l2"><h3>2　八站與三個關卡</h3><p>入口、分辨、規格、實作、審查、驗證、上線、監控。只有三站上面站著你。</p><p class="next"><a href="#l3">下一課：廠主在哪裡介入 →</a></p></article>
+      <article class="lesson card" id="l3"><h3>3　廠主在哪裡介入</h3><p>待核准、待補充、待裁決，都是你要動手的時候。</p><p class="next"><a href="#l4">下一課：格 →</a></p></article>
+      <article class="lesson card" id="l4"><h3>4　格：要不要讀 diff</h3><p>好不好撤銷 × 影響多少人。</p><p class="next"><a href="#l5">下一課：待決定與它的子集 →</a></p></article>
+      <article class="lesson card" id="l5"><h3>5　待決定與它的子集</h3><p>待決定包含待核准、待補充、待裁決。這是最後一課，所以沒有下一課。</p></article>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+    <header><h3 id="dt"></h3><button class="x" id="close" aria-label="關閉">✕</button></header>
+    <div class="body" id="db"></div>
+    <footer id="df"></footer>
+  </div>
+</div>
+
+<script>
+const sc=document.getElementById('sc'),mask=document.getElementById('mask'),db=document.getElementById('db'),dt=document.getElementById('dt'),df=document.getElementById('df');
+let last=null;
+const long=Array.from({length:14},(_,i)=>`<p>第 ${i+1} 段：很長的說明，用來看視窗內捲動。<code>fac-needs-decision</code> 與很長很長很長很長很長很長很長很長很長很長很長很長的字。</p>`).join('');
+function content(b){
+  const s=sc.value;
+  if(s==='fail') return '<p role="status">讀不到說明：CONTEXT.md 讀取失敗（假的原因）</p>';
+  if(s==='missing'||b==='沒登記的區塊') return '<p>這一區還沒有說明</p>';
+  let h='<h4>這一區是什麼</h4><p>'+b+'顯示目前工廠裡的任務筆數，每 30 秒重讀一次。</p><h4>名詞與筆數</h4><p><strong>待決定</strong>是所有需要廠主介入的任務，包含<strong>待核准</strong>、<strong>待補充</strong>、<strong>待裁決</strong>。筆數＝帶有那幾種狀態標籤的開著的任務。</p>';
+  if(s==='human') h+='<h4>你該怎麼做</h4><div class="act"><ol style="margin:0;padding-left:20px"><li>先看等級最高、等最久的那一筆。</li><li>點進去，在關卡上核准或退回。</li><li>講不清楚的，在任務上補充。</li></ol></div>';
+  if(s==='long') h+=long;
+  return h;
+}
+function open(b,btn){
+  last=btn;dt.textContent=b;db.innerHTML=content(b);
+  const miss=sc.value==='missing'||sc.value==='fail'||b==='沒登記的區塊';
+  df.innerHTML=miss?'':'想了解更多：<a href="#l5" id="more">待決定與它的子集</a>';
+  mask.classList.add('on');document.body.style.overflow='hidden';
+  document.getElementById('close').focus();
+  const m=document.getElementById('more');if(m)m.onclick=()=>{sc.value='learn';close();apply();};
+}
+function close(){mask.classList.remove('on');document.body.style.overflow='';if(last)last.focus();}
+document.querySelectorAll('.q').forEach(q=>q.onclick=()=>open(q.dataset.b,q));
+document.getElementById('close').onclick=close;
+mask.onclick=e=>{if(e.target===mask)close();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mask.classList.contains('on'))close();});
+function apply(){
+  const l=sc.value==='learn';
+  document.getElementById('learn').classList.toggle('on',l);
+  document.getElementById('page').style.display=l?'none':'block';
+}
+sc.onchange=apply;
+document.getElementById('nw').onchange=e=>document.body.classList.toggle('narrow',e.target.checked);
+</script>
+</body>
+</html>
