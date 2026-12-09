@@ -1759,6 +1759,27 @@ svg.tabler-icon {
     box-shadow: 0 0 0 3px var(--flash-ring);
   }
 }
+/* 提示氣泡：浮在那一列下面，不推開下面的列。Mantine Card 預設 overflow: hidden，要放開才不會被切。 */
+.factory-panel .mantine-Card-root {
+  overflow: visible;
+}
+.factory-row {
+  position: relative;
+}
+.definition {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 70;
+  width: min(360px, calc(100vw - 48px));
+  max-height: 240px;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
 .tip code,
 .definition code {
   font-family: var(--mantine-font-family-monospace);
