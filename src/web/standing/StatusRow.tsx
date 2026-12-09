@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 import type { LoadGap } from "../load/gaps.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
@@ -63,6 +64,7 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
             <span className="stat-head">
               {glyph(c.key)} <span className="stat-num">{c.title}</span>
               {c.key === "waiting" && lessSpecs ? <span className="count-warn">可能少算</span> : null}
+              {c.key === "anomaly" ? <HelpButton block="狀態" /> : null}
             </span>
             <span className="stat-subline">
               {c.sub.map((p, i) => (

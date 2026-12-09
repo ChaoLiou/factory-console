@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { parseBlockHelp } from "../../server/glossary/blockHelp.ts";
 import type { Box, Relations, Task, TaskState } from "../../shared/model.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { Home } from "../Home.tsx";
@@ -257,6 +258,31 @@ describe("StatusRow", () => {
     expect(cell(host, "major").textContent).toContain("1 筆待決定");
     expect(cell(host, "running").querySelector("a")).toBeNull();
     expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe("");
+  });
+
+  it("異常標題旁有「說明：狀態」按鈕，其他四格沒有；點開的視窗含三個縮寫與意思（讀自 CONTEXT.md）", async () => {
+    const { blocks, lessons } = parseBlockHelp(readFileSync(join(ROOT, "CONTEXT.md"), "utf8"));
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/block-help"
+        ? new Response(JSON.stringify({ status: "ok", blocks, lessons }), { status: 200 })
+        : new Response("{}", { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(<Providers><StatusRow tasks={sample} now={NOW} gaps={[]} /></Providers>);
+    });
+    const label = 'button[aria-label="說明：狀態"]';
+    const btn = cell(host, "anomaly").querySelector<HTMLButtonElement>(`.stat-head ${label}`);
+    expect(btn).not.toBeNull();
+    for (const k of ["waiting", "major", "running", "queued"]) expect(cell(host, k).querySelector("button"), k).toBeNull();
+    await act(async () => {
+      btn!.click();
+    });
+    const d = document.querySelector('[role="dialog"]')!;
+    for (const t of ["多狀態", "多PR", "例外"]) expect(d.textContent, t).toContain(t);
+    expect(d.textContent).toContain("狀態標籤不在派工表裡");
   });
 
   it("可點的副標可用鍵盤聚焦（有 href 的 <a>，沒有 tabindex=-1）", async () => {
