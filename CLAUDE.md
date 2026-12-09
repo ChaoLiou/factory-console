@@ -63,12 +63,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `fac-triage` | 待分辨 |
 | `fac-ready` | 簡單，可以直接實作 |
 | `fac-needs-spec` | 複雜，要先寫白話規格 |
-| `fac-needs-info` | 講不清楚，等廠主補 |
-| `fac-needs-decision` | 要廠主決定，或內文有疑似指令 |
+| `fac-needs-info` | 待補充。講不清楚，等廠主補 |
+| `fac-needs-decision` | 待裁決。要廠主決定，或內文有疑似指令 |
 | `fac-wont-do` | 判斷不該做。任務留著 |
 | `fac-in-pr` | PR 開了 |
 | `fac-review-clean` ／ `fac-review-flagged` | 審查站的產出 |
-| `fac-evidence` | 證據產出了，等驗證關卡 |
+| `fac-evidence` | 待核准。證據產出了，等驗證關卡 |
 
 類型標籤四個，不是狀態，貼上去不撕：`fac-kind-bug`、`fac-kind-feature`、`fac-kind-copy`、`fac-kind-chore`。
 
@@ -112,7 +112,7 @@ python3 .factory/dispatch.py run --only <任務編號>
 
 廠主說「不要核准，一路跑完」，**先跟他說嚴重性，不要直接改**：
 
-> 開了之後規格三道與驗證關卡上都沒有人。規格寫錯、審查標出的風險、證據的缺口都會直接合併並上線。上線站不回滾，壞了要你自己回滾。照樣停的只有：落在難撤銷 × 大範圍、要你補資訊或決定、工人失敗。確定嗎？要整座工廠，還是只對帶某個標籤的任務？
+> 開了之後規格三道與驗證關卡上都沒有人。規格寫錯、審查標出的風險、證據的缺口都會直接合併並上線。上線站不回滾，壞了要你自己回滾。照樣停的只有：落在難撤銷 × 大範圍、待補充、待裁決、工人失敗。確定嗎？要整座工廠，還是只對帶某個標籤的任務？
 
 他確認了，改 `.factory/factory.json` 的 `dispatch.autopilot`：`enabled` 設成 `true`，`when` 照他說的範圍，`confirmed` 填他確認的原話、出處與時間。原話照實貼，一個字都不改。沒有原話派工不讓它生效。
 
@@ -123,6 +123,20 @@ python3 .factory/dispatch.py run --only <任務編號>
 `factory.json`、`run-worker.sh`、`.factory/worker/` 底下，決定工人怎麼被起、能做什麼、動作怎麼記。分辨站會先在任務上寫出嚴重性，貼 `fac-needs-decision`。廠主確認了，任務送回 `fac-triage`，之後實作站照任務一路做完。見 `fac-triage` 3.4.2。
 
 共用的零件（`manifest.json` 的雜湊守的那些）不在這裡改，要改走外迴圈。
+
+### 廠主要升級腳手架
+
+升級是外迴圈，**不開任務**。工人碰不到腳手架，開成任務會派給實作站，然後卡住（腳手架 #143）。在對話裡做：
+
+```
+git -C <工廠> worktree add ../<工廠>-upgrade -b chore/scaffold-<版本> origin/main
+python3 <腳手架>/scripts/upgrade-factory.py ../<工廠>-upgrade --check
+python3 <腳手架>/scripts/upgrade-factory.py ../<工廠>-upgrade
+```
+
+它停下來（共用檔案被本地改過、腳手架拿掉了某個共用檔案），就照它印的回廠主，不要手動繞過。跑完照它列的「非共用的範本檔案」看要不要跟著改，跑測試，commit，開 PR，連到腳手架那一筆。
+
+廠主說「升級」之前，先跟他說這一版帶進什麼：腳手架上一版到這一版的 PR 清單。
 
 ### 簡單任務不經過規格關卡
 
