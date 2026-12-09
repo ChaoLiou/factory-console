@@ -218,7 +218,7 @@ describe("手機規格關卡", () => {
     stubFetch(f, () => json({ ok: true }));
     const host = await mount();
     expect(host.textContent).toContain("讀不到");
-    expect(host.querySelectorAll("button")).toHaveLength(0);
+    expect(host.querySelectorAll("button:not(.help-button)")).toHaveLength(0);
   });
 
   it("整個功能讀不到：寫讀不到，沒有按鈕", async () => {
@@ -234,6 +234,6 @@ describe("手機規格關卡", () => {
     const host = await mount();
     expect(host.textContent).toContain("這一筆現在沒有要核准的");
     expect(host.querySelector("a[href='#/m']")).not.toBeNull();
-    expect(host.querySelectorAll("button")).toHaveLength(0);
+    expect(host.querySelectorAll("button:not(.help-button)")).toHaveLength(0);
   });
 });

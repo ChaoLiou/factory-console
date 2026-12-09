@@ -173,7 +173,7 @@ describe("WaitingList", () => {
 
   it("DOM 沒有 button、form、input", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
-    expect(host.querySelector("button, form, input")).toBeNull();
+    expect(host.querySelector("button:not(.help-button), form, input")).toBeNull();
     expect(readFileSync(join(ROOT, "src/web/standing/WaitingList.tsx"), "utf8")).not.toMatch(/<button[\s>/]/i);
   });
 

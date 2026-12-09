@@ -1,6 +1,7 @@
 import { Button, Code, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import type { SpecFeature } from "../../shared/model.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { Done } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { Text as MarkdownText } from "../Text.tsx";
@@ -16,7 +17,10 @@ function SpecDoc({ feature, file, reload }: { feature: SpecFeature; file: Editab
   return (
     <>
       <Group justify="space-between" gap="xs">
-        <Title order={3}>{file}</Title>
+        <Group gap="xs" wrap="nowrap">
+          <Title order={3}>{file}</Title>
+          <HelpButton block="三份文件" />
+        </Group>
         {opened && (
           <Button type="button" variant="default" size="xs" onClick={() => setEditing((e) => !e)}>
             {editing ? "回到排版" : "編輯"}
@@ -39,7 +43,10 @@ export function SpecView({ feature, reload }: { feature: SpecFeature; reload: ()
   const states = gateStates(feature);
   return (
     <Stack component="article" gap="md">
-      <Title order={2}>{feature.name}</Title>
+      <Group gap="xs" wrap="nowrap">
+        <Title order={2}>{feature.name}</Title>
+        <HelpButton block="規格功能頁" />
+      </Group>
       {feature.issue === null ? <Text role="alert">找不到來源任務</Text> : <Text>來源任務 #{feature.issue}</Text>}
 
       <Table>
@@ -70,7 +77,10 @@ export function SpecView({ feature, reload }: { feature: SpecFeature; reload: ()
       ))}
 
       <Stack component="section" gap="xs">
-        <Title order={3}>spec.json（唯讀）</Title>
+        <Group gap="xs" wrap="nowrap">
+          <Title order={3}>spec.json（唯讀）</Title>
+          <HelpButton block="spec.json" />
+        </Group>
         <Code block>{feature.spec_json.content}</Code>
       </Stack>
     </Stack>

@@ -303,7 +303,7 @@ describe("脈絡表與時間線欄", () => {
 
   it("畫面上只有三顆沒有資料的篩選鈕是 button", async () => {
     const host = await mount();
-    expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+    expect([...host.querySelectorAll("button:not(.help-button)")].map((b) => b.textContent)).toEqual([
       "近 30 天還沒有資料",
       "只看重大還沒有資料",
       "退回過還沒有資料",
@@ -375,7 +375,7 @@ describe("版面：標題列、篩選列、脈絡表、右欄", () => {
     const host = await mount(tasks, loaded({}, tasks));
     expect(host.querySelector("h1")!.textContent).toBe("已完成");
     expect(host.textContent).toContain("還沒有已完成的任務");
-    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector("button:not(.help-button)")).toBeNull();
   });
 });
 

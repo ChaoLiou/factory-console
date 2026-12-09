@@ -1,0 +1,41 @@
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { HelpDialog } from "./HelpDialog.tsx";
+
+export interface HelpApi {
+  // 開某一區的說明。trigger 是按下的那顆按鈕，關閉時焦點回到它。
+  open: (block: string, trigger: HTMLElement | null) => void;
+}
+
+// 沒有 Provider 時（單獨測某個元件）按了不會有事。
+const HelpContext = createContext<HelpApi>({ open: () => {} });
+
+export function useHelp(): HelpApi {
+  return useContext(HelpContext);
+}
+
+// 全控制台只有一個視窗。這裡只持有「現在開的是哪個區塊」，所以同時最多一個。
+export function HelpProvider({ children }: { children: ReactNode }): ReactNode {
+  const [block, setBlock] = useState<string | null>(null);
+  // 每開一次加一，讓同一個區塊再開時重新請求。
+  const [nonce, setNonce] = useState(0);
+  const trigger = useRef<HTMLElement | null>(null);
+  const open = useCallback((b: string, t: HTMLElement | null) => {
+    trigger.current = t;
+    setBlock(b);
+    setNonce((n) => n + 1);
+  }, []);
+  const api = useMemo<HelpApi>(() => ({ open }), [open]);
+  const close = useCallback(() => {
+    setBlock(null);
+    const t = trigger.current;
+    // Modal 關閉的轉場結束後才還焦點；這裡直接還，不依賴計時器。
+    if (t?.isConnected) t.focus();
+  }, []);
+  return (
+    <HelpContext.Provider value={api}>
+      {children}
+      {/* 沒開的時候不掛：不碰 window，伺服端渲染的測試與預先渲染照常跑。 */}
+      {block === null ? null : <HelpDialog block={block} nonce={nonce} onClose={close} />}
+    </HelpContext.Provider>
+  );
+}

@@ -169,7 +169,7 @@ export function PipelineMap({
   const closed = tasks.filter((t) => t.state === "closed").length;
   return (
     <section id="open" aria-label="產線圖" className="pipeline-map">
-      <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} />
+      <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} help="產線圖" />
       <div className="map-frame">
         {BANDS.map((b) => {
           const bandEmpty = bandIsEmpty(tasks, b.row);

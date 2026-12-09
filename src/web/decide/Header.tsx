@@ -23,6 +23,7 @@ export function Header({ task, now, pager = null }: { task: Task; now: string; p
           <Heading
             title={`#${task.number}　${task.title}`}
             sub={place === null ? NO_DATA : `${place.box} · ${STATE_TEXT[place.state]}`}
+            help="決定頁頭"
           />
           <Group gap="xs" my="xs" className="labels">
             {task.status_labels.map((l) => (

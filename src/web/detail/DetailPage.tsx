@@ -39,6 +39,7 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
         <Heading
           title={`#${task.number}　${task.title}`}
           sub={place === null ? "已關掉" : `${place.box} · ${STATE_TEXT[place.state]}`}
+          help="摘要"
         />
         <CacheNote task={task} now={now} onReloaded={onReloaded ?? (() => {})} />
         <Group gap="xs" my="xs" className="labels">
@@ -80,7 +81,7 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
 function Relations({ relation, tasks }: { relation: RelationView | undefined; tasks: Task[] }): ReactNode {
   return (
     <section data-block="relations" aria-label="相關">
-      <Heading title="相關" sub="父子關係、先後關係與被提到" />
+      <Heading title="相關" sub="父子關係、先後關係與被提到" help="相關" />
       <Card withBorder className="relations">
         {relation === undefined ? (
           <MText>關係還沒讀</MText>

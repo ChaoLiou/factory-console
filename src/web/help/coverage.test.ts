@@ -1,0 +1,78 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parseBlockHelp } from "../../server/glossary/blockHelp.ts";
+
+// 覆蓋測試（設計 6.7）：前端用到的區塊識別名稱，與 CONTEXT.md 的區塊說明，要一一對上。
+
+const WEB = join(import.meta.dirname, "..");
+const CONTEXT = join(import.meta.dirname, "..", "..", "..", "CONTEXT.md");
+
+function sources(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...sources(p));
+    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+// 只認字面字串。動態組出來的名稱掃不到，所以不准。
+export function usedBlocks(files: string[]): Set<string> {
+  const used = new Set<string>();
+  const re = /(?:<HelpButton\s+block|\bhelp)="([^"]+)"/g;
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(re)) used.add(m[1]!);
+  }
+  return used;
+}
+
+// 回傳每一個問題，一條一句，指出是哪一個區塊、哪一課。
+export function coverageProblems(used: Set<string>, contextText: string): string[] {
+  const { blocks, lessons } = parseBlockHelp(contextText);
+  const problems: string[] = [];
+  const names = new Set(blocks.map((b) => b.name));
+  for (const u of used) if (!names.has(u)) problems.push(`區塊「${u}」前端有問號，CONTEXT.md 沒有條目`);
+  for (const b of blocks) if (!used.has(b.name)) problems.push(`區塊「${b.name}」CONTEXT.md 有條目，前端沒用到`);
+  const lessonNames = new Set(lessons.map((l) => l.name));
+  for (const b of blocks) {
+    if (b.learn !== undefined && !lessonNames.has(b.learn)) {
+      problems.push(`區塊「${b.name}」的「想了解更多：${b.learn}」不在學習順序`);
+    }
+  }
+  for (const l of lessons) if (l.body === null) problems.push(`學習順序的名詞「${l.name}」在 CONTEXT.md 找不到`);
+  return problems;
+}
+
+describe("區塊說明覆蓋", () => {
+  const files = sources(WEB);
+  const used = usedBlocks(files);
+  const context = readFileSync(CONTEXT, "utf8");
+
+  it("掃得到前端用到的區塊", () => {
+    expect(used.size).toBeGreaterThan(0);
+  });
+
+  it("真正的 CONTEXT.md：前端與說明一一對上", () => {
+    expect(coverageProblems(used, context)).toEqual([]);
+  });
+
+  it("把某一條區塊說明拿掉就失敗，並指出區塊名稱", () => {
+    const cut = context.replace(/#### 待決定\n[\s\S]*?(?=\n#### )/, "");
+    expect(cut).not.toBe(context);
+    const problems = coverageProblems(used, cut);
+    expect(problems.some((p) => p.includes("待決定") && p.includes("沒有條目"))).toBe(true);
+  });
+
+  it("CONTEXT.md 多一條前端沒用的就失敗", () => {
+    const extra = context.replace("### 學習順序", "#### 沒人用\n\n##### 這一區是什麼\n\n x\n\n##### 名詞與筆數\n\n y\n\n### 學習順序");
+    expect(coverageProblems(used, extra).some((p) => p.includes("沒人用") && p.includes("沒用到"))).toBe(true);
+  });
+
+  it("想了解更多的課名不在學習順序就失敗", () => {
+    const bad = context.replace("想了解更多：產品產線", "想了解更多：不存在的課");
+    expect(coverageProblems(used, bad).some((p) => p.includes("不存在的課"))).toBe(true);
+  });
+});

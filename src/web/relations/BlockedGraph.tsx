@@ -11,6 +11,7 @@ import {
 } from "@xyflow/react";
 import { useMemo, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { graph, type BlockedGraph as Drawn } from "./graph.ts";
 import type { RelationView } from "./useRelations.ts";
 
@@ -107,9 +108,12 @@ export function BlockedGraph({
 
   return (
     <Box component="section" id="blocked" className="blocked-section" aria-label="先後">
-      <Title order={2} size="h3" mb="sm">
-        先後
-      </Title>
+      <div className="heading-row">
+        <Title order={2} size="h3" mb="sm">
+          先後
+        </Title>
+        <HelpButton block="任務串（依賴圖）" />
+      </div>
       <div className="blocked-flow" role="group" aria-label="任務的先後">
         {/* .react-flow 是 100% × 100% 的父層尺寸，所以父層要有明確寬高。 */}
         <div className="blocked-canvas" style={{ width: g.width, height }}>

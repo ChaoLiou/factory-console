@@ -2,6 +2,7 @@ import { Button, Textarea } from "@mantine/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Relations, SpecFeature, Task } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { relationOf, type RelationsState } from "../relations/useRelations.ts";
 import { GATES, GATE_LABEL, approvableGate, gateRequest, gateStates, isDocStale, type Gate } from "../specs/ApprovalBar.tsx";
 
@@ -86,7 +87,10 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
 
   const head = (
     <header className="m-spec-head">
-      <h2>{feature.issue === null ? feature.name : `#${feature.issue}　${task?.title ?? "找不到來源任務"}`}</h2>
+      <div className="heading-row">
+        <h2>{feature.issue === null ? feature.name : `#${feature.issue}　${task?.title ?? "找不到來源任務"}`}</h2>
+        <HelpButton block="手機規格" />
+      </div>
       {states === null ? (
         <p role="alert">讀不到三道的狀態</p>
       ) : (
