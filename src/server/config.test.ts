@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadConfig } from "./config.ts";
+import { loadConfig, readConfigFile, resolveLocalPath } from "./config.ts";
 
 const dirs: string[] = [];
 function tmp(): string {
@@ -142,5 +142,131 @@ describe("loadConfig", () => {
 
   it("source 不是 github 或 seed 時失敗", () => {
     expect(() => loadConfig({ root: tmp(), env: {}, raw: { repo: "a/b", local_path: "/x", source: "x" } })).toThrow(/source/);
+  });
+});
+
+function writeCfg(dir: string, body: object): string {
+  mkdirSync(dir, { recursive: true });
+  const p = join(dir, "console.config.json");
+  writeFileSync(p, JSON.stringify(body));
+  return p;
+}
+
+describe("readConfigFile 找法", () => {
+  it("CONSOLE_CONFIG 優先於其他位置", () => {
+    const base = tmp();
+    const root = join(base, "releases", "A");
+    writeCfg(root, { port: 1 });
+    writeCfg(base, { port: 2 });
+    const other = join(tmp(), "x.json");
+    writeFileSync(other, JSON.stringify({ port: 3 }));
+    expect(readConfigFile(root, { CONSOLE_CONFIG: other }).port).toBe(3);
+  });
+
+  it("沒環境變數時四個候選照順序取第一個存在的", () => {
+    const base = tmp();
+    const root = join(base, "releases", "A");
+    mkdirSync(root, { recursive: true });
+    writeCfg(base, { port: 4 });
+    expect(readConfigFile(root, {}).port).toBe(4);
+    writeCfg(join(base, "releases"), { port: 3 });
+    expect(readConfigFile(root, {}).port).toBe(3);
+    writeCfg(root, { port: 1 });
+    expect(readConfigFile(root, {}).port).toBe(1);
+  });
+
+  it("上一層不叫 releases 時不看再上一層", () => {
+    const base = tmp();
+    const root = join(base, "other", "A");
+    mkdirSync(root, { recursive: true });
+    writeCfg(base, { port: 4 });
+    expect(readConfigFile(root, {})).toEqual({});
+  });
+
+  it("CONSOLE_CONFIG 指到不存在的檔案，錯誤含路徑，不往下找", () => {
+    const root = tmp();
+    writeCfg(root, { port: 1 });
+    const missing = join(root, "nope.json");
+    expect(() => readConfigFile(root, { CONSOLE_CONFIG: missing })).toThrow(missing);
+  });
+
+  it("CONSOLE_CONFIG 空字串當沒設", () => {
+    const root = tmp();
+    writeCfg(root, { port: 1 });
+    expect(readConfigFile(root, { CONSOLE_CONFIG: "" }).port).toBe(1);
+  });
+
+  it("兩個 release 目錄讀到同一份設定", () => {
+    const base = tmp();
+    writeCfg(base, { port: 9, repo: "a/b" });
+    const a = readConfigFile(join(base, "releases", "A"), {});
+    const b = readConfigFile(join(base, "releases", "B"), {});
+    expect(a).toEqual(b);
+    expect(a.port).toBe(9);
+  });
+
+  it("四個候選都沒有時回 {}", () => {
+    expect(readConfigFile(tmp(), {})).toEqual({});
+  });
+});
+
+describe("release 目錄判斷", () => {
+  const hint = /local_path.*CONSOLE_CONFIG|CONSOLE_CONFIG.*local_path/;
+
+  function release(): { base: string; rel: string } {
+    const base = tmp();
+    const rel = join(base, "releases", "abc123");
+    mkdirSync(join(rel, ".factory"), { recursive: true });
+    writeFileSync(join(rel, ".factory", "manifest.json"), "{}");
+    return { base, rel };
+  }
+
+  it("沒 local_path、找到的目錄在 releases/ 底下，丟錯且訊息含目錄與提示", () => {
+    const { rel } = release();
+    const root = join(rel, "dist", "server");
+    mkdirSync(root, { recursive: true });
+    expect(() => loadConfig({ root, env: {}, raw: { repo: "a/b" } })).toThrow(rel);
+    expect(() => loadConfig({ root, env: {}, raw: { repo: "a/b" } })).toThrow(hint);
+  });
+
+  it("找不到 manifest 而 root 本身在 releases/ 底下，一樣丟錯", () => {
+    const base = tmp();
+    const root = join(base, "releases", "abc");
+    mkdirSync(root, { recursive: true });
+    expect(() => loadConfig({ root, env: {}, raw: { repo: "a/b" } })).toThrow(root);
+  });
+
+  it("current 連結的目標一樣丟錯", () => {
+    const base = tmp();
+    const target = join(base, "versions", "v1");
+    mkdirSync(join(target, ".factory"), { recursive: true });
+    writeFileSync(join(target, ".factory", "manifest.json"), "{}");
+    symlinkSync(target, join(base, "current"));
+    expect(() => loadConfig({ root: target, env: {}, raw: { repo: "a/b" } })).toThrow(hint);
+  });
+
+  it("有 local_path 指到 release 目錄，照用不丟錯", () => {
+    const { rel } = release();
+    const cfg = loadConfig({ root: rel, env: {}, raw: { repo: "a/b", local_path: rel } });
+    expect(cfg.local_path).toBe(rel);
+  });
+
+  it("repo 工作目錄不丟錯，結果是那個 repo 的根目錄", () => {
+    const factory = factoryWithOrigin("https://github.com/acme/widget.git");
+    const root = join(factory, "dist", "server");
+    mkdirSync(root, { recursive: true });
+    expect(loadConfig({ root, env: {}, raw: {} }).local_path).toBe(factory);
+  });
+
+  it("source 是 seed 時不丟錯", () => {
+    const { rel } = release();
+    const cfg = loadConfig({ root: rel, env: {}, raw: { repo: "a/b", source: "seed" } });
+    expect(cfg.source).toBe("seed");
+    expect(loadConfig({ root: rel, env: { CONSOLE_SOURCE: "seed" }, raw: { repo: "a/b" } }).source).toBe("seed");
+  });
+
+  it("resolveLocalPath：訊息不含設定檔內容", () => {
+    const { rel } = release();
+    expect(() => resolveLocalPath({ root: rel, env: {}, raw: { repo: "secret/value" } })).not.toThrow(/secret/);
   });
 });
