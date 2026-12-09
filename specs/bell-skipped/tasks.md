@@ -20,8 +20,8 @@
   - _Boundary: A 紀錄的邏輯與儲存_
   - 驗證：沒有可操作的畫面。證據指向測試
 
-- [ ] 2. B 鈴鐺元件
-- [ ] 2.1 鈴鐺 icon 與 `Bell` 元件
+- [x] 2. B 鈴鐺元件
+- [x] 2.1 鈴鐺 icon 與 `Bell` 元件
   - `src/web/icons/index.ts` 加一個鈴鐺 icon，照該檔既有的匯出方式
   - 新增 `src/web/notify/Bell.tsx`：`Bell({ skipped })`，自己的狀態只有展開沒；按鈕 `aria-label="跳過的通知"`、`aria-haspopup="true"`、`aria-expanded`
   - 收起：再按一次、按元件以外（`mousedown` 與 `touchstart`）、Esc（焦點回按鈕）
@@ -31,7 +31,7 @@
   - 可觀察完成狀態：測試看得到：空陣列時下拉寫「沒有跳過的通知」；一筆時五個欄位都在、編號連結是 `#/task/<編號>`；空標題寫「（沒有標題）」；時間是 `MM/DD HH:mm` 且有 `bell-time`；按鈴鐺開、再按收、按外面收、Esc 收且焦點回按鈕；`aria-expanded` 隨之變；照 `skipped` 給的順序畫；元件裡沒有數字、沒有紅點、沒有 `fetch`、沒有 `localStorage`
   - _Requirements: 1.2, 1.3, 1.5, 1.6, 3.5, 4.2, 4.3_
   - _Boundary: B 鈴鐺元件_
-- [ ] 2.2 下拉的樣式
+- [x] 2.2 下拉的樣式
   - `src/web/styles.css` 加 `.bell-*`：`position: absolute`、靠右、`z-index` 不低於 `.theme-menu-list` 的 300；寬度 `min(380px, calc(100vw - 32px))`；`overflow-wrap: anywhere`；有最大高度與 `overflow-y: auto`
   - `.bell-*` 不加 `animation`、`transition`
   - 可觀察完成狀態：測試讀 `styles.css`，看得到 `.bell-*` 規則含 `position: absolute`、`overflow-wrap: anywhere`、`max-height` 與 `overflow-y: auto`、寬度那一行含 `100vw`、`z-index` 不低於 300，而且沒有 `animation`、`transition`。50 筆的 `Bell` 渲染測試通過
