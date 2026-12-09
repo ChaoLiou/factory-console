@@ -97,6 +97,26 @@ describe("換裝：用 Mantine 元件", () => {
   });
 });
 
+describe("待決定的字", () => {
+  it("有任務：區塊標題與 aria-label 都是「待決定」，id 與 class 不變", () => {
+    const html = render(<Waiting tasks={[task()]} />);
+    expect(html).toContain('id="waiting"');
+    expect(html).toContain('class="waiting"');
+    expect(html).toContain('aria-label="待決定"');
+    expect(html).toMatch(/<h2[^>]*>待決定<\/h2>/);
+  });
+
+  it("沒有任務：空狀態寫「沒有任務待決定」", () => {
+    const html = render(<Waiting tasks={[]} />);
+    expect(html).toContain("沒有任務待決定");
+  });
+
+  it("產線檢視有要廠主做的事時以「待決定：」開頭", () => {
+    const html = render(<LineView task={task()} />);
+    expect(html).toContain("待決定：回答分辨站的提問");
+  });
+});
+
 describe("Home 外殼", () => {
   it("Home 畫得出來", () => {
     expect(render(<Home tasks={[task()]} />)).toContain("產線圖");

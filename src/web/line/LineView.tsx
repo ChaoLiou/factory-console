@@ -202,7 +202,7 @@ export function LineView({
           ))}
         </Group>
         {line.anomaly ? <MText className="anomaly-reasons">{line.anomaly_reasons.join("；")}</MText> : null}
-        {line.waiting.length > 0 ? <MText className="waiting-note">等廠主：{line.waiting.join("；")}</MText> : null}
+        {line.waiting.length > 0 ? <MText className="waiting-note">待決定：{line.waiting.join("；")}</MText> : null}
       </Box>
 
       {relation === undefined ? null : (
