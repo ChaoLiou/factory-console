@@ -21,7 +21,8 @@
       {"name": "整張產線圖沒有任務", "how": "seed 模式，網址加 ?seed-board=empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "只有下帶沒有任務", "how": "seed 模式，網址加 ?seed-board=bottom-empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "任務是從快取讀的", "how": "seed 模式，網址加 ?seed-cache=<任務編號>，那一筆的 cached_at 是固定的過去時間", "from": "specs/github-read-cache/"},
-      {"name": "鈴鐺：紀錄有幾筆", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,change:arrivals。等提示出現後先不按，等下一批取代它，再按鈴鐺：列出「被新的取代」。另外在提示出現時按「知道了」，再按鈴鐺：列出「按了知道了」。紀錄是空的就直接開預覽，不加參數", "from": "specs/bell-skipped/"}
+      {"name": "鈴鐺：紀錄有幾筆", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,change:arrivals。等提示出現後先不按，等下一批取代它，再按鈴鐺：列出「被新的取代」。另外在提示出現時按「知道了」，再按鈴鐺：列出「按了知道了」。紀錄是空的就直接開預覽，不加參數", "from": "specs/bell-skipped/"},
+      {"name": "重讀之後出現新任務、換了狀態", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:task-refresh", "from": "specs/task-page-refresh/"}
     ]
   },
   "seed": {

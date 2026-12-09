@@ -93,6 +93,8 @@ export interface CacheControl {
 
 export interface ReadSource {
   listTasks(): Promise<IssueRef[]>;
+  // 預覽用。seed 來源讀的時候略過的那幾筆（hidden_until）。變化檔的 reveal 從這裡把它加回來。真實來源沒有。
+  listHiddenTasks?(): Promise<IssueRef[]>;
   // 其中一次讀取失敗就丟例外，不回一半。沒有關係是空陣列，父任務沒有就不帶 parent。
   getRelations(number: number): Promise<RawRelations>;
   getTimeline(number: number): Promise<TimelineEvent[]>;

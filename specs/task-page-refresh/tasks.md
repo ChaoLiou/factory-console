@@ -1,7 +1,7 @@
 # 實作任務 — task-page-refresh
 
-- [ ] 1. 初始資料與預覽情境
-- [ ] 1.1 seed 來源略過隱藏的任務，變化檔把它加回來
+- [x] 1. 初始資料與預覽情境
+- [x] 1.1 seed 來源略過隱藏的任務，變化檔把它加回來
   - `seed/issues.json` 加一筆帶 `hidden_until: "task-refresh"` 的任務。編號不撞既有的，標題與標籤要讓它出現在首頁產線圖上
   - `src/server/source/seed.ts` 讀的時候略過帶 `hidden_until` 的任務
   - 新增 `seed/poll/task-refresh.json`：列出那一筆並標 `reveal: true`，同一個變化檔也換一筆既有任務的標籤
@@ -10,7 +10,7 @@
   - 可觀察完成狀態：預設 seed 的任務清單裡沒有那一筆；套用 `task-refresh` 變化檔之後清單多出那一筆，而且指定的既有任務標籤變了；既有的 seed 與 overlay 測試不改也全部通過
   - _Requirements: 5.1, 5.2, 5.3_
   - _Boundary: 初始資料與預覽情境_
-- [ ] 1.2 `seed:verify` 檢查新變化檔並登記預覽情境
+- [x] 1.2 `seed:verify` 檢查新變化檔並登記預覽情境
   - `scripts/seed-verify.mjs` 與 `scripts/seed-verify.test.mjs` 檢查新變化檔
   - 改 `.factory/contract.json` 的 `preview.scenarios`：加一條，`name` 是「重讀之後出現新任務、換了狀態」，`how` 是 seed 模式網址加 `?seed-poll-ms=2000&seed-poll-script=change:task-refresh`，`from` 是 `specs/task-page-refresh/`
   - 可觀察完成狀態：`seed:verify` 在變化檔缺了、不合法、`reveal` 的編號不在 `issues.json`、套用前就在清單、套用後不在清單這五種情況下各自失敗，並說明原因；正常時通過。`contract.json` 的 `preview.scenarios` 多出上述那一條，其餘不變
