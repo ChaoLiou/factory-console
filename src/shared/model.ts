@@ -48,6 +48,26 @@ export type GlossaryResponse =
   | { status: "ok"; entries: GlossaryEntry[]; missing: string[] }
   | { status: "unreadable"; reason: string };
 
+// 區塊說明。文字欄位是未經處理的字串，粗體與行內程式碼標記留著。
+export interface BlockHelp {
+  name: string;
+  what: string;
+  terms: string;
+  todo?: string;
+  learn?: string;
+}
+
+export interface Lesson {
+  order: number;
+  name: string;
+  // 找不到那個名詞時是 null。
+  body: string | null;
+}
+
+export type BlockHelpResponse =
+  | { status: "ok"; blocks: BlockHelp[]; lessons: Lesson[] }
+  | { status: "unreadable"; reason: string };
+
 export interface LabelEvent {
   label: string;
   action: "labeled" | "unlabeled";

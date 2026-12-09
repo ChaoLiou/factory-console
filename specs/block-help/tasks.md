@@ -4,14 +4,14 @@
 
 四塊依序：1 → 2 → 3 → 4。每一塊合併後 `npm test` 與 `npm run build` 都要是綠的（設計第 10 節）。
 
-- [ ] 1. 來源與 API
-- [ ] 1.1 型別與解析
+- [x] 1. 來源與 API
+- [x] 1.1 型別與解析
   - 在 `src/shared/model.ts` 加 `BlockHelp`、`Lesson`、`BlockHelpResponse`
   - 新增 `src/server/glossary/blockHelp.ts`：解析 `CONTEXT.md`「這個產品」的 `### 區塊說明` 與 `### 學習順序`，格式見設計 6.1
   - 可觀察完成狀態：單元測試餵含三節的片段，得到 `what`、`terms`、`todo`、`learn`；餵沒有 `你該怎麼做` 的片段，`todo` 是 `undefined`；餵缺 `這一區是什麼` 的片段，該區塊不出現在 `blocks`；學習順序寫了找不到的名詞，該課的 `body` 是 `null` 且不丟例外；`### 區塊說明` 底下的條目不會被 `parseContext` 當成名詞
   - _Requirements: 3.3, 3.4, 4.1, 4.5, 5.2, 5.6, 5.7_
   - _Boundary: 來源與 API_
-- [ ] 1.2 唯讀路由
+- [x] 1.2 唯讀路由
   - 在 `src/server/routes/read.ts` 加 `GET /api/block-help`，每次請求重讀 `CONTEXT.md`，路徑固定不收請求的東西
   - 可觀察完成狀態：路由測試在 `CONTEXT.md` 存在時回 `status: "ok"` 與 `blocks`、`lessons`；檔案不存在時回 `status: "unreadable"` 與原因；測試改了檔案內容後再請求一次，回的是新內容；沒有任何 POST／PUT 版本的同路徑
   - _Requirements: 4.3, 4.4, 4.6, 7.1_
