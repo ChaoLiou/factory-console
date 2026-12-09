@@ -60,6 +60,19 @@ async function mount(props: Partial<Parameters<typeof MobileHome>[0]> = {}): Pro
 
 const cards = (h: HTMLElement): HTMLElement[] => [...h.querySelectorAll<HTMLElement>("article")];
 
+describe("手機首頁的前情知識入口", () => {
+  const link = (h: HTMLElement): HTMLAnchorElement | null =>
+    [...h.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent === "前情知識") ?? null;
+
+  it("有任務、沒有任務、讀取中、讀取失敗，都找得到，連到 #/m/learn", async () => {
+    for (const props of [{}, { tasks: [] }, { tasks: null }, { failure: "壞了" }]) {
+      const host = await mount(props);
+      expect(link(host)?.getAttribute("href"), JSON.stringify(props)).toBe("#/m/learn");
+      host.remove();
+    }
+  });
+});
+
 describe("手機首頁", () => {
   it("卡片數量等於電腦版 line.waiting.length > 0 的任務數，順序與 sortInBox 相同", async () => {
     const host = await mount();
@@ -118,7 +131,7 @@ describe("手機首頁", () => {
 
   it("沒有任何一筆：寫「沒有待決定的」", async () => {
     const host = await mount({ tasks: [tasks[3] as Task] });
-    expect(host.textContent).toBe("沒有待決定的");
+    expect(host.textContent).toBe("沒有待決定的前情知識");
     expect(cards(host)).toHaveLength(0);
   });
 

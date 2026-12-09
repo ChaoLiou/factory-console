@@ -7,6 +7,7 @@ import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { History } from "./history/History.tsx";
 import { Home } from "./Home.tsx";
+import { LearnPage } from "./learn/LearnPage.tsx";
 import { parseSeedSpeed } from "../shared/poll.ts";
 import { loadGaps, pollGaps } from "./load/gaps.ts";
 import { useClock } from "./poll/clock.ts";
@@ -133,6 +134,13 @@ export function App(): ReactNode {
         </MobileShell>
       );
     }
+    if (rawRoute.page === "m-learn") {
+      return (
+        <MobileShell info={ready?.info ?? null} route={route}>
+          <LearnPage lesson={rawRoute.lesson} />
+        </MobileShell>
+      );
+    }
     if (rawRoute.page === "m-answer") {
       return (
         <MobileShell info={ready?.info ?? null} route={route}>
@@ -188,6 +196,13 @@ export function App(): ReactNode {
     return (
       <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <History tasks={state.tasks} relations={relations} />
+      </Shell>
+    );
+  }
+  if (route.page === "learn") {
+    return (
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+        <LearnPage lesson={route.lesson} />
       </Shell>
     );
   }

@@ -40,18 +40,27 @@ function kindText(r: Resolved): string {
   return r.item.text;
 }
 
-export function MobileHome({
-  tasks,
-  now,
-  failure,
-  specs,
-}: {
+interface MobileHomeProps {
   tasks: Task[] | null;
   now: string;
   // tasks 那一類讀取失敗的原因。有值就寫失敗，不畫成空清單。
   failure: string | null;
   specs: SpecRef[];
-}): ReactNode {
+}
+
+// 前情知識的入口。不論清單是什麼狀態都在。
+export function MobileHome(props: MobileHomeProps): ReactNode {
+  return (
+    <>
+      <MobileHomeBody {...props} />
+      <p className="m-learn-link">
+        <a href="#/m/learn">前情知識</a>
+      </p>
+    </>
+  );
+}
+
+function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactNode {
   if (failure !== null) {
     return (
       <section aria-label="待決定">

@@ -145,7 +145,7 @@ describe("手機外殼", () => {
     const nav = [...host.querySelectorAll(".m-nav a")].map((a) => a.textContent);
     expect(nav).toEqual(["待決定"]);
     expect([...host.querySelectorAll("a")].map((a) => a.textContent)).toContain("電腦版");
-    expect(host.querySelector(".m-main")!.textContent).toBe("沒有待決定的");
+    expect(host.querySelector(".m-main")!.textContent).toBe("沒有待決定的前情知識");
   });
 
   it("三條手機路由都畫手機外殼，而且都有「電腦版」連結", async () => {
