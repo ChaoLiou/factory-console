@@ -149,7 +149,7 @@ export function App(): ReactNode {
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (
-      <Shell info={null} route={route}>
+      <Shell info={null} route={route} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <LoadingScreen state={load} />
       </Shell>
     );
@@ -160,7 +160,7 @@ export function App(): ReactNode {
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
@@ -172,7 +172,7 @@ export function App(): ReactNode {
         info={state.info}
         route={route}
         tasks={homeTasks}
-        gate={watch.batch}
+        gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}
         poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
       >
         <Home
@@ -186,27 +186,27 @@ export function App(): ReactNode {
   }
   if (route.page === "done") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }
   if (route.page === "decide") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <DecideRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch}>
+    <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );

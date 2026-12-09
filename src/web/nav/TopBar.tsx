@@ -1,6 +1,8 @@
 import { Button, Title } from "@mantine/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Console, Task } from "../../shared/model.ts";
+import type { SkippedEntry } from "../../shared/skipped.ts";
+import { Bell } from "../notify/Bell.tsx";
 import { DispatchTrigger, useDispatch } from "../dispatch/DispatchButton.tsx";
 import type { Stale } from "../poll/usePoll.ts";
 import type { Route } from "../route.ts";
@@ -24,11 +26,13 @@ export function TopBar({
   route,
   tasks,
   poll,
+  skipped = [],
 }: {
   info: Console | null;
   route: Route;
   tasks: Task[];
   poll?: PollView | undefined;
+  skipped?: readonly SkippedEntry[] | undefined;
 }): ReactNode {
   const [open, setOpen] = useState<PanelKind | null>(null);
   const dispatch = useDispatch();
@@ -74,6 +78,9 @@ export function TopBar({
         </span>
         <span data-top="color">
           <ThemeMenu />
+        </span>
+        <span data-top="bell">
+          <Bell skipped={skipped} />
         </span>
       </header>
       <Panel kind={open} dispatch={dispatch} />

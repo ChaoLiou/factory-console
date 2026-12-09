@@ -175,6 +175,42 @@ describe("GateTip 關掉與取代", () => {
   });
 });
 
+describe("GateTip 的 onDismiss", () => {
+  const click = async (host: HTMLElement): Promise<void> => {
+    await act(async () => {
+      [...host.querySelectorAll("button")].find((b) => b.textContent === "知道了")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  };
+  const open = async (batch: PendingGate[], onDismiss?: (b: PendingGate[]) => void): Promise<HTMLElement> => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(
+        <Providers forceColorScheme="light">
+          <GateTip batch={batch} permission="granted" {...(onDismiss === undefined ? {} : { onDismiss })} />
+        </Providers>,
+      );
+    });
+    return host;
+  };
+
+  it("給了 onDismiss：按一次呼叫一次，帶那一批，提示照樣收起", async () => {
+    const fn = vi.fn();
+    const batch = [g(1), g(2)];
+    const host = await open(batch, fn);
+    await click(host);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]![0]).toBe(batch);
+    expect(host.querySelector(".gate-tip")).toBeNull();
+  });
+
+  it("沒給 onDismiss：行為與現在一樣", async () => {
+    const host = await open([g(1)]);
+    await click(host);
+    expect(host.querySelector(".gate-tip")).toBeNull();
+  });
+});
+
 describe("GateTip 不含聲音與動畫", () => {
   it("元件原始碼沒有 audio、animation、fetch、localStorage", () => {
     const src = readFileSync(join(import.meta.dirname, "GateTip.tsx"), "utf8");
