@@ -13,6 +13,7 @@ const HOST = `127.0.0.1:${PORT}`;
 const ROOT = join(import.meta.dirname, "..", "..", "..");
 
 let dir: string;
+let hdir: string;
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "overlay-"));
@@ -26,6 +27,20 @@ beforeAll(() => {
     timeline: [{ type: "labeled", label: labels[0], at: "2026-01-01T00:00:00Z", actor: "seed-owner" }],
   });
   writeFileSync(join(dir, "issues.json"), JSON.stringify({ issues: [issue(1, ["fac-ready"]), issue(2, ["fac-triage"])] }));
+  // reveal 專用的目錄：多一筆 hidden_until 的任務，不影響上面那組。
+  hdir = mkdtempSync(join(tmpdir(), "overlay-hidden-"));
+  writeFileSync(
+    join(hdir, "issues.json"),
+    JSON.stringify({ issues: [issue(1, ["fac-ready"]), issue(2, ["fac-triage"]), { ...issue(3, ["fac-triage"]), hidden_until: "reveal" }] }),
+  );
+  writeFileSync(join(hdir, "pulls.json"), JSON.stringify({ pulls: [] }));
+  mkdirSync(join(hdir, "poll"));
+  writeFileSync(
+    join(hdir, "poll", "reveal.json"),
+    JSON.stringify({ issues: [{ number: 3, reveal: true }, { number: 1, labels: ["fac-in-pr"] }] }),
+  );
+  writeFileSync(join(hdir, "poll", "badreveal.json"), JSON.stringify({ issues: [{ number: 3, reveal: "yes" }] }));
+  writeFileSync(join(hdir, "poll", "ghostreveal.json"), JSON.stringify({ issues: [{ number: 1, reveal: true }, { number: 99, reveal: true }] }));
   writeFileSync(join(dir, "pulls.json"), JSON.stringify({ pulls: [] }));
   mkdirSync(join(dir, "poll"));
   writeFileSync(
@@ -151,6 +166,28 @@ describe("applyChange", () => {
     expect(after.find((f) => f.path === "specs/f1/design.md")?.content).toBe("# 設計");
     const light = await closed.listSpecFilesLight?.(new Map());
     expect(json(light ?? [], "f1").approvals.requirements.approved).toBe(true);
+  });
+
+  it("reveal：預設清單沒有 hidden_until 的那一筆，套用後多出來，同檔的標籤變化照做", async () => {
+    expect((await createSeedSource(hdir).listTasks()).map((t) => t.number)).toEqual([1, 2]);
+    const r = resolveSeedScript(hdir, "change:reveal", "1");
+    if (r.fail || !r.change) throw new Error("應該有變化");
+    const tasks = await applyChange(createSeedSource(hdir), r.change).listTasks();
+    expect(tasks.map((t) => t.number)).toEqual([1, 2, 3]);
+    expect(tasks.find((t) => t.number === 3)).toMatchObject({ title: "範例：3", labels: ["fac-triage"] });
+    expect(Object.keys(tasks.find((t) => t.number === 3) ?? {})).not.toContain("hidden_until");
+    expect(tasks.find((t) => t.number === 1)?.labels).toEqual(["fac-in-pr"]);
+    expect(await applyChange(createSeedSource(hdir), r.change).getTimeline(3)).toHaveLength(1);
+  });
+
+  it("reveal 的編號不是 hidden 的任務：不重複加；不存在的編號：略過", async () => {
+    const r = resolveSeedScript(hdir, "change:ghostreveal", "1");
+    if (r.fail || !r.change) throw new Error("應該有變化");
+    expect((await applyChange(createSeedSource(hdir), r.change).listTasks()).map((t) => t.number)).toEqual([1, 2]);
+  });
+
+  it("reveal 不是布林：整個 seed-script 當沒帶", () => {
+    expect(resolveSeedScript(hdir, "change:badreveal", "1")).toEqual({ fail: false });
   });
 
   it("close_spec_gates 不是布林：整個 seed-script 當沒帶", () => {

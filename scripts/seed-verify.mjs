@@ -28,7 +28,9 @@ const need = (ok, msg) => {
   if (!ok) problems.push(msg);
 };
 
-const issues = readJson("issues.json").issues;
+const allIssues = readJson("issues.json").issues;
+// 帶 hidden_until 的任務打開時不在清單（src/server/source/seed.ts 略過它），其餘的檢查看的是打開時的清單。
+const issues = allIssues.filter((i) => i.hidden_until === undefined);
 const pulls = readJson("pulls.json").pulls;
 
 // 每一個狀態標籤至少一筆
@@ -280,8 +282,8 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
   }
 
   // 兩個變化檔：存在、合法、每個編號都在 issues.json 裡。
-  const numbers = new Set(issues.map((i) => i.number));
-  for (const name of ["change", "clear", "arrivals", "move-three"]) {
+  const numbers = new Set(allIssues.map((i) => i.number));
+  for (const name of ["change", "clear", "arrivals", "move-three", "task-refresh"]) {
     const rel = `poll/${name}.json`;
     if (!existsSync(join(seed, rel))) {
       need(false, `seed/${rel} 不存在`);
@@ -305,10 +307,46 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
           Number.isInteger(e.number) &&
           (e.labels === undefined || (Array.isArray(e.labels) && e.labels.every((l) => typeof l === "string"))) &&
           (e.timeline_add === undefined || Array.isArray(e.timeline_add)) &&
-          (e.close_spec_gates === undefined || typeof e.close_spec_gates === "boolean"),
+          (e.close_spec_gates === undefined || typeof e.close_spec_gates === "boolean") &&
+          (e.reveal === undefined || typeof e.reveal === "boolean"),
       );
     need(valid, `seed/${rel} 的形狀不合法（要有非空的 issues，每筆有整數 number）`);
-    if (valid) for (const e of list) need(numbers.has(e.number), `seed/${rel} 的 #${e.number} 不在 seed/issues.json 裡`);
+    if (valid) {
+      for (const e of list) {
+        need(numbers.has(e.number), `seed/${rel} 的${e.reveal ? " reveal" : ""} #${e.number} 不在 seed/issues.json 裡`);
+      }
+    }
+  }
+
+  // task-page-refresh：task-refresh 變化檔。reveal 的任務套用前不在清單（issues.json 那一筆帶 hidden_until）、套用後在清單；
+  // 同一個檔也換一筆既有任務的標籤。套用的方式照 src/server/poll/overlay.ts 的 applyChange。
+  {
+    const rel = "poll/task-refresh.json";
+    let doc;
+    try {
+      doc = readJson(rel);
+    } catch {
+      doc = undefined; // 不存在或不合法，上面已經報過
+    }
+    if (Array.isArray(doc?.issues)) {
+      const entries = doc.issues.filter((e) => e !== null && typeof e === "object" && Number.isInteger(e.number));
+      const reveals = entries.filter((e) => e.reveal === true);
+      const hiddenIssues = allIssues.filter((i) => i.hidden_until === "task-refresh");
+      need(hiddenIssues.length > 0, "seed/issues.json 沒有帶 hidden_until: \"task-refresh\" 的任務");
+      for (const e of reveals) {
+        const found = allIssues.find((i) => i.number === e.number);
+        if (found) need(found.hidden_until !== undefined, `seed/${rel} 的 reveal #${e.number} 套用前就在清單（seed/issues.json 那一筆沒有 hidden_until）`);
+      }
+      const visibleAfter = new Set([
+        ...issues.map((i) => i.number),
+        ...reveals.filter((e) => allIssues.some((i) => i.number === e.number && i.hidden_until !== undefined)).map((e) => e.number),
+      ]);
+      for (const h of hiddenIssues) need(visibleAfter.has(h.number), `seed/${rel} 套用後 #${h.number} 不在清單（要有一筆 reveal: true 指到它）`);
+      need(
+        entries.some((e) => e.reveal !== true && Array.isArray(e.labels) && issues.some((i) => i.number === e.number && JSON.stringify(i.labels) !== JSON.stringify(e.labels))),
+        `seed/${rel} 沒有換任何一筆既有任務的標籤`,
+      );
+    }
   }
 
   // gate-notify：三個變化檔套用後的待決定筆數。數字從 seed/ 算，不寫死。
@@ -826,7 +864,7 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
 }
 
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
-for (const x of [...issues, ...pulls]) {
+for (const x of [...allIssues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);
 }
 

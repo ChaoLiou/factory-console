@@ -61,6 +61,21 @@ describe("seed 來源：跟 github 一樣的形狀", () => {
   });
 });
 
+describe("seed 來源：hidden_until", () => {
+  it("真的 seed：帶 hidden_until 的任務不在 listTasks，但 listHiddenTasks 讀得到，也沒有 hidden_until 欄位", async () => {
+    const all = JSON.parse(readFileSync(join(SEED, "issues.json"), "utf8")).issues as { number: number; hidden_until?: string }[];
+    const hidden = all.filter((i) => i.hidden_until !== undefined);
+    expect(hidden.map((i) => i.hidden_until)).toEqual(["task-refresh"]);
+    const listed = await src.listTasks();
+    expect(listed.some((t) => t.number === hidden[0]!.number)).toBe(false);
+    expect(listed).toHaveLength(all.length - 1);
+    const h = (await src.listHiddenTasks?.()) ?? [];
+    expect(h.map((t) => t.number)).toEqual([hidden[0]!.number]);
+    expect(Object.keys(h[0]!)).not.toContain("hidden_until");
+    expect((await src.getTimeline(hidden[0]!.number)).length).toBeGreaterThan(0);
+  });
+});
+
 describe("seed 來源：relations_fail（一筆任務的關係讀不到）", () => {
   const dir = mkdtempSync(join(tmpdir(), "seed-relfail-"));
   const base = { body: "", state: "open", labels: [], created_at: "2026-01-01T00:00:00Z", timeline: [] };
