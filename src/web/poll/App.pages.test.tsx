@@ -57,7 +57,7 @@ const OPENED: Task[] = seedTasks.filter((t) => t.number !== NEW_N.number);
 const CHANGED_AFTER: Task = {
   ...CHANGED,
   status_labels: ["fac-wont-do"],
-  place: { box: "已決定不做" as never, state: "waiting", since: CHANGED.place!.since, stopped_from: null },
+  place: { box: "已決定不做" as never, state: "waiting", since: CHANGED.place!.since, blocker_station: false, stopped_from: null },
 };
 const AFTER: Task[] = seedTasks.map((t) => (t.number === CHANGED.number ? CHANGED_AFTER : t));
 
