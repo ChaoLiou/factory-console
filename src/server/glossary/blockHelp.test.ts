@@ -75,6 +75,15 @@ describe("真實的 CONTEXT.md", () => {
     ]);
   });
 
+  it("「產線圖」說明：有任務的框有筆數，零筆的框不顯示數字", () => {
+    const b = parseBlockHelp(text).blocks.find((x) => x.name === "產線圖")!;
+    expect(b.terms).toContain("框上的數字是那一框的筆數");
+    expect(b.terms).toContain("零筆的框不顯示數字，只顯示 icon 與框名");
+    expect(b.terms).toContain("框內放不下的寫「＋N 筆」");
+    expect(b.terms).toContain("「已完成 N 筆」");
+    expect(b.terms).toContain("點框名只會切換下面的清單");
+  });
+
   it("「這個產品」那一節沒有把「等廠主」當狀態名用", () => {
     const mine = text.slice(text.indexOf("## 這個產品"));
     expect(mine).not.toMatch(/等廠主/);
