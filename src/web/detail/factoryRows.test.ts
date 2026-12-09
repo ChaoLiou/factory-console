@@ -60,9 +60,9 @@ describe("工廠底層的六列（R8.4）", () => {
   it("驗證的下一個是 fac-ship", () => {
     expect(byKey(factoryRows(withLabel("fac-review-clean", "驗證")), "下一個 skill").value).toBe("fac-ship");
   });
-  it("fac-needs-decision 的現在的 skill 寫「等廠主決定」，不是 skill 名（R8.6）", () => {
+  it("fac-needs-decision 的現在的 skill 寫「待裁決」，不是 skill 名（R8.6）", () => {
     const rows = factoryRows(withLabel("fac-needs-decision", "fac-needs-decision"));
-    expect(byKey(rows, "現在的 skill").value).toBe("等廠主決定");
+    expect(byKey(rows, "現在的 skill").value).toBe("待裁決");
   });
   it("停靠點沒有下一個 skill，寫「沒有」", () => {
     expect(byKey(factoryRows(withLabel("fac-needs-decision", "fac-needs-decision")), "下一個 skill").value).toBe("沒有");

@@ -11,10 +11,10 @@ export interface FactoryRow {
 // 派工表裡 skill 是 None 的標籤，與它的備註。前端拿不到派工表，所以抄在這裡；
 // factoryRows.test.ts 拿 .factory/dispatch.py 對照，不一致時會紅。
 export const NOTE_OF_NO_SKILL: Record<string, string> = {
-  "fac-needs-info": "等廠主補資訊",
-  "fac-needs-decision": "等廠主決定",
-  "fac-evidence": "等廠主看證據，然後合併或退回",
-  "fac-wont-do": "等廠主關掉任務",
+  "fac-needs-info": "待補充",
+  "fac-needs-decision": "待裁決",
+  "fac-evidence": "待核准：看證據，然後合併或退回",
+  "fac-wont-do": "待決定：不處理，等廠主關掉任務",
 };
 
 const NONE = "沒有";
