@@ -45,8 +45,8 @@ export interface AppOptions {
   seedDir?: string;
   // 跑 docker 唯讀指令。測試注入假的；沒給就用 execFile 的預設。
   docker?: DockerRun;
-  // run log 與動作紀錄的目錄。由 main.ts 注入（seed 模式指到 seed/）；沒給就讀不到。
-  standing?: { runsDir: string; traceDir: string };
+  // 派工記的 dispatch-running.json 與動作紀錄的目錄。由 main.ts 注入（seed 模式指到 seed/）；沒給就讀不到。
+  standing?: { runningFile: string; traceDir: string };
   // 區網模式。由 main.ts 注入；沒給就是關。
   lan?: LanGuard;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
@@ -120,7 +120,7 @@ export function createApp(opts: AppOptions): Hono {
     ...(opts.docker ? { docker: opts.docker } : {}),
     ...(opts.now ? { now: opts.now } : {}),
   });
-  // 站內時間：只讀 run log 與動作紀錄，不依賴 reader。
+  // 站內時間：只讀 dispatch-running.json 與動作紀錄，不依賴 reader。
   registerStandingRoutes(app, { ...(opts.standing ? { dirs: opts.standing } : {}) });
   registerActionRoutes(app, {
     events: opts.events,

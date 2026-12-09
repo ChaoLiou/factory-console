@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { StandingRuns, Task } from "../../shared/model.ts";
 import { createApp } from "../../server/app.ts";
 import { loadDispatchTable } from "../../server/line/table.ts";
@@ -15,16 +15,6 @@ import { computeCells } from "./cells.ts";
 const ROOT = resolve(import.meta.dirname, "..", "..", "..");
 const seedDir = join(ROOT, "seed");
 const HOST = "127.0.0.1:4871";
-
-// run log 檔名是本地時間；seed 的檔名照 UTC 寫。
-const savedTz = process.env.TZ;
-beforeEach(() => {
-  process.env.TZ = "UTC";
-});
-afterEach(() => {
-  if (savedTz === undefined) delete process.env.TZ;
-  else process.env.TZ = savedTz;
-});
 
 async function seedData(): Promise<{ tasks: Task[]; runs: StandingRuns; now: string }> {
   const o = { source: "seed" as const, local_path: ROOT, seedDir };
