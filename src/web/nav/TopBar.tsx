@@ -48,7 +48,7 @@ export function TopBar({
   }, []);
 
   return (
-    <>
+    <div className="top-wrap">
       <header className="top-bar" ref={headerRef}>
         <Title order={1} size="h3" data-top="title">
           工廠控制台
@@ -77,6 +77,6 @@ export function TopBar({
         </span>
       </header>
       <Panel kind={open} dispatch={dispatch} />
-    </>
+    </div>
   );
 }
