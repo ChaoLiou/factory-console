@@ -14,7 +14,7 @@ function anyRunning(r: ContainersResult): boolean {
   return r.status === "ok" && r.containers.some((c) => c.state === "running");
 }
 
-// 詳細頁開著就一直問。下一次的間隔看上一次的結果：有跑中的 3 秒，否則 10 秒。
+// 詳細頁開著就一直問。下一次的間隔看上一次的結果：有進行中的 3 秒，否則 10 秒。
 // 換任務就重來；卸載就清掉計時器，晚到的回應丟掉。
 export function useContainers(number: number): ContainersState {
   const [held, setHeld] = useState<Held>({ number, state: { phase: "loading" } });
