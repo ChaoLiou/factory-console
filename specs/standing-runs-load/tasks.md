@@ -1,14 +1,14 @@
 # 實作任務 — standing-runs-load
 
-- [ ] 1. 伺服器快取
-- [ ] 1.1 各站平常以動作紀錄的簽名做快取
+- [x] 1. 伺服器快取
+- [x] 1.1 各站平常以動作紀錄的簽名做快取
   - 新增 `src/server/local/typical-cache.ts`：`createTypicalCache(traceDir)`，簽名由 `.json` 檔的檔名、大小、`mtimeMs` 組成，只用 `lstat`，不讀檔
   - 簽名相同回上次算出的 `typical`；不同或第一次才呼叫 `readTraceIndex` 並以 `typicalOf` 重算
   - 目錄讀不到回空物件，不快取失敗；單一檔案 `lstat` 失敗就略過那一個
   - 可觀察完成狀態：單元測試以計次的讀取函式證明，簽名不變連打兩次只讀一次；新增一個檔、或改一個既有檔的內容與大小之後，下一次呼叫的結果反映它；目錄不存在時回 `{}` 且不丟錯
   - _Requirements: 3.1, 3.2, 3.4_
   - _Boundary: 伺服器快取_
-- [ ] 1.2 `/api/standing/runs` 改用快取
+- [x] 1.2 `/api/standing/runs` 改用快取
   - `registerStandingRoutes` 內為 `opts.dirs.traceDir` 建一個快取實例；路由不再直接呼叫 `readTraceIndex`
   - `dispatch-running.json` 每個請求照舊重讀，不進快取
   - 可觀察完成狀態：路由測試中，動作紀錄沒變時連打兩次，第二次回應的 `typical` 與第一次相同且沒有重新解析；打一次後改 `dispatch-running.json` 再打，`runs` 反映新內容；回應仍只有 `ok`、`runs`、`typical` 三欄；測試前後 `.factory/` 與 `seed/` 沒有被寫入；既有的路由測試全部仍通過
