@@ -226,12 +226,13 @@ describe("WaitingList", () => {
 describe("StatusRow", () => {
   const cell = (host: HTMLElement, k: string): HTMLElement => host.querySelector<HTMLElement>(`[data-cell="${k}"]`)!;
 
-  it("五格依序是待決定、重大、進行中、待派工、異常；異常的副標寫「還沒有資料」", async () => {
+  it("五格依序是待決定、重大、進行中、待派工、異常；異常只寫「異常」與幾筆，沒有副標", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     expect([...host.querySelectorAll("[data-cell]")].map((c) => c.getAttribute("data-cell"))).toEqual([
       "waiting", "major", "running", "queued", "anomaly",
     ]);
-    expect(cell(host, "anomaly").textContent).toContain("還沒有資料");
+    expect(cell(host, "anomaly").textContent).not.toContain("還沒有資料");
+    expect(cell(host, "anomaly").querySelector(".stat-sub")).toBeNull();
   });
 
   it("五格都在，筆數對得上", async () => {
