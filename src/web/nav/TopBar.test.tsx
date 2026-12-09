@@ -326,6 +326,83 @@ describe("鈴鐺（bell-skipped 3.2）", () => {
   });
 });
 
+describe("overlay-float 1：頂端面板浮起來", () => {
+  async function css(): Promise<string> {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    return readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  }
+  const ruleOf = (text: string, sel: string): string =>
+    new RegExp(`(?:^|\\n)${sel.replace(/[.[\]"=]/g, "\\$&")}\\s*\\{[^}]*\\}`).exec(text)?.[0] ?? "";
+  const z = (block: string): number => Number(/z-index:\s*(\d+)/.exec(block)?.[1] ?? Number.NaN);
+
+  it(".top-wrap 的第一個子元素是 header，第二個是 Panel", async () => {
+    stubFetch();
+    const host = await render();
+    await act(async () => btn(host, "新任務")[0]!.click());
+    const wrap = host.querySelector<HTMLElement>(".top-wrap")!;
+    expect(wrap).not.toBeNull();
+    expect(wrap.children[0]!.tagName).toBe("HEADER");
+    expect(wrap.children[0]!.classList.contains("top-bar")).toBe(true);
+    expect(wrap.children[1]!.classList.contains("top-panel")).toBe(true);
+  });
+
+  it("styles.css：.top-panel 是 absolute、z-index 60；.top-wrap 是 relative 且沒有 z-index", async () => {
+    const text = await css();
+    const panel = ruleOf(text, ".top-panel");
+    expect(panel).toMatch(/position:\s*absolute/);
+    expect(panel).toMatch(/top:\s*100%/);
+    expect(panel).toMatch(/right:\s*0/);
+    expect(z(panel)).toBe(60);
+    expect(panel).toContain("min(420px, calc(100vw - 24px))");
+    expect(panel).toContain("max-height: calc(100vh - 120px)");
+    expect(panel).toMatch(/overflow:\s*auto/);
+    const wrap = ruleOf(text, ".top-wrap");
+    expect(wrap).toMatch(/position:\s*relative/);
+    expect(wrap).not.toContain("z-index");
+  });
+
+  it("同一時間只有一個面板；開著時重畫，表單打的字還在；點外面不收起", async () => {
+    stubFetch();
+    const host = await render();
+    await act(async () => btn(host, "新任務")[0]!.click());
+    await act(async () => btn(host, "派工")[0]!.click());
+    expect(host.querySelectorAll(".top-panel")).toHaveLength(1);
+    await act(async () => btn(host, "新任務")[0]!.click());
+    const title = host.querySelector<HTMLInputElement>(".new-task input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, "打到一半");
+      title.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      document.body.click();
+    });
+    expect(host.querySelector(".new-task")).not.toBeNull();
+    expect(host.querySelector<HTMLInputElement>(".new-task input")!.value).toBe("打到一半");
+    expect(host.querySelectorAll(".top-panel")).toHaveLength(1);
+  });
+
+  it("已經浮著的下拉不動：.repo-popover 100、.theme-menu-list 300，都是 absolute，高過 .top-panel", async () => {
+    const text = await css();
+    const pop = ruleOf(text, ".repo-popover");
+    const menu = ruleOf(text, ".theme-menu-list");
+    expect(pop).toMatch(/position:\s*absolute/);
+    expect(menu).toMatch(/position:\s*absolute/);
+    expect(z(pop)).toBe(100);
+    expect(z(menu)).toBe(300);
+    const panelZ = z(ruleOf(text, ".top-panel"));
+    expect(z(pop)).toBeGreaterThan(panelZ);
+    expect(z(menu)).toBeGreaterThan(panelZ);
+    // .gate-tip 若已有 z-index（第 2 塊），也要比兩個下拉低。
+    const tipZ = z(ruleOf(text, ".gate-tip"));
+    if (!Number.isNaN(tipZ)) {
+      expect(z(pop)).toBeGreaterThan(tipZ);
+      expect(z(menu)).toBeGreaterThan(tipZ);
+    }
+  });
+});
+
 describe("2.3 面板：新任務與派工結果", () => {
   it("新任務與派工在整個畫面各只出現一次，而且都在頂端那一條", async () => {
     stubFetch();
