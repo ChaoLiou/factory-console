@@ -8,7 +8,7 @@ import { GATES, GATE_LABEL, approvableGate, gateRequest, gateStates, isDocStale,
 
 const BACK = (
   <a className="m-back" href="#/m">
-    回等你決定
+    回待決定
   </a>
 );
 
@@ -97,7 +97,7 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
         <div data-testid="steps" className="m-steps">
           {GATES.map((g) => (
             <p key={g} data-gate={g} aria-current={g === gate ? "step" : undefined}>
-              {GATE_LABEL[g]}：{states[g].approved ? "已核准" : states[g].generated ? "等核准" : "還沒寫"}
+              {GATE_LABEL[g]}：{states[g].approved ? "已核准" : states[g].generated ? "待核准" : "還沒寫"}
               {g === gate ? "（這一道）" : ""}
             </p>
           ))}
