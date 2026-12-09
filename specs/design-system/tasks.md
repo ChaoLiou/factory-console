@@ -2,8 +2,8 @@
 
 三塊都是文件與測試，沒有畫面。每一塊的驗證都是「沒有可操作的畫面」，證據指向測試。
 
-- [ ] 1. 規範文件
-- [ ] 1.1 寫 `docs/design-system.md`
+- [x] 1. 規範文件
+- [x] 1.1 寫 `docs/design-system.md`
   - 開頭寫明基底是 IBM Carbon、授權是 Apache-2.0，並說明是改寫
   - 寫「優先順序」一節：與 `docs/design/ui-remap/`、`specs/console/design.md` 衝突以本規範為準；與 `SPEC.md` 的不變量衝突，本規範讓步
   - 寫七個文字角色的表，Mantine 寫法照 requirements 的角色對照表
