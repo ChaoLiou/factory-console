@@ -1,0 +1,315 @@
+import { describe, expect, it } from "vitest";
+import { loadConfig, runOnce } from "./run.mjs";
+
+const ROOT = "/r";
+const config = {
+  root: ROOT,
+  repo: `${ROOT}/repo`,
+  service: "factory-console",
+  healthUrl: "http://127.0.0.1:4870/api/health",
+  healthTries: 30,
+};
+const LEAK = "LEAK-9f3a/secret/path";
+
+// 記憶體裡的假世界：檔案、目錄、符號連結。
+function makeWorld({ current = "aaa", main = "bbb", changed = ["src/app.ts"], files = {}, dirs = [] } = {}) {
+  const w = {
+    files: new Map(Object.entries(files)),
+    dirs: new Set([ROOT, `${ROOT}/releases`, `${ROOT}/state`, ...dirs]),
+    links: new Map(),
+    calls: [],
+    logs: [],
+    fail: {},
+    health: () => true,
+    main,
+    changed,
+    ops: 0,
+    throwAt: -1,
+  };
+  if (current) {
+    w.dirs.add(`${ROOT}/releases/${current}`);
+    w.dirs.add(`${ROOT}/releases/${current}/node_modules`);
+    w.links.set(`${ROOT}/current`, `${ROOT}/releases/${current}`);
+  }
+  return w;
+}
+
+function descendants(w, p) {
+  return [...w.dirs].filter((d) => d === p || d.startsWith(`${p}/`));
+}
+
+function makeDeps(w) {
+  // 每一次依賴呼叫算一次操作；throwAt 指到的那一次丟例外。
+  const op = (name, fn) => async (...args) => {
+    w.ops += 1;
+    w.calls.push(name);
+    if (w.ops === w.throwAt) throw new Error(`boom ${LEAK}`);
+    if (w.fail[name]) throw new Error(`${name} failed: ${LEAK}`);
+    return fn(...args);
+  };
+  return {
+    fs: {
+      read: op("fs.read", (p) => w.files.get(p) ?? null),
+      write: op("fs.write", (p, s) => void w.files.set(p, s)),
+      readlink: op("fs.readlink", (p) => w.links.get(p) ?? null),
+      list: op("fs.list", (p) =>
+        [...w.dirs].filter((d) => d.startsWith(`${p}/`) && !d.slice(p.length + 1).includes("/")).map((d) => d.slice(p.length + 1)),
+      ),
+      remove: op("fs.remove", (p) => {
+        for (const d of descendants(w, p)) w.dirs.delete(d);
+        w.files.delete(p);
+        w.links.delete(p);
+      }),
+      rename: op("fs.rename", (a, b) => {
+        if (w.links.has(a)) {
+          w.links.set(b, w.links.get(a));
+          w.links.delete(a);
+          return;
+        }
+        for (const d of descendants(w, a)) {
+          w.dirs.delete(d);
+          w.dirs.add(b + d.slice(a.length));
+        }
+      }),
+      symlink: op("fs.symlink", (target, p) => void w.links.set(p, target)),
+      copyDir: op("fs.copyDir", (a, b) => void w.dirs.add(b)),
+    },
+    git: {
+      fetch: op("git.fetch", () => {}),
+      revParse: op("git.revParse", () => w.main),
+      diffNames: op("git.diffNames", () => w.changed),
+      worktreeAdd: op("git.worktreeAdd", (dir) => void w.dirs.add(dir)),
+      worktreeRemove: op("git.worktreeRemove", (dir) => {
+        for (const d of descendants(w, dir)) w.dirs.delete(d);
+      }),
+      worktreePrune: op("git.worktreePrune", () => {}),
+    },
+    npm: {
+      ci: op("npm.ci", (dir) => void w.dirs.add(`${dir}/node_modules`)),
+      build: op("npm.build", () => {}),
+    },
+    systemctl: { restart: op("systemctl.restart", () => {}) },
+    health: op("health", () => w.health()),
+    sleep: async () => {
+      w.calls.push("sleep");
+    },
+    now: () => new Date("2026-12-09T01:02:03.000Z"),
+    log: (line) => void w.logs.push(line),
+  };
+}
+
+async function run(w) {
+  return runOnce({ config, deps: makeDeps(w) });
+}
+
+const currentDir = (w) => w.links.get(`${ROOT}/current`);
+const releases = (w) =>
+  [...w.dirs].filter((d) => d.startsWith(`${ROOT}/releases/`) && !d.slice(`${ROOT}/releases/`.length).includes("/"));
+const parse = (line) => {
+  const [at, step, kind, ...rest] = line.split(" ");
+  return { at, step, kind, rest };
+};
+
+describe("成功的一輪", () => {
+  it("current 指向新目錄、last-seen 是 main、只留 current 與 previous", async () => {
+    const w = makeWorld({ dirs: [`${ROOT}/releases/old1`, `${ROOT}/releases/old2`] });
+    await run(w);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+    expect(w.files.get(`${ROOT}/state/last-seen`)).toBe("bbb");
+    expect(w.files.get(`${ROOT}/state/previous`)).toBe(`${ROOT}/releases/aaa`);
+    expect(releases(w).sort()).toEqual([`${ROOT}/releases/aaa`, `${ROOT}/releases/bbb`]);
+    expect(w.calls.filter((c) => c === "systemctl.restart")).toHaveLength(1);
+    expect(w.logs).toEqual([]);
+  });
+
+  it("lockfile 沒變：複製 node_modules，不跑 npm ci", async () => {
+    const w = makeWorld();
+    await run(w);
+    expect(w.calls).toContain("fs.copyDir");
+    expect(w.calls).not.toContain("npm.ci");
+    expect(w.calls).toContain("npm.build");
+  });
+
+  it("lockfile 有變：在 build 之前跑 npm ci", async () => {
+    const w = makeWorld({ changed: ["package-lock.json", "src/a.ts"] });
+    await run(w);
+    expect(w.calls).not.toContain("fs.copyDir");
+    expect(w.calls.indexOf("npm.ci")).toBeLessThan(w.calls.indexOf("npm.build"));
+  });
+});
+
+describe("不更新", () => {
+  it("main 等於 running：不建置不重啟", async () => {
+    const w = makeWorld({ main: "aaa" });
+    await run(w);
+    expect(w.calls).not.toContain("git.worktreeAdd");
+    expect(w.calls).not.toContain("systemctl.restart");
+  });
+
+  it("last-failed 等於 main：不建置", async () => {
+    const w = makeWorld({ files: { [`${ROOT}/state/last-failed`]: "bbb" } });
+    await run(w);
+    expect(w.calls).not.toContain("git.worktreeAdd");
+    expect(w.calls).not.toContain("npm.build");
+    expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+  });
+
+  it("只動 specs／docs：只記下 last-seen，不建置不重啟", async () => {
+    const w = makeWorld({ changed: ["specs/x/design.md", "docs/a.md"] });
+    await run(w);
+    expect(w.files.get(`${ROOT}/state/last-seen`)).toBe("bbb");
+    expect(w.calls).not.toContain("git.worktreeAdd");
+    expect(w.calls).not.toContain("systemctl.restart");
+  });
+
+  it("current 不存在：不更新，紀錄 swap-failed", async () => {
+    const w = makeWorld({ current: null });
+    await run(w);
+    expect(w.calls).not.toContain("git.worktreeAdd");
+    expect(w.calls).not.toContain("systemctl.restart");
+    expect(w.logs.map((l) => parse(l).kind)).toEqual(["swap-failed"]);
+    expect(w.logs.map((l) => parse(l).step)).toEqual(["swap"]);
+  });
+});
+
+describe("建置前失敗：current 不動、不重啟", () => {
+  const cases = [
+    { name: "fetch", fail: "git.fetch", step: "fetch", kind: "fetch-failed", writesFailed: false },
+    { name: "checkout", fail: "git.worktreeAdd", step: "checkout", kind: "checkout-failed", writesFailed: true },
+    { name: "install", fail: "fs.copyDir", step: "install", kind: "install-failed", writesFailed: true },
+    { name: "install（npm ci）", fail: "npm.ci", step: "install", kind: "install-failed", writesFailed: true, changed: ["package-lock.json"] },
+    { name: "build", fail: "npm.build", step: "build", kind: "build-failed", writesFailed: true },
+  ];
+  for (const c of cases) {
+    it(c.name, async () => {
+      const w = makeWorld(c.changed ? { changed: c.changed } : {});
+      w.fail[c.fail] = true;
+      await run(w);
+      expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+      expect(w.calls).not.toContain("systemctl.restart");
+      expect(w.files.get(`${ROOT}/state/last-failed`)).toBe(c.writesFailed ? "bbb" : undefined);
+      expect(w.logs.map((l) => [parse(l).step, parse(l).kind])).toEqual([[c.step, c.kind]]);
+      expect(releases(w)).toEqual([`${ROOT}/releases/aaa`]);
+    });
+  }
+});
+
+describe("換上去之後沒起來", () => {
+  it("健康檢查逾時：current 指回舊目錄，紀錄 rolled-back", async () => {
+    const w = makeWorld();
+    w.health = () => false;
+    await run(w);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+    expect(w.files.get(`${ROOT}/state/last-failed`)).toBe("bbb");
+    expect(w.calls.filter((c) => c === "systemctl.restart")).toHaveLength(2);
+    expect(w.calls.filter((c) => c === "health")).toHaveLength(config.healthTries);
+    expect(w.logs.map((l) => parse(l).kind)).toEqual(["health-failed", "rolled-back"]);
+    expect(w.logs.map((l) => parse(l).step)).toEqual(["health", "rollback"]);
+  });
+
+  it("第一次重啟失敗：換回舊版並紀錄", async () => {
+    const w = makeWorld();
+    let n = 0;
+    const deps = makeDeps(w);
+    const restart = deps.systemctl.restart;
+    deps.systemctl.restart = async () => {
+      n += 1;
+      if (n === 1) throw new Error(LEAK);
+      return restart();
+    };
+    await runOnce({ config, deps });
+    expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+    expect(w.logs.map((l) => parse(l).kind)).toEqual(["restart-failed", "rolled-back"]);
+  });
+
+  it("換回也失敗：紀錄 rollback-failed 並停下來，不再試", async () => {
+    const w = makeWorld();
+    w.health = () => false;
+    const deps = makeDeps(w);
+    const restart = deps.systemctl.restart;
+    let n = 0;
+    deps.systemctl.restart = async () => {
+      n += 1;
+      if (n === 2) throw new Error(LEAK);
+      return restart();
+    };
+    await runOnce({ config, deps });
+    expect(n).toBe(2);
+    expect(w.logs.map((l) => parse(l).kind)).toEqual(["health-failed", "rollback-failed"]);
+    expect(w.logs.map((l) => parse(l).kind)).not.toContain("rolled-back");
+  });
+});
+
+describe("打斷", () => {
+  it("每一步之間丟例外，current 永遠指向存在的目錄", async () => {
+    const total = (() => {
+      const w = makeWorld();
+      return run(w).then(() => w.ops);
+    })();
+    const n = await total;
+    expect(n).toBeGreaterThan(10);
+    for (let i = 1; i <= n; i += 1) {
+      const w = makeWorld();
+      w.throwAt = i;
+      try {
+        await run(w);
+      } catch {
+        // 被打斷，允許丟出來
+      }
+      const target = currentDir(w);
+      expect(target, `第 ${i} 次操作丟例外`).toBeDefined();
+      expect(w.dirs.has(target), `第 ${i} 次操作丟例外，${target} 不存在`).toBe(true);
+    }
+  });
+
+  it("殘留的 .tmp 下一輪第 0 步清掉", async () => {
+    const w = makeWorld({ main: "aaa", dirs: [`${ROOT}/releases/zzz.tmp`, `${ROOT}/releases/yyy.tmp/node_modules`] });
+    await run(w);
+    expect(releases(w).filter((d) => d.endsWith(".tmp"))).toEqual([]);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+  });
+});
+
+describe("紀錄格式", () => {
+  it("每一行恰好三個欄位 at、step、kind，且 at 是 ISO 時間", async () => {
+    const w = makeWorld();
+    w.fail["npm.build"] = true;
+    await run(w);
+    expect(w.logs).toHaveLength(1);
+    const line = w.logs[0];
+    expect(line.split(" ")).toHaveLength(3);
+    expect(parse(line).at).toBe("2026-12-09T01:02:03.000Z");
+  });
+
+  it("子程序輸出與例外訊息不進紀錄", async () => {
+    for (const fail of ["git.fetch", "git.worktreeAdd", "fs.copyDir", "npm.build", "systemctl.restart"]) {
+      const w = makeWorld();
+      w.fail[fail] = true;
+      await run(w);
+      expect(w.logs.length).toBeGreaterThan(0);
+      expect(w.logs.join("\n")).not.toContain("LEAK");
+      expect(w.logs.join("\n")).not.toContain("secret");
+      for (const l of w.logs) expect(l.split(" ")).toHaveLength(3);
+    }
+  });
+});
+
+describe("設定", () => {
+  it("沒設環境變數用預設，並回報用了預設", () => {
+    const { config: c, usedDefaults } = loadConfig({}, "/home/u");
+    expect(c.root).toBe("/home/u/.local/share/factory-console");
+    expect(c.repo).toBe("/home/u/.local/share/factory-console/repo");
+    expect(c.service).toBe("factory-console");
+    expect(c.healthUrl).toBe("http://127.0.0.1:4870/api/health");
+    expect(usedDefaults.length).toBe(4);
+  });
+
+  it("有設就用設的", () => {
+    const { config: c, usedDefaults } = loadConfig(
+      { AUTO_UPDATE_ROOT: "/x", AUTO_UPDATE_REPO: "/y", AUTO_UPDATE_SERVICE: "svc", AUTO_UPDATE_HEALTH_URL: "http://h" },
+      "/home/u",
+    );
+    expect(c).toMatchObject({ root: "/x", repo: "/y", service: "svc", healthUrl: "http://h" });
+    expect(usedDefaults).toEqual([]);
+  });
+});
