@@ -20,6 +20,7 @@ const GATES = ["requirements", "design", "tasks"] as const;
 interface SpecJson {
   issue?: unknown;
   phase?: unknown;
+  preapproved?: unknown;
   updated_at?: unknown;
   approvals?: Record<string, { generated?: unknown; approved?: unknown } | undefined>;
 }
@@ -93,6 +94,29 @@ function sinceOf(i: PlaceInput, box: Box, label: string | undefined, state: Task
 
 const GATE_BOXES: Box[] = ["規格關卡", "審查關卡", "驗證關卡", "畫面稿"];
 
+// 以下三個常數與 specReadsCode 對照 .factory/dispatch.py 的 WAIT_FOR_BLOCKERS 與 spec_reads_code。
+// src/shared/waiting-on.dispatch.test.ts 會讀 dispatch.py 比對，改一邊要改另一邊。
+export const WAIT_FOR_BLOCKERS = ["fac-implement", "fac-spec"] as const;
+export const SPEC_NO_READ_PHASES = ["implementing", "done"] as const;
+export const SPEC_PREAPPROVED_PHASES = ["", "initialized"] as const;
+
+// 規格站這一次會不會寫到 design。照 spec_reads_code。
+export function specReadsCode(spec: { phase?: unknown; preapproved?: unknown } | undefined): boolean {
+  if (!spec) return false;
+  const phase = typeof spec.phase === "string" ? spec.phase : "";
+  if ((SPEC_NO_READ_PHASES as readonly string[]).includes(phase)) return false;
+  if ((SPEC_PREAPPROVED_PHASES as readonly string[]).includes(phase)) return Boolean(spec.preapproved);
+  return true;
+}
+
+// 這一站派工會不會因擋住者而不派。只看實作與規格站，閘門與其他框一律假。
+function blockerStation(i: PlaceInput, box: Box, label: string | undefined, spec: SpecJson | undefined): boolean {
+  if (box !== "實作" && box !== "規格") return false;
+  const skill = label === undefined ? undefined : i.table.entries[label]?.[0];
+  if (!skill || !(WAIT_FOR_BLOCKERS as readonly string[]).includes(skill)) return false;
+  return skill !== "fac-spec" || specReadsCode(spec);
+}
+
 // design B1：任務在圖上的位置。關掉的任務是 null。
 export function derivePlace(i: PlaceInput): Place | null {
   if (i.task.state !== "open") return null;
@@ -107,7 +131,13 @@ export function derivePlace(i: PlaceInput): Place | null {
   else if (i.line.waiting.length > 0 || GATE_BOXES.includes(box)) state = "waiting";
   else state = "queued";
 
-  return { box, state, since: sinceOf(i, box, label, state, spec), stopped_from: stoppedFrom(i, box) };
+  return {
+    box,
+    state,
+    since: sinceOf(i, box, label, state, spec),
+    blocker_station: blockerStation(i, box, label, spec),
+    stopped_from: stoppedFrom(i, box),
+  };
 }
 
 // design 6.2：待裁決的來源。只回固定站名或「來源不明」，不引用標題、內文、留言。

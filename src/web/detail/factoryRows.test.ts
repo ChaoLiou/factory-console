@@ -33,7 +33,7 @@ function withLabel(label: string | null, current: Task["line"]["current"], state
     ...base,
     status_labels: label === null ? [] : [label],
     line: { ...base.line, current },
-    place: { box: "實作", state, since: null, stopped_from: null },
+    place: { box: "實作", state, since: null, blocker_station: true, stopped_from: null },
   };
 }
 const byKey = (rows: FactoryRow[], key: string): FactoryRow => rows.find((r) => r.key === key)!;

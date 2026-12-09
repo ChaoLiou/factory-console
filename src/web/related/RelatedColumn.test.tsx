@@ -22,7 +22,7 @@ const task = (number: number, o: Partial<Task> = {}): Task =>
     pulls: [],
     ...o,
   }) as unknown as Task;
-const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o });
+const rel = (o: Partial<Relations>): Relations => ({ status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o });
 const ev = (label: string, action: "labeled" | "unlabeled", at: string, actor = "factory"): LabelEvent => ({ label, action, at, actor });
 
 const REPO = "owner/repo";

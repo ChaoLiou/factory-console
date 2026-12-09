@@ -13,6 +13,7 @@ const rel = (o: Partial<Relations>): RelationView => ({
   parent: null,
   children: [],
   blocked_by: [],
+  blocked_by_unlisted: [],
   blocks: [],
   mentioned_by: [],
   ...o,
@@ -138,7 +139,7 @@ describe("graph：讀不到", () => {
     const tasks = [task(1), task(2), task(3)];
     const g = graph(tasks, {
       1: rel({}),
-      2: { status: "unreadable", parent: null, children: [], blocked_by: [1], blocks: [], mentioned_by: [] },
+      2: { status: "unreadable", parent: null, children: [], blocked_by: [1], blocked_by_unlisted: [], blocks: [], mentioned_by: [] },
       3: rel({ blocked_by: [2] }),
     });
     // 2 自己的 blocked_by 不採信，所以沒有 1→2。3 讀得到，所以 2→3 畫。
@@ -149,7 +150,7 @@ describe("graph：讀不到", () => {
   });
 
   it("讀取中與沒有憑證也不採信", () => {
-    const g = graph([task(1), task(2)], { 1: { status: "loading" }, 2: { status: "no-credential", parent: null, children: [], blocked_by: [1], blocks: [], mentioned_by: [] } });
+    const g = graph([task(1), task(2)], { 1: { status: "loading" }, 2: { status: "no-credential", parent: null, children: [], blocked_by: [1], blocked_by_unlisted: [], blocks: [], mentioned_by: [] } });
     expect(g.boxes).toEqual([]);
   });
 });

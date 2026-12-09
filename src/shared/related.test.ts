@@ -4,7 +4,7 @@ import { historyOf, relatedCards, type RelatedState } from "./related.ts";
 
 const task = (number: number, label_events: LabelEvent[] = []): Task => ({ number, label_events }) as Task;
 const rel = (o: Partial<Relations> = {}): Relations => ({
-  status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o,
+  status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o,
 });
 const self = task(10);
 const cardsOf = (s: RelatedState) => {

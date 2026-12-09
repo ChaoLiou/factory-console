@@ -47,7 +47,7 @@ function feature(over: Partial<SpecFeature> = {}, approvals?: Record<string, { g
 }
 
 const task = { number: 7, title: "很長的標題" + "字".repeat(100) } as unknown as Task;
-const relOk: Relations = { status: "ok", parent: 3, children: [8], blocked_by: [4], blocks: [9], mentioned_by: [] };
+const relOk: Relations = { status: "ok", parent: 3, children: [8], blocked_by: [4], blocked_by_unlisted: [], blocks: [9], mentioned_by: [] };
 const stateOf = (r: Relations | null): RelationsState =>
   r === null ? { phase: "loading" } : r.status === "no-credential" ? { phase: "loaded", status: "no-credential", relations: {} } : { phase: "loaded", status: "ok", relations: { 7: r } };
 
@@ -136,7 +136,7 @@ describe("手機規格關卡", () => {
     expect(host.textContent).toContain("沒有憑證");
     expect(host.querySelector("[data-testid='relation-list']")).toBeNull();
     document.body.innerHTML = "";
-    const h2 = await mount({ status: "unreadable", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], reason: "壞了" });
+    const h2 = await mount({ status: "unreadable", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], reason: "壞了" });
     expect(h2.textContent).toContain("讀不到");
     expect(h2.querySelector("[data-testid='relation-list']")).toBeNull();
   });

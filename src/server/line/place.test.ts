@@ -175,6 +175,40 @@ describe("跑中規則", () => {
   });
 });
 
+describe("blocker_station：派工會不會因擋住者而不派這一站", () => {
+  const spec = (phase: string, extra: object = {}) => [specFile(7, {}, { phase, ...extra })];
+
+  it("實作站為真", () => {
+    expect(place({ labels: ["fac-ready"] })?.blocker_station).toBe(true);
+  });
+
+  it("規格站：design 那一道起為真（phase 不在 spec_reads_code 的例外裡）", () => {
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("design-generated") })).toMatchObject({ box: "規格", blocker_station: true });
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("requirements-generated") })?.blocker_station).toBe(true);
+  });
+
+  it("規格站：requirements 還在寫（initialized 或空）為假，預先核准為真", () => {
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("initialized") })?.blocker_station).toBe(false);
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("") })?.blocker_station).toBe(false);
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("initialized", { preapproved: { quote: "q" } }) })?.blocker_station).toBe(true);
+  });
+
+  it("規格站：implementing 與 done 為假", () => {
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("implementing") })?.blocker_station).toBe(false);
+    expect(place({ labels: ["fac-needs-spec"], specs: spec("done") })?.blocker_station).toBe(false);
+  });
+
+  it("規格站：沒有 spec.json 為假", () => {
+    expect(place({ labels: ["fac-needs-spec"] })).toMatchObject({ box: "規格", blocker_station: false });
+  });
+
+  it("非實作、非規格的站為假", () => {
+    for (const labels of [["fac-triage"], ["fac-in-pr"], ["fac-review-clean"], ["fac-needs-decision"], []]) {
+      expect(place({ labels })?.blocker_station).toBe(false);
+    }
+  });
+});
+
 describe("stopped_from：待裁決的來源", () => {
   const decision = "fac-needs-decision";
   const from = (prev: string | null, extra: Case = {}) =>

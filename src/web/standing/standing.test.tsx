@@ -128,7 +128,7 @@ describe("WaitingList", () => {
 
   it("關聯那一行取自 Relations：筆數與擋住誰；讀不到或沒給寫「還沒有資料」", async () => {
     const rel = (o: Partial<Relations>): Relations => ({
-      status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o,
+      status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o,
     });
     const state: RelationsState = {
       phase: "loaded",
