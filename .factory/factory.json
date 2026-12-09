@@ -13,9 +13,11 @@
         "fac-spec",
         "fac-implement",
         "fac-review",
-        "fac-verify"
+        "fac-verify",
+        "fac-ship",
+        "fac-monitor"
       ],
-      "note": "列在 skills 的站跑在 container 裡，其他照舊在本機。base_image 是 docs/tech-spec.md 的 Node 版本。CI 的合併前檢查也跑在這個映像裡。映像裡有驗證站要的瀏覽器（browser.version 那一版的 Playwright 與 Chromium），所以 fac-verify 也列進來。CI 上的驗證 job 還沒蓋好之前，驗證站就跑在這個一次性 container 裡。",
+      "note": "列在 skills 的站跑在 container 裡。base_image 是 docs/tech-spec.md 的 Node 版本。CI 的合併前檢查也跑在這個映像裡。映像裡有驗證站要的瀏覽器（browser.version 那一版的 Playwright 與 Chromium），所以 fac-verify 也列進來。CI 上的驗證 job 還沒蓋好之前，驗證站就跑在這個一次性 container 裡。",
       "base_image": "node:26-slim"
     }
   },
