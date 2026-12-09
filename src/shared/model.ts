@@ -35,6 +35,8 @@ export interface Place {
   state: TaskState;
   // 開始在這個狀態的時間。找不到就是 null。
   since: string | null;
+  // 待裁決的來源：固定站名或「來源不明」。只有 box 是待裁決才不是 null。
+  stopped_from: Station | "來源不明" | null;
 }
 
 export interface GlossaryEntry {
