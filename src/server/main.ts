@@ -158,7 +158,7 @@ export function buildReader(o: {
 async function main(): Promise<void> {
   // 控制台的根目錄：src/server 或 dist/server 往上兩層。
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-  const config = loadConfig({ root, env: process.env, raw: readConfigFile(root) });
+  const config = loadConfig({ root, env: process.env, raw: readConfigFile(root, process.env) });
   initCredential(config.source);
 
   const [owner, name] = config.repo.split("/") as [string, string];

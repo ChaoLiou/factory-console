@@ -1,0 +1,27 @@
+# 實作任務 — release-local-path
+
+- [x] 1. 設定與路徑解析
+- [x] 1.1 設定檔路徑解析
+  - 在 `src/server/config.ts` 新增設定檔路徑解析，順序：環境變數 `CONSOLE_CONFIG`、`<root>/console.config.json`、`<root>` 上一層、當上一層目錄名是 `releases` 時再上一層。
+  - `CONSOLE_CONFIG` 設成空字串當沒設。有設而檔案不存在，丟錯並寫出那個路徑，不往下找。
+  - `src/server/main.ts` 的 `readConfigFile` 改成帶環境變數的新版。
+  - 可觀察完成狀態：`config.test.ts` 有案例顯示 `CONSOLE_CONFIG` 優先於其他位置；沒環境變數時四個候選照順序取第一個存在的；`CONSOLE_CONFIG` 指到不存在的檔案時錯誤訊息含該路徑；同一份設定放在 `<根目錄>`，從 `<根目錄>/releases/<A>` 與 `<根目錄>/releases/<B>` 兩個 release 目錄各讀一次，值相同；四個候選都沒有時回傳沒有設定檔，與現在的 `{}` 一致。
+  - _Requirements: 1.1, 1.2, 1.3, 1.4_
+  - _Boundary: 設定與路徑解析_
+- [x] 1.2 release 目錄判斷與啟動失敗
+  - 在 `config.ts` 新增 release 目錄判斷：路徑含 `releases` 這一段，或等於 `current` 連結的目標。
+  - `loadConfig` 在設定沒有 `local_path` 而且 `source` 是 github 時套用它；是 release 目錄就丟錯。找不到 manifest 而 `root` 本身是 release 目錄，一樣丟錯；`root` 不是就維持退回 `root`。
+  - 錯誤訊息寫出找到的目錄，與「在 `console.config.json` 設 `local_path`，或用 `CONSOLE_CONFIG` 指到設定檔」的提示，不含憑證與設定檔內容。
+  - `src/server/monitor-log/cli.ts` 自己那一份 `local_path` 解析改呼叫同一個函式。
+  - 可觀察完成狀態：`config.test.ts` 有案例顯示：沒 `local_path`、找到的目錄在 `releases/` 底下，丟錯且訊息含該目錄與提示；`current` 連結的目標一樣丟錯；有 `local_path` 指到 release 目錄，照用不丟錯；repo 工作目錄不丟錯，結果是那個 repo 的根目錄；`source` 是 seed 時不丟錯；`monitor-log/cli.ts` 不再有自己拼 `local_path` 的程式，`grep` 該檔找不到 `findFactoryRoot` 的直接呼叫。
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: 設定與路徑解析_
+- [ ] 2. 遷移文件
+- [ ] 2.1 `deploy/README.md` 的遷移步驟與安裝後檢查
+  - 第一次遷移多一步：把 `console.config.json` 放到 `<根目錄>/console.config.json` 的指令；服務檔可選地加 `Environment=CONSOLE_CONFIG=<根目錄>/console.config.json`。
+  - 安裝後檢查多一項：確認控制台讀的 `local_path` 是工廠的本機路徑，不是 release 目錄。
+  - 新增一個讀 `deploy/README.md` 做斷言的測試，先例是 `design-system.test.ts`。
+  - 可觀察完成狀態：測試通過，而且斷言三件事：README 含把 `console.config.json` 放到 `<根目錄>/console.config.json` 的指令；README 的安裝後檢查含 `local_path` 的那一項；README 不含憑證樣式。README 沒有那一步時測試是紅的。
+  - 驗證：沒有可操作的畫面。證據指向測試。
+  - _Requirements: 3.1, 3.2, 3.3_
+  - _Boundary: 遷移文件_
