@@ -79,8 +79,8 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 
 | | |
 |---|---|
-| 生產部署 | 廠主的筆電。沒有部署平台，合併就是上線 |
-| 怎麼觸發 | 廠主自己 `npm run build && npm start` |
+| 生產部署 | 廠主筆電上的 systemd user 服務 `factory-console`。沒有部署平台 |
+| 怎麼觸發 | timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責 |
 
 換的時候守一條：**生產的密鑰由生產部署那一邊注入，工人讀不到。**
 
@@ -149,6 +149,8 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `src/web/` | 前端，React + Vite，輸出到 `dist/web` |
 | `seed/` | 初始資料。合成的，不從真實任務複製 |
 | `scripts/` | 檢查腳本：`check-secrets`、`check-node`、`check-lockfile`、`seed-verify` |
+| `scripts/auto-update/` | 自動更新：`decide.mjs` 判斷、`run.mjs` 更新程序 |
+| `deploy/` | systemd user 的服務與 timer 範本，以及安裝說明 |
 | `specs/` | 功能規格 |
 | `dist/` | 建置輸出。不進版本控制 |
 
