@@ -5,4 +5,6 @@ Description=factory-console auto-update (one round)
 Type=oneshot
 # 根目錄用環境變數。要換位置，用 systemctl --user edit factory-console-update 覆寫這一行。
 Environment=AUTO_UPDATE_ROOT=%h/.local/share/factory-console
+# node 從固定連結找。連結由廠主用 ln -sfn 指向目前的 node 目錄，換版只重指連結。
+Environment=PATH=%h/.local/lib/factory-console-node:/usr/local/bin:/usr/bin:/bin
 ExecStart=/usr/bin/env node ${AUTO_UPDATE_ROOT}/current/scripts/auto-update/run.mjs

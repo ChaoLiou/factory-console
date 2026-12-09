@@ -29,6 +29,73 @@ describe("技術規格「部署」", () => {
   });
 });
 
+describe("update 範本的 PATH", () => {
+  const unit = readFileSync(
+    new URL("../../deploy/factory-console-update.service", import.meta.url),
+    "utf8",
+  );
+
+  it("有一行 Environment=PATH= 含固定連結目錄與系統目錄", () => {
+    const line = unit.split("\n").find((l) => l.startsWith("Environment=PATH="));
+    expect(line).toBeDefined();
+    expect(line).toContain("%h/.local/lib/factory-console-node");
+    expect(line).toContain("/usr/bin");
+    expect(line).toContain("/bin");
+  });
+
+  it("不含 .nvm，也不含版本號", () => {
+    expect(unit).not.toContain(".nvm");
+    expect(unit).not.toMatch(/\d+\.\d+\.\d+/);
+  });
+
+  it("ExecStart 不動", () => {
+    expect(unit).toContain(
+      "ExecStart=/usr/bin/env node ${AUTO_UPDATE_ROOT}/current/scripts/auto-update/run.mjs",
+    );
+  });
+});
+
+describe("deploy/README.md", () => {
+  const readme = readFileSync(new URL("../../deploy/README.md", import.meta.url), "utf8");
+
+  it("安裝步驟有 ln -sfn 指向固定連結", () => {
+    expect(readme).toContain("mkdir -p ~/.local/lib");
+    expect(readme).toContain(
+      'ln -sfn "$(dirname "$(command -v node)")" ~/.local/lib/factory-console-node',
+    );
+  });
+
+  it("有「node 換版之後」一節，不用 daemon-reload", () => {
+    const start = readme.indexOf("## node 換版之後");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rest = readme.slice(start + 3);
+    const next = rest.search(/\n## /);
+    const sec = next === -1 ? rest : rest.slice(0, next);
+    expect(sec).toContain("ln -sfn");
+    expect(sec).toContain("不用 `daemon-reload`");
+  });
+
+  it("安裝後檢查有第 3 項", () => {
+    const start = readme.indexOf("## 安裝後檢查");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const sec = readme.slice(start);
+    expect(sec).toMatch(/\n3\. /);
+    expect(sec).toContain("node: No such file");
+    expect(sec).toContain("npm: command not found");
+  });
+
+  it("寫明已安裝的範本要手動複製並 daemon-reload", () => {
+    expect(readme).toContain("已安裝");
+    expect(readme).toContain("~/.config/systemd/user/");
+  });
+
+  it("不含 token、secret、key=", () => {
+    expect(readme).not.toMatch(/token/i);
+    expect(readme).not.toMatch(/secret/i);
+    expect(readme).not.toContain("key=");
+  });
+});
+
 describe("技術規格「目錄結構」", () => {
   const dirs = section("目錄結構");
 
