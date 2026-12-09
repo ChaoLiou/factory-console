@@ -1,0 +1,43 @@
+# 實作任務 — pipeline-map-card-row
+
+- [ ] 1. 初始資料守衛
+- [ ] 1.1 `seed-verify.mjs` 守住三種情況，現有初始資料不夠就補
+  - 把 `IMPLEMENT_LIMIT` 從 6 提高到 12
+  - 加一條：至少一筆開著、有所在框的任務，標題超過 30 字
+  - 加一條：至少一框（不含不處理）開著的任務是 1 到 2 筆
+  - 現有 `seed/issues.json` 不夠才補，補的任務要帶合法的狀態標籤與標題，不碰別的欄位
+  - 可觀察完成狀態：`npm run seed:verify` 通過；把實作框的任務拿掉到 12 筆以下它就失敗，訊息寫出現在幾筆
+  - 驗證：沒有可操作的畫面，證據指向 `seed:verify` 與測試
+  - _Requirements: 6.1, 6.2, 6.3_
+  - _Boundary: 初始資料守衛_
+
+- [ ] 2. 卡片橫排
+- [ ] 2.1 每排張數的算法與量寬
+  - `layout.ts` 加 `CARD_MIN`（130）、`CARD_GAP`（5）、`cardsPerRow`；`Cell.cap` 改名 `rows`（各框 2，不處理 0）
+  - 新增 `useCardsPerRow.ts`，在 layout effect 裡用 ResizeObserver 量 `box-cards` 的內寬；沒量到回 1
+  - 可觀察完成狀態：`cardsPerRow(130)` 是 1、`cardsPerRow(265)` 是 2、`cardsPerRow(100)` 是 1、`cardsPerRow(0)` 是 1；`layout.test.ts` 通過；不處理的 `rows` 是 0，其餘是 2
+  - _Requirements: 1.1, 1.3, 1.4_
+  - _Boundary: 卡片橫排_
+- [ ] 2.2 `BoxView` 畫橫排與「＋N 筆」
+  - 卡片放進 `box-cards` 容器；`shown` 是前 `perRow × rows` 張，`more` 是差額
+  - 順序沿用 `tasksInBox`
+  - 展開的框走同一段
+  - 可觀察完成狀態：測試 stub 內寬 265 時，一框 7 筆畫 4 張與「＋3 筆」；3 筆畫 3 張、沒有「＋N 筆」；內寬改成 400 後重算；不處理不畫卡片；按「＋N 筆」仍呼叫 `onPick`；順序斷言沿用既有的通過
+  - _Requirements: 1.1, 1.2, 1.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3_
+  - _Boundary: 卡片橫排_
+- [ ] 2.3 卡片 CSS：格線與標題一行
+  - `.box-cards` 用 `auto-fill` 與 `minmax(min(130px, 100%), 1fr)`，間距 5px
+  - `.mc-title` 改單行 `nowrap` 加 `ellipsis`，拿掉兩行 `line-clamp`
+  - 可觀察完成狀態：`mapLayoutStyles.test.ts` 斷言 `.box-cards` 含 `auto-fill`、`min(130px, 100%)`，間距與 `CARD_GAP` 相同、`130px` 與 `CARD_MIN` 相同；`.mc-title` 含 `nowrap`、`ellipsis`，不含 `line-clamp: 2`；既有寬度規則斷言不變
+  - 驗證站證據：不加參數開預覽，1440、1280、1024 各一張截圖與一段縮放視窗的錄影，錄到卡片橫排、每排張數隨寬度變、標題被截成「…」、實作框出現「＋N 筆」、一框在兩排以內沒有「＋N 筆」、沒有水平捲動，並錄到展開與縮回一框
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 6.4_
+  - _Boundary: 卡片橫排_
+
+- [ ] 3. 區塊說明
+- [ ] 3.1 `CONTEXT.md`「產線圖」的筆數說明
+  - 「名詞與筆數」第二條改成：框上的數字是那一框的筆數；卡片放滿兩排之後剩下的寫「＋N 筆」
+  - 不動「工廠運作」那一節，不新增名詞
+  - 可觀察完成狀態：開產線圖問號說明，文字含「放滿兩排」與「框上的數字是那一框的筆數」，不再含「框內放不下的寫」；有一條測試讀 `CONTEXT.md` 斷言這兩點
+  - 驗證：沒有要錄的畫面變化，證據指向測試
+  - _Requirements: 5.1_
+  - _Boundary: 區塊說明_
