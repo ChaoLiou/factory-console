@@ -193,7 +193,7 @@ describe("seed-verify", () => {
   });
 
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
-  const STATUS = /^fac-(?!kind-)/;
+  const STATUS = /^fac-(?!kind-|sev-)/;
   // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
   const ADDED_QUEUED = [163]; // 實作框，重讀後變跑中
   const ADDED_REVIEW = [166, 167, 168, 169]; // 審查關卡

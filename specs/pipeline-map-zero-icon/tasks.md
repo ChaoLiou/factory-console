@@ -1,7 +1,7 @@
 # 實作任務 — pipeline-map-zero-icon
 
-- [ ] 1. 零筆框的 icon
-- [ ] 1.1 兩個零筆分支畫 icon、不畫 0
+- [x] 1. 零筆框的 icon
+- [x] 1.1 兩個零筆分支畫 icon、不畫 0
   - `src/web/map/PipelineMap.tsx` 的 `BoxView`：`resting` 與 `tasks.length === 0` 兩個分支，框頭按鈕裡先放 `span.box-icon`（`aria-hidden="true"`，內容是 `<Icon of={BoxIcon[cell.box]} />`，與有任務的框同一段寫法），再放 `span.box-name`，拿掉 `span.box-count`。`aria-label`、`onPick`、`data-empty`、`data-resting`、不畫展開鈕都不動
   - `src/web/styles.css`：`.map-box[data-empty] .box-head` 直排置中、不換行；`.map-box[data-resting] .box-head` 橫排、icon 與框名不拆開。`.map-box[data-empty]` 的 `width: 40px` 與 `.map-grid[data-band-empty]` 的 `repeat(8, minmax(0, 1fr))` 不動
   - 更新 `Home.test.tsx` 與 `mapLayoutStyles.test.ts`：只動會因為零筆框少了 `0` 而紅的斷言，並加 icon 的斷言。有任務的框的既有斷言不放寬
