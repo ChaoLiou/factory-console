@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -7,6 +7,7 @@ const contract = JSON.parse(readFileSync(join(ROOT, ".factory", "contract.json")
   preview: { up_command: string };
   allowance: { kind: string; value: string; why: string }[];
   allowance_why: string;
+  design?: { system?: string };
 };
 
 describe(".factory/contract.json：讀取畫面", () => {
@@ -27,5 +28,12 @@ describe(".factory/contract.json：讀取畫面", () => {
     expect(contract.allowance.map((a) => a.value)).toContain(".bell-time");
     for (const a of contract.allowance) expect(a.why).not.toBe("");
     expect(contract.allowance_why).toContain("五項");
+  });
+});
+
+describe(".factory/contract.json：設計規範路徑", () => {
+  it("design.system 指向 docs/design-system.md，而且那個檔案存在", () => {
+    expect(contract.design?.system).toBe("docs/design-system.md");
+    expect(existsSync(join(ROOT, contract.design?.system ?? "__missing__"))).toBe(true);
   });
 });

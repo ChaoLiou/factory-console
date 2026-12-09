@@ -1,6 +1,7 @@
 {
   "contract_version": 1,
   "product_form": "web",
+  "design": { "system": "docs/design-system.md" },
   "preview": {
     "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
     "address": "http://127.0.0.1:4870",
