@@ -49,7 +49,7 @@ const pick = (box: Box): Task => {
 // 合成一筆放在某一框、某個狀態的任務。
 const placed = (base: Task, box: Box, state: TaskState, extra: Partial<Task> = {}): Task => ({
   ...base,
-  place: { box, state, since: base.place?.since ?? null },
+  place: { box, state, since: base.place?.since ?? null, stopped_from: null },
   ...extra,
 });
 // seed 裡有就用 seed 的；沒有（規格關卡、有開著 PR 的審查關卡）就用有開著 PR 的那一筆合成。

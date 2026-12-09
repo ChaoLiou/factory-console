@@ -17,6 +17,8 @@ interface SeedIssue extends IssueRef {
   relations?: Partial<RawRelations>;
   // 預覽用：getRelations 對這一筆丟例外，別筆不受影響。
   relations_fail?: boolean;
+  // 預覽用：listTasks 略過它，直到變化檔 reveal（見 poll/overlay.ts）。值是變化檔的名稱。
+  hidden_until?: string;
 }
 interface SeedPull extends PullInfo {
   diff: string;
@@ -79,14 +81,18 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
   const pause = (): Promise<void> => (delayMs > 0 ? new Promise((r) => setTimeout(r, delayMs)) : Promise.resolve());
   const issues = () => readJson<{ issues: SeedIssue[] }>(join(seedDir, "issues.json")).issues;
   const pulls = () => readJson<{ pulls: SeedPull[] }>(join(seedDir, "pulls.json")).pulls;
+  const toRef = ({ timeline: _t, relations: _r, relations_fail: _f, hidden_until: _h, ...issue }: SeedIssue): IssueRef => ({
+    ...issue,
+    updated_at: issue.updated_at ?? issue.created_at,
+  });
   const strip = ({ diff: _diff, ...pull }: SeedPull): PullInfo => pull;
 
   const source: ReadSource = {
     async listTasks() {
-      return issues().map(({ timeline: _t, relations: _r, relations_fail: _f, ...issue }) => ({
-        ...issue,
-        updated_at: issue.updated_at ?? issue.created_at,
-      }));
+      return issues().filter((i) => i.hidden_until === undefined).map(toRef);
+    },
+    async listHiddenTasks() {
+      return issues().filter((i) => i.hidden_until !== undefined).map(toRef);
     },
     async getRelations(number): Promise<RawRelations> {
       await pause();

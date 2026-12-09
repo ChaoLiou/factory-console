@@ -114,9 +114,13 @@ export function deriveLine(input: LineInput): Line {
 
   // 步驟 6：現在同時帶兩個以上狀態標籤就是異常。
   const nowLabels = task.labels.filter((l) => table.statusLabels.has(l));
+  // 多PR 只數未合併與已合併的 PR。任務已關掉就不判任何異常原因。
   const reasons: string[] = [];
-  if (nowLabels.length >= 2) reasons.push(`同時帶兩個以上的狀態標籤：${nowLabels.join("、")}`);
-  if (pulls.length >= 2) reasons.push(`對到 ${pulls.length} 個 PR：${pulls.map((p) => `#${p.number}`).join("、")}`);
+  if (task.state !== "closed") {
+    const counted = pulls.filter((p) => p.state === "open" || p.state === "merged");
+    if (nowLabels.length >= 2) reasons.push(`同時帶兩個以上的狀態標籤：${nowLabels.join("、")}`);
+    if (counted.length >= 2) reasons.push(`對到 ${counted.length} 個 PR：${counted.map((p) => `#${p.number}`).join("、")}`);
+  }
   const labelAnomaly = nowLabels.length >= 2;
 
   // 步驟 5：現在所在的站。

@@ -279,6 +279,88 @@ describe("異常", () => {
     // 現在的站只因標籤異常而留空，PR 異常不留空。
     expect(line.current).toBe("審查");
   });
+
+  const closedTask = { state: "closed" } as IssueRef;
+
+  it("已關掉、一個 merged 加一個 closed（#511 情形）：不異常，原因空，現在的站仍是上線", () => {
+    const line = deriveLine(
+      input({
+        labels: [],
+        timeline: [],
+        task: closedTask,
+        pulls: [pull({ number: 1, state: "merged" }), pull({ number: 2, state: "closed" })],
+      }),
+    );
+    expect(line.anomaly).toBe(false);
+    expect(line.anomaly_reasons).toEqual([]);
+    expect(line.current).toBe("上線");
+  });
+
+  it("開著、一個 open 加一個 closed：不判多PR", () => {
+    const line = deriveLine(
+      input({
+        labels: ["fac-in-pr"],
+        timeline: [lab("fac-in-pr", 0)],
+        pulls: [pull({ number: 1, state: "open" }), pull({ number: 2, state: "closed" })],
+      }),
+    );
+    expect(line.anomaly).toBe(false);
+    expect(line.anomaly_reasons).toEqual([]);
+  });
+
+  it("開著、一個 open 加一個 merged：判多PR，原因文字只列這兩個", () => {
+    const line = deriveLine(
+      input({
+        labels: ["fac-in-pr"],
+        timeline: [lab("fac-in-pr", 0)],
+        pulls: [pull({ number: 1, state: "open" }), pull({ number: 2, state: "merged" }), pull({ number: 3, state: "closed" })],
+      }),
+    );
+    expect(line.anomaly).toBe(true);
+    expect(line.anomaly_reasons).toEqual(["對到 2 個 PR：#1、#2"]);
+  });
+
+  it("開著、兩個 closed：不判多PR", () => {
+    const line = deriveLine(
+      input({
+        labels: ["fac-in-pr"],
+        timeline: [lab("fac-in-pr", 0)],
+        pulls: [pull({ number: 1, state: "closed" }), pull({ number: 2, state: "closed" })],
+      }),
+    );
+    expect(line.anomaly).toBe(false);
+  });
+
+  it("已關掉、同時帶兩個狀態標籤：不異常", () => {
+    const line = deriveLine(
+      input({ labels: ["fac-triage", "fac-ready"], timeline: [lab("fac-triage", 0), lab("fac-ready", 600)], task: closedTask }),
+    );
+    expect(line.anomaly).toBe(false);
+    expect(line.anomaly_reasons).toEqual([]);
+  });
+
+  it("已關掉、狀態標籤不在派工表：不異常", () => {
+    const t2 = { ...table, nodeOf: (l: string) => (l === "fac-weird" ? ({ kind: "stop", label: l, in_table: false } as const) : table.nodeOf(l)), statusLabels: new Set([...table.statusLabels, "fac-weird"]) };
+    const line = deriveLine({
+      ...input({ labels: ["fac-weird"], timeline: [...move(null, "fac-triage", 0), ...move("fac-triage", "fac-weird", 60)], task: closedTask }),
+      table: t2,
+    });
+    expect(line.anomaly).toBe(false);
+    expect(line.anomaly_reasons).toEqual([]);
+  });
+
+  it("開著、同時帶兩個狀態標籤：照舊異常", () => {
+    const line = deriveLine(
+      input({ labels: ["fac-triage", "fac-ready"], timeline: [lab("fac-triage", 0), lab("fac-ready", 600)] }),
+    );
+    expect(line.anomaly).toBe(true);
+    expect(line.anomaly_reasons).toHaveLength(1);
+  });
+
+  it("沒有 PR：不判多PR", () => {
+    const line = deriveLine(input({ labels: ["fac-in-pr"], timeline: [lab("fac-in-pr", 0)], pulls: [] }));
+    expect(line.anomaly).toBe(false);
+  });
 });
 
 describe("現在的站", () => {

@@ -1,4 +1,4 @@
-import type { Box, DispatchRecord, Line, Place, TaskState } from "../../shared/model.ts";
+import type { Box, DispatchRecord, Line, Place, Station, TaskState } from "../../shared/model.ts";
 import { composeSignature, type DispatchOutcome } from "../local/dispatch-outcome.ts";
 import type { IssueRef, SpecFile, TimelineEvent } from "../source/types.ts";
 import type { DispatchTable } from "./table.ts";
@@ -107,5 +107,17 @@ export function derivePlace(i: PlaceInput): Place | null {
   else if (i.line.waiting.length > 0 || GATE_BOXES.includes(box)) state = "waiting";
   else state = "queued";
 
-  return { box, state, since: sinceOf(i, box, label, state, spec) };
+  return { box, state, since: sinceOf(i, box, label, state, spec), stopped_from: stoppedFrom(i, box) };
+}
+
+// design 6.2：待裁決的來源。只回固定站名或「來源不明」，不引用標題、內文、留言。
+function stoppedFrom(i: PlaceInput, box: Box): Station | "來源不明" | null {
+  if (box !== "待裁決") return null;
+  // 上線站走過要排在前面：上線站停下時，上一個標籤是 fac-evidence 或 fac-review-clean，會被誤認成驗證或審查。
+  if (i.line.stations.some((s) => s.station === "上線" && s.visited)) return "上線";
+  const prev = i.line.previous_state;
+  if (prev === null) return "來源不明";
+  const node = i.table.nodeOf(prev);
+  // 停靠點（如待補充）不屬任何站，不用 labelStation 把它歸到分辨。
+  return node.kind === "station" ? node.station : "來源不明";
 }

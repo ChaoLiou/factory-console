@@ -423,6 +423,61 @@ describe("seed-verify", () => {
     });
   }
 
+  // task-page-refresh：seed/poll/task-refresh.json。五種情況各自失敗並說明原因。
+  describe("task-refresh 變化檔", () => {
+    const FILE = "poll/task-refresh.json";
+    const NAME = "seed/poll/task-refresh.json";
+    const hiddenNumber = () =>
+      JSON.parse(readFileSync(join(ROOT, "seed", "issues.json"), "utf8")).issues.find((i) => i.hidden_until === "task-refresh").number;
+
+    it("缺檔就失敗並指出", () => {
+      const dir = copySeed();
+      try {
+        rmSync(join(dir, FILE));
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`${NAME} 不存在`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+
+    it("不合法（JSON 壞掉、形狀不對、reveal 不是布林）就失敗並指出", () => {
+      const dir = copySeed();
+      try {
+        writeFileSync(join(dir, FILE), "{壞掉");
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`${NAME} 不是合法的 JSON`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+      failsWith(() => ({ rows: [] }), `${NAME} 的形狀不合法`, FILE);
+      failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, reveal: "yes" } : e)) }), `${NAME} 的形狀不合法`, FILE);
+    });
+
+    it("reveal 的編號不在 issues.json 就失敗並指出", () => {
+      failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, number: 99999 } : e)) }), `${NAME} 的 reveal #99999 不在 seed/issues.json 裡`, FILE);
+    });
+
+    it("reveal 的任務套用前就在清單（沒有 hidden_until）就失敗並指出", () => {
+      const n = hiddenNumber();
+      failsWith((d) => {
+        for (const i of d.issues) if (i.number === n) delete i.hidden_until;
+        return d;
+      }, `${NAME} 的 reveal #${n} 套用前就在清單`);
+    });
+
+    it("套用後那一筆不在清單（沒有 reveal 指到它）就失敗並指出", () => {
+      const n = hiddenNumber();
+      failsWith((d) => ({ issues: d.issues.map((e) => (e.number === n ? { number: n } : e)) }), `${NAME} 套用後 #${n} 不在清單`, FILE);
+    });
+
+    it("沒有換任何一筆既有任務的標籤就失敗並指出", () => {
+      failsWith((d) => ({ issues: d.issues.filter((e) => e.reveal) }), `${NAME} 沒有換任何一筆既有任務的標籤`, FILE);
+    });
+  });
+
   it("沒有跑中的任務就失敗", () => {
     failsWith(() => ({}), "沒有跑中的任務", "dispatch-state.json");
   });
