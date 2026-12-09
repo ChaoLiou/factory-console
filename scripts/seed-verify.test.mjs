@@ -48,7 +48,8 @@ describe("seed-verify", () => {
     const dir = copySeed();
     try {
       edit(dir, "issues.json", (d) => {
-        d.issues = d.issues.filter((i) => i.number !== 115);
+        // #308、#310 是 blocked-by-who 的「來源是上線」與「讀不出來源」：驗證之後、入口之後直接停在待裁決，也是表外的路，一起拿掉。
+        d.issues = d.issues.filter((i) => i.number !== 115 && i.number !== 308 && i.number !== 310);
         return d;
       });
       const r = run(dir);
@@ -202,12 +203,16 @@ describe("seed-verify", () => {
   // #204–#210 是 task-severity 補的等級初始資料：207 在待決定框，其餘在實作框。
   const ADDED_SEV_QUEUED = [204, 205, 206, 208, 209, 210];
   // #259 是 status-fix 補的：只帶 fac-needs-decision，在待決定框。
-  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 259]; // 待決定
+  // #301–#326 是 blocked-by-who 補的初始資料：301–307、312–314 在實作框，308–310 在待決定框，311 與 321–326 在分辨框。
+  const ADDED_BBW_QUEUED = [301, 302, 303, 304, 305, 306, 307, 312, 313, 314];
+  const ADDED_BBW_DECIDE = [308, 309, 310];
+  const ADDED_BBW_OTHER = [311, 321, 322, 323, 324, 325, 326];
+  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 259, ...ADDED_BBW_DECIDE]; // 待決定
   // #211–#219 是 gate-related-tasks 補的關聯任務：帶 fac-ready 的在實作框。
   const ADDED_RELATED_QUEUED = [211, 213, 214, 215, 216, 217, 219];
   // #251–#257 是 layout-overflow-fix 補的極端資料：全在實作框，讓同一站超過 30 筆。
   const ADDED_EXTREME_QUEUED = [251, 252, 253, 254, 255, 256, 257];
-  const ADDED_ALL = [...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+  const ADDED_ALL = [...ADDED_BBW_QUEUED, ...ADDED_BBW_DECIDE, ...ADDED_BBW_OTHER, ...ADDED_QUEUED,...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
   const dropIssues = (numbers) => (d) => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
     return d;
@@ -278,8 +283,8 @@ describe("seed-verify", () => {
   });
 
   it("沒有含長字串的標題就失敗", () => {
-    // #126、#190、#210、#219 是別的任務補的長標題，標題也沒有空格，五筆要一起拿掉。
-    failsWith(dropIssues([126, 164, 190, 210, 219]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+    // #126、#190、#210、#219、#312 是別的任務補的長標題，標題也沒有空格，六筆要一起拿掉。
+    failsWith(dropIssues([126, 164, 190, 210, 219, 312]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
   });
 
   // layout-overflow-fix：三種極端資料。拿掉一種，要失敗並指出缺哪一種。
@@ -339,7 +344,7 @@ describe("seed-verify", () => {
   });
 
   it("沒有一站開著 30 筆以上就失敗，並指出現在最多的一站有幾筆", () => {
-    failsWith(dropIssues(ADDED_EXTREME_QUEUED), "沒有任何一站開著 30 筆以上");
+    failsWith(dropIssues([...ADDED_EXTREME_QUEUED, ...ADDED_BBW_QUEUED]), "沒有任何一站開著 30 筆以上");
   });
 
   // task-severity B2：等級的初始資料。拿掉一種，要失敗並指出缺哪一種。
@@ -616,6 +621,40 @@ describe("seed-verify", () => {
     const r = run();
     expect(r.status).toBe(0);
     for (const [name] of relCases) expect(r.stdout).toContain(`✓ ${name}`);
+  });
+
+  // blocked-by-who：把那一種的資料拿掉，要失敗並指出缺哪一種。
+  const bbwCases = [
+    ["在等：自己有還開著的擋住者", (d) => void d.issues.forEach((i) => i.relations && delete i.relations.blocked_by)],
+    ["在等：主任務掛的擋住者（自己沒有）", (d) => void delete byNum(d, 311).relations.blocked_by],
+    ["在等：多個擋住者", (d) => void [303, 304, 314].forEach((n) => (byNum(d, n).relations.blocked_by = [321]))],
+    ["在等：很多個擋住者（至少六個）", (d) => void (byNum(d, 304).relations.blocked_by = [321, 322])],
+    ["在等：擋住者不在任務清單裡", (d) => void (byNum(d, 305).relations.blocked_by = [321])],
+    ["在等：標題含沒有空格的長字串", (d) => void (byNum(d, 312).title = "範例：在等（標題短）")],
+    ["待派工：擋住者全部已關掉", (d) => void (byNum(d, 306).relations.blocked_by = [321])],
+    ["待裁決：來源是上線", (d) => void d.pulls.forEach((p) => (p.state = "open")), "pulls.json"],
+    [
+      "待裁決：來源是分辨",
+      (d) =>
+        void d.issues
+          .filter((i) => i.labels.includes("fac-needs-decision"))
+          .forEach((i) => i.timeline.forEach((e) => e.label === "fac-triage" && (e.label = "fac-needs-info"))),
+    ],
+    ["待裁決：讀不出來源", (d) => void (byNum(d, 310).timeline = [{ type: "labeled", label: "fac-triage", at: "2026-12-03T09:30:00Z", actor: "seed-owner" }, ...byNum(d, 310).timeline])],
+  ];
+  for (const [name, mutate, file] of bbwCases) {
+    it(`缺 blocked-by-who 的「${name}」就失敗並指出`, () => {
+      failsWith((d) => {
+        mutate(d);
+        return d;
+      }, `blocked-by-who 的初始資料沒有「${name}」這一種`, file);
+    });
+  }
+
+  it("通過時輸出列出 blocked-by-who 的各種情況", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    for (const [name] of bbwCases) expect(r.stdout).toContain(`✓ ${name}`);
   });
 
   it("relations_fail 放在不是關卡上的任務就失敗", () => {
