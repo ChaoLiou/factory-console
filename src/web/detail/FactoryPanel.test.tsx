@@ -113,7 +113,7 @@ describe("工廠底層：內容（R8.4–R8.7）", () => {
     expect(rows(host)[0]!.textContent).toContain("fac-ready");
     expect(rows(host)[3]!.textContent).toContain("fac-implement");
   });
-  it("fac-needs-decision 的現在的 skill 寫「等廠主決定」", async () => {
+  it("fac-needs-decision 的現在的 skill 寫「待裁決」", async () => {
     const t: Task = {
       ...impl,
       status_labels: ["fac-needs-decision"],
@@ -122,7 +122,7 @@ describe("工廠底層：內容（R8.4–R8.7）", () => {
     };
     const host = await mount(ok, t);
     await click(toggle(host));
-    expect(rows(host)[3]!.textContent).toContain("等廠主決定");
+    expect(rows(host)[3]!.textContent).toContain("待裁決");
   });
   it("沒有狀態標籤那一列寫「沒有」", async () => {
     const host = await mount(ok, { ...impl, status_labels: [], place: { box: "入口", state: "queued", since: null } });
