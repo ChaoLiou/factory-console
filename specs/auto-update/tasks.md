@@ -15,18 +15,20 @@
   - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 4.5_
   - _Boundary: 更新判斷_
 
-- [ ] 2. 更新程序
-- [ ] 2.1 實作 `run.mjs` 的一輪步驟，依賴可注入
+- [x] 2. 更新程序
+- [x] 2.1 實作 `run.mjs` 的一輪步驟，依賴可注入
   - 新增 `scripts/auto-update/run.mjs`，git、`npm`、`systemctl`、檔案系統、健康檢查都包成可注入的依賴
   - 照設計 6.2 的第 0 到 12 步；`skip`、`record` 在第 3 步結束
   - 在 `releases/<main>.tmp` 建置，只取 `origin/main` 的內容；成功才改名並用 `current.new` 加 `rename` 換 `current`
   - `fetch-failed` 不寫 `last-failed`；其他建置失敗寫 `last-failed`
   - 設定從環境變數讀，沒設定用預設並在紀錄說明
   - 可觀察完成狀態：`run.test.mjs` 用假依賴驗證 `fetch`、`checkout`、`install`、`build` 各自失敗時 `current` 沒被動、沒呼叫重啟、`last-failed` 的寫入符合設計（`fetch-failed` 不寫）；`last-failed` 等於 `main` 時不建置；成功時 `current` 指向新目錄、`last-seen` 是 `main`、只留 `current` 與 `previous` 兩份 releases
+  - _偏離原計畫：「沒設定用預設並在紀錄說明」改成只在進入點（CLI）多印一行 `<ISO 時間> config defaults-used`，`runOnce` 的紀錄仍只有 Step 與 ErrorKind 兩種值。設計沒給這一行的格式，猜的。_
+  - _偏離原計畫：第 1 步的 `git diff --name-only` 失敗也歸 `fetch-failed`（不寫 `last-failed`）。設計沒說這一步失敗算哪一種。_
   - _Requirements: 1.1, 1.2, 1.3, 2.3, 3.1, 3.2, 4.1, 4.2, 4.3, 4.5, 6.2_
   - _Boundary: 更新程序_
 
-- [ ] 2.2 換回、打斷與紀錄格式
+- [x] 2.2 換回、打斷與紀錄格式
   - 重啟或健康檢查沒過就把 `current` 指回 `state/previous`、重啟、寫 `last-failed`、紀錄 `rolled-back`；換回自己失敗紀錄 `rollback-failed` 並停下來
   - 第一次跑、`current` 不存在：不更新，紀錄 `swap-failed`
   - 紀錄一行：`<ISO 時間> <步驟> <錯誤種類>`，子程序的輸出一律丟掉
