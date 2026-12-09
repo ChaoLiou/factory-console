@@ -81,6 +81,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 |---|---|
 | 生產部署 | 廠主筆電上的 systemd user 服務 `factory-console`。沒有部署平台 |
 | 怎麼觸發 | timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責 |
+| 怎麼確認 | **拉式**（`fac-ship` 3.1）：生產那一邊自己確認。`run.mjs` 重啟後打 health，不過就換回去，並把那個 commit 寫進狀態目錄的 `last-failed`。壞了看 `last-failed` 與 `factory-console-update` 的 journal。上線站連不到筆電，不跑下面的「確認上線」 |
 
 ### 確認上線
 

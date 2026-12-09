@@ -63,6 +63,8 @@
       }
     ],
     "note": "每一條都必須輸出 JSON。監控站只取結構化欄位 —— 它不讀原始日誌，因為裡面有終端使用者寫的字。",
+    "report_every_days": 7,
+    "report_note": "監控站每幾天出一份報告，放 docs/reports/<UTC 日期>.md。最新一份超過這麼多天沒出，就是監控壞了（腳手架 #149）",
     "outliers": {
       "failed_runs": 2,
       "ratio_to_median": 2,
