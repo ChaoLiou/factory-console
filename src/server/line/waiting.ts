@@ -52,6 +52,20 @@ export function computeWaitingItems(
   return out;
 }
 
+// 異常框的任務沒有要廠主做的標籤時，補一句異常原因。每一種原因一條，順序是多狀態、多PR、例外。
+// 例外是保底：前兩者都不成立（標籤不在派工表裡）時才有。
+export function anomalyWaitingItems(
+  statusLabels: string[],
+  pullCount: number,
+  _unknownLabels: string[],
+): WaitingItem[] {
+  const out: WaitingItem[] = [];
+  if (statusLabels.length >= 2) out.push({ kind: "other", text: "異常：多狀態（同時帶兩個以上狀態標籤）" });
+  if (pullCount >= 2) out.push({ kind: "other", text: "異常：多PR（對到兩個以上的 PR）" });
+  if (out.length === 0) out.push({ kind: "other", text: "異常：例外（狀態標籤不在派工表裡）" });
+  return out;
+}
+
 // Line.waiting 與 Line.waiting_items 從同一份產出，所以同長同序。
 export function computeWaiting(
   task: { number: number; state: "open" | "closed" },

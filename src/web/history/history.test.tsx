@@ -61,6 +61,7 @@ const rel = (parent: number | null): Relations => ({
   parent,
   children: [],
   blocked_by: [],
+  blocked_by_unlisted: [],
   blocks: [],
   mentioned_by: [],
 });

@@ -553,6 +553,12 @@
 .state-icon.queued .state-glyph {
   background: #868e96;
 }
+.state-icon.holding .state-glyph {
+  background: #5f3dc4;
+}
+:root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
+  background: #b197fc;
+}
 .state-icon.large .state-glyph {
   width: 40px;
   height: 40px;
@@ -1276,6 +1282,80 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
+}
+/* 在等的卡片：外層是 div（擋住者編號是連結，連結不能套連結），主體仍是整塊連結。虛線框與圖示、文字一起標示，不只靠顏色。 */
+.map-card.holding {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.mc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.mc-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.mc-block .state-glyph {
+  width: 16px;
+  height: 16px;
+}
+.mc-block-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mc-blocker {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.mc-more {
+  font-weight: 700;
+}
+.mc-source {
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* 「N 筆停在這裡」：框底下的一行，點開列出是哪幾筆。 */
+.station-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.stay {
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--map-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.stay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.stay-list a {
+  color: inherit;
 }
 .legend-bar.bar-major {
   background: var(--sev-s3);

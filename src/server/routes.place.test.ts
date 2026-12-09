@@ -6,7 +6,9 @@ import { createApp } from "./app.ts";
 import { loadDispatchTable } from "./line/table.ts";
 import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
+import { standingDirs } from "./main.ts";
 import { readSeedNow } from "./local/now.ts";
+import { readRuns } from "./local/runs.ts";
 import { createSeedSource } from "./source/seed.ts";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
@@ -30,6 +32,7 @@ function make(now?: () => string) {
       dispatchRecords: () => readDispatchState(dispatchStatePath(o)),
       dispatchOutcomes: () => readDispatchOutcome(dispatchOutcomePath(o)),
       traces: () => ({ get: () => [] }),
+      runningTasks: () => new Set(readRuns(standingDirs({ source: "seed", local_path: ROOT }, ROOT).runningFile).runs.map((r) => r.task)),
     },
   });
 }
@@ -60,10 +63,18 @@ describe("GET /api/tasks 的 place", () => {
     }
   });
 
-  it("seed 裡派過而沒有結果的那筆是 running", async () => {
+  it("在 seed/dispatch-running.json 裡的那筆是 running，派工紀錄對得上但不在裡面的不是", async () => {
     const { tasks } = (await (await get(make(), "/api/tasks")).json()) as { tasks: Task[] };
-    const t = tasks.find((x) => x.number === 102) as Task;
-    expect(t.place).toMatchObject({ box: "實作", state: "running" });
+    expect((tasks.find((x) => x.number === 121) as Task).place).toMatchObject({ box: "實作", state: "running" });
+    expect((tasks.find((x) => x.number === 102) as Task).place).toMatchObject({ box: "實作", state: "queued" });
+  });
+
+  it("停在 fac-needs-decision 的 #259 在待決定、不在進行中；異常的任務在待決定", async () => {
+    const { tasks } = (await (await get(make(), "/api/tasks")).json()) as { tasks: Task[] };
+    expect((tasks.find((x) => x.number === 259) as Task).place).toMatchObject({ box: "待裁決", state: "waiting" });
+    const anomaly = tasks.filter((t) => t.state === "open" && t.place?.box === "異常");
+    expect(anomaly.length).toBeGreaterThan(0);
+    for (const t of anomaly) expect(t.place?.state, `#${t.number}`).toBe("waiting");
   });
 
   // Requirement 11：seed 要涵蓋的情況。seed-verify 用簡化的推導檢查同一件事，這裡拿真的路由對一次。

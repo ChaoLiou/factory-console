@@ -3,6 +3,7 @@ import type { Task, WaitingItem } from "../../shared/model.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { sortInBox } from "../map/PipelineMap.tsx";
 import { ageOf } from "../state/AgeBadge.tsx";
+import { stoppedFromText } from "../stoppedFrom.ts";
 import { formatTime } from "../time.ts";
 
 export interface SpecRef {
@@ -90,6 +91,7 @@ function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactN
             <p className="m-card-title">
               #{t.number}　{t.title}
             </p>
+            {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t.place.stopped_from)}</p> : null}
             <p className="m-card-what">{r.item.text}</p>
             {r.kind === "other" ? (
               <p className="m-card-desktop">回電腦做</p>

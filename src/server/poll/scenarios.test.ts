@@ -56,10 +56,11 @@ describe("seed/poll 的變化檔", () => {
     expect(byNumber(tasks, 163).place).toMatchObject({ box: "實作", state: "queued" });
   });
 
-  it("套 change.json：#109 到驗證關卡、#163 從排隊變跑中", async () => {
+  // 進行中只看 dispatch-running.json（status-fix #502）：change.json 只改標籤，#163 不在裡面，所以進到審查站仍是排隊。
+  it("套 change.json：#109 到驗證關卡、#163 到審查站（不在 dispatch-running.json，仍是排隊）", async () => {
     const tasks = await poll("change:change");
     expect(byNumber(tasks, 109).place).toMatchObject({ box: "驗證關卡", state: "waiting" });
-    expect(byNumber(tasks, 163).place?.state).toBe("running");
+    expect(byNumber(tasks, 163).place).toMatchObject({ box: "審查", state: "queued" });
   });
 
   it("change:change,arrivals 不是合法序列（arrivals 不是項目），整個當沒帶", async () => {
@@ -79,9 +80,12 @@ describe("seed/poll 的變化檔", () => {
     for (const g of second) expect(firstKeys.has(g.key), g.key).toBe(false);
   });
 
-  it("套 clear.json：等廠主的任務數是 0", async () => {
+  // 異常框的任務算待決定（status-fix #502），clear.json 不處理它們，所以剩下的待決定都在異常框。
+  it("套 clear.json：等廠主的任務只剩異常框的", async () => {
     expect(waitingCount(await poll())).toBeGreaterThan(0);
     const after = await poll("change:clear");
-    expect(after.filter((t) => t.state === "open" && t.place?.state === "waiting").map((t) => t.number)).toEqual([]);
+    const left = after.filter((t) => t.state === "open" && t.place?.state === "waiting");
+    expect(left.filter((t) => t.place?.box !== "異常").map((t) => t.number)).toEqual([]);
+    expect(left.length).toBeGreaterThan(0);
   });
 });

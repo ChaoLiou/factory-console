@@ -2,8 +2,9 @@
 
 四塊。第 1 塊（初始資料）先，其他塊的預覽要有東西可以錄。第 2、3 塊各自合併之後 CI 都是綠的。第 4 塊最後。
 
-- [ ] 1. 初始資料
-- [ ] 1.1 預覽的初始資料加兩筆任務
+- [x] 1. 初始資料
+- [x] 1.1 預覽的初始資料加兩筆任務
+  - _偏離原計畫：#111 已經同時帶 `fac-ready` 與 `fac-in-pr`，「有一筆」的檢查擋不住拿掉新那筆，所以改成要求至少兩筆。另外 `seed/poll/clear.json` 補了 #259，`src/server/routes.tasks.test.ts` 寫死的兩份編號清單補了 259、260（廠主在任務留言確認過）。_
   - 一筆開著、只帶 `fac-needs-decision`，`dispatch-state.json` 記的是 `fac-needs-decision`，`dispatch-outcome.json` 的簽名是別的標籤
   - 一筆開著、同時帶 `fac-ready` 與 `fac-in-pr`，不帶 `fac-needs-info`、`fac-needs-decision`、`fac-evidence`、`fac-wont-do`
   - 改 `scripts/seed-verify.mjs` 的檢查，要求這兩筆存在；`scripts/seed-verify.test.mjs` 跟著改
@@ -12,9 +13,10 @@
   - _Requirements: 1.1, 1.2, 2.1, 2.6_
   - _Boundary: 初始資料_
 
-- [ ] 2. 判狀態
-- [ ] 2.1 `derivePlace` 改判法
-  - 照 design 6.1 的順序：異常框先判待決定；進行中加「標籤在派工表裡有 skill」
+- [x] 2. 判狀態
+- [x] 2.1 `derivePlace` 改判法
+  - _偏離原計畫：廠主在任務 #502 追加（2026-12-09）：進行中改成「在 `dispatch-running.json` 裡」，取代 skill 條件。`PlaceInput` 的 `dispatch`、`outcome` 換成 `running`，`LineContext` 加 `runningTasks`，`main.ts` 接 `readRuns`。因此「沒有 log 的進行中」不再存在：`seed-runs.test.ts`、`cells.seed.test.ts`、`seed-verify.mjs` 的那一種拿掉；`scenarios.test.ts` 的 #163 與 clear 的期望照新判法改；加「進行中 ≤ parallel + 1」的測試。_
+  - 照 design 6.1 的順序：異常框先判待決定；進行中只看在不在 `dispatch-running.json`
   - `scripts/seed-verify.mjs` 的 `placeAll` 照新判法改，並更新「異常框的任務不算排隊」那句註解；`seed-verify.test.mjs` 跟著改
   - `place` 測試新增案例：`fac-needs-info`、`fac-needs-decision`、`fac-wont-do`、`fac-evidence` 各一案、紀錄對得上也不是進行中；`fac-review-flagged` 紀錄對得上是進行中；有 skill 的單一標籤紀錄對得上、結果簽名不同是進行中；異常三種原因各一案是待決定；異常加紀錄對得上是待決定；異常加要廠主做的標籤是待決定
   - 狀態列測試：異常框的任務算進待決定筆數，不算進進行中與待派工筆數，待決定區與筆數是同一批
@@ -25,8 +27,9 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.6, 3.7_
   - _Boundary: 判狀態_
 
-- [ ] 3. 異常的在等什麼
-- [ ] 3.1 `anomalyWaitingItems` 與 `toTask`
+- [x] 3. 異常的在等什麼
+- [x] 3.1 `anomalyWaitingItems` 與 `toTask`
+  - _偏離原計畫：`src/server/routes.tasks.test.ts` 寫死的待決定編號清單補了 111、258、260（異常任務現在有 `line.waiting`）。`anomalyWaitingItems` 的 `unknownLabels` 參數照設計留著，但「例外」是保底，所以函式沒有用到它。_
   - `waiting.ts` 新增 `anomalyWaitingItems`，照 design 6.2
   - `read.ts` 的 `toTask`：所在框是異常、`line.waiting` 是空的，才補；`line.waiting` 與 `line.waiting_items` 同長同序
   - 測試：三種原因各一條；兩種原因兩條；有要廠主做的標籤不補（只算一次）
@@ -36,8 +39,8 @@
   - _Requirements: 2.2, 2.3, 2.6, 3.4, 3.5_
   - _Boundary: 異常的在等什麼_
 
-- [ ] 4. 名詞表
-- [ ] 4.1 `CONTEXT.md`「這個產品」的區塊說明
+- [x] 4. 名詞表
+- [x] 4.1 `CONTEXT.md`「這個產品」的區塊說明
   - 狀態：待決定含異常框的任務；進行中、待派工不含異常框；異常那一條說明它也算待決定
   - 待決定：異常框的任務也在這一區，「在等什麼」寫異常原因
   - 手機首頁：異常任務寫「回電腦做」

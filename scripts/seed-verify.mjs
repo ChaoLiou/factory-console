@@ -144,6 +144,12 @@ const WAITING_LABELS = ["fac-needs-info", "fac-needs-decision", "fac-evidence", 
 const readOptional = (rel) => (existsSync(join(seed, rel)) ? readJson(rel) : {});
 const sigState = readOptional("dispatch-state.json");
 const outcomes = readOptional("dispatch-outcome.json");
+// 進行中 ＝ 在 seed/dispatch-running.json 裡（src/server/local/runs.ts 讀的同一份）。
+const runningNumbers = new Set(
+  Object.keys(readOptional("dispatch-running.json"))
+    .filter((k) => /^\d+$/.test(k))
+    .map(Number),
+);
 const lastLabeled = (i, label) =>
   i.timeline.filter((e) => e.type === "labeled" && e.label === label).map((e) => Date.parse(e.at)).sort((a, b) => b - a)[0] ?? null;
 
@@ -164,12 +170,13 @@ const placeAll = (list) => list
     else if (label === "fac-needs-decision") box = "待決定";
     else if (label === "fac-wont-do") box = "不做";
     else box = { "fac-triage": "分辨", "fac-needs-spec": "規格", "fac-ready": "實作", "fac-in-pr": "審查", "fac-review-clean": "驗證" }[label] ?? "異常";
-    const marks = GATE_NAMES.map((g) => (spec?.approvals?.[g]?.generated ? "g" : "-") + (spec?.approvals?.[g]?.approved ? "a" : "-")).join("");
-    const sig = label === "fac-needs-spec" && spec ? `${label}|${spec.phase}|${marks}` : (label ?? "（沒有）");
     const gateBox = ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"].includes(box);
     const waits = sl.some((l) => WAITING_LABELS.includes(l)) || openGate(spec);
+    // 照 place.ts 的 derivePlace（status-fix design 6.1）：異常框先判待決定；
+    // 進行中只看這筆任務在不在 dispatch-running.json。
     let state = "queued";
-    if (sl.length <= 1 && sigState[i.number] === sig && outcomes[i.number]?.signature !== sig) state = "running";
+    if (box === "異常") state = "waiting";
+    else if (runningNumbers.has(i.number)) state = "running";
     else if (waits || gateBox) state = "waiting";
     let since = label !== undefined ? lastLabeled(i, label) : lastLabeled(i, "ui-branch");
     if (state === "waiting" && box === "規格關卡" && spec?.updated_at && !Number.isNaN(Date.parse(spec.updated_at))) {
@@ -178,6 +185,35 @@ const placeAll = (list) => list
     return { number: i.number, box, state, since };
   });
 const placed = placeAll(issues);
+
+// status-fix 1.1：兩筆初始資料。照 specs/status-fix design 6.4。
+// 一筆停在 fac-needs-decision：開著、只帶這一個狀態標籤，派工紀錄記的就是它，結果簽名是別的。
+need(
+  issues.some(
+    (i) =>
+      i.state === "open" &&
+      i.labels.filter(isStatus).length === 1 &&
+      i.labels.includes("fac-needs-decision") &&
+      sigState[i.number] === "fac-needs-decision" &&
+      outcomes[i.number]?.signature !== undefined &&
+      outcomes[i.number].signature !== "fac-needs-decision",
+  ),
+  "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務",
+);
+// 一筆異常：開著、同時帶 fac-ready 與 fac-in-pr，不帶要廠主做的標籤。
+// 既有的 #111 已經符合，所以要兩筆：拿掉新加的那一筆才會紅。
+const BOTH_MIN = 2;
+const bothCount = issues.filter(
+  (i) =>
+    i.state === "open" &&
+    i.labels.includes("fac-ready") &&
+    i.labels.includes("fac-in-pr") &&
+    !WAITING_LABELS.some((l) => i.labels.includes(l)),
+).length;
+need(
+  bothCount >= BOTH_MIN,
+  `同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 ${BOTH_MIN} 筆（現在 ${bothCount} 筆）`,
+);
 
 const ROWS = {
   上排: ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"],
@@ -208,7 +244,7 @@ need(
   );
 }
 need(placed.some((p) => p.state === "running"), "沒有跑中的任務");
-// 異常框的任務不算排隊：它是兩個狀態標籤貼壞了，不是在等工人。
+// 異常框的任務算待決定，不算排隊也不算進行中：它是標籤或 PR 對壞了，要廠主處理，不是在等工人。
 need(placed.some((p) => p.state === "queued" && p.box !== "異常"), "沒有排隊的任務");
 const HOUR = 3600 * 1000;
 const age = (p) => (p.since === null ? null : now - p.since);
@@ -811,7 +847,8 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
         high: started !== undefined && !stale && typical !== null && now - started >= typical * 2,
       };
     });
-  for (const [name, key] of [["沒有 log", "noLog"], ["有 log 但開始時間早於 place.since", "stale"], ["有 log 而且正常", "normal"], ["有 log 而且站內時間超過該站平常的 2 倍", "high"]]) {
+  // 進行中只看 dispatch-running.json（status-fix #502），所以不會有「沒有 log」的進行中任務。
+  for (const [name, key] of [["有 log 但開始時間早於 place.since", "stale"], ["有 log 而且正常", "normal"], ["有 log 而且站內時間超過該站平常的 2 倍", "high"]]) {
     need(standingCases.some((c) => c[key]), `進行中的任務沒有「${name}」這一種（seed/dispatch-running.json）`);
   }
 }
@@ -863,6 +900,55 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
   need(issues.some((i) => i.state === "open" && Array.from(i.title).length > 60), "沒有標題超過 60 個字的開著的任務");
 }
 
+// blocked-by-who 的情況（specs/blocked-by-who requirements 9.2 至 9.6、design 6.3）：各至少一筆。
+// 在等的判斷照 design 6.1 的簡化版：只看實作站排隊的任務，自己與主任務的擋住者，已關掉的丟掉，不在清單裡的當作還開著。
+// 來源照 design 6.2：上線站走過（有已合併的 PR）是上線；否則上一個狀態標籤對得到一站；其他是來源不明。
+const blockedByWhoCases = [];
+{
+  const BLOCKER_BOX = "實作";
+  const placedBy = new Map(placed.map((p) => [p.number, p]));
+  const openBlockers = (i) => {
+    const own = list(rel(i).blocked_by);
+    const parent = rel(i).parent === undefined ? undefined : byNumber.get(rel(i).parent);
+    const viaParent = parent === undefined ? [] : list(rel(parent).blocked_by);
+    const all = [...new Set([...own, ...viaParent])].filter((n) => n !== i.number);
+    const stillOpen = all.filter((n) => byNumber.get(n)?.state !== "closed");
+    return { all, stillOpen, own, viaParent };
+  };
+  const queued = issues.filter((i) => placedBy.get(i.number)?.box === BLOCKER_BOX && placedBy.get(i.number)?.state === "queued");
+  const waitingIssues = queued.filter((i) => openBlockers(i).stillOpen.length > 0);
+  const stopOf = (i) => {
+    if (pulls.some((p) => p.state === "merged" && p.branch === `task/${i.number}`)) return "上線";
+    const states = path(i);
+    const prev = states.length >= 2 ? states.at(-2) : undefined;
+    const node = prev === undefined ? undefined : NODE[prev];
+    return node ?? "來源不明";
+  };
+  const decisions = issues.filter((i) => i.state === "open" && i.labels.filter(isStatus).length === 1 && i.labels.includes("fac-needs-decision"));
+  const WAIT_BOX_MIN = 8; // 一框的卡片兩排約 6 張，要多過它才一定出現「＋N」
+  const perWaitingBox = waitingIssues.length;
+  const cases = [
+    ["在等：自己有還開著的擋住者", waitingIssues.some((i) => list(rel(i).blocked_by).some((n) => byNumber.get(n)?.state !== "closed"))],
+    ["在等：主任務掛的擋住者（自己沒有）", waitingIssues.some((i) => openBlockers(i).own.length === 0 && openBlockers(i).viaParent.length > 0)],
+    ["在等：多個擋住者", waitingIssues.some((i) => openBlockers(i).stillOpen.length >= 2)],
+    ["在等：很多個擋住者（至少六個）", waitingIssues.some((i) => openBlockers(i).stillOpen.length >= 6)],
+    ["在等：擋住者不在任務清單裡", waitingIssues.some((i) => openBlockers(i).stillOpen.some((n) => !byNumber.has(n)))],
+    ["在等：標題含沒有空格的長字串", waitingIssues.some((i) => /\S{40,}/.test(i.title))],
+    [`在等：多到一個框出現「＋N」（至少 ${WAIT_BOX_MIN} 筆）`, perWaitingBox >= WAIT_BOX_MIN],
+    ["待派工：擋住者全部已關掉", queued.some((i) => openBlockers(i).all.length > 0 && openBlockers(i).stillOpen.length === 0)],
+    ["待派工：沒有任何擋住者", queued.some((i) => openBlockers(i).all.length === 0)],
+    ["待裁決：來源是上線", decisions.some((i) => stopOf(i) === "上線")],
+    ["待裁決：來源是分辨", decisions.some((i) => stopOf(i) === "分辨")],
+    ["待裁決：讀不出來源", decisions.some((i) => stopOf(i) === "來源不明")],
+    ["已合併的 PR（給上線來源）", pulls.some((p) => p.state === "merged" && decisions.some((i) => p.branch === `task/${i.number}`))],
+    ["一筆關係讀不到（relations_fail）", issues.some((i) => i.relations_fail === true)],
+  ];
+  for (const [name, ok] of cases) {
+    need(ok, `blocked-by-who 的初始資料沒有「${name}」這一種`);
+    if (ok) blockedByWhoCases.push(name);
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...allIssues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);
@@ -876,3 +962,5 @@ console.log("seed 涵蓋 design 第 9 節列的每一種情況。");
 console.log("關卡上的任務五種各至少一筆：容器失敗、讀不到 Docker、最後一輪失敗而沒有容器、容器失敗加最後一輪失敗、三種都不成立。");
 console.log(`關卡上的任務的關聯 ${gateRelCases.length} 種各至少一筆：`);
 for (const name of gateRelCases) console.log(`  ✓ ${name}`);
+console.log(`blocked-by-who 的情況 ${blockedByWhoCases.length} 種各至少一筆：`);
+for (const name of blockedByWhoCases) console.log(`  ✓ ${name}`);

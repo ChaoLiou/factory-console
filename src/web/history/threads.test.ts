@@ -21,6 +21,7 @@ const rel = (o: Partial<Relations> = {}): Relations => ({
   parent: null,
   children: [],
   blocked_by: [],
+  blocked_by_unlisted: [],
   blocks: [],
   mentioned_by: [],
   ...o,
