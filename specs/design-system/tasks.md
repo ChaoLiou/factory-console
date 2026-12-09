@@ -27,8 +27,8 @@
   - _Boundary: 路徑宣告_
   - 驗證：沒有可操作的畫面。證據指向測試
 
-- [ ] 3. 既有文件對齊
-- [ ] 3.1 改掉既有文件裡與規範衝突的幾處
+- [x] 3. 既有文件對齊
+- [x] 3.1 改掉既有文件裡與規範衝突的幾處
   - 先讀完 `docs/design-system.md`，再讀 `docs/design/ui-remap/README.md`、`specs/console/design.md`、`docs/tech-spec.md`，列出衝突
   - `docs/design/ui-remap/README.md` 第 8 到 9 行的「設計系統」連結，改成指向 `docs/design-system.md`
   - `docs/tech-spec.md` 前端那一列後面加一句指向規範
@@ -38,4 +38,5 @@
   - 可觀察完成狀態：PR 說明列出查過的三份文件與每一處改動，沒有衝突的寫「查過，沒有衝突」；`docs/design/ui-remap/README.md` 的「設計系統」那一段含 `docs/design-system.md`，不再把外部連結當唯一來源；`docs/tech-spec.md` 前端那一列含 `docs/design-system.md`；`SPEC.md` 與 `src/` 沒有任何變動；`npm test` 綠
   - _Requirements: 5.2, 5.3, 4.4_
   - _Boundary: 既有文件對齊_
+  - _偏離原計畫：沒有加測試。任務寫明 `src/` 不能有任何變動，所以改動只用 grep 確認，沒有 Vitest 測試守著。_
   - 驗證：沒有可操作的畫面。證據指向測試與 PR 說明
