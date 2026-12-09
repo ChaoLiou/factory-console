@@ -1050,8 +1050,17 @@
   align-items: center;
   padding: 8px 4px;
 }
+.map-box[data-empty] .box-head {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
 .map-box[data-empty] .box-name {
   writing-mode: vertical-rl;
+}
+.map-box[data-resting] .box-head {
+  flex-direction: row;
+  flex-wrap: nowrap;
 }
 /* 沒有任務的那一條帶：回到八欄等寬，框照欄位放，框名橫寫。 */
 .map-grid[data-band-empty] {
