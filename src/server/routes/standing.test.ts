@@ -163,6 +163,42 @@ describe("GET /api/standing/runs", () => {
   });
 });
 
+describe("快取", () => {
+  it("動作紀錄沒變：連打兩次 typical 相同", async () => {
+    putRunning();
+    trace("a", 1, "fac-implement", 60_000);
+    trace("b", 2, "fac-implement", 120_000);
+    trace("c", 3, "fac-implement", 180_000);
+    const app = makeApp();
+    const a = (await (await app.request(PATH, { headers: HOST })).json()) as { typical: object };
+    const b = (await (await app.request(PATH, { headers: HOST })).json()) as { typical: object };
+    expect(b.typical).toEqual(a.typical);
+    expect(a.typical).toEqual({ 實作: 120_000 });
+  });
+
+  it("動作紀錄變了：下一次反映", async () => {
+    putRunning();
+    trace("a", 1, "fac-implement", 60_000);
+    trace("b", 2, "fac-implement", 120_000);
+    trace("c", 3, "fac-implement", 180_000);
+    const app = makeApp();
+    await app.request(PATH, { headers: HOST });
+    trace("d", 4, "fac-implement", 600_000);
+    const b = (await (await app.request(PATH, { headers: HOST })).json()) as { typical: object };
+    expect(b.typical).toEqual({ 實作: 150_000 });
+  });
+
+  it("改 dispatch-running.json 後再打，runs 反映；回應仍只有三欄", async () => {
+    putRunning();
+    const app = makeApp();
+    await app.request(PATH, { headers: HOST });
+    putRunning({ "9": { skill: "fac-review", signature: "fac-in-pr", started: "2026-12-09T11:00:00Z" } });
+    const body = (await (await app.request(PATH, { headers: HOST })).json()) as { runs: { task: number }[] };
+    expect(body.runs.map((r) => r.task)).toEqual([9]);
+    expect(Object.keys(body).sort()).toEqual(["ok", "runs", "typical"]);
+  });
+});
+
 describe("standingDirs（main.ts 注入的路徑）", () => {
   it("seed 模式讀 seed/dispatch-running.json 與 seed/traces，不碰 .factory", () => {
     const d = standingDirs({ source: "seed", local_path: "/factory" }, "/console");
