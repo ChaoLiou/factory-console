@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "be783b8",
-    "commit": "be783b81d879e5bee059a5728c02657dca9c25c6"
+    "version": "23aff0c",
+    "commit": "23aff0ceb017bfb35a94b2fba8d75782a1d33af7"
   },
   "tier": "L3",
   "console": {
@@ -49,7 +49,7 @@
     },
     ".claude/skills/fac-ship/SKILL.md": {
       "mode": "file",
-      "sha256": "fbfec6e7d38af88a427b751ab5852ee90df09a5b85ac283411e84e2ffb288688"
+      "sha256": "b4e7e010185bbada60ec24824a16423b1cff440a37bf21fca83b2ee303ca05c1"
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
@@ -73,7 +73,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "6f00e7ad9a83baa7f28f0377e33f1f6185a3312fa94d013721c739976e90aa66"
+      "sha256": "4d021d98a172220428bcc48180ed9ed4d79c8c2591f523e22b590cc9d0beb268"
     },
     ".factory/gh-events.py": {
       "mode": "file",
