@@ -5,8 +5,7 @@
 設計稿在這個資料夾的 `design/`（`docs/design/ui-remap/design/`），共 7 張。線上版（只有廠主看得到）：
 https://claude.ai/artifact/MEDW6qREgY7uWaMzQ5tyo2
 
-設計系統（顏色、字級、元件，從 `src/web/styles.css` 抽出）：
-https://claude.ai/artifact/JgRuiXAvCUSMDTFmU7yHM6
+設計系統（文字角色、Status Card、資料呈現的規則）：`docs/design-system.md`。與設計稿衝突時，以它為準。
 
 ---
 

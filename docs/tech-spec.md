@@ -13,7 +13,7 @@
 | 執行環境 | Node 26（Active LTS，支援到 2029-04-30） |
 | 後端 | Hono。綁 `127.0.0.1`，檢查 Host 與 Origin |
 | GitHub | Octokit。權杖在 server 端用 `gh auth token` 拿，前端碰不到 |
-| 前端 | React + Vite，元件庫 Mantine，產品產線圖 React Flow。樣式全部在建置時產出成靜態 CSS，執行時不插 `<style>` |
+| 前端 | React + Vite，元件庫 Mantine，產品產線圖 React Flow。樣式全部在建置時產出成靜態 CSS，執行時不插 `<style>`。文字角色與資料呈現照 `docs/design-system.md` |
 | 測試 | Vitest |
 | 資料庫 | 不用。控制台不存狀態 |
 
