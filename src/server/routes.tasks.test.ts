@@ -160,17 +160,17 @@ describe("GET /api/tasks 的 severity", () => {
   });
 
   it("標籤拿掉之後下一次讀取變回 null，沒有快取", async () => {
-    let labels = ["fac-ready", "sev-major"];
+    let labels = ["fac-ready", "fac-sev-major"];
     const reader = readerWith(async () => [issue({ labels })]);
     const app = make({ reader });
     const read = async () => ((await (await get(app, "/api/tasks")).json()) as { tasks: Task[] }).tasks[0] as Task;
-    expect((await read()).severity).toEqual({ level: "major", labels: ["sev-major"], conflict: false });
-    labels = ["fac-ready"];
+    expect((await read()).severity).toEqual({ level: "major", labels: ["fac-sev-major"], conflict: false });
+    labels =["fac-ready"];
     expect((await read()).severity).toEqual({ level: null, labels: [], conflict: false });
   });
 
   it("單筆的 /api/tasks/:number 也帶 severity", async () => {
-    const reader = readerWith(async () => [issue({ labels: ["fac-ready", "sev-notice"] })]);
+    const reader = readerWith(async () => [issue({ labels: ["fac-ready", "fac-sev-notice"] })]);
     const t = (await (await get(make({ reader }), "/api/tasks/5")).json()) as Task;
     expect(t.severity.level).toBe("notice");
   });
@@ -186,25 +186,25 @@ describe("GET /api/tasks 的 severity", () => {
     expect(text).not.toContain("tasks");
   });
 
-  it("sev-major 不進 status_labels、kind_labels、unknown_labels，anomaly 不變", async () => {
+  it("fac-sev-major 不進 status_labels、kind_labels、unknown_labels，anomaly 不變", async () => {
     const [plain] = await tasksOf(readerWith(async () => [issue({ labels: ["fac-ready"] })]));
-    const [marked] = await tasksOf(readerWith(async () => [issue({ labels: ["fac-ready", "sev-major"] })]));
-    expect(marked?.status_labels).not.toContain("sev-major");
-    expect(marked?.kind_labels).not.toContain("sev-major");
-    expect(marked?.line.unknown_labels).not.toContain("sev-major");
+    const [marked] = await tasksOf(readerWith(async () => [issue({ labels: ["fac-ready", "fac-sev-major"] })]));
+    expect(marked?.status_labels).not.toContain("fac-sev-major");
+    expect(marked?.kind_labels).not.toContain("fac-sev-major");
+    expect(marked?.line.unknown_labels).not.toContain("fac-sev-major");
     expect(marked?.line.anomaly).toBe(plain?.line.anomaly);
     expect(marked?.status_labels).toEqual(plain?.status_labels);
     expect(marked?.severity.level).toBe("major");
   });
 
-  it("標題或內文寫著 sev-major：level 是 null", async () => {
-    const [t] = await tasksOf(readerWith(async () => [issue({ title: "sev-major", body: "這筆是 sev-major" })]));
+  it("標題或內文寫著 fac-sev-major：level 是 null", async () => {
+    const [t] = await tasksOf(readerWith(async () => [issue({ title: "fac-sev-major", body: "這筆是 fac-sev-major" })]));
     expect(t?.severity).toEqual({ level: null, labels: [], conflict: false });
   });
 
   it("兩個等級標籤：null 加 conflict", async () => {
-    const [t] = await tasksOf(readerWith(async () => [issue({ labels: ["sev-normal", "sev-major"] })]));
-    expect(t?.severity).toEqual({ level: null, labels: ["sev-normal", "sev-major"], conflict: true });
+    const [t] = await tasksOf(readerWith(async () => [issue({ labels: ["fac-sev-normal", "fac-sev-major"] })]));
+    expect(t?.severity).toEqual({ level: null, labels: ["fac-sev-normal", "fac-sev-major"], conflict: true });
   });
 });
 

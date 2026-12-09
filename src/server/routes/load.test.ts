@@ -636,11 +636,11 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
 describe("GET /api/load：seed-severity（預覽情境：沒有任何重大）", () => {
   const sev = (number: number, labels: string[]): IssueRef => ({ ...issue(number), labels });
   const tasks = [
-    sev(1, ["sev-major"]),
-    sev(2, ["sev-normal"]),
+    sev(1, ["fac-sev-major"]),
+    sev(2, ["fac-sev-normal"]),
     sev(3, []),
-    sev(4, ["sev-normal", "sev-major"]),
-    sev(5, ["sev-major", "fac-ready"]),
+    sev(4, ["fac-sev-normal", "fac-sev-major"]),
+    sev(5, ["fac-sev-major", "fac-ready"]),
   ];
   const get = async (source: "seed" | "github", query: string): Promise<number[]> => {
     const app = new Hono();

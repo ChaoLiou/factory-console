@@ -155,7 +155,7 @@ describe("WaitingList", () => {
 
   it("每張卡都有等級標示；順序是等級由高到低、同級等最久的在前、還沒分級的在所有已分級之後", async () => {
     const lv = (t: Task, level: "major" | "important" | "notice" | "normal"): Task =>
-      ({ ...t, severity: { level, labels: [`sev-${level}`], conflict: false } }) as Task;
+      ({ ...t, severity: { level, labels: [`fac-sev-${level}`], conflict: false } }) as Task;
     const mixed: Task[] = [
       task(1, "審查關卡", "waiting", "2026-01-01T00:00:00Z"), // 還沒分級，等最久
       lv(task(2, "審查關卡", "waiting", "2026-01-09T00:00:00Z"), "normal"),

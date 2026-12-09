@@ -1,5 +1,5 @@
 // 等級：影響範圍與可復原性的交叉，四級。server 與前端共用。
-// 控制台不判等級，只從任務上的 sev-* 標籤讀。名字與標籤改只改這一張表。
+// 控制台不判等級，只從任務上的 fac-sev-* 標籤讀。名字與標籤改只改這一張表。
 
 export type SeverityLevel = "normal" | "notice" | "important" | "major";
 
@@ -20,10 +20,10 @@ export interface SeverityInfo {
 }
 
 export const SEVERITY: Record<SeverityLevel, SeverityInfo> = {
-  normal: { name: "一般", label: "sev-normal", scope: "小範圍", reversibility: "好撤銷" },
-  notice: { name: "留意", label: "sev-notice", scope: "大範圍", reversibility: "好撤銷" },
-  important: { name: "重要", label: "sev-important", scope: "小範圍", reversibility: "難撤銷" },
-  major: { name: "重大", label: "sev-major", scope: "大範圍", reversibility: "難撤銷" },
+  normal: { name: "一般", label: "fac-sev-normal", scope: "小範圍", reversibility: "好撤銷" },
+  notice: { name: "留意", label: "fac-sev-notice", scope: "大範圍", reversibility: "好撤銷" },
+  important: { name: "重要", label: "fac-sev-important", scope: "小範圍", reversibility: "難撤銷" },
+  major: { name: "重大", label: "fac-sev-major", scope: "大範圍", reversibility: "難撤銷" },
 };
 
 // 由低到高。

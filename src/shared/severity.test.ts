@@ -10,33 +10,33 @@ describe("deriveSeverity", () => {
   });
 
   it("剛好一個：那一級", () => {
-    expect(deriveSeverity(["fac-ready", "sev-major"])).toEqual({ level: "major", labels: ["sev-major"], conflict: false });
-    expect(deriveSeverity(["sev-normal"]).level).toBe("normal");
-    expect(deriveSeverity(["sev-notice"]).level).toBe("notice");
-    expect(deriveSeverity(["sev-important"]).level).toBe("important");
+    expect(deriveSeverity(["fac-ready", "fac-sev-major"])).toEqual({ level: "major", labels: ["fac-sev-major"], conflict: false });
+    expect(deriveSeverity(["fac-sev-normal"]).level).toBe("normal");
+    expect(deriveSeverity(["fac-sev-notice"]).level).toBe("notice");
+    expect(deriveSeverity(["fac-sev-important"]).level).toBe("important");
   });
 
   it("兩個以上：level 是 null、conflict、labels 列出全部", () => {
-    expect(deriveSeverity(["sev-normal", "fac-ready", "sev-major"])).toEqual({
+    expect(deriveSeverity(["fac-sev-normal", "fac-ready", "fac-sev-major"])).toEqual({
       level: null,
-      labels: ["sev-normal", "sev-major"],
+      labels: ["fac-sev-normal", "fac-sev-major"],
       conflict: true,
     });
   });
 
   it("同一個標籤重複出現也算兩個以上", () => {
-    expect(deriveSeverity(["sev-major", "sev-major"]).conflict).toBe(true);
+    expect(deriveSeverity(["fac-sev-major", "fac-sev-major"]).conflict).toBe(true);
   });
 
-  it("不在表上的 sev-foo 當沒有，不猜", () => {
-    expect(deriveSeverity(["sev-foo"])).toEqual({ level: null, labels: [], conflict: false });
-    expect(deriveSeverity(["sev-foo", "sev-major"]).level).toBe("major");
-    expect(deriveSeverity(["SEV-MAJOR", "sev-major "]).level).toBeNull();
+  it("不在表上的 fac-sev-foo 當沒有，不猜", () => {
+    expect(deriveSeverity(["fac-sev-foo"])).toEqual({ level: null, labels: [], conflict: false });
+    expect(deriveSeverity(["fac-sev-foo", "fac-sev-major"]).level).toBe("major");
+    expect(deriveSeverity(["FAC-SEV-MAJOR", "fac-sev-major "]).level).toBeNull();
   });
 
-  it("標籤名稱對照表是 sev- 開頭，不沾 fac-", () => {
-    expect(SEVERITY_LABELS).toEqual(["sev-normal", "sev-notice", "sev-important", "sev-major"]);
-    for (const l of SEVERITY_LABELS) expect(l.startsWith("fac-")).toBe(false);
+  it("標籤名稱對照表是 fac-sev- 開頭，舊的 sev-* 不讀", () => {
+    expect(SEVERITY_LABELS).toEqual(["fac-sev-normal", "fac-sev-notice", "fac-sev-important", "fac-sev-major"]);
+    expect(deriveSeverity(["sev-major"])).toEqual({ level: null, labels: [], conflict: false });
   });
 
   it("兩軸對照：最高級是大範圍加難撤銷，最低級是小範圍加好撤銷", () => {
@@ -67,7 +67,7 @@ describe("compareSeverity", () => {
   });
 
   it("矛盾與沒標籤排序上同為 null", () => {
-    const conflict = deriveSeverity(["sev-normal", "sev-major"]);
+    const conflict = deriveSeverity(["fac-sev-normal", "fac-sev-major"]);
     expect(compareSeverity(conflict, view(null))).toBe(0);
   });
 
