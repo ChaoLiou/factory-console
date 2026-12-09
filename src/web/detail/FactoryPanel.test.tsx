@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -193,6 +194,49 @@ describe("i（R9.1–R9.3、R9.5–R9.7）", () => {
     await click(infos(host)[2]!);
     expect(rows(host)[2]!.textContent).toContain("這個詞還沒有定義");
     expect(rows(host)[2]!.textContent).toContain("CLAUDE.md 讀不到");
+  });
+});
+
+describe("i 的定義浮起來，同時只開一個（overlay-float 3.1）", () => {
+  const defs = (host: HTMLElement): HTMLElement[] => [...host.querySelectorAll<HTMLElement>(".definition")];
+  it("按第一顆 i 出現一個定義；按第二顆之後只剩第二個；再按同一顆之後沒有", async () => {
+    const host = await mount(ok);
+    await click(toggle(host));
+    await click(infos(host)[0]!);
+    expect(defs(host)).toHaveLength(1);
+    expect(defs(host)[0]!.textContent).toContain("簡單，可以直接實作");
+    await click(infos(host)[1]!);
+    expect(defs(host)).toHaveLength(1);
+    expect(infos(host)[0]!.getAttribute("aria-expanded")).toBe("false");
+    expect(infos(host)[1]!.getAttribute("aria-expanded")).toBe("true");
+    expect(defs(host)[0]!.textContent).not.toContain("簡單，可以直接實作");
+    await click(infos(host)[1]!);
+    expect(defs(host)).toHaveLength(0);
+  });
+  it("收起專有名詞再展開，沒有定義自己開著", async () => {
+    const host = await mount(ok);
+    await click(toggle(host));
+    await click(infos(host)[0]!);
+    expect(defs(host)).toHaveLength(1);
+    await click(toggle(host));
+    await click(toggle(host));
+    expect(defs(host)).toHaveLength(0);
+    for (const b of infos(host)) expect(b.getAttribute("aria-expanded")).toBe("false");
+  });
+  it("styles.css：.definition 是 absolute、z-index 70、max-height 240px；.factory-panel 的卡 overflow: visible", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    const rule = (sel: string): string => {
+      const m = css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.\s]/g, (c) => `\\${c}`)}\\s*\\{([^}]*)\\}`));
+      expect(m, `找不到規則 ${sel}`).not.toBeNull();
+      return m![1]!;
+    };
+    const def = rule(".definition");
+    expect(def).toMatch(/position:\s*absolute/);
+    expect(def).toMatch(/z-index:\s*70\b/);
+    expect(def).toMatch(/max-height:\s*240px/);
+    expect(def).toMatch(/overflow:\s*auto/);
+    expect(rule(".factory-panel .mantine-Card-root")).toMatch(/overflow:\s*visible/);
+    expect(rule(".factory-row")).toMatch(/position:\s*relative/);
   });
 });
 

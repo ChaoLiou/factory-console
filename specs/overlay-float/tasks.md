@@ -39,8 +39,8 @@
   - _Requirements: 1.2, 5.1, 5.2_
   - _Boundary: B 頁內提示浮起來_
 
-- [ ] 3. C 提示氣泡浮起來
-- [ ] 3.1 `i` 的定義浮在那一列旁邊，同時只開一個
+- [x] 3. C 提示氣泡浮起來
+- [x] 3.1 `i` 的定義浮在那一列旁邊，同時只開一個
   - `FactoryPanel` 存 `openTerm: string | null`；`Row` 改成收 `open` 與 `onToggle`，不自己存
   - 按另一顆 `i` 時換成那一個；按同一顆時設成 `null`；「收起專有名詞」時設回 `null`
   - `Row` 外層 `position: relative`；`.definition` 改成 `position: absolute; top: 100%; left: 0; z-index: 70`，寬度 `min(360px, calc(100vw - 48px))`，`max-height: 240px`，`overflow: auto`，加背景、框線、陰影
