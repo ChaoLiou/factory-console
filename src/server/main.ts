@@ -121,6 +121,20 @@ export function createLineContext(
   };
 }
 
+// 站內時間讀的目錄。seed 模式只讀 seed/，不碰工廠的 .factory/。
+export function standingDirs(
+  config: { source: "github" | "seed"; local_path: string },
+  root: string,
+): { runsDir: string; traceDir: string } {
+  if (config.source === "seed") {
+    return { runsDir: join(root, "seed", "runs"), traceDir: join(root, "seed", "traces") };
+  }
+  return {
+    runsDir: join(config.local_path, ".factory", "runs"),
+    traceDir: join(config.local_path, ".factory", "traces"),
+  };
+}
+
 // 組讀取來源。github 模式：請求層包 octokit，分類快取層包 createGithubSource 的結果。
 // seed 模式兩層都不包。
 export function buildReader(o: {
@@ -187,6 +201,7 @@ async function main(): Promise<void> {
     ...(events ? { events } : {}),
     ...(monitorLogWriter ? { monitorLog: monitorLogWriter } : {}),
     line,
+    standing: standingDirs(config, root),
     seedDir: join(root, "seed"),
     // github 讀 local_path，seed 讀控制台自己的 repo 根目錄。
     glossaryDir: config.source === "seed" ? root : config.local_path,

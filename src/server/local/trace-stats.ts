@@ -24,12 +24,19 @@ function median(sorted: number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+// 「平常」：一組輪的中位數。輪數（含缺值的）少於 HIGH_MIN_ROUNDS、或沒有任何一輪有值，回 null。
+// 缺值不進中位數。偏高的判斷與站內時間的警示共用這一支。
+export function typicalOf(values: readonly (number | null)[]): number | null {
+  if (values.length < HIGH_MIN_ROUNDS) return null;
+  const present = values.filter((v): v is number => v !== null).sort((a, b) => a - b);
+  return present.length === 0 ? null : median(present);
+}
+
 // 每一輪是否偏高。中位數含被判斷的那一輪；缺值不進中位數也不標。
 function highFlags(values: (number | null)[]): boolean[] {
-  if (values.length < HIGH_MIN_ROUNDS) return values.map(() => false);
-  const present = values.filter((v): v is number => v !== null).sort((a, b) => a - b);
-  if (present.length === 0) return values.map(() => false);
-  const threshold = median(present) * HIGH_FACTOR;
+  const typical = typicalOf(values);
+  if (typical === null) return values.map(() => false);
+  const threshold = typical * HIGH_FACTOR;
   // 中位數 0 時門檻也是 0，只有值大於 0 的輪才標（設計 11 第 3 題）。值是 0 的輪不是偏高。
   return values.map((v) => v !== null && v > 0 && v >= threshold);
 }

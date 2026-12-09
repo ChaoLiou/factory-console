@@ -21,6 +21,11 @@ export interface TraceIndex {
   get(task: number, station: string): RoundRead[];
 }
 
+// readTraceIndex 回的完整索引：多一個「這一站所有任務的所有輪」，算各站平常用。
+export interface StationTraceIndex extends TraceIndex {
+  rounds(station: Station): RoundRead[];
+}
+
 type Json = Record<string, unknown>;
 
 function isObj(v: unknown): v is Json {
@@ -186,10 +191,10 @@ function readableFile(dir: string, realDir: string, name: string): string | null
   return target;
 }
 
-const EMPTY: TraceIndex = { get: () => [] };
+const EMPTY: StationTraceIndex = { get: () => [], rounds: () => [] };
 
 // 每一次呼叫重掃目錄，不快取。目錄讀不到、檔案壞掉都不丟錯。
-export function readTraceIndex(dir: string): TraceIndex {
+export function readTraceIndex(dir: string): StationTraceIndex {
   let names: string[];
   let realDir: string;
   try {
@@ -246,5 +251,8 @@ export function readTraceIndex(dir: string): TraceIndex {
     }
   }
 
-  return { get: (task, station) => index.get(task)?.get(station as Station) ?? [] };
+  return {
+    get: (task, station) => index.get(task)?.get(station as Station) ?? [],
+    rounds: (station) => [...index.values()].flatMap((byStation) => byStation.get(station) ?? []),
+  };
 }
