@@ -62,6 +62,14 @@ describe("產線圖的寬度與展開", () => {
     expect(block(".map-box[data-empty] .box-name")).toMatch(/writing-mode:\s*vertical-rl;/);
   });
 
+  it("沒單的框框頭直排置中不換行，空帶的框頭橫排、icon 與框名不拆開", () => {
+    expect(block(".map-box[data-empty] .box-head")).toMatch(/flex-direction:\s*column;/);
+    expect(block(".map-box[data-empty] .box-head")).toMatch(/flex-wrap:\s*nowrap;/);
+    expect(block(".map-box[data-empty] .box-head")).toMatch(/justify-content:\s*center;/);
+    expect(block(".map-box[data-resting] .box-head")).toMatch(/flex-direction:\s*row;/);
+    expect(block(".map-box[data-resting] .box-head")).toMatch(/flex-wrap:\s*nowrap;/);
+  });
+
   it("展開的框最窄 320px、外圈藍框用 box-shadow", () => {
     expect(block(".map-box[data-expanded]")).toMatch(/min-width:\s*320px;/);
     expect(block(".map-box[data-expanded]")).toMatch(/box-shadow:/);
