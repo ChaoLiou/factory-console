@@ -47,8 +47,8 @@
   - _Requirements: 1.1, 5.1_
   - _Boundary: 排程與安裝_
 
-- [ ] 4. 技術規格
-- [ ] 4.1 改 `docs/tech-spec.md` 的「部署」與「目錄結構」
+- [x] 4. 技術規格
+- [x] 4.1 改 `docs/tech-spec.md` 的「部署」與「目錄結構」
   - 「部署」：生產是廠主筆電上的 systemd user 服務 `factory-console`；更新由 timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責；保留「生產的密鑰由生產部署那一邊注入，工人讀不到」
   - 拿掉「廠主自己 `npm run build && npm start`」
   - 「目錄結構」表加 `scripts/auto-update/` 與 `deploy/` 兩列
