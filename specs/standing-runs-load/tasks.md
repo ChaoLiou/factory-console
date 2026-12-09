@@ -16,19 +16,19 @@
   - _Boundary: 伺服器快取_
 - 這一塊沒有畫面。驗證：沒有可操作的畫面。驗證站照 `fac-verify` 3.4 不錄影，證據指向測試。
 
-- [ ] 2. 前端重讀節奏
-- [ ] 2.1 `useStationRuns` 改依輪詢時間重讀
+- [x] 2. 前端重讀節奏
+- [x] 2.1 `useStationRuns` 改依輪詢時間重讀
   - 參數換成 `pollAt`（`poll.lastOk`），`useEffect` 依賴它；更新檔頭說明文字，不再寫「now」
   - `Home` 新增 `pollAt` prop 傳給 `StatusRow`，`StatusRow` 傳給 `useStationRuns`；`App.tsx` 把 `poll.lastOk` 傳給 `Home`；`computeCells` 仍用每秒更新的 `now`
   - 可觀察完成狀態：以假時鐘與假 `fetch` 的測試，走過多個一秒，`/api/standing/runs` 的請求次數不增加；`pollAt` 換一次，才多一次；unmount 之後再走時鐘或換 `pollAt`，次數不增加；`fetch` 失敗時 `useStationRuns` 回 null；沒有 `pollAt` 變動時，`pollAt` 若為 null 也只讀一次，不丟錯
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 4.2_
   - _Boundary: 前端重讀節奏_
-- [ ] 2.2 站內時間仍每秒走
+- [x] 2.2 站內時間仍每秒走
   - 不改 `computeCells`；補測試證明行為沒變
   - 可觀察完成狀態：測試中假時鐘走過幾秒，狀態那一格的站內時間文字隨之變大，且請求次數不增加；`runs` 換成新的清單後，站內時間與警示照新清單重算；沒有進行中任務時，那一格照現有寫法顯示空狀態
   - _Requirements: 2.1, 2.2, 2.3_
   - _Boundary: 前端重讀節奏_
-- [ ] 2.3 初始資料保有進行中任務
+- [x] 2.3 初始資料保有進行中任務
   - 不新增檔案。測試讀 `seed/dispatch-running.json`，確認至少一筆
   - 可觀察完成狀態：該測試通過
   - _Requirements: 4.1_
