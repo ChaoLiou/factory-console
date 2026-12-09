@@ -82,6 +82,15 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | 生產部署 | 廠主筆電上的 systemd user 服務 `factory-console`。沒有部署平台 |
 | 怎麼觸發 | timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責 |
 
+### 確認上線
+
+| 要確認 | 怎麼確認 |
+|---|---|
+| 回應得了 | `curl -fsS http://127.0.0.1:4870/api/health`。回 `ok` 只證明服務活著，不證明版本 |
+| 跑著的 commit | `~/.local/share/factory-console/current` 這個 symlink 指向的目錄名。確認某個 commit 上線了沒有，就拿該目錄名與該 commit 比對 |
+| 兩者不同 | 看該 commit 與跑著的 commit 之間改到的檔案。全部在 `specs/` 或 `docs/` 底下，落後是正常的，該 commit 算已上線。有任何一個不在，該 commit 還沒上線，要看更新程序的紀錄 |
+| 更新程序的紀錄 | systemd 的 journal，單元是 `factory-console-update` |
+
 換的時候守一條：**生產的密鑰由生產部署那一邊注入，工人讀不到。**
 
 ---
