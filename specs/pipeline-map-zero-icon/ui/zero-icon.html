@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>產線圖零筆的框：icon，不顯示 0（草圖）</title>
+<style>
+body{margin:0;font:14px system-ui,sans-serif;background:#f4f5f7;color:#222}
+.bar{padding:8px 16px;background:#fff;border-bottom:1px solid #ccc;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.page{padding:16px;max-width:1280px;margin:auto}
+h3{margin:12px 0 4px;font-size:13px;color:#555}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.box{flex:var(--w,1) 1 0;min-width:150px;min-height:120px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #bbb;border-radius:10px;background:#fff;overflow:hidden}
+.box.owner.idle{border-style:dashed}
+/* 沒單的框：40px 直欄。上面 icon，下面直寫框名，沒有 0 */
+.box.col{flex:none;width:40px;min-width:0;align-items:center;padding:8px 4px}
+.box.col .name{writing-mode:vertical-rl}
+.head{display:flex;align-items:center;gap:6px;font-weight:700}
+.box.col .head{flex-direction:column}
+.icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cnt{margin-left:auto;font-size:12px;font-weight:400}
+.card{border-left:4px solid #1971c2;background:#f8f9fa;border-radius:4px;padding:4px 6px;font-size:12px;overflow-wrap:anywhere}
+/* 整條帶都空：八欄，icon 加橫寫框名，沒有 0 */
+.grid8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.box.rest{min-width:0;min-height:60px;flex-direction:row;align-items:center}
+.note{font-size:12px;color:#666;margin:2px 0 8px}
+</style>
+<div class="bar">
+假資料量：
+<button onclick="show('mixed')">有任務的帶（有的框是零筆）</button>
+<button onclick="show('one')">只有 1 筆</button>
+<button onclick="show('many')">很多筆＋長標題</button>
+<button onclick="show('empty')">整條帶都沒有任務</button>
+</div>
+<div class="page">
+<h3>中帶（產線）</h3><div class="note" id="note"></div>
+<div id="mid"></div>
+<p class="note">讀螢幕的人聽到的字（畫面上看不到）：<span id="sr"></span></p>
+</div>
+<script>
+var I={
+入口:'<path d="M4 13h4l1 3h6l1-3h4M4 13l2-8h12l2 8v6H4z"/>',
+分辨:'<circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a3 3 0 003 3h6a3 3 0 003-3V7M12 12v5"/>',
+規格:'<path d="M7 3h7l4 4v14H7zM14 3v4h4M9 12h6M9 16h6"/>',
+實作:'<path d="M8 8l-5 4 5 4M16 8l5 4-5 4"/>',
+審查:'<circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/>',
+驗證:'<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/>',
+上線:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+監控:'<path d="M3 12h4l3-8 4 16 3-8h4"/>'};
+var BOXES=['入口','分辨','規格','實作','審查','驗證','上線','監控'];
+var DATA={
+mixed:{入口:0,分辨:2,規格:0,實作:3,審查:0,驗證:0,上線:0,監控:0},
+one:{入口:0,分辨:0,規格:0,實作:1,審查:0,驗證:0,上線:0,監控:0},
+many:{入口:0,分辨:0,規格:0,實作:40,審查:0,驗證:2,上線:0,監控:0},
+empty:{入口:0,分辨:0,規格:0,實作:0,審查:0,驗證:0,上線:0,監控:0}};
+function svg(n){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>'}
+function show(k,long){
+  var d=DATA[k],empty=k==='empty',h='',sr=[];
+  BOXES.forEach(function(n,i){
+    var c=d[n];sr.push(n+'：'+c+' 筆');
+    if(empty){h+='<div class="box rest idle" style="grid-column:'+(i+1)+'"><div class="head">'+svg(n)+'<span class="name">'+n+'</span><span class="sr">'+n+'：0 筆</span></div></div>';return}
+    if(c===0){h+='<div class="box col idle"><div class="head">'+svg(n)+'<span class="name">'+n+'</span><span class="sr">'+n+'：0 筆</span></div></div>';return}
+    var cards='';
+    for(var j=0;j<Math.min(c,3);j++)cards+='<div class="card">#'+(400+j)+' '+(k==='many'&&n==='實作'?'很長的標題'.repeat(12):'任務標題')+'</div>';
+    h+='<div class="box" style="--w:'+Math.min(c,6)+'"><div class="head">'+svg(n)+'<span class="name">'+n+'</span><span class="cnt">'+c+' 筆</span></div>'+cards+(c>3?'<div class="note">＋'+(c-3)+' 筆</div>':'')+'</div>';
+  });
+  document.getElementById('mid').innerHTML='<div class="'+(empty?'grid8':'row')+'">'+h+'</div>';
+  document.getElementById('sr').textContent=sr.join('、');
+  document.getElementById('note').textContent=empty?'整條帶都空：八欄，icon 加橫寫框名，不顯示 0':'零筆的框：40px 直欄，上面 icon，下面直寫框名，不顯示 0；有任務的框照舊';
+}
+show('mixed');
+</script>
+</html>
