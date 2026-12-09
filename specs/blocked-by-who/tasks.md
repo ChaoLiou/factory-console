@@ -34,9 +34,11 @@
   - _Boundary: 在等的判斷_
   - 驗證：沒有可操作的畫面。證據指向測試
 
-- [ ] 2. 待裁決的來源
-- [ ] 2.1 `Place.stopped_from`
+- [x] 2. 待裁決的來源
+- [x] 2.1 `Place.stopped_from`
   - `src/server/line/place.ts` 的 `derivePlace`：照 design 6.2 的四條順序，用 `PlaceInput` 已有的 `line`、`table`，不新增輸入
+  - _偏離原計畫：第 3 條用 `table.nodeOf` 只認站，不用 `labelStation`。`labelStation` 把待補充等停靠點歸到分辨，與同一條「待補充得來源不明」互相矛盾，照完成狀態的字做。_
+  - _型別 `Place.stopped_from` 由這一塊補上（第 1 塊還沒合併），`blocker_station` 不在這一塊。_
   - 可觀察完成狀態：測試涵蓋四種：`box` 不是待裁決得 `null`；「上線」站走過得上線；`line.previous_state` 對得到一站得那一站；沒有上一個標籤、上一個標籤是狀態表外的、或屬於不屬任何站的（如待補充）得「來源不明」。上線站停下、上一個標籤是 `fac-evidence` 的那一筆，結果是上線，不是驗證。來源的字不含任務標題、內文、留言
   - _Requirements: 3.1, 3.2, 3.7, 7.4_
   - _Boundary: 待裁決的來源_
