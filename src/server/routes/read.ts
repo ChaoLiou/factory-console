@@ -2,6 +2,7 @@ import { extname, resolve, sep } from "node:path";
 import type { Hono } from "hono";
 import type { DispatchRecord, RelationsResponse, Task } from "../../shared/model.ts";
 import { deriveSeverity } from "../../shared/severity.ts";
+import { readBlockHelp } from "../glossary/blockHelp.ts";
 import { readGlossary } from "../glossary/glossary.ts";
 import { deriveLine, taskLabelEvents } from "../line/derive.ts";
 import { derivePlace } from "../line/place.ts";
@@ -187,8 +188,14 @@ export function registerReadRoutes(
     return c.json(await readGlossary(glossaryDir));
   });
 
+  // 區塊說明與學習順序：每一次請求重讀 CONTEXT.md，不快取。只有 GET，路徑不收請求的東西。
+  app.get("/api/block-help", async (c) => {
+    if (!glossaryDir) return c.text("找不到", 404);
+    return c.json(await readBlockHelp(glossaryDir));
+  });
+
   // 每一次請求從來源重讀，不快取。
-  app.get("/api/tasks", async (c) => {
+  app.get("/api/tasks",async (c) => {
     if (!reader || !line) return c.text("找不到", 404);
     try {
       const [issues, pulls, specs] = await Promise.all([reader.listTasks(), reader.listPulls(), reader.listSpecFiles()]);
