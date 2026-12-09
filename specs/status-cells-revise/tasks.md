@@ -23,13 +23,13 @@
   - _Boundary: 站內時間讀取_
   - _偏離原計畫：沒有補 `seed/traces/`，實作站原本就有 13 輪以上，有「平常」。改成在 `seed/dispatch-state.json` 多標 121、122 兩筆進行中（原本只有 102、123 兩筆，湊不出四種）。`scripts/seed-verify.test.mjs` 那一條「沒有跑中的任務」的測試跟著把這兩筆也列進派工結果。_
 
-- [ ] 2. 五格副標與畫面
-- [ ] 2.1 副標計算
+- [x] 2. 五格副標與畫面
+- [x] 2.1 副標計算
   - `cells.ts` 的 `computeCells(tasks, now, runs)` 取代 `containers`；進行中依 design 6.2；縮寫換成「多狀態」「例外」；刪 `FROM_CONTAINER`、`FROM_LABEL`；0 筆與沒有異常原因時 `sub` 回空陣列
   - 可觀察完成狀態：`cells.test.ts` 顯示：進行中標題筆數含沒有 log 的；全都沒有 log 時 `sub` 為空且筆數照算；只在有 log 的裡取最久、同時間取編號小的；`started_at` 早於 `place.since` 的不進候選；站內時間剛好等於 `typical × HIGH_FACTOR` 時是警示、少一毫秒不是；某站沒有 `typical` 時不警示；警示只對最久那一筆；`runs` 是 `null` 或 `ok: false` 時 `sub` 為空；原始碼找不到「已執行」「多標」「表外」「跑中」
   - _Requirements: 1.1, 1.2, 1.3, 2.1, 3.1, 3.2, 3.3, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.9, 5.3, 7.3_
   - _Boundary: 五格副標與畫面_
-- [ ] 2.2 讀取與畫面
+- [x] 2.2 讀取與畫面
   - `api.ts` 加 `fetchStandingRuns`；新增 `useStationRuns.ts`、刪 `useRunningContainers.ts` 與它的測試；`StatusRow.tsx` 接上；`styles.css` 加副標空時標題垂直置中、警示樣式
   - 可觀察完成狀態：`standing.test.tsx` 顯示：副標空的格有垂直置中的 class，五格的高度相同；警示副標以「⚠」開頭、是 `<a>`、`href` 指向那一筆的任務頁；讀不到時副標為空；整個首頁只對 `/api/standing/runs` 請求一次、不再對 `/api/tasks/:number/containers` 為了五格而請求；點副標後沒有新的非 GET 請求
   - 驗證站證據：預覽的產線頁錄到一般、全部 0 筆、進行中都沒有 log、只有一筆有 log、最久那筆比平常久，五種畫面

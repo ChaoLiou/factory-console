@@ -233,7 +233,7 @@ describe("StatusRow", () => {
     ]);
     for (const c of host.querySelectorAll("[data-cell]")) {
       expect(c.querySelectorAll(".stat-head"), c.getAttribute("data-cell")!).toHaveLength(1);
-      expect(c.querySelector(".stat-subline")?.textContent?.length).toBeGreaterThan(0);
+      expect(c.querySelector(".stat-subline"), c.getAttribute("data-cell")!).not.toBeNull();
     }
     expect(cell(host, "waiting").querySelector(".stat-head")?.textContent).toContain("待決定 4 筆");
     expect(cell(host, "running").querySelector(".stat-head")?.textContent).toContain("進行中 1 筆");
@@ -243,7 +243,7 @@ describe("StatusRow", () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     const href = (k: string): string[] => [...cell(host, k).querySelectorAll("a")].map((a) => a.getAttribute("href")!);
     expect(href("waiting")).toEqual(["#/decide/2"]);
-    expect(href("running")).toEqual(["#/task/4"]);
+    expect(href("running")).toEqual([]); // 讀不到 /api/standing/runs：副標沒有字
     expect(href("queued")).toEqual([]); // 待派工那一筆沒有 since：沒有等待時間，不可點
     expect(href("anomaly")).toEqual(["#/task/6"]);
     const queued = await mount(<StatusRow tasks={[task(5, "實作", "queued", "2026-01-10T11:00:00Z")]} now={NOW} gaps={[]} />);
@@ -256,7 +256,7 @@ describe("StatusRow", () => {
     expect(cell(host, "major").querySelector("a")).toBeNull();
     expect(cell(host, "major").textContent).toContain("1 筆待決定");
     expect(cell(host, "running").querySelector("a")).toBeNull();
-    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe("沒有");
+    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe("");
   });
 
   it("可點的副標可用鍵盤聚焦（有 href 的 <a>，沒有 tabindex=-1）", async () => {
@@ -267,24 +267,91 @@ describe("StatusRow", () => {
     }
   });
 
-  it("容器讀不到：進行中畫「從貼標籤算，讀不到容器」，不畫猜測的時間", async () => {
-    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
-    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe(
-      "最久已在這站 1 小時（從貼標籤算，讀不到容器）",
+  // 4 號在實作站，標籤 11:00 貼上。
+  async function mountWithRuns(
+    tasks: Task[],
+    runs: unknown,
+    status = 200,
+  ): Promise<{ host: HTMLElement; fetchMock: ReturnType<typeof vi.fn> }> {
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/standing/runs" ? new Response(JSON.stringify(runs), { status }) : new Response("{}", { status: 404 }),
     );
-  });
-
-  it("容器讀得到：進行中畫「從容器開始算」", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ status: "ok", containers: [{ state: "running", started_at: "2026-01-10T10:00:00Z" }] }))),
-    );
+    vi.stubGlobal("fetch", fetchMock);
     const host = document.createElement("div");
     document.body.append(host);
     await act(async () => {
-      createTestRoot(host).render(<Providers><StatusRow tasks={sample} now={NOW} gaps={[]} /></Providers>);
+      createTestRoot(host).render(<Providers><StatusRow tasks={tasks} now={NOW} gaps={[]} /></Providers>);
     });
-    expect(cell(host, "running").querySelector(".stat-subline")?.textContent).toBe("最久已執行 2 小時（從容器開始算）");
+    return { host, fetchMock };
+  }
+  const sub = (host: HTMLElement): Element => cell(host, "running").querySelector(".stat-subline")!;
+
+  it("讀不到站內時間：進行中副標沒有字，不畫猜測的時間", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    expect(sub(host).textContent).toBe("");
+    const bad = await mountWithRuns(sample, { ok: false, runs: [], typical: {} });
+    expect(sub(bad.host).textContent).toBe("");
+    const http = await mountWithRuns(sample, {}, 500);
+    expect(sub(http.host).textContent).toBe("");
+  });
+
+  it("讀得到：進行中畫「最久已進行 n（站內）」，是 <a>，連到那一筆", async () => {
+    const { host } = await mountWithRuns(sample, {
+      ok: true,
+      runs: [{ task: 4, station: "實作", started_at: "2026-01-10T11:00:00Z" }],
+      typical: {},
+    });
+    const a = sub(host).querySelector("a")!;
+    expect(a.textContent).toBe("最久已進行 1 小時（站內）");
+    expect(a.getAttribute("href")).toBe("#/task/4");
+    expect(a.classList.contains("is-alert")).toBe(false);
+  });
+
+  it("比平常久：副標以「⚠」開頭，是 <a>，href 指向那一筆", async () => {
+    const { host } = await mountWithRuns(sample, {
+      ok: true,
+      runs: [{ task: 4, station: "實作", started_at: "2026-01-10T11:00:00Z" }],
+      typical: { 實作: 20 * 60_000 },
+    });
+    const a = sub(host).querySelector("a")!;
+    expect(a.tagName).toBe("A");
+    expect(a.textContent).toBe("⚠ #4 已進行 1 小時（站內，平常 20 分鐘）");
+    expect(a.textContent!.startsWith("⚠")).toBe(true);
+    expect(a.getAttribute("href")).toBe("#/task/4");
+    expect(a.classList.contains("is-alert")).toBe(true);
+  });
+
+  it("副標沒有字的格有垂直置中的 class，有字的沒有；0 筆與全沒有 log 都算", async () => {
+    const { host } = await mountWithRuns(sample, { ok: true, runs: [], typical: {} });
+    expect(cell(host, "running").classList.contains("is-nosub")).toBe(true); // 進行中 1 筆但沒有 log
+    expect(cell(host, "major").classList.contains("is-nosub")).toBe(true); // 0 筆
+    expect(cell(host, "waiting").classList.contains("is-nosub")).toBe(false);
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.stat-cell\.is-nosub\s*\{[^}]*align-content:\s*center/);
+  });
+
+  it("五格高度一樣：格線拉伸，副標空的格不另外設高度", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css.match(/\.map-stats-row\s*\{([^}]*)\}/)![1]).toMatch(/align-items:\s*stretch/);
+    expect(css.match(/\.stat-cell\.is-nosub\s*\{([^}]*)\}/)![1]).not.toMatch(/height/);
+  });
+
+  it("整個首頁只對 /api/standing/runs 請求一次，不為五格對 /containers 請求", async () => {
+    const many = [task(4, "實作", "running", "2026-01-10T11:00:00Z"), task(8, "實作", "running", "2026-01-10T11:00:00Z")];
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/standing/runs"
+        ? new Response(JSON.stringify({ ok: true, runs: [], typical: {} }))
+        : new Response("{}", { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(<Providers><Home tasks={many} now={NOW} gaps={[]} /></Providers>);
+    });
+    const urls = fetchMock.mock.calls.map((c) => String((c as unknown[])[0]));
+    expect(urls.filter((u) => u === "/api/standing/runs")).toHaveLength(1);
+    expect(urls.filter((u) => u.includes("/containers"))).toEqual([]);
   });
 
   it("異常有多個原因時各是一個連結", async () => {
@@ -292,7 +359,7 @@ describe("StatusRow", () => {
     const b = { ...task(9, "異常", "waiting", NOW), status_labels: ["x", "y"] } as unknown as Task;
     const host = await mount(<StatusRow tasks={[a, b]} now={NOW} gaps={[]} />);
     const links = [...cell(host, "anomaly").querySelectorAll("a")];
-    expect(links.map((l) => l.textContent)).toEqual(["多標 2 筆", "多PR 1 筆"]);
+    expect(links.map((l) => l.textContent)).toEqual(["多狀態 2 筆", "多PR 1 筆"]);
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["#/task/8", "#/task/8"]);
   });
 

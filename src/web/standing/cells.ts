@@ -1,5 +1,6 @@
-import type { Task } from "../../shared/model.ts";
+import type { StandingRuns, Station, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
+import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 
 // 狀態五格的標題與副標。純函式：不讀時鐘，時間一律用呼叫的人給的 now。
@@ -16,15 +17,12 @@ export interface StatusCell {
   sub: SubPart[];
 }
 
-const MULTI_LABEL = "多標";
+const MULTI_LABEL = "多狀態";
 const MULTI_PR = "多PR";
-const OFF_TABLE = "表外";
+const OFF_TABLE = "例外";
 
-const FROM_CONTAINER = (t: string): string => `最久已執行 ${t}（從容器開始算）`;
-const FROM_LABEL = (t: string): string => `最久已在這站 ${t}（從貼標籤算，讀不到容器）`;
 const WAITED = (t: string): string => `最久已等 ${t}`;
 
-const NONE: SubPart[] = [{ text: "沒有", href: null }];
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -44,15 +42,9 @@ function span(ms: number): string {
   return `${Math.floor(ms / MINUTE)} 分鐘`;
 }
 
-interface Aged {
-  task: Task;
-  at: number;
-  fromContainer: boolean;
-}
-
 // 最久的一筆：時間最早；相同取編號小的。讀不懂或沒有的時間不參與。
-function oldest(items: Aged[]): Aged | null {
-  let best: Aged | null = null;
+function oldest<T extends { task: Task; at: number }>(items: T[]): T | null {
+  let best: T | null = null;
   for (const it of items) {
     if (Number.isNaN(it.at)) continue;
     if (best === null || it.at < best.at || (it.at === best.at && it.task.number < best.task.number)) best = it;
@@ -61,7 +53,7 @@ function oldest(items: Aged[]): Aged | null {
 }
 
 function waitedSub(now: number, tasks: Task[], href: (n: number) => string): SubPart[] {
-  const hit = oldest(tasks.map((task) => ({ task, at: parse(task.place?.since), fromContainer: false })));
+  const hit = oldest(tasks.map((task) => ({ task, at: parse(task.place?.since) })));
   if (hit === null) return [{ text: "沒有等待時間", href: null }];
   return [{ text: WAITED(span(Math.max(0, now - hit.at))), href: href(hit.task.number) }];
 }
@@ -81,10 +73,38 @@ function anomalySub(tasks: Task[]): SubPart[] {
     const top = [...ts].sort((a, b) => compareSeverity(a.severity, b.severity) || a.number - b.number)[0] as Task;
     parts.push({ text: `${name} ${ts.length} 筆`, href: `#/task/${top.number}` });
   }
-  return parts.length === 0 ? NONE : parts;
+  return parts;
 }
 
-export function computeCells(tasks: Task[], now: string, containers: Map<number, string | null>): StatusCell[] {
+// 進行中那一格：只在有 log 的任務裡取站內時間最長的一筆。
+// 有 log ＝ 目前這一站有一份 run log，而且開始時間不早於這一站狀態標籤貼上的時間。
+// 時間讀不到（runs 是 null 或 ok:false）時副標沒有字，不猜。
+function runningSub(running: Task[], t: number, runs: StandingRuns | null): SubPart[] {
+  if (runs === null || !runs.ok) return [];
+  const candidates: { task: Task; station: Station; at: number }[] = [];
+  for (const task of running) {
+    const place = task.place;
+    if (place === null) continue;
+    const since = parse(place.since);
+    if (Number.isNaN(since)) continue;
+    const run = runs.runs.find((r) => r.task === task.number && r.station === place.box);
+    if (run === undefined) continue;
+    const at = parse(run.started_at);
+    if (Number.isNaN(at) || at < since) continue;
+    candidates.push({ task, station: run.station, at });
+  }
+  const hit = oldest(candidates);
+  if (hit === null) return [];
+  const elapsed = Math.max(0, t - hit.at);
+  const typical = runs.typical[hit.station];
+  const href = `#/task/${hit.task.number}`;
+  if (typical !== undefined && elapsed >= typical * HIGH_FACTOR) {
+    return [{ text: `⚠ #${hit.task.number} 已進行 ${span(elapsed)}（站內，平常 ${span(typical)}）`, href }];
+  }
+  return [{ text: `最久已進行 ${span(elapsed)}（站內）`, href }];
+}
+
+export function computeCells(tasks: Task[], now: string, runs: StandingRuns | null): StatusCell[] {
   const t = parse(now);
   const open = tasks.filter((x) => x.state === "open" && x.place !== null);
   const waiting = waitingTasks(tasks);
@@ -94,42 +114,22 @@ export function computeCells(tasks: Task[], now: string, containers: Map<number,
   const majorWaiting = major.filter((x) => x.place?.state === "waiting").length;
   const anomaly = tasksInBox(tasks, "異常");
 
-  const runningHit = oldest(
-    running.map((task) => {
-      const c = parse(containers.get(task.number));
-      return Number.isNaN(c)
-        ? { task, at: parse(task.place?.since), fromContainer: false }
-        : { task, at: c, fromContainer: true };
-    }),
-  );
-  const runningSub: SubPart[] =
-    running.length === 0
-      ? NONE
-      : runningHit === null
-        ? [{ text: "沒有時間", href: null }]
-        : [
-            {
-              text: (runningHit.fromContainer ? FROM_CONTAINER : FROM_LABEL)(span(Math.max(0, t - runningHit.at))),
-              href: `#/task/${runningHit.task.number}`,
-            },
-          ];
-
   return [
     {
       key: "waiting",
       title: `待決定 ${waiting.length} 筆`,
-      sub: waiting.length === 0 ? NONE : waitedSub(t, waiting, (n) => `#/decide/${n}`),
+      sub: waiting.length === 0 ? [] : waitedSub(t, waiting, (n) => `#/decide/${n}`),
     },
     {
       key: "major",
       title: `重大 ${major.length} 筆`,
-      sub: major.length === 0 ? NONE : [{ text: `${majorWaiting} 筆待決定`, href: null }],
+      sub: major.length === 0 ? [] : [{ text: `${majorWaiting} 筆待決定`, href: null }],
     },
-    { key: "running", title: `進行中 ${running.length} 筆`, sub: runningSub },
+    { key: "running", title: `進行中 ${running.length} 筆`, sub: runningSub(running, t, runs) },
     {
       key: "queued",
       title: `待派工 ${queued.length} 筆`,
-      sub: queued.length === 0 ? NONE : waitedSub(t, queued, (n) => `#/task/${n}`),
+      sub: queued.length === 0 ? [] : waitedSub(t, queued, (n) => `#/task/${n}`),
     },
     { key: "anomaly", title: `異常 ${anomaly.length} 筆`, sub: anomalySub(tasks) },
   ];
