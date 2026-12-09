@@ -10,7 +10,7 @@ import type { DispatchOutcome } from "../local/dispatch-outcome.ts";
 import type { TraceIndex } from "../local/traces.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { DispatchTable } from "../line/table.ts";
-import { computeWaitingItems } from "../line/waiting.ts";
+import { anomalyWaitingItems, computeWaitingItems } from "../line/waiting.ts";
 import type { Source } from "../config.ts";
 import { relate, type RawResult } from "../relations/relate.ts";
 import type { IssueRef, OnProgress, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
@@ -63,6 +63,22 @@ function toTask(
     account: line.account,
     traces,
   });
+  const place = derivePlace({
+    task: issue,
+    statusLabels,
+    line: derived,
+    timeline,
+    specs,
+    table: line.table,
+    running: line.runningTasks?.().has(issue.number) ?? false,
+  });
+  // design 6.2：異常框、而且沒有要廠主做的標籤（waiting 是空的），才補異常原因。waiting 與 waiting_items 同長同序。
+  let finalLine = derived;
+  if (place?.box === "異常" && derived.waiting.length === 0) {
+    const pullCount = matched.filter((p) => p.state === "open" || p.state === "merged").length;
+    const items = anomalyWaitingItems(statusLabels, pullCount, derived.unknown_labels);
+    finalLine = { ...derived, waiting: items.map((i) => i.text), waiting_items: items };
+  }
   return {
     number: issue.number,
     title: issue.title,
@@ -71,17 +87,9 @@ function toTask(
     status_labels: statusLabels,
     kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
     severity: deriveSeverity(issue.labels),
-    line: derived,
+    line: finalLine,
     label_events: taskLabelEvents(timeline, line.table),
-    place: derivePlace({
-      task: issue,
-      statusLabels,
-      line: derived,
-      timeline,
-      specs,
-      table: line.table,
-      running: line.runningTasks?.().has(issue.number) ?? false,
-    }),
+    place,
     pulls: matched.map((p) => toPullRequest(p, line.account)),
     ...(issue.closed_at ? { closed_at: issue.closed_at } : {}),
     ...(cachedAt ? { cached_at: cachedAt } : {}),
