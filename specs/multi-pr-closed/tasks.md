@@ -1,0 +1,22 @@
+# 實作任務 — multi-pr-closed
+
+- [ ] 1. 異常判法
+- [ ] 1.1 `deriveLine` 只數未合併與已合併的 PR，已關掉的任務不判異常
+  - 在 `src/server/line/derive.ts` 步驟 6：多PR 只數 `state` 是 `open` 或 `merged` 的 PR，原因文字只列這些 PR
+  - `task.state === "closed"` 時不加任何原因，`anomaly` 為 `false`
+  - `merged`、上線節點、`current`、留言收集照舊用全部 `pulls`
+  - 可觀察完成狀態：`deriveLine` 對「已關掉、一個 merged 加一個 closed 的 PR」回 `anomaly: false` 且 `anomaly_reasons` 是空陣列；對「開著、一個 open 加一個 merged」回多PR 原因且文字只列這兩個編號；對「開著、同時帶兩個狀態標籤」仍回異常
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3_
+  - _Boundary: 異常判法_
+- [ ] 1.2 補 `derive.test.ts` 的案例
+  - 照 design 第 9 節七個案例各寫一個測試，沒有 PR 與全是 closed 的邊界各一個
+  - 可觀察完成狀態：`src/server/line/derive.test.ts` 含上述案例，全部通過；把 1.1 的改動還原時，至少「已關掉的 #511 情形」與「一個 open 加一個 closed」兩個案例會失敗
+  - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.2, 2.4, 3.3_
+  - _Boundary: 異常判法_
+- [ ] 1.3 改 `CONTEXT.md` 與判法不符的句子
+  - 「這個產品」那一節：多PR 的判法改為只數未合併與已合併的 PR；多狀態、多PR、例外三條與狀態格副標的異常說明各補「任務已關掉不判」
+  - 只改與新判法不符的句子，不動「工廠運作」那一節
+  - 可觀察完成狀態：`CONTEXT.md` 裡多PR 的判法不再寫「`pulls` 的長度大於等於 2」，而是寫明只算未合併與已合併；三種原因的條目都有「已關掉不判」；「工廠運作」那一節與修改前逐字相同
+  - _Requirements: 1.1, 2.2_
+  - _Boundary: 異常判法_
+- 驗證站證據：沒有可操作的畫面。判法在伺服器端，證據指向 1.2 的測試。
