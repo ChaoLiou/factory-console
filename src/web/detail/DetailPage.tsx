@@ -122,7 +122,10 @@ export function DetailPage({
   relation,
   initialStation,
   glossary = { phase: "idle" },
+  loading = false,
 }: {
+  // 重讀還沒回來。只在編號不在清單裡時有意義：寫讀取中，不寫找不到。
+  loading?: boolean;
   glossary?: GlossaryState;
   // 路由給的編號。不是正整數就是 null。
   number: number | null;
@@ -137,6 +140,13 @@ export function DetailPage({
   const listed = number === null ? undefined : tasks.find((t) => t.number === number);
   const task = listed !== undefined && fresh?.number === number ? fresh : listed;
   if (task === undefined) {
+    if (loading) {
+      return (
+        <article className="detail" data-detail="loading">
+          <MText>讀取中</MText>
+        </article>
+      );
+    }
     return (
       <article className="detail" data-detail="not-found">
         <MText role="alert">找不到 #{number ?? raw ?? ""}</MText>

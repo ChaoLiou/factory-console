@@ -124,7 +124,10 @@ export function DecidePage({
   relations,
   spec = { phase: "idle" },
   onSpecDone = reloadPage,
+  loading = false,
 }: {
+  // 重讀還沒回來。只在編號不在清單裡時有意義：寫讀取中，不寫找不到。
+  loading?: boolean;
   number: number | null;
   raw: string;
   tasks: Task[];
@@ -144,6 +147,13 @@ export function DecidePage({
         <article className="decide" data-decide="empty">
           <MText>無</MText>
           <a href="#/">回產線</a>
+        </article>
+      );
+    }
+    if (loading) {
+      return (
+        <article className="decide" data-decide="loading">
+          <MText>讀取中</MText>
         </article>
       );
     }

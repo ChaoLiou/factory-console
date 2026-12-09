@@ -18,15 +18,15 @@
   - _Requirements: 5.1, 5.2, 5.3_
   - _Boundary: 初始資料與預覽情境_
 
-- [ ] 2. 兩頁接上重讀
-- [ ] 2.1 `usePoll` 多 `readAtOnce` 與 `polled`
+- [x] 2. 兩頁接上重讀
+- [x] 2.1 `usePoll` 多 `readAtOnce` 與 `polled`
   - `src/web/poll/usePoll.ts`：輸入加 `readAtOnce?: boolean`，輸出加 `polled: boolean`（有過至少一次成功重讀，等於 `data !== null`）
   - `readAtOnce` 只在 effect 起頭用：為真就馬上讀，不等間隔。**不放進 effect 的依賴**
   - 失敗不動 `tasks`、只記 `stale`；同時只一個請求；請求結束才排下一次，全部照舊
   - 可觀察完成狀態：`usePoll.test.tsx` 看得到：`readAtOnce` 為真時第一次請求不等間隔，為假時等；`polled` 在第一次成功前為假、後為真；第一次失敗時 `polled` 仍為假而 `stale` 有值；中途改 `readAtOnce` 不取消也不重排排程；`info` 是 `null` 時不讀
   - _Requirements: 1.1, 1.5, 2.3_
   - _Boundary: 兩頁接上重讀_
-- [ ] 2.2 `App.tsx` 讓兩頁吃重讀的清單與時鐘
+- [x] 2.2 `App.tsx` 讓兩頁吃重讀的清單與時鐘
   - 加 `polling`（`ready !== null`、不是手機版、`route.page` 是 `home`、`task`、`decide`）；`usePoll` 的 `active` 改用它；`onHome` 保留給只屬於首頁的東西
   - `readAtOnce`：`route.page` 是 `task` 或 `decide`，且網址的編號不在 `ready.tasks` 裡
   - `useClock` 的啟用條件改用 `polling`；兩頁的 `now` 用 `clockNow`
@@ -36,7 +36,8 @@
   - 可觀察完成狀態：`App.test.tsx` 看得到：首頁重讀到新任務後換到 `#/task/N`，不寫找不到；已在的任務重讀後換標籤，任務頁顯示新標籤與該狀態的「目前」內容、新的所在框；離開三頁之外後不再發 `/api/poll` 請求；整個過程沒有 POST。原始碼檢查：兩頁的路由元件沒有隨資料變的 `key`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.1, 4.1, 4.4_
   - _Boundary: 兩頁接上重讀_
-- [ ] 2.3 兩頁在「還沒讀完」時寫讀取中，輸入不丟
+  - _偏離原計畫：給兩頁的 `loading` 多加兩個條件：路由是 `task` 或 `decide`，而且網址的編號不是 `null`。網址是 `#/decide/abc` 這種不是正整數的，重讀不會讓它出現，照原式會在第一次重讀成功前寫讀取中，既有的 `decideRoute.test.tsx` 兩條「找不到 #abc」因此會失敗。另外 `App.gate.test.tsx` 有一條測試用 `#/task/1` 驗「頁面本身不重讀」，前提已經不成立，改成 `#/specs`。_
+- [x] 2.3 兩頁在「還沒讀完」時寫讀取中，輸入不丟
   - `src/web/detail/DetailPage.tsx`、`src/web/decide/DecidePage.tsx` 各加 `loading?: boolean`（預設 `false`）
   - 找不到那個分支：編號在清單裡照畫，不看 `loading`；編號不在且 `loading` 為真，畫 `讀取中`，不帶 `role="alert"`，外框 DetailPage 是 `data-detail="loading"`、DecidePage 是 `data-decide="loading"`；編號不在且 `loading` 為假，維持 `找不到 #<編號>`
   - 決定頁其他分支不動（已不是待決定的說明與連到任務頁的連結、不帶編號的行為）

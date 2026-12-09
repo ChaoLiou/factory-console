@@ -349,6 +349,22 @@ describe("邊界情況（3.4）", () => {
     expect(page(99999, { raw: "99999" })).toContain("找不到 #99999");
   });
 
+  it("loading 三種分支：編號在清單裡照畫；不在且 loading 為真寫讀取中；不在且 loading 為假寫找不到", () => {
+    const t = pick("驗證關卡");
+    const inList = page(t.number, { loading: true });
+    expect(inList).toContain(`data-decide="${t.number}"`);
+    expect(inList).not.toContain('data-decide="loading"');
+    const loading = page(99999, { loading: true });
+    expect(loading).toContain('data-decide="loading"');
+    expect(loading).toContain("讀取中");
+    expect(loading).not.toContain('role="alert"');
+    expect(loading).not.toContain("找不到");
+    const notFound = page(99999, { loading: false });
+    expect(notFound).toContain("找不到 #99999");
+    expect(notFound).toContain('role="alert"');
+    expect(page(99999)).toContain("找不到 #99999");
+  });
+
   it("任務不在等廠主的框：寫「#N 現在不在等你決定」並連到詳細頁，沒有 Pager", () => {
     const t = tasks.find((x) => x.state === "open" && x.place?.state !== "waiting") as Task;
     const html = page(t.number);
