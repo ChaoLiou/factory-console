@@ -56,7 +56,7 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
   const cells = computeCells(tasks, now, runs);
   const lessSpecs = gaps.some((g) => g.key === "specs");
   return (
-    <section id="waiting" aria-label="等廠主" className="map-stats">
+    <section id="waiting" aria-label="待決定" className="map-stats">
       <Heading title="狀態" sub="進行中、待決定、待派工各幾筆" help="狀態" />
       <div className="map-stats-row">
         {cells.map((c) => (

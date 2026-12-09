@@ -240,6 +240,12 @@ describe("StatusRow", () => {
     expect(cell(host, "running").querySelector(".stat-head")?.textContent).toContain("進行中 1 筆");
   });
 
+  it("待決定區段的 aria-label 是「待決定」，id 不變", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    const section = host.querySelector("section#waiting");
+    expect(section?.getAttribute("aria-label")).toBe("待決定");
+  });
+
   it("可點的副標是 <a> 且 href 對：待決定、進行中、待派工、異常", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     const href = (k: string): string[] => [...cell(host, k).querySelectorAll("a")].map((a) => a.getAttribute("href")!);

@@ -6,12 +6,12 @@ import type { Task } from "../shared/model.ts";
 export function Waiting({ tasks }: { tasks: Task[] }): ReactNode {
   const waiting = tasks.filter((t) => t.line.waiting.length > 0);
   return (
-    <Box component="section" id="waiting" className="waiting" aria-label="等廠主">
+    <Box component="section" id="waiting" className="waiting" aria-label="待決定">
       <Title order={2} size="h3" mb="sm">
-        等廠主
+        待決定
       </Title>
       {waiting.length === 0 ? (
-        <MText>沒有任務在等廠主</MText>
+        <MText>沒有任務待決定</MText>
       ) : (
         <List listStyleType="none" spacing="xs">
           {waiting.map((t) => (
