@@ -490,6 +490,36 @@
 .heading-title {
   margin: 0;
 }
+.heading-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 區塊問號：與 #78 的 i 圖示並存，各自獨立。 */
+.help-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.help-button:hover,
+.help-button:focus-visible {
+  opacity: 1;
+}
+.help-section h3 {
+  margin: 0.75em 0 0.25em;
+  font-size: 1em;
+}
+.help-learn {
+  margin-top: 1em;
+}
 .heading-sub {
   margin: 0;
   opacity: 0.75;

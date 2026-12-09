@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { EventResult, Task } from "../../shared/model.ts";
 import { RETRIAGE_LABELS } from "../../shared/triage-labels.ts";
 import { sendAction } from "../api.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { formatTime } from "../time.ts";
 
 // 手機回答畫面。送出走電腦版同一條 /answer 與 /status，不新增路由。
@@ -56,9 +57,12 @@ export function MobileAnswer({ task, failure, number }: { task: Task | null; fai
 
   return (
     <section aria-label="回答">
-      <h2>
-        #{task.number}　{task.title}
-      </h2>
+      <div className="heading-row">
+        <h2>
+          #{task.number}　{task.title}
+        </h2>
+        <HelpButton block="手機答覆" />
+      </div>
       <h3>廠主原本寫的話</h3>
       <p className="m-text">{task.body}</p>
       <h3>分辨站的提問</h3>

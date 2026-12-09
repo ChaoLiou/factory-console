@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { useMemo, type ReactNode } from "react";
 import { colorSchemeManager } from "./colorScheme.ts";
+import { HelpProvider } from "./help/HelpProvider.tsx";
 import { theme } from "./theme.ts";
 
 // 預設 CSP 是 default-src 'self'，不准執行時插 <style>。
@@ -21,7 +22,7 @@ export function Providers(props: {
       withGlobalClasses={false}
       forceColorScheme={props.forceColorScheme}
     >
-      {props.children}
+      <HelpProvider>{props.children}</HelpProvider>
     </MantineProvider>
   );
 }

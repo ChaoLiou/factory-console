@@ -463,11 +463,11 @@ describe("產線圖的展開鈕", () => {
 describe("首頁的按鈕", () => {
   it("首頁沒有動作按鈕：「開新任務」與「跑派工」在頂端那一條，圖上沒有按鈕做動作", async () => {
     const host = await mount();
-    const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav])")];
+    const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav]):not(.help-button)")];
     expect(actions).toHaveLength(0);
     expect(host.querySelector('[aria-label="新任務"]')).toBeNull();
     expect(host.querySelector('[aria-label="派工"]')).toBeNull();
-    for (const b of host.querySelectorAll('section[aria-label="產線圖"] button')) {
+    for (const b of host.querySelectorAll('section[aria-label="產線圖"] button:not(.help-button)')) {
       expect(b.hasAttribute("data-nav"), b.textContent ?? "").toBe(true);
     }
   });

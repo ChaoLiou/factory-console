@@ -10,7 +10,7 @@ export const CI_STATE: Record<PullRequest["ci"], string> = { success: "通過", 
 export function PullCard({ pulls }: { pulls: PullRequest[] }): ReactNode {
   return (
     <section data-block="pull" aria-label="PR">
-      <Heading title="PR" sub={pulls.length === 0 ? "沒有 PR" : `${pulls.length} 個`} />
+      <Heading title="PR" sub={pulls.length === 0 ? "沒有 PR" : `${pulls.length} 個`} help="PR" />
       <Card withBorder>
         {pulls.length === 0 ? (
           <MText>這筆任務沒有 PR</MText>

@@ -90,7 +90,7 @@ export function Now({
   const sub = task.place === null ? "已關掉" : `${task.place.box} · ${STATE_TEXT[task.place.state]}`;
   return (
     <section data-block="now" aria-label="目前">
-      <Heading title="目前" sub={sub} />
+      <Heading title="目前" sub={sub} help="目前" />
       {body}
       <StepBack task={task} {...done} />
     </section>

@@ -59,6 +59,7 @@ const taskWith = (stations: StationView[]): Task =>
   ({ number: 59, title: "t", line: { stations } }) as unknown as Task;
 
 const loaded = (result: ContainersResult, stale: string | null = null): ContainersState => ({ phase: "loaded", result, stale });
+const noHelp = (html: string): string => html.replace(/<button[^>]*help-button[^>]*>[\s\S]*?<\/button>/g, "");
 const slot = (state: ContainersState, task: Task = taskWith([])): string => render(<ContainerSlotView task={task} state={state} />);
 
 describe("LogView（R3.5–R3.9）", () => {
@@ -224,7 +225,7 @@ describe("ContainerSlot 六種狀態（R1、R5）", () => {
       loaded({ status: "ok", containers: [view(), view({ state: "failed" })] }),
       loaded({ status: "unreadable", reason: "x" }),
     ];
-    for (const s of states) expect(slot(s)).not.toContain("<button");
+    for (const s of states) expect(noHelp(slot(s))).not.toContain("<button");
   });
 });
 

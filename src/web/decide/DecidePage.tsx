@@ -56,7 +56,7 @@ function Material({ task, repo }: { task: Task; repo: string }): ReactNode {
   return (
     <>
       <section data-block="risk-note" aria-label="風險說明">
-        <Heading title="風險說明" sub={pulls.length === 0 ? "沒有風險說明" : `${pulls.length} 份`} />
+        <Heading title="風險說明" sub={pulls.length === 0 ? "沒有風險說明" : `${pulls.length} 份`} help="風險說明" />
         {pulls.map((p) => (
           <div key={p.number} className="risk-note">
             <MText size="sm" c="dimmed">{`PR #${p.number} · commit ${p.risk_note?.commit ?? ""} · ${p.risk_note?.at ?? ""}`}</MText>
@@ -69,7 +69,7 @@ function Material({ task, repo }: { task: Task; repo: string }): ReactNode {
       </section>
       <RiskMatrix severity={task.severity} />
       <section data-block="changes" aria-label="變更">
-        <Heading title="變更" sub="檔案清單與增減行數" />
+        <Heading title="變更" sub="檔案清單與增減行數" help="變更" />
         <MText size="sm" className="decide-changes">{`變更清單：${NO_DATA}`}</MText>
         {open.map((p) => (
           <MText key={p.number} size="sm">

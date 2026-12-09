@@ -63,6 +63,8 @@ export const SeverityMajor = IconAlertTriangleFilled;
 export const SeverityImportant = IconAlertTriangle;
 export const SeverityUnrated = IconHelpCircle;
 
+export const Help = IconHelpCircle;
+
 export const SkippedBell = IconBell;
 
 export const Refresh = IconRefresh;

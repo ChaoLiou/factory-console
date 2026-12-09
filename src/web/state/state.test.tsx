@@ -90,7 +90,7 @@ describe("AgeBadge：等多久（R3.5–R3.7）", () => {
 
 describe("Heading：主標題與副標題都要有（R7.1）", () => {
   it("兩行都畫出來", () => {
-    const html = render(<Heading title="現在" sub="要你做的事" />);
+    const html = render(<Heading title="現在" sub="要你做的事" help="狀態" />);
     expect(html).toContain("現在");
     expect(html).toContain("要你做的事");
     expect(html).toContain("heading-sub");

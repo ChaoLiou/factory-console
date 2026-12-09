@@ -136,7 +136,7 @@ describe("BlockedGraph", () => {
     expect(a.tagName).toBe("A");
     expect(a.getAttribute("href")).toBe("#task-6");
     expect(a.tabIndex).toBeGreaterThanOrEqual(0);
-    expect(host.querySelector(".blocked-section button")).toBeNull();
+    expect(host.querySelector(".blocked-section button:not(.help-button)")).toBeNull();
     await act(async () => a.click());
     expect(window.location.hash).toBe("#task-6");
   });

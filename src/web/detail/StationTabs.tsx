@@ -13,7 +13,7 @@ export function StationTabs({ task, initial }: { task: Task; initial?: Station }
   const visited = stations.filter((s) => s.visited).length;
   return (
     <section data-block="stations" aria-label="各站紀錄">
-      <Heading title="各站紀錄" sub={`走過 ${visited} 站，共 ${STATIONS.length} 站，點分頁看那一站`} />
+      <Heading title="各站紀錄" sub={`走過 ${visited} 站，共 ${STATIONS.length} 站，點分頁看那一站`} help="各站紀錄" />
       <Tabs value={selected} onChange={(v) => setSelected((v ?? selected) as Station)} keepMounted={false}>
         <Tabs.List aria-label="站">
           {stations.map((s) => (

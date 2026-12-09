@@ -2,6 +2,7 @@ import { Button, Code, Group, Stack, Text, Textarea, Title } from "@mantine/core
 import { useState } from "react";
 import { DOC_STALE, type EventResult, type SpecFeature } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 export const GATES = ["requirements", "design", "tasks"] as const;
 export type Gate = (typeof GATES)[number];
@@ -58,7 +59,10 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
   if (!doc) {
     return (
       <Stack component="section" gap="xs">
-        <Title order={3}>{GATE_LABEL[gate]}</Title>
+        <Group gap="xs" wrap="nowrap">
+          <Title order={3}>{GATE_LABEL[gate]}</Title>
+          <HelpButton block="核准列" />
+        </Group>
         <Text role="alert">全文載入失敗，所以不顯示核准與退回</Text>
       </Stack>
     );
@@ -79,7 +83,10 @@ export function ApprovalBar({ feature, onDone }: { feature: SpecFeature; onDone:
 
   return (
     <Stack component="section" gap="xs">
-      <Title order={3}>{GATE_LABEL[gate]}：待核准</Title>
+      <Group gap="xs" wrap="nowrap">
+        <Title order={3}>{GATE_LABEL[gate]}：待核准</Title>
+        <HelpButton block="核准列" />
+      </Group>
       {/* 純文字。不開 HTML。 */}
       <Code block>{doc.content}</Code>
       {feature.issue !== null && <Textarea label="退回原因" value={reason} onChange={(e) => setReason(e.target.value)} />}

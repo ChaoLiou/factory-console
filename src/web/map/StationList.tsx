@@ -40,7 +40,7 @@ export function TaskLink({
 export function StationList({ name, tasks, now }: { name: string; tasks: Task[]; now: string }): ReactNode {
   return (
     <section data-list={name} aria-label="這一站" className="station-list">
-      <Heading title={name} sub={`${tasks.length} 筆 · 點一筆打開整頁`} />
+      <Heading title={name} sub={`${tasks.length} 筆 · 點一筆打開整頁`} help="各站的框" />
       <div className="station-list-grid">
         {tasks.map((t) => (
           <TaskLink key={t.number} task={t} now={now} />

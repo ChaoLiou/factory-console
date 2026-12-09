@@ -46,16 +46,16 @@ describe("TaskBody", () => {
   it("空內文寫「這筆任務沒有內文」，沒有按鈕", async () => {
     const host = await mount("");
     expect(host.textContent).toContain("這筆任務沒有內文");
-    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector("button:not(.help-button)")).toBeNull();
   });
   it("8 行沒有展開鈕", async () => {
     const host = await mount(lines(8));
-    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector("button:not(.help-button)")).toBeNull();
     expect(host.textContent).toContain("第 8 行");
   });
   it("9 行預設收合，點展開後 aria-expanded 變 true，文字前後相同", async () => {
     const host = await mount(lines(9));
-    const btn = host.querySelector<HTMLButtonElement>("button")!;
+    const btn = host.querySelector<HTMLButtonElement>("button:not(.help-button)")!;
     expect(btn).not.toBeNull();
     expect(btn.getAttribute("aria-expanded")).toBe("false");
     expect(host.querySelector('[data-collapsed="true"]')).not.toBeNull();
@@ -70,7 +70,7 @@ describe("TaskBody", () => {
   });
   it("再點一次收起", async () => {
     const host = await mount(lines(9));
-    const btn = host.querySelector<HTMLButtonElement>("button")!;
+    const btn = host.querySelector<HTMLButtonElement>("button:not(.help-button)")!;
     await act(async () => {
       btn.click();
     });

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { gateAlerts, type GateAlert } from "../../shared/gate-alert.ts";
 import type { Task } from "../../shared/model.ts";
 import { ContainerCard } from "../detail/ContainerCard.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { Failed, Refresh, Warn } from "../icons/index.ts";
 import { useContainers, type ContainersState } from "../detail/useContainers.ts";
@@ -48,9 +49,12 @@ export function GateContainerAlertView({ task, state }: { task: Task; state: Con
   const goneNotice = onlyRound && state.phase === "loaded" && state.result.status === "ok" && containers.length === 0;
   return (
     <section className="gate-alert" aria-label="容器有狀況">
-      <h3 className="gate-alert-title">
-        <Icon of={Failed} /> 容器有狀況
-      </h3>
+      <div className="heading-row">
+        <h3 className="gate-alert-title">
+          <Icon of={Failed} /> 容器有狀況
+        </h3>
+        <HelpButton block="關卡的 container 警示" />
+      </div>
       <p className="gate-alert-sub">{alerts.map(label).join("、")}</p>
       <p className="container-source">來自 Docker，不是 GitHub</p>
       {alerts.map((a) => (

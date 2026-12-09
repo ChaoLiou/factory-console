@@ -10,7 +10,7 @@ export function Timeline({ task }: { task: Task }): ReactNode {
   const rows = labelTimeline(task.line.stations);
   return (
     <section data-block="timeline" aria-label="標籤紀錄">
-      <Heading title="標籤紀錄" sub="由舊到新" />
+      <Heading title="標籤紀錄" sub="由舊到新" help="標籤紀錄" />
       {rows.length === 0 ? (
         <MText>沒有標籤事件</MText>
       ) : (

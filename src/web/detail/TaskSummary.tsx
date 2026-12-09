@@ -12,7 +12,7 @@ export function TaskSummary({ task }: { task: Task }): ReactNode {
   const totals = traceTotals(task.line.stations);
   return (
     <section data-block="summary" aria-label="摘要">
-      <Heading title="摘要" sub="所在的站、類型與合計" />
+      <Heading title="摘要" sub="所在的站、類型與合計" help="摘要" />
       <Card withBorder className="task-summary">
         <MText data-field="place">
           所在：{place === null ? "已關掉" : `${place.box} · ${STATE_TEXT[place.state]}`}

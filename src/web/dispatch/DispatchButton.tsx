@@ -2,6 +2,7 @@ import { Button, List } from "@mantine/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { DispatchRun } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 import { GoTo } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
 
@@ -35,7 +36,10 @@ export function DispatchResult({ run, error }: { run: DispatchRun | null; error?
       {error ? <p className="error">{error}</p> : null}
       {run && !running ? (
         <div className="dispatch-result">
-          <h3>這一輪派了</h3>
+          <div className="heading-row">
+            <h3>這一輪派了</h3>
+            <HelpButton block="這一輪派了" />
+          </div>
           {run.jobs.length === 0 ? (
             <p>沒有派任何任務</p>
           ) : (
