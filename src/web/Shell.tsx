@@ -30,11 +30,7 @@ export function Shell({
     <div className="shell">
       <TopBar info={info} route={route} tasks={tasks} poll={poll} />
       <main className="shell-main">
-        {gate !== undefined && gate.length > 0 ? (
-          <div className="shell-tip">
-            <GateTip batch={gate} />
-          </div>
-        ) : null}
+        {gate !== undefined && gate.length > 0 ? <GateTip batch={gate} /> : null}
         {poll !== undefined && route.page === "home" ? <StaleBanner stale={poll.stale} /> : null}
         <Breadcrumb crumbs={navModel(route, tasks).crumbs} />
         {children}

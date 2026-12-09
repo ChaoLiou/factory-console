@@ -21,8 +21,8 @@
   - _Requirements: 4.1_
   - _Boundary: A 頂端面板浮起來_
 
-- [ ] 2. B 頁內提示浮起來
-- [ ] 2.1 頁內提示固定在視窗右上、頂端下面
+- [x] 2. B 頁內提示浮起來
+- [x] 2.1 頁內提示固定在視窗右上、頂端下面
   - `Shell` 拿掉 `.shell-tip` 那一層，`GateTip` 直接放在 `main` 裡，在 DOM 的位置不變
   - `.gate-tip` 改成 `position: fixed; right: 12px; top: calc(var(--top-bar-h, 56px) + 8px); z-index: 50`，寬度 `min(420px, calc(100vw - 24px))`，`max-height: calc(100vh - var(--top-bar-h, 56px) - 24px)`，`overflow: auto`，保留 `overflow-wrap: anywhere`
   - 刪掉 `styles.css` 裡 `.shell-tip` 的規則
@@ -31,7 +31,7 @@
   - 驗證站證據：用既有的 `seed-poll-script` 造出新到，錄頁內提示出現、捲動、按「知道了」，內容位置不跳，提示捲動時留在原位
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 4.2, 4.3, 4.4, 5.5, 6.1_
   - _Boundary: B 頁內提示浮起來_
-- [ ] 2.2 `TopBar` 量頂端高度寫進 `--top-bar-h`
+- [x] 2.2 `TopBar` 量頂端高度寫進 `--top-bar-h`
   - 在 `useEffect` 裡對 `<header>` 建 `ResizeObserver`，每次變動把 `offsetHeight` 以 px 寫進 `document.documentElement` 的 `--top-bar-h`，用 `style.setProperty`
   - 卸載時 `disconnect`
   - `ResizeObserver` 不存在就什麼都不做，不丟錯
@@ -39,8 +39,8 @@
   - _Requirements: 1.2, 5.1, 5.2_
   - _Boundary: B 頁內提示浮起來_
 
-- [ ] 3. C 提示氣泡浮起來
-- [ ] 3.1 `i` 的定義浮在那一列旁邊，同時只開一個
+- [x] 3. C 提示氣泡浮起來
+- [x] 3.1 `i` 的定義浮在那一列旁邊，同時只開一個
   - `FactoryPanel` 存 `openTerm: string | null`；`Row` 改成收 `open` 與 `onToggle`，不自己存
   - 按另一顆 `i` 時換成那一個；按同一顆時設成 `null`；「收起專有名詞」時設回 `null`
   - `Row` 外層 `position: relative`；`.definition` 改成 `position: absolute; top: 100%; left: 0; z-index: 70`，寬度 `min(360px, calc(100vw - 48px))`，`max-height: 240px`，`overflow: auto`，加背景、框線、陰影

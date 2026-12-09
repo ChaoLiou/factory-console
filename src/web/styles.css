@@ -1815,6 +1815,27 @@ svg.tabler-icon {
     box-shadow: 0 0 0 3px var(--flash-ring);
   }
 }
+/* 提示氣泡：浮在那一列下面，不推開下面的列。Mantine Card 預設 overflow: hidden，要放開才不會被切。 */
+.factory-panel .mantine-Card-root {
+  overflow: visible;
+}
+.factory-row {
+  position: relative;
+}
+.definition {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 70;
+  width: min(360px, calc(100vw - 48px));
+  max-height: 240px;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
 .tip code,
 .definition code {
   font-family: var(--mantine-font-family-monospace);
@@ -2149,13 +2170,15 @@ svg.tabler-icon {
 }
 
 /* 到關卡時的頁內提示。沒有動畫、沒有聲音。照 specs/gate-notify/ui/notify.html。 */
-.shell-tip {
-  display: flex;
-  justify-content: flex-end;
-}
 .gate-tip {
+  position: fixed;
+  right: 12px;
+  top: calc(var(--top-bar-h, 56px) + 8px);
+  z-index: 50;
   box-sizing: border-box;
-  max-width: min(420px, 100%);
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--top-bar-h, 56px) - 24px);
+  overflow: auto;
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--mantine-color-dark-8);
