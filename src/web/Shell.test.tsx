@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
@@ -81,6 +83,26 @@ describe("右上的通知提示（gate-notify）", () => {
     expect(tip.textContent).toContain("#7");
     expect(tip.textContent).toContain("範例");
     expect(tip.textContent).toContain("驗證關卡");
+  });
+
+  it("GateTip 外面沒有 .shell-tip；沒有提示時 main 裡沒有空的包裝層", async () => {
+    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡" }]);
+    expect(document.querySelector(".shell-tip")).toBeNull();
+    expect(document.querySelector(".gate-tip")!.parentElement!.tagName).toBe("MAIN");
+    document.body.innerHTML = "";
+    await renderGate([]);
+    expect(document.querySelector(".shell-tip")).toBeNull();
+    expect(document.querySelector("main")!.querySelector(":scope > div:empty")).toBeNull();
+  });
+
+  it("styles.css：.gate-tip 是 fixed、z-index 50，沒有 .shell-tip 規則", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "styles.css"), "utf8");
+    const block = css.match(/\.gate-tip\s*\{[^}]*\}/)![0];
+    expect(block).toMatch(/position:\s*fixed/);
+    expect(block).toMatch(/z-index:\s*50\b/);
+    expect(block).toMatch(/overflow:\s*auto/);
+    expect(block).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(css).not.toMatch(/\.shell-tip/);
   });
 });
 
