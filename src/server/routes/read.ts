@@ -26,6 +26,8 @@ export interface LineContext {
   traces: () => TraceIndex;
   // 派工結果。每一次呼叫重讀；沒給就是沒有結果。
   dispatchOutcomes?: () => Record<number, DispatchOutcome>;
+  // dispatch-running.json 裡正在跑的任務編號。每一次呼叫重讀；沒給就是沒有人在跑。
+  runningTasks?: () => Set<number>;
   // 分類快取層的 cachedAt。沒給（seed 模式）就沒有快取。
   cachedAt?: (number: number) => string | undefined;
 }
@@ -78,8 +80,7 @@ function toTask(
       timeline,
       specs,
       table: line.table,
-      dispatch,
-      outcome: line.dispatchOutcomes?.()[issue.number],
+      running: line.runningTasks?.().has(issue.number) ?? false,
     }),
     pulls: matched.map((p) => toPullRequest(p, line.account)),
     ...(issue.closed_at ? { closed_at: issue.closed_at } : {}),

@@ -181,6 +181,26 @@ describe("待派工", () => {
   });
 });
 
+describe("異常框的任務算待決定（status-fix #502）", () => {
+  const tasks = [
+    task(1, "異常", "waiting", null),
+    task(2, "入口", "waiting", ago(30)),
+    task(3, "實作", "running", ago(5)),
+    task(4, "實作", "queued", ago(10)),
+  ];
+  it("待決定筆數含異常框，進行中與待派工不含", () => {
+    expect(cell(tasks, "waiting").title).toBe("待決定 2 筆");
+    expect(cell(tasks, "running").title).toBe("進行中 1 筆");
+    expect(cell(tasks, "queued").title).toBe("待派工 1 筆");
+  });
+  it("異常那一格仍算它", () => {
+    expect(cell(tasks, "anomaly").title).toBe("異常 1 筆");
+  });
+  it("待決定副標：異常沒有等待時間，不參與最久", () => {
+    expect(cell(tasks, "waiting").sub).toEqual([{ text: "最久已等 30 分鐘", href: "#/decide/2" }]);
+  });
+});
+
 describe("重大", () => {
   it("副標是 k 筆待決定且不可點；沒標等級與已關掉的不算", () => {
     const tasks = [

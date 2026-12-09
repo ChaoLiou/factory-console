@@ -1,5 +1,4 @@
-import type { Box, DispatchRecord, Line, Place, Station, TaskState } from "../../shared/model.ts";
-import { composeSignature, type DispatchOutcome } from "../local/dispatch-outcome.ts";
+import type { Box, Line, Place, Station, TaskState } from "../../shared/model.ts";
 import type { IssueRef, SpecFile, TimelineEvent } from "../source/types.ts";
 import type { DispatchTable } from "./table.ts";
 
@@ -10,8 +9,8 @@ export interface PlaceInput {
   timeline: TimelineEvent[];
   specs: SpecFile[];
   table: DispatchTable;
-  dispatch: DispatchRecord | undefined;
-  outcome: DispatchOutcome | undefined;
+  // 這筆任務在 dispatch-running.json 裡（有工人正在跑）。
+  running: boolean;
 }
 
 const UI_BRANCH = "ui-branch";
@@ -59,12 +58,6 @@ function boxOf(i: PlaceInput, label: string | undefined, spec: SpecJson | undefi
   const node = i.table.nodeOf(label);
   // 表外的標籤歸不到站：沒有地方放，當成異常。
   return node.kind === "station" ? node.station : "異常";
-}
-
-// 現在這一輪的簽名。照 dispatch.py 的 current_signature：只有規格站的標籤才帶 spec。
-function currentSignature(i: PlaceInput, label: string | undefined, spec: SpecJson | undefined): string {
-  const useSpec = label !== undefined && i.table.entries[label]?.[0] === "fac-spec";
-  return composeSignature(label ?? "（沒有）", useSpec ? spec : undefined);
 }
 
 function lastLabeled(timeline: TimelineEvent[], label: string): string | null {
@@ -124,10 +117,10 @@ export function derivePlace(i: PlaceInput): Place | null {
   const spec = specFor(i.task.number, i.specs);
   const box = boxOf(i, label, spec);
 
+  // design 6.1：異常框先判待決定；進行中只看這筆任務在不在 dispatch-running.json。
   let state: TaskState;
-  const oneLabel = i.statusLabels.length <= 1;
-  const sig = currentSignature(i, label, spec);
-  if (oneLabel && i.dispatch?.raw === sig && i.outcome?.signature !== sig) state = "running";
+  if (box === "異常") state = "waiting";
+  else if (i.running) state = "running";
   else if (i.line.waiting.length > 0 || GATE_BOXES.includes(box)) state = "waiting";
   else state = "queued";
 

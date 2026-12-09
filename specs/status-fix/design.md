@@ -77,13 +77,13 @@ flowchart LR
 | 順序 | 條件 | state |
 |---|---|---|
 | 1 | 所在框是異常 | waiting |
-| 2 | 只有零個或一個狀態標籤、派工紀錄對得上、上一輪的結果簽名不同，**而且派工表裡那個標籤有 skill** | running |
+| 2 | 這筆任務在 `dispatch-running.json` 裡（廠主追加，#502，取代原本「派工紀錄對得上、結果簽名不同、標籤有 skill」） | running |
 | 3 | `line.waiting` 不是空的，或所在框是關卡 | waiting |
 | 4 | 其他 | queued |
 
 | 輸入 | 從哪來 |
 |---|---|
-| 標籤有沒有 skill | `PlaceInput.table.entries[label ?? ""]?.[0]`，有字串才算有。沒有狀態標籤時用空字串那一列（`fac-intake`）。`fac-evidence` 的 skill 是空，所以不判進行中 |
+| 在不在跑 | `PlaceInput.running`，由 `LineContext.runningTasks()` 供應，讀 `dispatch-running.json`（`readRuns`）。進行中的筆數因此不會超過那個檔案的筆數，也就是 `dispatch.parallel` + 1 |
 | 所在框 | 既有的 `boxOf` |
 | 派工紀錄、結果簽名 | 既有的 `PlaceInput.dispatch`、`PlaceInput.outcome` |
 
@@ -92,11 +92,11 @@ flowchart LR
 | 情況 | 結果 |
 |---|---|
 | 異常框，同時帶要廠主做的標籤 | waiting，只算一次（`Task` 只有一個 `place`） |
-| 異常框，派工紀錄對得上 | waiting，不判 running（Requirement 2 第 5 條） |
-| `fac-review-flagged`，紀錄對得上 | running，維持現狀（它的 skill 是 `fac-verify`） |
-| `fac-review-clean`、`fac-in-pr` 等有 skill 的單一標籤 | 照舊 |
-| `fac-needs-info`、`fac-needs-decision`、`fac-wont-do` | 不判 running。`line.waiting` 不是空的，所以是 waiting |
-| `fac-evidence` | 不判 running。所在框是驗證關卡，所以是 waiting |
+| 異常框，在 `dispatch-running.json` 裡 | waiting，不判 running（Requirement 2 第 5 條） |
+| `fac-review-flagged`，在 `dispatch-running.json` 裡（驗證站在跑） | running，維持現狀 |
+| 有 skill 的單一標籤，不在 `dispatch-running.json` 裡 | 不判 running，照等或排隊（派工紀錄對得上也一樣） |
+| `fac-needs-info`、`fac-needs-decision`、`fac-wont-do` | 不在 `dispatch-running.json` 裡，所以不判 running。`line.waiting` 不是空的，所以是 waiting |
+| `fac-evidence` | 同上。所在框是驗證關卡，所以是 waiting |
 | 表外的標籤 | 所在框是異常，waiting |
 | 異常框的 `since` | 維持 null，排在同級之後 |
 
@@ -145,7 +145,7 @@ flowchart LR
 flowchart TD
   S[一筆開著的任務] --> A{所在框是異常}
   A -->|是| W[待決定]
-  A -->|否| B{單一標籤 有 skill 紀錄對得上 結果簽名不同}
+  A -->|否| B{在 dispatch-running.json 裡}
   B -->|是| R[進行中]
   B -->|否| C{line.waiting 有字 或在關卡}
   C -->|是| W

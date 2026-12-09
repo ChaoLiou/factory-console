@@ -144,6 +144,12 @@ const WAITING_LABELS = ["fac-needs-info", "fac-needs-decision", "fac-evidence", 
 const readOptional = (rel) => (existsSync(join(seed, rel)) ? readJson(rel) : {});
 const sigState = readOptional("dispatch-state.json");
 const outcomes = readOptional("dispatch-outcome.json");
+// 進行中 ＝ 在 seed/dispatch-running.json 裡（src/server/local/runs.ts 讀的同一份）。
+const runningNumbers = new Set(
+  Object.keys(readOptional("dispatch-running.json"))
+    .filter((k) => /^\d+$/.test(k))
+    .map(Number),
+);
 const lastLabeled = (i, label) =>
   i.timeline.filter((e) => e.type === "labeled" && e.label === label).map((e) => Date.parse(e.at)).sort((a, b) => b - a)[0] ?? null;
 
@@ -164,12 +170,13 @@ const placeAll = (list) => list
     else if (label === "fac-needs-decision") box = "待決定";
     else if (label === "fac-wont-do") box = "不做";
     else box = { "fac-triage": "分辨", "fac-needs-spec": "規格", "fac-ready": "實作", "fac-in-pr": "審查", "fac-review-clean": "驗證" }[label] ?? "異常";
-    const marks = GATE_NAMES.map((g) => (spec?.approvals?.[g]?.generated ? "g" : "-") + (spec?.approvals?.[g]?.approved ? "a" : "-")).join("");
-    const sig = label === "fac-needs-spec" && spec ? `${label}|${spec.phase}|${marks}` : (label ?? "（沒有）");
     const gateBox = ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"].includes(box);
     const waits = sl.some((l) => WAITING_LABELS.includes(l)) || openGate(spec);
+    // 照 place.ts 的 derivePlace（status-fix design 6.1）：異常框先判待決定；
+    // 進行中只看這筆任務在不在 dispatch-running.json。
     let state = "queued";
-    if (sl.length <= 1 && sigState[i.number] === sig && outcomes[i.number]?.signature !== sig) state = "running";
+    if (box === "異常") state = "waiting";
+    else if (runningNumbers.has(i.number)) state = "running";
     else if (waits || gateBox) state = "waiting";
     let since = label !== undefined ? lastLabeled(i, label) : lastLabeled(i, "ui-branch");
     if (state === "waiting" && box === "規格關卡" && spec?.updated_at && !Number.isNaN(Date.parse(spec.updated_at))) {
@@ -237,7 +244,7 @@ need(
   );
 }
 need(placed.some((p) => p.state === "running"), "沒有跑中的任務");
-// 異常框的任務不算排隊：它是兩個狀態標籤貼壞了，不是在等工人。
+// 異常框的任務算待決定，不算排隊也不算進行中：它是標籤或 PR 對壞了，要廠主處理，不是在等工人。
 need(placed.some((p) => p.state === "queued" && p.box !== "異常"), "沒有排隊的任務");
 const HOUR = 3600 * 1000;
 const age = (p) => (p.since === null ? null : now - p.since);
@@ -840,7 +847,8 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
         high: started !== undefined && !stale && typical !== null && now - started >= typical * 2,
       };
     });
-  for (const [name, key] of [["沒有 log", "noLog"], ["有 log 但開始時間早於 place.since", "stale"], ["有 log 而且正常", "normal"], ["有 log 而且站內時間超過該站平常的 2 倍", "high"]]) {
+  // 進行中只看 dispatch-running.json（status-fix #502），所以不會有「沒有 log」的進行中任務。
+  for (const [name, key] of [["有 log 但開始時間早於 place.since", "stale"], ["有 log 而且正常", "normal"], ["有 log 而且站內時間超過該站平常的 2 倍", "high"]]) {
     need(standingCases.some((c) => c[key]), `進行中的任務沒有「${name}」這一種（seed/dispatch-running.json）`);
   }
 }

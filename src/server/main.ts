@@ -17,6 +17,7 @@ import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outco
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
 import { readSeedNow } from "./local/now.ts";
 import { loadDispatchTable } from "./line/table.ts";
+import { readRuns } from "./local/runs.ts";
 import { readTraceIndex } from "./local/traces.ts";
 import type { LineContext } from "./routes/read.ts";
 import { createCachedSource } from "./source/cached.ts";
@@ -118,6 +119,7 @@ export function createLineContext(
         dispatchOutcomePath({ source: config.source, local_path: config.local_path, seedDir: join(root, "seed") }),
       ),
     traces: () => readTraceIndex(traceDir),
+    runningTasks: () => new Set(readRuns(standingDirs(config, root).runningFile).runs.map((r) => r.task)),
   };
 }
 
