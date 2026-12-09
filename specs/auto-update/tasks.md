@@ -37,8 +37,8 @@
   - _Requirements: 4.4, 4.6, 5.2, 6.1_
   - _Boundary: 更新程序_
 
-- [ ] 3. 排程與安裝
-- [ ] 3.1 service、timer 範本與安裝說明
+- [x] 3. 排程與安裝
+- [x] 3.1 service、timer 範本與安裝說明
   - 新增 `deploy/factory-console-update.service`：`Type=oneshot`，`ExecStart` 是 `node <根目錄>/current/scripts/auto-update/run.mjs`，根目錄用環境變數，預設 `~/.local/share/factory-console/`
   - 新增 `deploy/factory-console-update.timer`：`OnBootSec` 加 `OnUnitActiveSec=1min`
   - 新增 `deploy/README.md`：第一次遷移步驟（建根目錄、現在的目錄放成第一個 `releases/<commit>`、`current` 指過去、`factory-console` 服務的 `WorkingDirectory` 改成 `current`、啟用 timer、停用 `console-update`），以及安裝後檢查（`systemctl --user list-timers`、手動 `start` 一次看 journal）

@@ -1,0 +1,8 @@
+[Unit]
+Description=factory-console auto-update (one round)
+
+[Service]
+Type=oneshot
+# 根目錄用環境變數。要換位置，用 systemctl --user edit factory-console-update 覆寫這一行。
+Environment=AUTO_UPDATE_ROOT=%h/.local/share/factory-console
+ExecStart=/usr/bin/env node ${AUTO_UPDATE_ROOT}/current/scripts/auto-update/run.mjs
