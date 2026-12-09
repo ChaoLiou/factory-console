@@ -1,7 +1,7 @@
 # 實作任務 — deploy-confirm
 
-- [ ] 1. 部署確認
-- [ ] 1.1 在 `docs/tech-spec.md` 的「部署」那一節加「確認上線」小節
+- [x] 1. 部署確認
+- [x] 1.1 在 `docs/tech-spec.md` 的「部署」那一節加「確認上線」小節
   - 位置在「部署」那一節的表格之後、「換的時候守一條」之前
   - 寫回應得了：指令 `curl -fsS http://127.0.0.1:4870/api/health`，回 `ok` 只證明服務活著，不證明版本
   - 寫跑著的 commit：`~/.local/share/factory-console/current` 這個 symlink 指向的目錄名；確認某個 commit 上線了沒有，就拿該目錄名與該 commit 比對
