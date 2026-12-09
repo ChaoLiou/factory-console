@@ -76,8 +76,8 @@ function anomalySub(tasks: Task[]): SubPart[] {
   return parts;
 }
 
-// 進行中那一格：只在有 log 的任務裡取站內時間最長的一筆。
-// 有 log ＝ 目前這一站有一份 run log，而且開始時間不早於這一站狀態標籤貼上的時間。
+// 進行中那一格：只在有開始時間的任務裡取站內時間最長的一筆。
+// 有開始時間 ＝ 派工記了目前這一站的開始時間，而且它不早於這一站狀態標籤貼上的時間。
 // 時間讀不到（runs 是 null 或 ok:false）時副標沒有字，不猜。
 function runningSub(running: Task[], t: number, runs: StandingRuns | null): SubPart[] {
   if (runs === null || !runs.ok) return [];

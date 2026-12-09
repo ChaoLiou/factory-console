@@ -121,16 +121,16 @@ export function createLineContext(
   };
 }
 
-// 站內時間讀的目錄。seed 模式只讀 seed/，不碰工廠的 .factory/。
+// 站內時間讀的檔案與目錄。seed 模式只讀 seed/，不碰工廠的 .factory/。
 export function standingDirs(
   config: { source: "github" | "seed"; local_path: string },
   root: string,
-): { runsDir: string; traceDir: string } {
+): { runningFile: string; traceDir: string } {
   if (config.source === "seed") {
-    return { runsDir: join(root, "seed", "runs"), traceDir: join(root, "seed", "traces") };
+    return { runningFile: join(root, "seed", "dispatch-running.json"), traceDir: join(root, "seed", "traces") };
   }
   return {
-    runsDir: join(config.local_path, ".factory", "runs"),
+    runningFile: join(config.local_path, ".factory", "dispatch-running.json"),
     traceDir: join(config.local_path, ".factory", "traces"),
   };
 }
