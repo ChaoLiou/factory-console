@@ -39,8 +39,8 @@
   - _Boundary: B 鈴鐺元件_
   - 驗證：沒有可操作的畫面。元件在 C 才掛上去，證據指向測試
 
-- [ ] 3. C 接線
-- [ ] 3.1 `useGateWatch` 記兩種跳過，`GateTip` 回報「知道了」
+- [x] 3. C 接線
+- [x] 3.1 `useGateWatch` 記兩種跳過，`GateTip` 回報「知道了」
   - `useGateWatch.ts`：`GateWatch` 多 `skipped` 與 `dismiss`；`skipped` 初值用 lazy initializer 呼叫 `readSkipped()`；用 `listRef`、`batchRef`、`ackedRef`；寫儲存不放在 `setState` 的更新函式裡
   - 時鐘用 `createClock(speed)`，`info.now` 對齊，不讀 `Date.now()`、不讀 `new Date()`；`seed` 模式讀網址的 `seed-speed`，做法同 `App.tsx`
   - `dismiss(b)`：`ackedRef.current === b` 或 `b.length === 0` 就不做；否則記整批，原因「按了知道了」
@@ -50,7 +50,7 @@
   - 可觀察完成狀態：測試看得到：按「知道了」記一次、原因「按了知道了」；沒按、下一批新到，記上一批、原因「被新的取代」；按掉之後下一批新到不重記；一批 5 筆時 5 筆都在紀錄裡；連續兩批取代各記一次；第一次載入與第一批新到不記；重新掛上後紀錄還在；`localStorage` 壞了不丟錯；讀取失敗不記；`batch`、桌面通知、`pendingCount` 的既有測試照過。`GateTip` 給了 `onDismiss`，按一次就呼叫一次且帶那一批；沒給行為與現在一樣
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.2, 3.5, 4.2_
   - _Boundary: C 接線_
-- [ ] 3.2 鈴鐺掛上頂端，並傳資料
+- [x] 3.2 鈴鐺掛上頂端，並傳資料
   - `TopBar.tsx`：在 `data-top="color"` 那一格後面多一格 `data-top="bell"`，放 `Bell`；多收 `skipped`，沒給當 `[]`
   - `Shell.tsx`：多兩個選填的 props `skipped`、`onDismiss`，前者給 `TopBar`，後者給 `GateTip`
   - `App.tsx`：每一個 `Shell` 都傳 hook 回傳的 `skipped` 與 `dismiss`
@@ -59,7 +59,8 @@
   - 驗證站證據：預覽不加參數，鈴鐺在最右，下拉寫「沒有跳過的通知」；展開時頁面其他東西沒有位移
   - _Requirements: 1.1, 1.4, 3.5, 4.2, 4.4, 5.1_
   - _Boundary: C 接線_
-- [ ] 3.3 合約宣告
+- [x] 3.3 合約宣告
+  - _偏離原計畫：設計與任務寫的 `change:change,arrivals` 不是合法序列（`arrivals` 不是項目，要寫 `change:arrivals`），`resolveSeedScript` 會把整個 script 當沒帶，一批都不會出現。合約的 `how` 與測試改用 `change:change,change:arrivals`；第 2 次套 `arrivals.json`，第 1 批是 #109 的驗證關卡，第 2 批是 arrivals 那幾筆，key 不同。_
   - `.factory/contract.json` 的 `preview.scenarios` 加一列「鈴鐺：紀錄有幾筆」（`how` 與 `from` 照 design 6.3 那張表）
   - `.factory/contract.json` 的 `allowance` 加一項，`selector` 是 `.bell-time`，理由寫「鈴鐺紀錄的時間由前端時鐘算，預覽的秒數隨驗證站操作的快慢而不同」
   - 用測試確認 `seed-poll-script=change:change,arrivals` 真的產生兩批、第二批取代第一批

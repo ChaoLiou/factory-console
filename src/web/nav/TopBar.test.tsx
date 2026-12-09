@@ -126,7 +126,7 @@ describe("2.1 頂端一條", () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "dispatch", "new-task", "color"]);
+    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "dispatch", "new-task", "color", "bell"]);
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
     expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
     expect(part(host, "title").textContent).toContain("工廠控制台");
@@ -281,11 +281,12 @@ describe("2.1 頂端一條", () => {
 });
 
 describe("2.2 亮暗切換", () => {
-  it("切換在頂端那一條的最後一個控制項，是一顆 icon 按鈕，展開後三個值", async () => {
+  it("切換是一顆 icon 按鈕，在鈴鐺前一格，展開後三個值", async () => {
     stubFetch();
     const host = await render();
     const controls = [...bar(host).querySelectorAll<HTMLElement>("a, button, input")];
-    const last = controls.at(-1)!;
+    const last = controls.at(-2)!;
+    expect(controls.at(-1)!.getAttribute("aria-label")).toBe("跳過的通知");
     expect(last.getAttribute("aria-label")).toBe("色彩");
     expect(last.closest("[data-top='color']")).not.toBeNull();
     expect(part(host, "color").querySelector("input, select")).toBeNull();
@@ -304,6 +305,24 @@ describe("2.2 亮暗切換", () => {
     await act(async () => part(host, "color").querySelector<HTMLElement>('[aria-label="暗"]')!.click());
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBe("dark");
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("鈴鐺（bell-skipped 3.2）", () => {
+  it("沒給 skipped 也畫鈴鐺，是頂端最右一格，在色彩之後；下拉寫「沒有跳過的通知」", async () => {
+    stubFetch();
+    const host = await render();
+    const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
+    expect(keys.at(-1)).toBe("bell");
+    expect(part(host, "color").compareDocumentPosition(part(host, "bell")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await act(async () => part(host, "bell").querySelector<HTMLElement>('button[aria-label="跳過的通知"]')!.click());
+    expect(part(host, "bell").textContent).toContain("沒有跳過的通知");
+  });
+
+  it("讀取中的頁面（沒有 Console）也有鈴鐺", async () => {
+    stubFetch();
+    const host = await render({ info: null });
+    expect(part(host, "bell").querySelector('button[aria-label="跳過的通知"]')).not.toBeNull();
   });
 });
 

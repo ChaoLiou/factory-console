@@ -69,6 +69,49 @@ describe("右上的通知提示（gate-notify）", () => {
     });
   }
 
+  it("onDismiss 被 GateTip 的「知道了」呼叫，帶那一批", async () => {
+    const batch: PendingGate[] = [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡" }];
+    const fn = vi.fn();
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(
+        <Providers forceColorScheme="light">
+          <Shell info={info} route={{ page: "home" }} gate={batch} onDismiss={fn}>
+            <Home tasks={[]} />
+          </Shell>
+        </Providers>,
+      );
+    });
+    const ok = [...document.querySelectorAll("button")].find((b) => b.textContent === "知道了")!;
+    await act(async () => ok.click());
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]![0]).toBe(batch);
+  });
+
+  it("skipped 有給：鈴鐺下拉列出來；沒給也有鈴鐺", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await act(async () => {
+      createTestRoot(host).render(
+        <Providers forceColorScheme="light">
+          <Shell
+            info={info}
+            route={{ page: "home" }}
+            skipped={[{ number: 9, title: "被跳過", gate: "待裁決", reason: "被新的取代", at: "2026-01-02T03:04:05.000Z" }]}
+          >
+            <Home tasks={[]} />
+          </Shell>
+        </Providers>,
+      );
+    });
+    await act(async () => document.querySelector<HTMLElement>('button[aria-label="跳過的通知"]')!.click());
+    const list = document.querySelector(".bell-list")!;
+    expect(list.textContent).toContain("#9");
+    expect(list.textContent).toContain("被新的取代");
+    expect(list.querySelector(".bell-time")!.textContent).toBe("01/02 03:04");
+  });
+
   it("batch 是空的或沒給：不畫提示", async () => {
     await renderGate([]);
     expect(document.querySelector(".gate-tip")).toBeNull();

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { arrivals, pendingGates } from "../../shared/gate-notify.ts";
 import type { PollResponse, Task } from "../../shared/model.ts";
 import { createApp } from "../app.ts";
 import { createLineContext } from "../main.ts";
@@ -24,8 +25,8 @@ const app = () =>
     line: createLineContext({ source: "seed", local_path: ROOT }, ROOT),
   });
 
-async function poll(script?: string): Promise<Task[]> {
-  const q = script ? `?step=1&seed-script=${script}` : "";
+async function poll(script?: string, step = 1): Promise<Task[]> {
+  const q = script ? `?step=${step}&seed-script=${script}` : "";
   const res = await app().request(`/api/poll${q}`, { headers: { Host: HOST } });
   expect(res.status).toBe(200);
   return ((await res.json()) as PollResponse).tasks;
@@ -59,6 +60,23 @@ describe("seed/poll 的變化檔", () => {
     const tasks = await poll("change:change");
     expect(byNumber(tasks, 109).place).toMatchObject({ box: "驗證關卡", state: "waiting" });
     expect(byNumber(tasks, 163).place?.state).toBe("running");
+  });
+
+  it("change:change,arrivals 不是合法序列（arrivals 不是項目），整個當沒帶", async () => {
+    const base = pendingGates(await poll()).map((g) => g.key);
+    expect(pendingGates(await poll("change:change,arrivals", 1)).map((g) => g.key)).toEqual(base);
+  });
+
+  it("change:change,change:arrivals（bell-skipped）：第 1 次一批、第 2 次另一批，兩批的 key 不同", async () => {
+    const script = "change:change,change:arrivals";
+    const known = new Set(pendingGates(await poll()).map((g) => g.key));
+    const first = arrivals(pendingGates(await poll(script, 1)), known);
+    expect(first.length).toBeGreaterThan(0);
+    for (const g of first) known.add(g.key);
+    const second = arrivals(pendingGates(await poll(script, 2)), known);
+    expect(second.length).toBeGreaterThan(0);
+    const firstKeys = new Set(first.map((g) => g.key));
+    for (const g of second) expect(firstKeys.has(g.key), g.key).toBe(false);
   });
 
   it("套 clear.json：等廠主的任務數是 0", async () => {
