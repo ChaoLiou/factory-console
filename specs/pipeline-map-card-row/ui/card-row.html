@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>產線圖框裡的卡片橫著排，標題一行截斷（草圖）</title>
+<style>
+body{margin:0;font:14px system-ui,sans-serif;background:#f4f5f7;color:#222}
+.bar{padding:8px 16px;background:#fff;border-bottom:1px solid #ccc;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.page{padding:16px;max-width:1280px;margin:auto}
+h3{margin:12px 0 4px;font-size:13px;color:#555}
+.note{font-size:12px;color:#666;margin:2px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.box{flex:var(--w,1) 1 0;min-width:150px;min-height:120px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #bbb;border-radius:10px;background:#fff;overflow:hidden}
+.box.col{flex:none;width:40px;min-width:0;align-items:center;padding:8px 4px;min-height:120px}
+.box.col .name{writing-mode:vertical-rl}
+.head{display:flex;align-items:center;gap:6px;font-weight:700}
+.cnt{margin-left:auto;font-size:12px;font-weight:400}
+.exp{margin-left:4px;font-size:12px;padding:2px 6px;cursor:pointer}
+.box.ex{min-width:320px;box-shadow:0 0 0 2px #1971c2}
+.row.hasex .box:not(.col):not(.ex){min-width:110px}
+/* 卡片：每張至少 130px，一排放幾張看框寬，放不下換下一排。兩行：第一行圖示、號碼、等級、時間；第二行標題一行，太長「…」 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:5px}
+.card{display:flex;flex-direction:column;gap:2px;min-width:0;border:1px solid #ccc;border-left:4px solid #1971c2;background:#f8f9fa;border-radius:6px;padding:4px 6px;font-size:12px}
+.card.maj{border-left-color:#862e9c}.card.imp{border-left-color:#e8590c}
+.ch{display:flex;gap:4px;align-items:center;min-width:0}
+.ch b{flex:none}.ch .age{margin-left:auto;flex:none;font-size:11px}
+.ct{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.more{min-height:28px;border:1px dashed #999;border-radius:6px;background:none;font-size:12px}
+/* 放滿兩排再收：每排放幾張由框寬決定，所以「＋N 筆」要在畫出來之後才算得出來。草圖用量寬度來算。 */
+</style>
+<div class="bar">
+假資料量：
+<button onclick="show('few')">各框 1 到 3 筆</button>
+<button onclick="show('many')">一框 40 筆</button>
+<button onclick="show('long')">長標題</button>
+<button onclick="show('exp')">展開一框</button>
+<span class="note" style="margin:0 0 0 12px">視窗寬度請自己拉：1440、1280、1024</span>
+</div>
+<div class="page">
+<h3>中帶（產線）</h3><div class="note" id="note"></div>
+<div class="row" id="mid"></div>
+</div>
+<script>
+var N=['入口','分辨','規格','實作','審查','驗證','上線','監控'];
+var T=['首頁狀態卡片重新排版','產線圖框裡的卡片橫著排','修正手機版標題跑版','新增已完成頁的搜尋','改派工提醒的文字','核准列的退回原因不能空白'];
+var LONG='這是一個非常非常長的任務標題用來看一行截斷之後還認不認得出是哪一張單據的內容';
+var D={
+few:{入口:0,分辨:2,規格:0,實作:3,審查:1,驗證:0,上線:0,監控:0},
+many:{入口:0,分辨:0,規格:0,實作:40,審查:0,驗證:2,上線:0,監控:0},
+long:{入口:0,分辨:0,規格:0,實作:5,審查:0,驗證:2,上線:0,監控:0},
+exp:{入口:0,分辨:2,規格:0,實作:12,審查:4,驗證:0,上線:0,監控:0}};
+function card(i,k){var long=k==='long'||(k==='many'&&i%7===0);
+ return '<a class="card'+(i%11===0?' maj':i%5===0?' imp':'')+'" title="#'+(400+i)+' '+(long?LONG:T[i%6])+'"><span class="ch"><b>#'+(400+i)+'</b><span class="age">'+(i%3?'':'3天')+'</span></span><span class="ct">'+(long?LONG:T[i%6])+'</span></a>'}
+function show(k){
+ var d=D[k],h='';
+ N.forEach(function(n){var c=d[n];
+  if(c===0){h+='<div class="box col"><div class="head"><span class="name">'+n+'</span></div></div>';return}
+  var ex=(k==='exp'&&n==='實作');
+  var cs='';for(var i=0;i<c;i++)cs+=card(i,k);
+  h+='<div class="box'+(ex?' ex':'')+'" data-n="'+c+'" style="--w:'+(ex?7:Math.min(c,6))+'"><div class="head"><span class="name">'+n+'</span><span class="cnt">'+c+' 筆</span><button class="exp">'+(ex?'縮回':'展開')+'</button></div><div class="cards">'+cs+'</div><button class="more" hidden></button></div>';
+ });
+ var m=document.getElementById('mid');m.innerHTML=h;m.className='row'+(k==='exp'?' hasex':'');
+ document.getElementById('note').textContent='卡片橫著排，放滿兩排再收成「＋N 筆」；標題一行，太長「…」，滑過看全文。';
+ fit();
+}
+function fit(){
+ document.querySelectorAll('.box[data-n]').forEach(function(b){
+  var cs=b.querySelector('.cards'),all=[].slice.call(cs.children),more=b.querySelector('.more');
+  all.forEach(function(c){c.hidden=false});more.hidden=true;
+  var tops=[];all.forEach(function(c){if(tops.indexOf(c.offsetTop)<0)tops.push(c.offsetTop)});
+  if(tops.length<=2)return;
+  var keep=all.filter(function(c){return c.offsetTop<=tops[1]});
+  all.forEach(function(c){c.hidden=keep.indexOf(c)<0});
+  var hid=all.length-keep.length;
+  // 最後一排留一格給「＋N 筆」：多藏一張
+  more.hidden=false;more.textContent='＋'+hid+' 筆';
+ });
+}
+window.onresize=function(){var b=document.querySelector('.bar button');fit()};
+show('few');
+</script>
+</html>

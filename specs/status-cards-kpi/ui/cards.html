@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>草圖：狀態五張卡（#469）</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--line:#e3e6ea;--ink:#1b1f24;--sub:#6b7480;--link:#1971c2;--chip:#eef1f4;
+--wait:#e8590c;--wait-soft:#fff0e6;--major:#c92a2a;--major-soft:#fff0f0;--run:#1971c2;--run-soft:#e7f1fb;--queue:#7048e8;--queue-soft:#f0ebfd;--anom:#c92a2a;--anom-soft:#fff0f0;--shadow:0 6px 14px rgba(232,89,12,.28)}
+:root[data-scheme=dark]{--bg:#141517;--card:#1f2124;--line:#34383d;--ink:#e9ecef;--sub:#a5adb5;--link:#74c0fc;--chip:#2b2f34;
+--wait:#ff922b;--wait-soft:#3a2a14;--major:#ff8787;--major-soft:#3a1c1c;--run:#74c0fc;--run-soft:#1c2c3b;--queue:#b197fc;--queue-soft:#2a2340;--anom:#ff8787;--anom-soft:#3a1c1c;--shadow:0 6px 14px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,'Noto Sans TC','PingFang TC',sans-serif;font-size:14px}
+.sketch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 16px;background:#212529;color:#fff;font-size:12px}
+.sketch select,.sketch button{font:inherit;padding:3px 8px}
+.stage{padding:16px 20px;transition:max-width .2s}
+.stage.narrow{max-width:390px;margin:0 auto;border-left:1px dashed var(--line);border-right:1px dashed var(--line)}
+h2{font-size:16px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
+.card.zero{opacity:.55}
+.card.waiting{border-bottom:4px solid var(--wait);box-shadow:var(--shadow)}
+.card.major{border-bottom:4px solid var(--major)}
+.card.anomaly{border:2px dashed var(--anom)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lab{font-size:13px;color:var(--sub);display:flex;gap:6px;align-items:center}
+.num{font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.num small{font-size:13px;font-weight:400;color:var(--sub);margin-left:4px}
+.ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:18px;flex:none}
+.waiting .ico{background:var(--wait-soft);color:var(--wait)}
+.major .ico{background:var(--major-soft);color:var(--major)}
+.running .ico{background:var(--run-soft);color:var(--run)}
+.queued .ico{background:var(--queue-soft);color:var(--queue)}
+.anomaly .ico{background:var(--anom-soft);color:var(--anom)}
+.warnb{font-size:11px;color:var(--major);border:1px solid var(--major);border-radius:6px;padding:0 4px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+/* 下段：一行高。新的一筆從下面滑上來。 */
+.lower{height:28px;position:relative;overflow:hidden}
+.item{position:absolute;inset:0;display:flex;align-items:center;gap:8px;min-width:0;color:inherit;text-decoration:none;font-size:13px;border-radius:6px}
+.item:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.item.enter{animation:up .35s ease-out}
+@keyframes up{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+.chip{flex:none;background:var(--chip);border-radius:999px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.chip.alert{color:var(--major);font-weight:700;background:var(--major-soft)}
+.no{flex:none;width:5ch;font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--sub)}
+.ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos{flex:none;font-size:12px;color:var(--sub);background:none;border:0;padding:2px 4px;font-variant-numeric:tabular-nums}
+button.pos{cursor:pointer;text-decoration:underline;color:var(--link)}
+.empty{color:var(--sub);font-size:13px;display:flex;align-items:center;height:100%}
+.go{margin:12px 0 0;padding:10px 14px;border:1px dashed var(--line);border-radius:8px;font-size:13px;min-height:42px}
+.stage.narrow .row{grid-template-columns:1fr;gap:10px}
+.stage.narrow .card{padding:10px 12px 8px;gap:6px}
+.stage.narrow .num{font-size:24px}
+@media (prefers-reduced-motion:reduce){.item.enter{animation:none}}
+</style>
+</head>
+<body>
+<div class="sketch">
+  <b>草圖（假資料）</b>
+  <label>資料量
+    <select id="scn">
+      <option value="normal">一般</option>
+      <option value="empty">全部 0 筆（整張變淡、下段寫「沒有」）</option>
+      <option value="one">每張 1 筆（不輪播、沒有 1/N）</option>
+      <option value="many">很多筆、很長的標題與時間</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="dark"> 深色</label>
+  <label><input type="checkbox" id="narrow"> 手機寬度</label>
+  <label><input type="checkbox" id="rm"> 減少動態效果（不輪播，1/N 可點）</label>
+  <span>滑鼠停在卡上、或 Tab 移到下段，輪播就停。</span>
+</div>
+<div class="stage" id="stage">
+  <h2>狀態</h2>
+  <section class="row" id="row"></section>
+  <div class="go" id="go">點了下段，會去哪裡，顯示在這裡。</div>
+</div>
+<script>
+// 寫死的假資料。p 是膠囊，n 是號碼，t 是標題，h 是點下去去哪。排序已照規格排好：
+// 待決定、待派工、進行中：時間長到短。重大：待決定的先，再依時間。異常：重大的先，再依編號。
+var LONG="這是一個非常非常長的任務標題，長到一行絕對放不下，所以要截成刪節號並且在滑鼠停上去時出現完整標題";
+var D={
+ normal:{
+  waiting:[["2天","301","首頁狀態卡片重新設計"],["1天","318","規格退回：決定頁文字"],["3時","329","審查標出兩點風險"],["45分","334","待補充：手機版要不要"]],
+  major:[["決定","301","首頁狀態卡片重新設計"]],
+  running:[["52分⚠","429","實作站卡很久的那一筆",1],["12分","431","審查站的一筆"]],
+  queued:[["2時","330","一筆待派工的任務"],["12分","332","另一筆待派工"],["3分","333","第三筆"]],
+  anomaly:[["多狀態","310","同時帶兩個狀態標籤"],["例外","311","狀態標籤不在派工表裡"]]},
+ empty:{waiting:[],major:[],running:[],queued:[],anomaly:[]},
+ one:{
+  waiting:[["5分","401","只有一筆等你"]],major:[["審查","402","唯一的重大"]],
+  running:[["1分","403","唯一進行中"]],queued:[["1分","404","唯一待派工"]],anomaly:[["多PR","405","唯一的異常"]]},
+ many:null
+};
+(function(){var a=[],i;
+ function mk(n,f){var r=[];for(i=0;i<n;i++)r.push(f(i));return r}
+ D.many={
+  waiting:mk(128,function(i){return[i<3?"37天":i<30?"9天":"5時",String(9001+i),i===0?LONG:"很多筆的第 "+(i+1)+" 筆"]}),
+  major:mk(57,function(i){return[i<41?"決定":"實作",String(8001+i),i===1?"一筆標題短":LONG]}),
+  running:mk(64,function(i){return[(i===0?"19時":"40分")+(i===0?"⚠":""),String(7001+i),"進行中第 "+(i+1)+" 筆"]}),
+  queued:mk(212,function(i){return[(i<5?"6天":"20分"),String(6001+i),"待派工第 "+(i+1)+" 筆"]}),
+  anomaly:mk(150,function(i){return[["多狀態","多PR","例外","多狀態、多PR"][i%4],String(5001+i),"異常第 "+(i+1)+" 筆"]})};
+})();
+var CARDS=[["waiting","待決定","⏳","#/decide/"],["major","重大","!","#/task/"],["running","進行中","▶","#/task/"],["queued","待派工","☰","#/task/"],["anomaly","異常","⚠","#/task/"]];
+var timers=[],rm=false;
+function go(m){document.getElementById("go").textContent=m}
+function render(){
+  timers.forEach(clearInterval);timers=[];
+  var data=D[document.getElementById("scn").value],row=document.getElementById("row");row.innerHTML="";
+  CARDS.forEach(function(c){
+    var list=data[c[0]],el=document.createElement("div"),idx=0,paused=false;
+    el.className="card "+c[0]+(list.length?"":" zero");
+    el.innerHTML='<div class="top"><div><div class="lab">'+c[1]+(c[0]==="waiting"&&document.getElementById("scn").value==="many"?' <span class="warnb">可能少算</span>':"")+(c[0]==="anomaly"?' <button class="pos" title="說明" style="text-decoration:none">?</button>':"")+'</div><div class="num">'+list.length+'<small>筆</small></div></div><div class="ico" aria-hidden="true">'+c[2]+'</div></div><hr><div class="lower"></div>';
+    var lower=el.querySelector(".lower");
+    function show(first){
+      lower.innerHTML="";
+      if(!list.length){lower.innerHTML='<div class="empty">沒有</div>';return}
+      var it=list[idx],a=document.createElement("a");a.className="item"+(first?"":" enter");a.href="#";a.title=it[1]+" "+it[2];
+      a.innerHTML='<span class="chip'+(it[0].indexOf("⚠")>=0?" alert":"")+'">'+it[0]+'</span><span class="no">#'+it[1]+'</span><span class="ttl"></span>';
+      a.querySelector(".ttl").textContent=it[2];
+      a.onclick=function(e){e.preventDefault();go("→ 開 #"+it[1]+(c[0]==="waiting"?" 的決定頁":" 的任務頁")+"（整張卡不能點）")};
+      lower.appendChild(a);
+      if(list.length>1){
+        var p=document.createElement(rm?"button":"span");p.className="pos";p.textContent=(idx+1)+"/"+list.length;
+        if(rm){p.title="換下一筆";p.onclick=function(){idx=(idx+1)%list.length;show(true)}}
+        a.appendChild(p.cloneNode(true));
+        if(rm){a.lastChild.onclick=function(e){e.preventDefault();e.stopPropagation();idx=(idx+1)%list.length;show(true)}}
+      }
+    }
+    show(true);
+    if(list.length>1&&!rm){
+      el.onmouseenter=el.onfocusin=function(){paused=true};
+      el.onmouseleave=el.onfocusout=function(){paused=false};
+      timers.push(setInterval(function(){if(paused)return;idx=(idx+1)%list.length;show(false)},4000));
+    }
+    row.appendChild(el);
+  });
+}
+document.getElementById("scn").onchange=render;
+document.getElementById("rm").onchange=function(){rm=this.checked;render()};
+document.getElementById("dark").onchange=function(){document.documentElement.setAttribute("data-scheme",this.checked?"dark":"light")};
+document.getElementById("narrow").onchange=function(){document.getElementById("stage").classList.toggle("narrow",this.checked)};
+if(matchMedia("(prefers-reduced-motion:reduce)").matches){rm=true;document.getElementById("rm").checked=true}
+if(matchMedia("(prefers-color-scheme:dark)").matches){document.getElementById("dark").checked=true;document.documentElement.setAttribute("data-scheme","dark")}
+render();
+</script>
+</body>
+</html>
