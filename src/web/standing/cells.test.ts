@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Box, Task, TaskState } from "../../shared/model.ts";
+import type { Box, StandingRuns, Station, Task, TaskState } from "../../shared/model.ts";
+import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
 import { tasksInBox } from "../map/PipelineMap.tsx";
 import { computeCells } from "./cells.ts";
 
@@ -30,16 +33,24 @@ function task(number: number, box: Box, state: TaskState, since: string | null, 
   } as unknown as Task;
 }
 
-const NONE = new Map<number, string | null>();
-function cell(tasks: Task[], key: string, containers = NONE) {
-  const c = computeCells(tasks, NOW, containers).find((x) => x.key === key);
+const MIN = 60_000;
+const at = (ms: number): string => new Date(Date.parse(NOW) - ms).toISOString();
+function runsOf(
+  list: { task: number; station?: Station; ms: number }[],
+  typical: StandingRuns["typical"] = {},
+): StandingRuns {
+  return { ok: true, runs: list.map((r) => ({ task: r.task, station: r.station ?? "實作", started_at: at(r.ms) })), typical };
+}
+const NONE: StandingRuns = { ok: true, runs: [], typical: {} };
+function cell(tasks: Task[], key: string, runs: StandingRuns | null = NONE) {
+  const c = computeCells(tasks, NOW, runs).find((x) => x.key === key);
   if (!c) throw new Error(`沒有 ${key}`);
   return c;
 }
 const text = (c: { sub: { text: string }[] }): string => c.sub.map((p) => p.text).join(" ");
 
 describe("computeCells 通則", () => {
-  it("五格順序固定，0 筆時標題照寫、副標是沒有且不可點", () => {
+  it("五格順序固定，0 筆時標題照寫、副標沒有任何字", () => {
     const cells = computeCells([], NOW, NONE);
     expect(cells.map((c) => c.key)).toEqual(["waiting", "major", "running", "queued", "anomaly"]);
     expect(cells.map((c) => c.title)).toEqual([
@@ -49,7 +60,11 @@ describe("computeCells 通則", () => {
       "待派工 0 筆",
       "異常 0 筆",
     ]);
-    for (const c of cells) expect(c.sub).toEqual([{ text: "沒有", href: null }]);
+    for (const c of cells) expect(c.sub).toEqual([]);
+  });
+  it("原始碼找不到已執行、多標、表外、跑中，也沒有 FROM_CONTAINER", () => {
+    const src = readFileSync(join(import.meta.dirname, "cells.ts"), "utf8");
+    for (const w of ["已執行", "多標", "表外", "跑中", "FROM_CONTAINER", "FROM_LABEL"]) expect(src, w).not.toContain(w);
   });
 });
 
@@ -74,34 +89,81 @@ describe("待決定", () => {
 });
 
 describe("進行中", () => {
-  it("有容器開始時間：用那一句", () => {
-    const c = cell([task(3, "實作", "running", ago(500))], "running", new Map([[3, ago(47)]]));
-    expect(c.sub).toEqual([{ text: "最久已執行 47 分鐘（從容器開始算）", href: "#/task/3" }]);
+  it("有 log：寫「最久已進行 n（站內）」，連到任務頁", () => {
+    const c = cell([task(3, "實作", "running", ago(500))], "running", runsOf([{ task: 3, ms: 47 * MIN }]));
+    expect(c.sub).toEqual([{ text: "最久已進行 47 分鐘（站內）", href: "#/task/3" }]);
   });
-  it("沒有容器：用貼標籤那一句", () => {
-    const c = cell([task(3, "實作", "running", ago(47))], "running", new Map([[3, null]]));
-    expect(c.sub).toEqual([{ text: "最久已在這站 47 分鐘（從貼標籤算，讀不到容器）", href: "#/task/3" }]);
+  it("標題筆數含沒有 log 的；副標只在有 log 的裡取最久", () => {
+    const tasks = [
+      task(1, "實作", "running", ago(900)), // 沒有 log，標籤貼得最早
+      task(2, "實作", "running", ago(900)),
+      task(3, "實作", "running", ago(900)),
+    ];
+    const c = cell(tasks, "running", runsOf([{ task: 2, ms: 10 * MIN }, { task: 3, ms: 30 * MIN }]));
+    expect(c.title).toBe("進行中 3 筆");
+    expect(c.sub).toEqual([{ text: "最久已進行 30 分鐘（站內）", href: "#/task/3" }]);
   });
-  it("混合來源取時間最長那一筆的那一句", () => {
-    const tasks = [task(1, "實作", "running", ago(300)), task(2, "實作", "running", ago(10))];
-    const a = cell(tasks, "running", new Map([[2, ago(20)]]));
-    expect(a.sub[0]).toEqual({ text: "最久已在這站 5 小時（從貼標籤算，讀不到容器）", href: "#/task/1" });
-    const b = cell(tasks, "running", new Map([[1, ago(30)], [2, ago(90)]]));
-    expect(b.sub[0]).toEqual({ text: "最久已執行 1 小時（從容器開始算）", href: "#/task/2" });
+  it("全都沒有 log：sub 為空，筆數照算", () => {
+    const c = cell([task(1, "實作", "running", ago(5)), task(2, "實作", "running", ago(5))], "running");
+    expect(c.title).toBe("進行中 2 筆");
+    expect(c.sub).toEqual([]);
   });
   it("時間相同取編號小的", () => {
-    const tasks = [task(8, "實作", "running", ago(20)), task(7, "實作", "running", ago(20))];
-    expect(cell(tasks, "running").sub[0]?.href).toBe("#/task/7");
+    const tasks = [task(8, "實作", "running", ago(900)), task(7, "實作", "running", ago(900))];
+    const c = cell(tasks, "running", runsOf([{ task: 8, ms: 20 * MIN }, { task: 7, ms: 20 * MIN }]));
+    expect(c.sub[0]?.href).toBe("#/task/7");
   });
-  it("全部取不到是沒有時間；容器時間讀不懂改用貼標籤", () => {
-    const none = cell([task(1, "實作", "running", null)], "running", new Map([[1, "亂寫"]]));
-    expect(none.sub).toEqual([{ text: "沒有時間", href: null }]);
-    const fallback = cell([task(1, "實作", "running", ago(5))], "running", new Map([[1, "亂寫"]]));
-    expect(text(fallback)).toContain("從貼標籤算");
+  it("log 開始時間早於 place.since 的是上一輪，不進候選；剛好等於 since 算", () => {
+    const since = ago(60);
+    const tasks = [task(1, "實作", "running", since), task(2, "實作", "running", since)];
+    const c = cell(tasks, "running", runsOf([{ task: 1, ms: 61 * MIN }, { task: 2, ms: 60 * MIN }]));
+    expect(c.sub[0]?.href).toBe("#/task/2");
+    expect(cell([tasks[0]!], "running", runsOf([{ task: 1, ms: 61 * MIN }])).sub).toEqual([]);
+  });
+  it("place.since 是 null 時不能比，當成沒有 log", () => {
+    const c = cell([task(1, "實作", "running", null)], "running", runsOf([{ task: 1, ms: 5 * MIN }]));
+    expect(c.sub).toEqual([]);
+  });
+  it("只認目前這一站的 log", () => {
+    const c = cell([task(1, "實作", "running", ago(900))], "running", runsOf([{ task: 1, station: "審查", ms: 5 * MIN }]));
+    expect(c.sub).toEqual([]);
+  });
+  it("runs 是 null 或 ok:false：sub 為空，筆數照算", () => {
+    const tasks = [task(1, "實作", "running", ago(900))];
+    for (const r of [null, { ok: false, runs: [], typical: {} } as StandingRuns]) {
+      const c = cell(tasks, "running", r);
+      expect(c.title).toBe("進行中 1 筆");
+      expect(c.sub).toEqual([]);
+    }
   });
   it("一天以上寫天與小時", () => {
-    const c = cell([task(1, "實作", "running", ago(26 * 60))], "running");
+    const c = cell([task(1, "實作", "running", ago(30 * 60))], "running", runsOf([{ task: 1, ms: 26 * 60 * MIN }]));
     expect(text(c)).toContain("1 天 2 小時");
+  });
+  describe("比這一站平常久的警示", () => {
+    const typical = 10 * MIN;
+    const tasks = (): Task[] => [task(5, "實作", "running", ago(900))];
+    it("剛好等於 typical × HIGH_FACTOR 是警示，連到任務頁", () => {
+      const c = cell(tasks(), "running", runsOf([{ task: 5, ms: typical * HIGH_FACTOR }], { 實作: typical }));
+      expect(c.sub).toEqual([{ text: "⚠ #5 已進行 20 分鐘（站內，平常 10 分鐘）", href: "#/task/5" }]);
+    });
+    it("少一毫秒不是警示", () => {
+      const c = cell(tasks(), "running", runsOf([{ task: 5, ms: typical * HIGH_FACTOR - 1 }], { 實作: typical }));
+      expect(c.sub).toEqual([{ text: "最久已進行 19 分鐘（站內）", href: "#/task/5" }]);
+    });
+    it("那一站沒有 typical 時不警示", () => {
+      const c = cell(tasks(), "running", runsOf([{ task: 5, ms: 9999 * MIN }], { 審查: typical }));
+      expect(text(c)).not.toContain("⚠");
+    });
+    it("警示只對最久那一筆：另一站更超過自己平常但不是最久，不警示", () => {
+      const ts = [task(1, "實作", "running", ago(9000)), task(2, "審查", "running", ago(9000))];
+      const r = runsOf(
+        [{ task: 1, station: "實作", ms: 50 * MIN }, { task: 2, station: "審查", ms: 30 * MIN }],
+        { 實作: 40 * MIN, 審查: 5 * MIN },
+      );
+      const c = cell(ts, "running", r);
+      expect(c.sub).toEqual([{ text: "最久已進行 50 分鐘（站內）", href: "#/task/1" }]);
+    });
   });
 });
 
@@ -113,6 +175,9 @@ describe("待派工", () => {
   });
   it("全部沒有時間", () => {
     expect(cell([task(1, "實作", "queued", null)], "queued").sub).toEqual([{ text: "沒有等待時間", href: null }]);
+  });
+  it("0 筆時 sub 為空", () => {
+    expect(cell([], "queued").sub).toEqual([]);
   });
 });
 
@@ -146,9 +211,9 @@ describe("異常", () => {
     expect(c.title).toBe(`異常 ${tasksInBox(tasks, "異常").length} 筆`);
     expect(c.title).toBe("異常 5 筆");
   });
-  it("每個原因各算一次，依序多標、多PR、表外", () => {
+  it("每個原因各算一次，依序多狀態、多PR、例外", () => {
     const c = cell(anomalies(), "anomaly");
-    expect(c.sub.map((p) => p.text)).toEqual(["多標 3 筆", "多PR 2 筆", "表外 1 筆"]);
+    expect(c.sub.map((p) => p.text)).toEqual(["多狀態 3 筆", "多PR 2 筆", "例外 1 筆"]);
   });
   it("href 是原因裡等級最高那一筆，同級取編號小，沒標等級最後", () => {
     const c = cell(anomalies(), "anomaly");
@@ -163,16 +228,16 @@ describe("異常", () => {
     ];
     expect(cell(tasks, "anomaly").sub[0]?.href).toBe("#/task/2");
   });
-  it("異常框裡沒有任何原因成立的任務算表外，每一筆都落在至少一個原因", () => {
+  it("異常框裡沒有任何原因成立的任務算例外，每一筆都落在至少一個原因", () => {
     const tasks = [task(1, "異常", "waiting", null), task(2, "異常", "waiting", null, { pulls: 2 })];
     const c = cell(tasks, "anomaly");
-    expect(c.sub.map((p) => p.text)).toEqual(["多PR 1 筆", "表外 1 筆"]);
+    expect(c.sub.map((p) => p.text)).toEqual(["多PR 1 筆", "例外 1 筆"]);
     expect(c.sub[1]?.href).toBe("#/task/1");
   });
-  it("沒有異常任務是沒有；不在異常框的不算", () => {
+  it("沒有異常任務時 sub 為空；不在異常框的不算", () => {
     const c = cell([task(15, "實作", "running", ago(5), { labels: ["a", "b"] })], "anomaly");
     expect(c.title).toBe("異常 0 筆");
-    expect(c.sub).toEqual([{ text: "沒有", href: null }]);
+    expect(c.sub).toEqual([]);
   });
   it("已關掉的不算", () => {
     const c = cell([task(1, "異常", "waiting", null, { labels: ["a", "b"], closed: true })], "anomaly");
