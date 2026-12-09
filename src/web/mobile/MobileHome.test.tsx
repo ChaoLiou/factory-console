@@ -140,6 +140,18 @@ describe("手機首頁", () => {
     expect(c.querySelector("button")).toBeNull();
   });
 
+  it("異常任務：列在待決定、寫出原因與「回電腦做」，沒有「決定」連結", async () => {
+    const reason: WaitingItem = { kind: "other", text: "異常：多狀態（同時帶兩個以上狀態標籤）" };
+    const anomaly = task(9, "異常", "waiting", null, [reason]);
+    const host = await mount({ tasks: [anomaly] });
+    expect(cards(host)).toHaveLength(1);
+    const c = cards(host)[0]!;
+    expect(c.querySelector(".m-card-kind")!.textContent).toBe(reason.text);
+    expect(c.textContent).toContain("回電腦做");
+    expect(c.querySelector("a")).toBeNull();
+    expect(c.textContent).not.toContain("決定");
+  });
+
   it("長標題完整出現在畫面上", async () => {
     const host = await mount();
     expect(host.textContent).toContain(LONG);

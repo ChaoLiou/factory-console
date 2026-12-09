@@ -27,8 +27,9 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.6, 3.7_
   - _Boundary: 判狀態_
 
-- [ ] 3. 異常的在等什麼
-- [ ] 3.1 `anomalyWaitingItems` 與 `toTask`
+- [x] 3. 異常的在等什麼
+- [x] 3.1 `anomalyWaitingItems` 與 `toTask`
+  - _偏離原計畫：`src/server/routes.tasks.test.ts` 寫死的待決定編號清單補了 111、258、260（異常任務現在有 `line.waiting`）。`anomalyWaitingItems` 的 `unknownLabels` 參數照設計留著，但「例外」是保底，所以函式沒有用到它。_
   - `waiting.ts` 新增 `anomalyWaitingItems`，照 design 6.2
   - `read.ts` 的 `toTask`：所在框是異常、`line.waiting` 是空的，才補；`line.waiting` 與 `line.waiting_items` 同長同序
   - 測試：三種原因各一條；兩種原因兩條；有要廠主做的標籤不補（只算一次）
