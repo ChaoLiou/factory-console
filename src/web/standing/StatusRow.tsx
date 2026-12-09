@@ -4,51 +4,73 @@ import { Heading } from "../heading/Heading.tsx";
 import type { LoadGap } from "../load/gaps.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
-import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
-import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
+import { type CellKey, computeCells, type SubPart } from "./cells.ts";
+import { useStationRuns } from "./useStationRuns.ts";
 
-// 現況五格，順序照設計稿 Main：等你決定、重大、工人跑中、排隊、異常。等你決定那一格最大、有框線。
-// 每一格圖示加文字，不只靠顏色。
+// 現況五格，順序照設計稿 Main：待決定、重大、進行中、待派工、異常。待決定那一格最大、有框線。
+// 每一格兩行：標題、副標。每一格圖示加文字，不只靠顏色。
+// 副標可點的是 <a href>：只改 hash，不送請求。標題與副標的字都來自 cells.ts。
+function glyph(key: CellKey): ReactNode {
+  switch (key) {
+    case "waiting":
+    case "running":
+    case "queued":
+      return <StateIcon state={key} />;
+    case "major":
+      return (
+        <span className="cell-glyph">
+          <Icon of={SeverityMajor} label="重大" />
+        </span>
+      );
+    case "anomaly":
+      return (
+        <span className="cell-glyph">
+          <Icon of={Warn} label="異常" />
+        </span>
+      );
+  }
+}
+
+const CLASS: Record<CellKey, string> = {
+  waiting: "stat-cell is-main",
+  major: "stat-cell is-major",
+  running: "stat-cell",
+  queued: "stat-cell",
+  anomaly: "stat-cell is-anomaly",
+};
+
+function Sub({ part }: { part: SubPart }): ReactNode {
+  return part.href === null ? (
+    <span className="stat-sub is-plain">{part.text}</span>
+  ) : (
+    <a className={part.text.startsWith("⚠") ? "stat-sub is-link is-alert" : "stat-sub is-link"} href={part.href}>
+      {part.text}
+    </a>
+  );
+}
+
 export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; gaps: LoadGap[] }): ReactNode {
-  const open = tasks.filter((t) => t.state === "open" && t.place !== null);
-  const count = (s: "running" | "queued"): number => open.filter((t) => t.place?.state === s).length;
-  const waiting = waitingTasks(tasks);
-  const oldest = waiting[0];
-  // 重大：開著而且 level 是 major。沒標籤、矛盾（null）與已關掉的不算。
-  const major = tasks.filter((t) => t.state === "open" && t.severity.level === "major");
-  const majorWaiting = major.filter((t) => t.place?.state === "waiting").length;
+  const runs = useStationRuns(now);
+  const cells = computeCells(tasks, now, runs);
+  const lessSpecs = gaps.some((g) => g.key === "specs");
   return (
     <section id="waiting" aria-label="等廠主" className="map-stats">
       <Heading title="狀態" sub="進行中、待決定、待派工各幾筆" help="狀態" />
       <div className="map-stats-row">
-        <span data-cell="waiting" className="stat-cell is-main">
-          <StateIcon state="waiting" /> <span className="stat-num">{waiting.length} 筆</span>
-          {oldest?.place ? <AgeBadge now={now} since={oldest.place.since} /> : null}
-          {gaps.some((g) => g.key === "specs") ? <span className="count-warn">可能少算</span> : null}
-        </span>
-        <span data-cell="major" className="stat-cell is-major">
-          <span className="cell-glyph">
-            <Icon of={SeverityMajor} label="重大" />
-          </span>{" "}
-          <span className="stat-title">
-            重大 <span className="stat-sub">{major.length} 筆 · 其中 {majorWaiting} 筆等你</span>
+        {cells.map((c) => (
+          <span key={c.key} data-cell={c.key} className={c.sub.length === 0 ? `${CLASS[c.key]} is-nosub` : CLASS[c.key]}>
+            <span className="stat-head">
+              {glyph(c.key)} <span className="stat-num">{c.title}</span>
+              {c.key === "waiting" && lessSpecs ? <span className="count-warn">可能少算</span> : null}
+            </span>
+            <span className="stat-subline">
+              {c.sub.map((p, i) => (
+                <Sub key={i} part={p} />
+              ))}
+            </span>
           </span>
-        </span>
-        <span data-cell="running" className="stat-cell">
-          <StateIcon state="running" /> <span className="stat-num">{count("running")} 筆</span>
-        </span>
-        <span data-cell="queued" className="stat-cell">
-          <StateIcon state="queued" /> <span className="stat-num">{count("queued")} 筆</span>
-        </span>
-        <span data-cell="anomaly" className="stat-cell is-anomaly">
-          <span className="cell-glyph">
-            <Icon of={Warn} label="異常" />
-          </span>{" "}
-          <span className="stat-title">
-            異常 <span className="stat-num">{tasksInBox(tasks, "異常").length} 筆</span>
-          </span>
-        </span>
+        ))}
       </div>
     </section>
   );

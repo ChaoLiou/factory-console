@@ -163,7 +163,7 @@ describe("現況列", () => {
       task(2, "normal", { since: "2026-01-08T12:00:00Z" }),
     ];
     const host = await mount(row(tasks));
-    expect(host.querySelector('[data-cell="waiting"] .age-badge')?.textContent).toContain("2");
+    expect(host.querySelector('[data-cell="waiting"] .stat-subline')?.textContent).toContain("2 天");
   });
 
   it("重大格：筆數與其中等廠主的筆數，不含 null 與已關掉的", async () => {
@@ -178,7 +178,7 @@ describe("現況列", () => {
     const text = cell(await mount(row(tasks))).textContent ?? "";
     expect(text).toContain("重大");
     expect(text).toContain("2 筆");
-    expect(text).toContain("1 筆等你");
+    expect(text).toContain("1 筆待決定");
   });
 
   it("沒有重大與 tasks 為空：寫 0 筆，格子還在", async () => {

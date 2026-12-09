@@ -12,7 +12,7 @@ import { useMoveFlash } from "./useMoveFlash.ts";
 
 const RANK = { running: 0, waiting: 1, queued: 2 } as const;
 
-// 現有的順序，不看等級：跑中、等廠主、排隊。等廠主照 since 由早到晚，找不到 since 的排最後。
+// 現有的順序，不看等級：進行中、等廠主、排隊。等廠主照 since 由早到晚，找不到 since 的排最後。
 export function compareSince(a: Task, b: Task): number {
   const pa = a.place;
   const pb = b.place;

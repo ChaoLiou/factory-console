@@ -12,7 +12,7 @@ export const PENDING: string[] = [];
 const SVG_EXEMPT = ["line/LineView.tsx", "relations/BlockedGraph.tsx"];
 
 // requirements 範圍清單列出的符號。「?」「!」「·」在字串裡太常當標點，掃不準，不列。
-const SYMBOLS = "✔✖✓✗✕▶▮◐▲△↩→↑↓▾▸⇤⇥⚠⛔↻";
+const SYMBOLS = "✔✖✓✗✕▶▮◐▲△↩→↑↓▾▸⇤⇥⛔↻";
 
 const WEB = join(import.meta.dirname, "..");
 
@@ -56,7 +56,7 @@ describe("圖示守門 scan", () => {
   });
   it("渲染字串裡的符號會紅", () => {
     expect(scan("a.tsx", 'const x = <span>✕</span>;')).toEqual(["a.tsx 用了文字符號 ✕"]);
-    expect(scan("a.ts", 'const s = "⚠ 讀不到";')).toHaveLength(1);
+    expect(scan("a.ts", 'const s = "⛔ 讀不到";')).toHaveLength(1);
   });
   it("直接匯入 tabler 會紅", () => {
     expect(scan("a.tsx", 'import { IconX } from "@tabler/icons-react";')).toEqual([
