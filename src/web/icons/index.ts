@@ -12,6 +12,7 @@ import {
   IconArrowsMaximize,
   IconArrowsMinimize,
   IconBan,
+  IconBell,
   IconCheck,
   IconChevronDown,
   IconChevronRight,
@@ -61,6 +62,8 @@ export const Warn = IconAlertCircle;
 export const SeverityMajor = IconAlertTriangleFilled;
 export const SeverityImportant = IconAlertTriangle;
 export const SeverityUnrated = IconHelpCircle;
+
+export const SkippedBell = IconBell;
 
 export const Refresh = IconRefresh;
 export const Pause = IconPlayerPause;
