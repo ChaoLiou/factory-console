@@ -28,7 +28,7 @@ function task(
     label_events: [],
     place: { box: extra.box ?? "審查關卡", state: extra.state ?? "waiting", since: extra.since ?? HOURS_AGO(9) },
     pulls: [],
-    severity: level === null ? deriveSeverity([]) : deriveSeverity([`sev-${level}`]),
+    severity: level === null ? deriveSeverity([]) : deriveSeverity([`fac-sev-${level}`]),
   } as unknown as Task;
 }
 

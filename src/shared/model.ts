@@ -198,7 +198,7 @@ export interface Task {
   state: "open" | "closed";
   status_labels: string[];
   kind_labels: string[];
-  // 從 sev-* 標籤讀的等級。每一筆都有，每一次請求重算。
+  // 從 fac-sev-* 標籤讀的等級。每一筆都有，每一次請求重算。
   severity: SeverityView;
   line: Line;
   // 這筆任務全部的標籤事件，由舊到新，含不屬於任何一站的停靠點標籤。沒有就是 []。

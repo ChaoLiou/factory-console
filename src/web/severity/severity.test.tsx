@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 const sev = (level: SeverityLevel | null): SeverityView =>
-  level === null ? deriveSeverity([]) : deriveSeverity([`sev-${level}`]);
+  level === null ? deriveSeverity([]) : deriveSeverity([`fac-sev-${level}`]);
 
 function task(
   number: number,
@@ -107,12 +107,12 @@ describe("SeverityBadge", () => {
   });
 
   it("矛盾的任務也是還沒分級", async () => {
-    const host = await mount(<SeverityBadge severity={deriveSeverity(["sev-normal", "sev-major"])} />);
+    const host = await mount(<SeverityBadge severity={deriveSeverity(["fac-sev-normal", "fac-sev-major"])} />);
     expect(host.textContent).toContain("還沒分級");
   });
 
   it("標籤名稱含 <script>：渲染成純文字，DOM 沒有 script 元素", async () => {
-    const view: SeverityView = { level: null, labels: ["<script>alert(1)</script>", "sev-major"], conflict: true };
+    const view: SeverityView = { level: null, labels: ["<script>alert(1)</script>", "fac-sev-major"], conflict: true };
     const t = task(1, null, { severity: view });
     const host = await mount(<Top task={t} now={NOW} />);
     expect(host.textContent).toContain("<script>alert(1)</script>");
@@ -173,7 +173,7 @@ describe("現況列", () => {
       task(3, null),
       task(4, "major", { closed: true }),
       task(5, "normal"),
-      task(6, null, { severity: deriveSeverity(["sev-major", "sev-normal"]) }),
+      task(6, null, { severity: deriveSeverity(["fac-sev-major", "fac-sev-normal"]) }),
     ];
     const text = cell(await mount(row(tasks))).textContent ?? "";
     expect(text).toContain("重大");
@@ -223,12 +223,12 @@ describe("詳細頁", () => {
   });
 
   it("矛盾：寫出矛盾的標籤名稱，顯示「還沒分級」", async () => {
-    const t = task(1, null, { severity: deriveSeverity(["sev-normal", "sev-major"]) });
+    const t = task(1, null, { severity: deriveSeverity(["fac-sev-normal", "fac-sev-major"]) });
     const host = await mount(<Top task={t} now={NOW} />);
     const top = host.querySelector('[data-block="top"]')!.textContent ?? "";
     expect(top).toContain("還沒分級");
-    expect(top).toContain("sev-normal");
-    expect(top).toContain("sev-major");
+    expect(top).toContain("fac-sev-normal");
+    expect(top).toContain("fac-sev-major");
   });
 
   it("沒新增 button：SeverityBadge 原始碼沒有 <button>", () => {

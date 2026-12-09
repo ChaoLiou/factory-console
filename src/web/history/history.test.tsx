@@ -53,7 +53,7 @@ const task = (
   body: o.body ?? "",
   state: o.state ?? "closed",
   kind_labels: o.kind === undefined ? [] : [`fac-kind-${o.kind}`],
-  severity: o.level === undefined ? { level: null, labels: [], conflict: false } : { level: o.level, labels: [`sev-${o.level}`], conflict: false },
+  severity: o.level === undefined ? { level: null, labels: [], conflict: false } : { level: o.level, labels: [`fac-sev-${o.level}`], conflict: false },
   ...(o.day === undefined ? {} : { closed_at: at(o.day) }),
 });
 const rel = (parent: number | null): Relations => ({

@@ -247,7 +247,7 @@ describe("中欄與左欄（3.3）", () => {
   });
 
   it("有等級：只亮對到的那一格", () => {
-    const html = render(<RiskMatrix severity={{ level: "important", labels: ["sev-important"], conflict: false }} />);
+    const html = render(<RiskMatrix severity={{ level: "important", labels: ["fac-sev-important"], conflict: false }} />);
     expect([...html.matchAll(/data-lit="true"/g)].length).toBe(1);
     expect(/data-cell="important"[^>]*data-lit="true"/.test(html) || /data-lit="true"[^>]*data-cell="important"/.test(html)).toBe(true);
     expect(html).not.toContain("還沒分級");
