@@ -186,6 +186,7 @@ export function App(): ReactNode {
         <Home
           tasks={homeTasks}
           now={clockNow}
+          pollAt={poll.lastOk}
           gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
           relations={relations}
         />

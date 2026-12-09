@@ -51,8 +51,18 @@ function Sub({ part }: { part: SubPart }): ReactNode {
   );
 }
 
-export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; gaps: LoadGap[] }): ReactNode {
-  const runs = useStationRuns(now);
+export function StatusRow({
+  tasks,
+  now,
+  pollAt = null,
+  gaps,
+}: {
+  tasks: Task[];
+  now: string;
+  pollAt?: string | null;
+  gaps: LoadGap[];
+}): ReactNode {
+  const runs = useStationRuns(pollAt);
   const cells = computeCells(tasks, now, runs);
   const lessSpecs = gaps.some((g) => g.key === "specs");
   return (
