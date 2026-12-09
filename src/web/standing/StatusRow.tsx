@@ -7,7 +7,6 @@ import { SeverityMajor, Warn } from "../icons/index.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
-import { NO_DATA } from "./relationLine.ts";
 
 // 現況五格，順序照設計稿 Main：等你決定、重大、工人跑中、排隊、異常。等你決定那一格最大、有框線。
 // 每一格圖示加文字，不只靠顏色。
@@ -48,7 +47,6 @@ export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; ga
           </span>{" "}
           <span className="stat-title">
             異常 <span className="stat-num">{tasksInBox(tasks, "異常").length} 筆</span>
-            <span className="stat-sub">{NO_DATA}</span>
           </span>
         </span>
       </div>
