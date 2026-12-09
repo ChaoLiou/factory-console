@@ -32,6 +32,13 @@ type ListedTask = Pick<Task, "number" | "state" | "place">;
 
 const FREE: BlockView = { kind: "free" };
 
+// 待裁決的來源怎麼寫。字只來自固定的站名與「來源不明」，不引用標題、內文、留言。
+// 產線圖、詳細頁、手機首頁都從這裡取，同一個字串對照。
+export function sourceText(from: NonNullable<Task["place"]>["stopped_from"]): string | null {
+  if (from === null) return null;
+  return from === "來源不明" ? "來源不明" : `來源：${from}站`;
+}
+
 export function waitingOn(task: WaitTask, relations: RelationsInput, all: ListedTask[]): BlockView {
   const place = task.place;
   if (!place || place.state !== "queued") return FREE;

@@ -130,9 +130,11 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     for (const c of CELLS) {
       const el = boxEl(host, c.box);
       const n = open.filter((t) => t.place!.box === c.box).length;
-      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(n, false)));
-      expect(el.hasAttribute("data-empty"), c.box).toBe(n === 0);
-      if (n === 0) {
+      // 有待裁決的任務以這一站為來源，框就要畫出「N 筆停在這裡」，不縮成直欄。
+      const stays = open.filter((t) => t.place!.box === "待裁決" && t.place!.stopped_from === c.box).length;
+      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(Math.max(n, stays > 0 ? 1 : 0), false)));
+      expect(el.hasAttribute("data-empty"), c.box).toBe(n === 0 && stays === 0);
+      if (n === 0 && stays === 0) {
         expect(el.textContent, c.box).not.toContain("0");
         expect(el.querySelectorAll(".box-icon[aria-hidden='true'] svg.tabler-icon"), c.box).toHaveLength(1);
         expect(el.querySelector(".box-count"), c.box).toBeNull();
@@ -300,12 +302,27 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     expect(css).toMatch(/\.age-badge\s*\{[^}]*white-space:\s*nowrap/);
   });
 
-  it("上線與監控是空的，縮成直欄、只有 icon 與框名、沒有 0、不畫說明", async () => {
+  it("監控是空的，縮成直欄、只有 icon 與框名、沒有 0、不畫說明", async () => {
     const host = await mount();
-    for (const b of ["上線", "監控"]) {
-      expect(boxEl(host, b).hasAttribute("data-empty")).toBe(true);
-      expect(boxEl(host, b).textContent).toBe(b);
-      expect(boxEl(host, b).querySelector(".box-icon svg")).not.toBeNull();
+    expect(boxEl(host, "監控").hasAttribute("data-empty")).toBe(true);
+    expect(boxEl(host, "監控").textContent).toBe("監控");
+    expect(boxEl(host, "監控").querySelector(".box-icon svg")).not.toBeNull();
+  });
+
+  it("上線沒有任務，但有待裁決的任務以它為來源：不縮成直欄，寫「N 筆停在這裡」，不重複畫卡", async () => {
+    const host = await mount();
+    const stays = open.filter((t) => t.place!.box === "待裁決" && t.place!.stopped_from === "上線");
+    expect(stays.length).toBeGreaterThan(0);
+    const el = boxEl(host, "上線");
+    expect(open.some((t) => t.place!.box === "上線")).toBe(false);
+    expect(el.hasAttribute("data-empty")).toBe(false);
+    expect(el.textContent).toContain(`${stays.length} 筆停在這裡`);
+    expect(el.querySelector(".map-card")).toBeNull();
+    // 待裁決框一次最多畫 cap 張，其餘在「＋N 筆」裡；不論畫了幾張，都只會在待裁決框、最多一張。
+    for (const t of stays) {
+      const cards = [...host.querySelectorAll(`.map-card[href="#/task/${t.number}"]`)];
+      expect(cards.length, `#${t.number}`).toBeLessThanOrEqual(1);
+      for (const c of cards) expect(c.closest("[data-box]")!.getAttribute("data-box"), `#${t.number}`).toBe("待裁決");
     }
   });
 });

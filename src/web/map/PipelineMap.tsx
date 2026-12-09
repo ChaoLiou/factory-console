@@ -1,13 +1,16 @@
 import { UnstyledButton } from "@mantine/core";
 import { type CSSProperties, type ReactNode, useState } from "react";
-import type { Box, Task } from "../../shared/model.ts";
+import type { Box, Station, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
+import type { BlockView, RelationsInput } from "../../shared/waiting-on.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { BoxCollapse, BoxExpand, BoxIcon, GoBack, GoTo } from "../icons/index.ts";
+import { classifyQueued, countsOf } from "./classify.ts";
 import { BANDS, CELLS, type Cell, type Row, toggleExpanded, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
+import { StationNote, stoppedHere } from "./StationNote.tsx";
 import { useMoveFlash } from "./useMoveFlash.ts";
 
 const RANK = { running: 0, waiting: 1, queued: 2 } as const;
@@ -35,6 +38,17 @@ export function tasksInBox(tasks: Task[], box: Box): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.box === box).sort(sortInBox);
 }
 
+// 排隊的任務的位置不動，只把它們之間的順序改成：在等的排在後面。
+// 待派工、不知道在不在等、關係還沒讀的都在前面，彼此維持原本的順序（等級、編號）；其他狀態的任務也不動。
+const GROUP = { free: 0, unknown: 0, pending: 0, waiting: 1 } as const;
+export function orderQueued(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
+  const group = (t: Task): number => GROUP[kinds.get(t.number)?.kind ?? "free"];
+  const queued = list.filter((t) => kinds.has(t.number));
+  const sorted = queued.map((t, i) => ({ t, i })).sort((a, b) => group(a.t) - group(b.t) || a.i - b.i).map((x) => x.t);
+  let next = 0;
+  return list.map((t) => (kinds.has(t.number) ? (sorted[next++] as Task) : t));
+}
+
 // 等廠主的任務：開著、place.state 是 waiting，照 compareSince 排（等最久的在最上，不看等級）。
 // 右欄清單、現況列、圖的標題都用它，筆數因此一定相同。
 export function waitingTasks(tasks: Task[]): Task[] {
@@ -53,6 +67,9 @@ function BoxView({
   expanded,
   resting,
   flashing,
+  kinds,
+  relations,
+  stays,
   onPick,
   onToggle,
 }: {
@@ -62,9 +79,14 @@ function BoxView({
   expanded: boolean;
   resting: boolean;
   flashing: ReadonlySet<number>;
+  kinds: ReadonlyMap<number, BlockView>;
+  relations: RelationsInput;
+  // 以這一站為來源、停在待裁決的任務。
+  stays: Task[];
   onPick: (box: Box) => void;
   onToggle: () => void;
 }): ReactNode {
+  const hasNote = stays.length > 0;
   if (resting) {
     return (
       <div
@@ -83,7 +105,7 @@ function BoxView({
       </div>
     );
   }
-  if (tasks.length === 0) {
+  if (tasks.length === 0 && !hasNote) {
     return (
       <div
         data-box={cell.box}
@@ -106,7 +128,9 @@ function BoxView({
   const tone = waits > 0 ? "has-waiting" : runs > 0 ? "has-running" : "idle";
   const shown = tasks.slice(0, cell.cap);
   const more = tasks.length - shown.length;
-  const sub = waits > 0 ? `${waits} 筆等你` : `${tasks.length} 筆`;
+  // 有在等的任務，標題把待派工與在等分開寫；沒有就照舊。不知道與還沒讀的兩邊都不算。
+  const counts = countsOf(new Map(tasks.filter((t) => kinds.has(t.number)).map((t) => [t.number, kinds.get(t.number) as BlockView])));
+  const sub = counts.waiting > 0 ? `待派工 ${counts.free} ・在等 ${counts.waiting}` : waits > 0 ? `${waits} 筆等你` : `${tasks.length} 筆`;
   const anomaly = cell.box === "異常";
   return (
     <div
@@ -114,7 +138,7 @@ function BoxView({
       {...(expanded ? { "data-expanded": "" } : {})}
       {...(anomaly ? { "data-anomaly": "" } : {})}
       className={`map-box ${tone}${cell.owner ? " owner" : ""}${anomaly ? " anomaly" : ""}`}
-      style={{ "--w": weightOf(tasks.length, expanded) } as CSSProperties}
+      style={{ "--w": weightOf(Math.max(tasks.length, hasNote ? 1 : 0), expanded) } as CSSProperties}
     >
       <div className="box-top">
         <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
@@ -124,25 +148,28 @@ function BoxView({
           <span className="box-name">{cell.box}</span>
           <span className="box-count">{sub}</span>
         </UnstyledButton>
-        <UnstyledButton
-          type="button"
-          data-nav=""
-          className="box-toggle"
-          aria-label={`${expanded ? "縮回" : "展開"}${cell.box}`}
-          aria-expanded={expanded}
-          onClick={onToggle}
-        >
-          <Icon of={expanded ? BoxCollapse : BoxExpand} />
-        </UnstyledButton>
+        {tasks.length === 0 ? null : (
+          <UnstyledButton
+            type="button"
+            data-nav=""
+            className="box-toggle"
+            aria-label={`${expanded ? "縮回" : "展開"}${cell.box}`}
+            aria-expanded={expanded}
+            onClick={onToggle}
+          >
+            <Icon of={expanded ? BoxCollapse : BoxExpand} />
+          </UnstyledButton>
+        )}
       </div>
       {shown.map((t) => (
-        <MapCard key={t.number} task={t} now={now} flash={flashing.has(t.number)} />
+        <MapCard key={t.number} task={t} now={now} flash={flashing.has(t.number)} view={kinds.get(t.number)} relations={relations} />
       ))}
       {more > 0 ? (
         <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
           ＋{more} 筆
         </UnstyledButton>
       ) : null}
+      <StationNote tasks={stays} />
       {cell.note === undefined ? null : (
         <span className="box-note">
           {cell.noteIcon === "back" ? <Icon of={GoBack} size={12} /> : null}
@@ -156,18 +183,24 @@ function BoxView({
 // 首頁的產線圖。三條帶、每條一排可換行的 flex，框寬由份數決定（layout.ts 的 weightOf）。
 // 圖上每一筆任務是連到詳細頁的連結；框名與「＋N 筆」是按鈕，它們只換圖下面的清單。
 // 圖底部：圖例，與連到已完成頁的「已完成 N 筆 →」。
+// relations 沒給就當作還沒讀。
 export function PipelineMap({
   tasks,
   now,
   onPick,
+  relations = { phase: "loading" },
 }: {
   tasks: Task[];
   now: string;
   onPick: (box: Box) => void;
+  relations?: RelationsInput;
 }): ReactNode {
   // 展開了哪幾框。只存在記憶體，重整就回到空；不寫 localStorage、不改網址。
   const [expandedSet, setExpandedSet] = useState<ReadonlySet<Box>>(new Set());
-  const flashing = useMoveFlash(tasks);
+  // 與狀態五格同一份分類。
+  const kinds = classifyQueued(tasks, relations);
+  const flashing = useMoveFlash(tasks, kinds);
+  const stays = stoppedHere(tasks);
   const open = tasks.filter((t) => t.state === "open" && t.place !== null);
   const waiting = waitingTasks(tasks).length;
   const closed = tasks.filter((t) => t.state === "closed").length;
@@ -176,7 +209,8 @@ export function PipelineMap({
       <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} help="產線圖" />
       <div className="map-frame">
         {BANDS.map((b) => {
-          const bandEmpty = bandIsEmpty(tasks, b.row);
+          // 有「N 筆停在這裡」的框要畫出來，那一條帶就不是空的。
+          const bandEmpty = bandIsEmpty(tasks, b.row) && !CELLS.some((c) => c.row === b.row && stays.has(c.box as Station));
           return (
             <section key={b.row} data-band={b.row} aria-label={b.name} className={`map-band ${b.row}`}>
               <div className="band-head">
@@ -191,7 +225,7 @@ export function PipelineMap({
                   : {})}
               >
                 {CELLS.filter((c) => c.row === b.row).map((c) => {
-                  const inBox = tasksInBox(tasks, c.box);
+                  const inBox = orderQueued(tasksInBox(tasks, c.box), kinds);
                   return (
                     <BoxView
                       key={c.box}
@@ -201,6 +235,9 @@ export function PipelineMap({
                       expanded={inBox.length > 0 && expandedSet.has(c.box)}
                       resting={bandEmpty}
                       flashing={flashing}
+                      kinds={kinds}
+                      relations={relations}
+                      stays={stays.get(c.box as Station) ?? []}
                       onPick={onPick}
                       onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
                     />

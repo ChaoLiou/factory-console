@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
+import type { RelationsInput } from "../../shared/waiting-on.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import type { LoadGap } from "../load/gaps.ts";
@@ -56,14 +57,16 @@ export function StatusRow({
   now,
   pollAt = null,
   gaps,
+  relations = { phase: "loading" },
 }: {
   tasks: Task[];
   now: string;
   pollAt?: string | null;
   gaps: LoadGap[];
+  relations?: RelationsInput;
 }): ReactNode {
   const runs = useStationRuns(pollAt);
-  const cells = computeCells(tasks, now, runs);
+  const cells = computeCells(tasks, now, runs, relations);
   const lessSpecs = gaps.some((g) => g.key === "specs");
   return (
     <section id="waiting" aria-label="待決定" className="map-stats">

@@ -37,9 +37,9 @@ export function Home({
   return (
     <Stack gap="md">
       <LoadGapBanner gaps={gaps} />
-      <StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={gaps} />
+      <StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={gaps} {...(relations === undefined ? {} : { relations })} />
       <div className="standing-grid">
-        <PipelineMap tasks={tasks} now={now} onPick={toggle} />
+        <PipelineMap tasks={tasks} now={now} onPick={toggle} {...(relations === undefined ? {} : { relations })} />
         <WaitingList tasks={tasks} now={now} relations={relations} />
       </div>
       {shown === null ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
