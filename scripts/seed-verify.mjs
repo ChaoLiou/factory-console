@@ -186,10 +186,25 @@ const ROW_NOTE = { 上排: "上排（關卡）", 中排: "中排（站）", 下�
 for (const [row, boxes] of Object.entries(ROWS)) {
   need(placed.some((p) => boxes.includes(p.box)), `${ROW_NOTE[row]}沒有任務`);
 }
-// design B6 寫死實作框放 6 筆，要多過它才會出現「＋N 筆」。
-const IMPLEMENT_LIMIT = 6;
+// pipeline-map-card-row design 6.3：1440 寬下一框兩排約 6 張，要多過 12 筆才一定出現「＋N 筆」。
+const IMPLEMENT_LIMIT = 12;
 const implementCount = placed.filter((p) => p.box === "實作").length;
 need(implementCount > IMPLEMENT_LIMIT, `實作框的任務不到 ${IMPLEMENT_LIMIT + 1} 筆（現在 ${implementCount} 筆），不會出現「＋N 筆」`);
+// pipeline-map-card-row requirements 6.2：標題長到卡片一行放不下。
+const CARD_TITLE_MIN = 30;
+need(
+  issues.some((i) => placed.some((p) => p.number === i.number) && Array.from(i.title).length > CARD_TITLE_MIN),
+  `沒有標題超過 ${CARD_TITLE_MIN} 字的開著的任務（要有所在框），卡片的標題不會被截成「…」`,
+);
+// pipeline-map-card-row requirements 6.3：一框（不含不處理）的任務在兩排以內，「＋N 筆」不出現。
+{
+  const perBoxCount = new Map();
+  for (const p of placed) if (p.box !== "不做") perBoxCount.set(p.box, (perBoxCount.get(p.box) ?? 0) + 1);
+  need(
+    [...perBoxCount.values()].some((n) => n >= 1 && n <= 2),
+    `沒有任何一框（不含不處理）開著 1 到 2 筆的任務（各框筆數：${[...perBoxCount].map(([b, n]) => `${b} ${n}`).join("、")}），看不到兩排放得下的框`,
+  );
+}
 need(placed.some((p) => p.state === "running"), "沒有跑中的任務");
 // 異常框的任務不算排隊：它是兩個狀態標籤貼壞了，不是在等工人。
 need(placed.some((p) => p.state === "queued" && p.box !== "異常"), "沒有排隊的任務");
