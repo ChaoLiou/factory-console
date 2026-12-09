@@ -4,8 +4,8 @@
 
 四塊都沒有可操作的畫面。驗證：沒有可操作的畫面，證據指向測試。
 
-- [ ] 1. 更新判斷
-- [ ] 1.1 實作 `decide.mjs` 的純函式
+- [x] 1. 更新判斷
+- [x] 1.1 實作 `decide.mjs` 的純函式
   - 新增 `scripts/auto-update/decide.mjs`，輸入 `main`、`running`、`lastSeen`、`lastFailed`、`changed`，輸出 `action`、`installDeps`、`reason`
   - 規則依序判：`up-to-date`、`already-failed`、`already-seen`、`docs-only`、`code-changed`
   - 路徑比對含結尾斜線：`specs-old/x`、`docs.md` 不算在 `specs/`、`docs/` 底下
