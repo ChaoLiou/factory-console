@@ -11,8 +11,14 @@ export function dayOf(closedAt: string | null): string {
   return closedAt === null ? "—" : closedAt.slice(0, 10);
 }
 
+// 類型只改顯示。值（feature、bug、copy、chore）不動，篩選與標籤都照舊。
+export const KIND_TEXT: Record<string, string> = { feature: "功能", bug: "修錯", copy: "文案", chore: "雜務" };
+
 export function kindOf(t: HistoryTask): string {
-  return t.kind_labels.map((l) => l.replace(/^fac-kind-/, "")).join("、");
+  return t.kind_labels
+    .map((l) => l.replace(/^fac-kind-/, ""))
+    .map((k) => KIND_TEXT[k] ?? k)
+    .join("、");
 }
 
 function range(th: Thread): string {
@@ -31,7 +37,7 @@ function Link({ t, query }: { t: HistoryTask; query: string }): ReactNode {
 
 const NO_DATA = "還沒有資料";
 
-// 路線、PR 兩格。對不到寫「還沒有資料」，不寫 0。
+// 經過、PR 兩格。對不到寫「還沒有資料」，不寫 0。
 function RouteCell({ t }: { t: HistoryTask }): ReactNode {
   if (t.stations === null) return <Table.Td>{NO_DATA}</Table.Td>;
   return (
@@ -70,7 +76,7 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
             }}
           >
             <span>
-              {th.masters} 張主單 · {th.children_count} 張子單
+              {th.masters} 筆主任務 · {th.children_count} 筆子任務
             </span>
             {th.entries[0] !== undefined && (
               <span className="history-head">
@@ -85,7 +91,7 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
               <Table.Tr>
                 <Table.Th>任務</Table.Th>
                 <Table.Th>類型</Table.Th>
-                <Table.Th>路線</Table.Th>
+                <Table.Th>經過</Table.Th>
                 <Table.Th>PR</Table.Th>
                 <Table.Th>關閉</Table.Th>
               </Table.Tr>
@@ -97,9 +103,9 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
                     <Table.Td style={{ paddingInlineStart: `${0.5 + Math.min(e.depth, 3)}rem` }}>
                       {/* 「衍生自」的標記不畫，位置留著：要先定記法，不在這一筆。 */}
                       <span className="history-derived" />
-                      {e.open_parent !== null && <span className="history-tag">主單 #{e.open_parent} 還開著</span>}
+                      {e.open_parent !== null && <span className="history-tag">主任務 #{e.open_parent} 還開著</span>}
                       <Link t={e.task} query={query} />
-                      {e.children.length > 0 && <span className="history-count"> {e.children.length} 張子單</span>}
+                      {e.children.length > 0 && <span className="history-count"> {e.children.length} 筆子任務</span>}
                     </Table.Td>
                     <Table.Td>{kindOf(e.task)}</Table.Td>
                     <RouteCell t={e.task} />

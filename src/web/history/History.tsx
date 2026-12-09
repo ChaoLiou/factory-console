@@ -4,7 +4,7 @@ import type { RelationsState } from "../relations/useRelations.ts";
 import { FilterChips } from "./FilterChips.tsx";
 import { Context } from "./Context.tsx";
 import { filterThreads } from "./filter.ts";
-import { dayOf, kindOf, ThreadTable } from "./ThreadTable.tsx";
+import { dayOf, KIND_TEXT, kindOf, ThreadTable } from "./ThreadTable.tsx";
 import { buildThreads, type SourceTask } from "./threads.ts";
 
 const KINDS = ["feature", "bug", "copy", "chore"] as const;
@@ -49,7 +49,7 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
   const total = all.reduce((n, th) => n + th.masters + th.children_count, 0);
   const filtering = query.trim() !== "" || kind !== "";
   const shown = filterThreads(all, query, kind === "" ? null : `fac-kind-${kind}`);
-  // 被選的被篩掉了，改畫篩出來的第一條。來龍去脈欄永遠畫完整的那一條。
+  // 被選的被篩掉了，改畫篩出來的第一條。時間線欄永遠畫完整的那一條。
   const pickedId = shown.some((t) => t.id === selected) ? selected : (shown[0]?.id ?? null);
   const context = pickedId === null ? null : (all.find((t) => t.id === pickedId) ?? null);
   const isOpen = (id: number): boolean => filtering || (own[id] ?? id === all[0]?.id);
@@ -65,7 +65,7 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
         <div>
           {heading}
           <p>
-            {total} 筆，串成 {all.length} 條脈絡
+            {total} 筆，{all.length} 條任務串
           </p>
         </div>
         <TextInput type="search" label="搜尋標題、編號" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
@@ -76,7 +76,7 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
           aria-label="類型"
           value={kind}
           onChange={(e) => setKind(e.currentTarget.value)}
-          data={[{ value: "", label: "全部" }, ...KINDS.map((k) => ({ value: k, label: k }))]}
+          data={[{ value: "", label: "全部" }, ...KINDS.map((k) => ({ value: k, label: KIND_TEXT[k] ?? k }))]}
         />
         <FilterChips />
       </div>
@@ -88,8 +88,8 @@ export function History({ tasks, relations }: { tasks: SourceTask[]; relations: 
             <ThreadTable threads={shown} query={query} isOpen={isOpen} onPick={pick} />
           )}
         </div>
-        <aside className="history-aside" aria-label="來龍去脈">
-          <h2>來龍去脈</h2>
+        <aside className="history-aside" aria-label="時間線">
+          <h2>時間線</h2>
           <Context thread={context} />
         </aside>
       </div>
