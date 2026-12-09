@@ -36,7 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const specs: LoadGap = { key: "specs", name: "規格檔案", reason: "讀不了", effect: "可能少列「等你核准規格」的任務" };
+const specs: LoadGap = { key: "specs", name: "規格檔案", reason: "讀不了", effect: "可能少列「待核准規格」的任務" };
 const traces: LoadGap = { key: "traces", name: "動作紀錄", reason: "<b>粗體</b>", effect: "任務走過哪幾站可能不完整" };
 
 async function show(node: React.ReactNode): Promise<HTMLElement> {
@@ -93,7 +93,7 @@ describe("LoadGapBanner", () => {
     expect(rows.map((r) => r.getAttribute("data-gap"))).toEqual(["specs", "traces"]);
     expect(rows[0]!.textContent).toContain("規格檔案");
     expect(rows[0]!.textContent).toContain("讀不了");
-    expect(rows[0]!.textContent).toContain("可能少列「等你核准規格」的任務");
+    expect(rows[0]!.textContent).toContain("可能少列「待核准規格」的任務");
     expect(rows[1]!.textContent).toContain("任務走過哪幾站可能不完整");
     await click(btn(host));
     expect(gapRows(host)).toHaveLength(0);

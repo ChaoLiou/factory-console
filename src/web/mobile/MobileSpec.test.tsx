@@ -193,12 +193,13 @@ describe("手機規格關卡", () => {
     expect(btn(host, "核准")).toBeDefined();
   });
 
-  it("成功：有成功字樣與回等你決定的連結", async () => {
+  it("成功：有成功字樣與回待決定的連結", async () => {
     stubFetch(feature(), () => json({ ok: true }));
     const host = await mount();
     await click(btn(host, "核准")!);
     expect(host.textContent).toContain("成功");
     expect(host.querySelector("a[href='#/m']")).not.toBeNull();
+    expect(host.querySelector("a[href='#/m']")!.textContent).toContain("回待決定");
     expect(btn(host, "核准")).toBeUndefined();
   });
 

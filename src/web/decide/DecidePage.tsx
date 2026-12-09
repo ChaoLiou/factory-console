@@ -156,7 +156,7 @@ export function DecidePage({
   if (!isWaiting(task)) {
     return (
       <article className="decide" data-decide="not-waiting">
-        <MText>{`#${task.number} 現在不在等你決定`}</MText>
+        <MText>{`#${task.number} 現在沒有要你決定的事`}</MText>
         <a href={`#/task/${task.number}`}>任務詳情 <Icon of={GoTo} size={14} /></a>
       </article>
     );

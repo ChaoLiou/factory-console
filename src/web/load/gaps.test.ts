@@ -9,7 +9,7 @@ const fail = (key: LoadKey, reason = "壞了"): LoadAction => ({ type: "fail", k
 describe("loadGaps", () => {
   it("specs fail：回規格檔案一項，帶原因與影響", () => {
     expect(loadGaps(lines([fail("specs", "404")]))).toEqual([
-      { key: "specs", name: "規格檔案", reason: "404", effect: "可能少列「等你核准規格」的任務" },
+      { key: "specs", name: "規格檔案", reason: "404", effect: "可能少列「待核准規格」的任務" },
     ]);
   });
 
