@@ -1,6 +1,8 @@
 import type { StandingRuns, Station, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
+import type { RelationsInput } from "../../shared/waiting-on.ts";
+import { classifyQueued } from "../map/classify.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 
 // 狀態五格的標題與副標。純函式：不讀時鐘，時間一律用呼叫的人給的 now。
@@ -104,12 +106,20 @@ function runningSub(running: Task[], t: number, runs: StandingRuns | null): SubP
   return [{ text: `最久已進行 ${span(elapsed)}（站內）`, href }];
 }
 
-export function computeCells(tasks: Task[], now: string, runs: StandingRuns | null): StatusCell[] {
+// relations 沒給就當作還沒讀：要等擋住者的站，排隊的任務不算待派工。
+export function computeCells(
+  tasks: Task[],
+  now: string,
+  runs: StandingRuns | null,
+  relations: RelationsInput = { phase: "loading" },
+): StatusCell[] {
   const t = parse(now);
   const open = tasks.filter((x) => x.state === "open" && x.place !== null);
   const waiting = waitingTasks(tasks);
   const running = open.filter((x) => x.place?.state === "running");
-  const queued = open.filter((x) => x.place?.state === "queued");
+  // 待派工只算 free：在等、不知道在不在等、關係還沒讀的都不算。與產線圖同一份分類。
+  const kinds = classifyQueued(tasks, relations);
+  const queued = open.filter((x) => kinds.get(x.number)?.kind === "free");
   const major = tasks.filter((x) => x.state === "open" && x.severity.level === "major");
   const majorWaiting = major.filter((x) => x.place?.state === "waiting").length;
   const anomaly = tasksInBox(tasks, "異常");

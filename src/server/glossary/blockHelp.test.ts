@@ -84,6 +84,30 @@ describe("真實的 CONTEXT.md", () => {
     expect(b.terms).toContain("點框名只會切換下面的清單");
   });
 
+  it("「狀態」說明：待派工不含在等與不知道在不在等；五格沒有「在等」那一格", () => {
+    const b = parseBlockHelp(text).blocks.find((x) => x.name === "狀態")!;
+    expect(b.terms).toContain("待派工不含在等");
+    expect(b.terms).toContain("不知道在不在等");
+    expect(b.what).not.toContain("在等");
+  });
+
+  it("「產線圖」說明：框標題兩個數字、在等的卡片、來源、N 筆停在這裡", () => {
+    const b = parseBlockHelp(text).blocks.find((x) => x.name === "產線圖")!;
+    expect(b.terms).toContain("待派工 N ・在等 M");
+    expect(b.terms).toContain("在等 #N");
+    expect(b.terms).toContain("N 筆停在這裡");
+    expect(b.terms).toContain("來源不明");
+  });
+
+  it("名詞「在等」「來源」「停在這裡」在「這個產品」那一節，各有定義", () => {
+    const mine = text.slice(text.indexOf("## 這個產品"));
+    for (const term of ["在等", "來源", "停在這裡"]) {
+      expect(mine, term).toMatch(new RegExp(`^### ${term} \\(`, "m"));
+    }
+    const shared = text.slice(0, text.indexOf("## 這個產品"));
+    expect(shared).not.toMatch(/^### (在等|來源|停在這裡)/m);
+  });
+
   it("「這個產品」那一節沒有把「等廠主」當狀態名用", () => {
     const mine = text.slice(text.indexOf("## 這個產品"));
     expect(mine).not.toMatch(/等廠主/);
