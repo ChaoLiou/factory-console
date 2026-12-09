@@ -2,24 +2,26 @@
 
 順序：1 → 2 → 3。第 3 塊另外等 #430 合併（它也改 `CONTEXT.md` 的同一段）。
 
-- [ ] 1. 站內時間讀取
-- [ ] 1.1 run log 讀取與各站平常
+- [x] 1. 站內時間讀取
+- [x] 1.1 run log 讀取與各站平常
   - 新增 `src/server/local/runs.ts`：只讀 `.factory/runs/` 的檔名與大小，列出每一筆任務每一站最新的一份非空 `.jsonl`
   - `TraceIndex` 加 `rounds(station)`；`trace-stats.ts` 匯出 `typicalOf`，與 `highFlags` 共用中位數
   - 可觀察完成狀態：測試顯示壞檔名、不存在的時間、空檔、`.recovered.txt`、非八站的 skill、符號連結都不出現在結果；同站多份只留開始時間最晚的；`TZ` 設成非 UTC 時本地時間轉成正確的 ISO UTC；目錄讀不到時回 `ok: false`、`runs` 與 `typical` 為空；某站輪數少於 `HIGH_MIN_ROUNDS` 或沒有任何一輪有時間時，`typical` 沒有那一站；`runs.ts` 的原始碼沒有 `readFile`、沒有寫入的呼叫
   - _Requirements: 3.2, 3.3, 3.4, 4.5, 4.6, 4.9, 7.2, 7.3_
   - _Boundary: 站內時間讀取_
-- [ ] 1.2 路由與型別
+  - _偏離原計畫：`rounds(station)` 放在新的 `StationTraceIndex`（繼承 `TraceIndex`），不是直接加在 `TraceIndex`。加在 `TraceIndex` 會讓三十幾處測試的假索引 `{ get: () => [] }` 全部型別不合，而它們都不需要 `rounds`。`readTraceIndex` 回的是 `StationTraceIndex`。_
+- [x] 1.2 路由與型別
   - `src/shared/model.ts` 加 `StandingRuns`；新增 `src/server/routes/standing.ts` 的 `GET /api/standing/runs`，`app.ts`、`main.ts` 註冊並傳入目錄（seed 模式讀 `seed/runs/`）
   - 可觀察完成狀態：路由測試顯示回應有 `ok`、`runs`、`typical` 三欄；`Cache-Control` 是 `no-store`；POST 到同一條路徑得到 404 或 405；seed 模式不讀 `.factory/runs/`；請求後 `seed/runs/` 與 `.factory/runs/` 的檔案沒有變動
   - _Requirements: 3.4, 7.2, 7.3_
   - _Boundary: 站內時間讀取_
-- [ ] 1.3 seed 的 run log
+- [x] 1.3 seed 的 run log
   - 新增 `seed/runs/`：檔名與大小對得上 requirements 的情境，並補 `seed/traces/` 讓某一站有足夠的輪數
   - 可觀察完成狀態：`npm run seed:verify` 通過；從 seed 讀出的結果同時包含：一筆進行中任務沒有 log、一筆有 log 但開始時間早於 `place.since`、一筆有 log 且正常、一筆有 log 且站內時間超過該站 `typical` 的 `HIGH_FACTOR` 倍
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 4.2, 4.3, 4.4, 4.9_
   - _Boundary: 站內時間讀取_
+  - _偏離原計畫：沒有補 `seed/traces/`，實作站原本就有 13 輪以上，有「平常」。改成在 `seed/dispatch-state.json` 多標 121、122 兩筆進行中（原本只有 102、123 兩筆，湊不出四種）。`scripts/seed-verify.test.mjs` 那一條「沒有跑中的任務」的測試跟著把這兩筆也列進派工結果。_
 
 - [ ] 2. 五格副標與畫面
 - [ ] 2.1 副標計算

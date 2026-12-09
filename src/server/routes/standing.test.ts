@@ -1,0 +1,179 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../app.ts";
+import { standingDirs } from "../main.ts";
+
+const PORT = 4870;
+const HOST = { Host: `127.0.0.1:${PORT}` };
+const PATH = "/api/standing/runs";
+
+let root: string;
+let runsDir: string;
+let traceDir: string;
+beforeEach(() => {
+  process.env.TZ = "UTC";
+  root = mkdtempSync(join(tmpdir(), "standing-route-"));
+  runsDir = join(root, "runs");
+  traceDir = join(root, "traces");
+  mkdirSync(runsDir);
+  mkdirSync(traceDir);
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+function makeApp(over: { runsDir?: string; traceDir?: string } = {}) {
+  return createApp({
+    port: PORT,
+    repo: "a/b",
+    source: "github",
+    hasCredential: () => false,
+    webRoot: "/nonexistent",
+    standing: { runsDir: over.runsDir ?? runsDir, traceDir: over.traceDir ?? traceDir },
+  });
+}
+
+function trace(name: string, task: number, skill: string, ms: number) {
+  const start = 1_767_225_600_000n * 1_000_000n;
+  const end = start + BigInt(ms) * 1_000_000n;
+  const attr = (key: string, value: object) => ({ key, value });
+  const doc = {
+    resourceSpans: [
+      {
+        scopeSpans: [
+          {
+            spans: [
+              {
+                spanId: name,
+                startTimeUnixNano: start.toString(),
+                endTimeUnixNano: end.toString(),
+                attributes: [
+                  attr("fac.task", { intValue: String(task) }),
+                  attr("fac.skill", { stringValue: skill }),
+                  attr("fac.result", { stringValue: "success" }),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  writeFileSync(join(traceDir, `${name}.json`), JSON.stringify(doc));
+}
+
+const snapshot = (dir: string) =>
+  readdirSync(dir)
+    .sort()
+    .map((n) => `${n}:${statSync(join(dir, n)).size}:${statSync(join(dir, n)).mtimeMs}`);
+
+describe("GET /api/standing/runs", () => {
+  it("回應有 ok、runs、typical 三欄，Cache-Control 是 no-store", async () => {
+    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    trace("a", 1, "fac-implement", 60_000);
+    trace("b", 2, "fac-implement", 120_000);
+    trace("c", 3, "fac-implement", 180_000);
+    const res = await makeApp().request(PATH, { headers: HOST });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      ok: true,
+      runs: [{ task: 437, station: "實作", started_at: "2026-12-09T10:15:30.000Z" }],
+      typical: { 實作: 120_000 },
+    });
+  });
+
+  it("輪數不足的站不放 typical", async () => {
+    trace("a", 1, "fac-implement", 60_000);
+    trace("b", 2, "fac-implement", 120_000);
+    const body = (await (await makeApp().request(PATH, { headers: HOST })).json()) as { typical: object };
+    expect(body.typical).toEqual({});
+  });
+
+  it("沒有 run log 目錄：ok false，runs 與 typical 為空", async () => {
+    trace("a", 1, "fac-implement", 60_000);
+    trace("b", 2, "fac-implement", 120_000);
+    trace("c", 3, "fac-implement", 180_000);
+    const res = await makeApp({ runsDir: join(root, "nope") }).request(PATH, { headers: HOST });
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({ ok: false, runs: [], typical: {} });
+  });
+
+  it("動作紀錄目錄讀不到：runs 照回，typical 為空", async () => {
+    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    const body = (await (await makeApp({ traceDir: join(root, "nope") }).request(PATH, { headers: HOST })).json()) as {
+      ok: boolean;
+      runs: unknown[];
+      typical: object;
+    };
+    expect(body.ok).toBe(true);
+    expect(body.runs).toHaveLength(1);
+    expect(body.typical).toEqual({});
+  });
+
+  it("沒有注入 standing：ok false", async () => {
+    const app = createApp({ port: PORT, repo: "a/b", source: "github", hasCredential: () => false, webRoot: "/nonexistent" });
+    const res = await app.request(PATH, { headers: HOST });
+    expect(await res.json()).toEqual({ ok: false, runs: [], typical: {} });
+  });
+
+  it("query 字串一律忽略", async () => {
+    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    const a = await (await makeApp().request(PATH, { headers: HOST })).json();
+    const b = await (await makeApp().request(`${PATH}?dir=/etc&task=1`, { headers: HOST })).json();
+    expect(b).toEqual(a);
+  });
+
+  it("Host 不對回 403", async () => {
+    const res = await makeApp().request(PATH, { headers: { Host: "evil.example" } });
+    expect(res.status).toBe(403);
+  });
+
+  it("POST、PUT、DELETE 到同一條路徑得到 404 或 405", async () => {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      // 帶同源的 Origin，讓請求過得了 guard、真的走到路由。
+      const res = await makeApp().request(PATH, {
+        method,
+        headers: { ...HOST, Origin: `http://127.0.0.1:${PORT}`, "Content-Type": "application/json" },
+        body: "{}",
+      });
+      expect([404, 405]).toContain(res.status);
+    }
+  });
+
+  it("請求後 run log 目錄與動作紀錄目錄的檔案沒有變動", async () => {
+    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    trace("a", 1, "fac-implement", 60_000);
+    const before = [snapshot(runsDir), snapshot(traceDir)];
+    const app = makeApp();
+    await app.request(PATH, { headers: HOST });
+    await app.request(PATH, { headers: HOST });
+    expect([snapshot(runsDir), snapshot(traceDir)]).toEqual(before);
+  });
+});
+
+describe("standingDirs（main.ts 注入的目錄）", () => {
+  it("seed 模式讀 seed/runs 與 seed/traces，不碰 .factory", () => {
+    const d = standingDirs({ source: "seed", local_path: "/factory" }, "/console");
+    expect(d).toEqual({ runsDir: join("/console", "seed", "runs"), traceDir: join("/console", "seed", "traces") });
+    expect(JSON.stringify(d)).not.toContain(".factory");
+    expect(JSON.stringify(d)).not.toContain("/factory");
+  });
+  it("github 模式讀 local_path 底下 .factory 的 runs 與 traces", () => {
+    expect(standingDirs({ source: "github", local_path: "/factory" }, "/console")).toEqual({
+      runsDir: join("/factory", ".factory", "runs"),
+      traceDir: join("/factory", ".factory", "traces"),
+    });
+  });
+});
+
+describe("routes/standing.ts 原始碼", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "standing.ts"), "utf8");
+  it("只註冊 GET", () => {
+    expect(src).toMatch(/app\.get\(/);
+    expect(src).not.toMatch(/app\.(post|put|patch|delete|all|on)\(/);
+  });
+});

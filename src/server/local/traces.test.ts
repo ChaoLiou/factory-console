@@ -174,6 +174,22 @@ describe("readTraceIndex 歸站", () => {
   });
 });
 
+describe("readTraceIndex rounds", () => {
+  it("回該站所有任務的所有輪", () => {
+    put("a.json", doc([root("r1"), root("r2")]));
+    put("b.json", doc([root("r3", { "fac.task": 8 }), root("r4", { "fac.task": 8, "fac.skill": "fac-review" })]));
+    const ids = readTraceIndex(dir).rounds("實作").map((r) => r.id).sort();
+    expect(ids).toEqual(["r1", "r2", "r3"]);
+  });
+  it("沒有輪的站回空陣列", () => {
+    put("a.json", doc([root("r1")]));
+    expect(readTraceIndex(dir).rounds("監控")).toEqual([]);
+  });
+  it("目錄讀不到回空陣列", () => {
+    expect(readTraceIndex(join(dir, "nope")).rounds("實作")).toEqual([]);
+  });
+});
+
 describe("readTraceIndex 缺欄位", () => {
   it("缺的欄位是 null，不是 0", () => {
     put("a.json", doc([span({ spanId: "r1", start: T0, attrs: { "fac.task": 7, "fac.skill": "fac-implement" } })]));
