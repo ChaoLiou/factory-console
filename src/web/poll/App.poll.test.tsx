@@ -110,7 +110,7 @@ describe("首頁自己重讀（R1）", () => {
 
     // 開新任務的表單在頂端下面的面板裡；先打開它。
     await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "開新任務")!.click();
+      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "新任務")!.click();
     });
     const input = host.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {
@@ -145,7 +145,7 @@ describe("首頁自己重讀（R1）", () => {
     const host = await mount();
     await openRepoChip(host);
     await wait(600);
-    expect(host.querySelector(".updated-at-stale")!.textContent).toContain("⚠ 讀不到，顯示的是 03:20 UTC 的資料");
+    expect(host.querySelector(".updated-at-stale")!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
     expect(host.querySelector(".stale-banner")!.textContent).toContain("讀取失敗：額度用完");
     expect(box(host, "審查關卡").textContent).toContain("任務7");
     await wait(600);

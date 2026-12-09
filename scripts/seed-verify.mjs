@@ -145,7 +145,7 @@ const outcomes = readOptional("dispatch-outcome.json");
 const lastLabeled = (i, label) =>
   i.timeline.filter((e) => e.type === "labeled" && e.label === label).map((e) => Date.parse(e.at)).sort((a, b) => b - a)[0] ?? null;
 
-const placed = issues
+const placeAll = (list) => list
   .filter((i) => i.state === "open")
   .map((i) => {
     const sl = i.labels.filter(isStatus);
@@ -175,6 +175,7 @@ const placed = issues
     }
     return { number: i.number, box, state, since };
   });
+const placed = placeAll(issues);
 
 const ROWS = {
   上排: ["規格關卡", "審查關卡", "驗證關卡", "畫面分支"],
@@ -265,7 +266,7 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
 
   // 兩個變化檔：存在、合法、每個編號都在 issues.json 裡。
   const numbers = new Set(issues.map((i) => i.number));
-  for (const name of ["change", "clear", "arrivals"]) {
+  for (const name of ["change", "clear", "arrivals", "move-three"]) {
     const rel = `poll/${name}.json`;
     if (!existsSync(join(seed, rel))) {
       need(false, `seed/${rel} 不存在`);
@@ -323,6 +324,39 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
   if (clear) {
     const n = pendingGates(tasksAfter(clear)).length;
     need(n === 0, `seed/poll/clear.json 套用後待決定要是 0 筆（現在 ${n} 筆）`);
+  }
+  // task-move-flash：套用後至少三筆換框、都排在各自那一框的前 3 位（cap 是 3；不做框 cap 是 0），其中一筆標題夠長。
+  const moveDoc = loadChange("move-three");
+  if (moveDoc && Array.isArray(moveDoc.issues)) {
+    const MOVE_MIN = 3;
+    const MOVE_CAP = 3;
+    const LONG_MOVE_TITLE = 80;
+    const byNum = new Map(moveDoc.issues.map((e) => [e.number, e]));
+    const after = placeAll(issues.map((i) => ({ ...i, labels: byNum.get(i.number)?.labels ?? i.labels })));
+    const beforeBox = new Map(placed.map((p) => [p.number, p.box]));
+    const SEV = ["sev-major", "sev-important", "sev-notice", "sev-normal"];
+    const sevRank = (n) => {
+      const l = (byNum.get(n)?.labels ?? issues.find((i) => i.number === n)?.labels ?? []).find((x) => SEV.includes(x));
+      return l === undefined ? 4 : SEV.indexOf(l);
+    };
+    const RANK = { running: 0, waiting: 1, queued: 2 };
+    const cmp = (a, b) =>
+      sevRank(a.number) - sevRank(b.number) ||
+      RANK[a.state] - RANK[b.state] ||
+      (a.state === "waiting" ? (a.since ?? Infinity) - (b.since ?? Infinity) || 0 : 0) ||
+      a.number - b.number;
+    const moved = after.filter((p) => beforeBox.get(p.number) !== p.box);
+    const visible = moved.filter((p) => {
+      if (p.box === "不做") return false;
+      const order = after.filter((q) => q.box === p.box).sort(cmp);
+      return order.findIndex((q) => q.number === p.number) < MOVE_CAP;
+    });
+    need(visible.length >= MOVE_MIN, `seed/poll/move-three.json 套用後要有至少 ${MOVE_MIN} 筆換框、而且排在那一框前 ${MOVE_CAP} 位（換框 ${moved.length} 筆、看得到 ${visible.length} 筆）`);
+    const titleOf = new Map(issues.map((i) => [i.number, i.title]));
+    need(
+      visible.some((p) => Array.from(titleOf.get(p.number) ?? "").length > LONG_MOVE_TITLE),
+      `seed/poll/move-three.json 換框的任務裡要有一筆標題超過 ${LONG_MOVE_TITLE} 個字元`,
+    );
   }
   const arrivalsDoc = loadChange("arrivals");
   if (arrivalsDoc) {

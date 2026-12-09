@@ -179,11 +179,13 @@ describe("SpecEditor", () => {
 });
 
 describe("SpecView", () => {
-  it("顯示三道各自的已產出與已核准，值是 ✓／—", () => {
+  it("顯示三道各自的已產出與已核准，值是帶文字替代的 Done 圖示／—", () => {
     const out = html(createElement(SpecView, { feature: feature(), reload: () => {} }));
     for (const g of ["需求", "設計", "拆單"]) expect(out).toContain(g);
     for (const h of ["步驟", "已產出", "已核准"]) expect(out).toContain(h);
-    expect(out).toContain("✓");
+    expect(out).not.toContain("✓");
+    expect(out).toMatch(/<svg[^>]*role="img"[^>]*aria-label="已產出"|<svg[^>]*aria-label="已產出"[^>]*role="img"/);
+    expect(out).toContain("tabler-icon-check");
     expect(out).toContain("—");
     expect(out).not.toMatch(/>(true|false)</);
     expect(out).toContain("待核准");

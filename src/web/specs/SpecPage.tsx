@@ -1,6 +1,8 @@
 import { Button, Code, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import type { SpecFeature } from "../../shared/model.ts";
+import { Done } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { Text as MarkdownText } from "../Text.tsx";
 import { ApprovalBar, GATES, GATE_LABEL, gateStates } from "./ApprovalBar.tsx";
 import { SpecEditor, type EditableFile } from "./SpecEditor.tsx";
@@ -52,8 +54,8 @@ export function SpecView({ feature, reload }: { feature: SpecFeature; reload: ()
           {GATES.map((g) => (
             <Table.Tr key={g}>
               <Table.Td>{GATE_LABEL[g]}</Table.Td>
-              <Table.Td>{states ? (states[g].generated ? "✓" : "—") : "讀不懂"}</Table.Td>
-              <Table.Td>{states ? (states[g].approved ? "✓" : "—") : "讀不懂"}</Table.Td>
+              <Table.Td>{states ? (states[g].generated ? <Icon of={Done} label="已產出" /> : "—") : "讀不懂"}</Table.Td>
+              <Table.Td>{states ? (states[g].approved ? <Icon of={Done} label="已核准" /> : "—") : "讀不懂"}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

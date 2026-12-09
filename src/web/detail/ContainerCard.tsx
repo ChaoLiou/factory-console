@@ -2,6 +2,8 @@ import { Card } from "@mantine/core";
 import type { ReactNode } from "react";
 import { CONTAINER_STATE_TEXT } from "../../shared/container-rules.ts";
 import type { ContainerView } from "../../shared/model.ts";
+import { Failed, Running } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { LogView } from "./LogView.tsx";
 
 // 整數秒轉成「12 分 40 秒」。零的單位不寫。
@@ -13,7 +15,7 @@ export function formatElapsed(s: number): string {
   return parts.filter(Boolean).join(" ");
 }
 
-const GLYPH = { running: "▶", failed: "✕" } as const;
+const GLYPH = { running: Running, failed: Failed } as const;
 
 // 一個容器一張卡：一行狀態，下面是佔最大面積的 log。沒有任何按鈕。
 export function ContainerCard({ container: c }: { container: ContainerView }): ReactNode {
@@ -22,7 +24,7 @@ export function ContainerCard({ container: c }: { container: ContainerView }): R
       <div className="container-row">
         <span className={`container-icon ${c.state}`}>
           <span className="container-glyph" aria-hidden="true">
-            {GLYPH[c.state]}
+            <Icon of={GLYPH[c.state]} size={14} />
           </span>
           <span className="container-state-text">{CONTAINER_STATE_TEXT[c.state]}</span>
         </span>

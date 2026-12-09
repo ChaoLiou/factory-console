@@ -6,6 +6,7 @@ import { COLOR_SCHEME_KEY } from "../colorScheme.ts";
 import { Providers } from "../Providers.tsx";
 import type { Route } from "../route.ts";
 import { Shell } from "../Shell.tsx";
+import { WaitingList } from "../standing/WaitingList.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 
 beforeAll(() => {
@@ -71,6 +72,7 @@ async function render(
     poll?: { lastOk: string | null; intervalMs: number; stale: null };
     // 不鎖色彩：切換才寫得進 localStorage。
     free?: boolean;
+    children?: React.ReactNode;
   } = {},
 ): Promise<HTMLElement> {
   const host = document.createElement("div");
@@ -84,7 +86,7 @@ async function render(
           tasks={opts.tasks ?? []}
           {...(opts.poll === undefined ? {} : { poll: opts.poll })}
         >
-          <p>內容</p>
+          {opts.children ?? <p>內容</p>}
         </Shell>
       </Providers>,
     );
@@ -120,7 +122,7 @@ describe("2.1 頂端一條", () => {
     }
   });
 
-  it("頂端那一條的順序：標題、主導覽、repo 元件（憑證與更新時間在浮層，平常不畫）、跑派工、開新任務、亮暗", async () => {
+  it("頂端那一條的順序：標題、主導覽、repo 元件（憑證與更新時間在浮層，平常不畫）、派工、新任務、亮暗", async () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
@@ -129,19 +131,19 @@ describe("2.1 頂端一條", () => {
     expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
     expect(part(host, "title").textContent).toContain("工廠控制台");
     expect(part(host, "repo").textContent).toBe("o/r");
-    expect(btn(host, "跑派工")).toHaveLength(1);
-    expect(btn(host, "開新任務")).toHaveLength(1);
+    expect(btn(host, "派工")).toHaveLength(1);
+    expect(btn(host, "新任務")).toHaveLength(1);
   });
 
-  it("主導覽四格：產線、等你決定、已完成、規格，連到各自的頁", async () => {
+  it("主導覽四格：產線、待決定、已完成、規格書，連到各自的頁", async () => {
     stubFetch();
     const host = await render({ tasks: [waiting(1)] });
     const links = navLinks(host);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/", "#/decide/1", "#/done", "#/specs"]);
-    expect(links.map((a) => a.querySelector(".nav-label")?.textContent ?? a.textContent)).toEqual(["產線", "等你決定", "已完成", "規格"]);
+    expect(links.map((a) => a.querySelector(".nav-label")?.textContent ?? a.textContent)).toEqual(["產線", "待決定", "已完成", "規格書"]);
   });
 
-  it("沒有任務在等：「等你決定」連到 #/decide，而且沒有筆數標", async () => {
+  it("沒有任務在等：「待決定」連到 #/decide，而且沒有筆數標", async () => {
     stubFetch();
     const host = await render({ tasks: [] });
     const decide = navLinks(host)[1]!;
@@ -156,6 +158,15 @@ describe("2.1 頂端一條", () => {
     document.body.innerHTML = "";
     host = await render({ tasks: Array.from({ length: 100 }, (_, i) => waiting(i + 1)) });
     expect(navLinks(host)[1]!.querySelector(".nav-count")!.textContent).toBe("99+");
+  });
+
+  it("主導覽「待決定」的筆數等於右欄「待決定」列出的筆數", async () => {
+    stubFetch();
+    const tasks = [waiting(1), waiting(2), waiting(3)];
+    const host = await render({ tasks, children: <WaitingList tasks={tasks} now={info.now} /> });
+    const col = host.querySelector(".waiting-col")!;
+    expect(col.querySelector(".heading-title")!.textContent).toBe("待決定");
+    expect(navLinks(host)[1]!.querySelector(".nav-count")!.textContent).toBe(String(col.querySelectorAll("[data-card]").length));
   });
 
   it("連到等最久的那一筆", async () => {
@@ -296,24 +307,24 @@ describe("2.2 亮暗切換", () => {
   });
 });
 
-describe("2.3 面板：開新任務與派工結果", () => {
-  it("開新任務與跑派工在整個畫面各只出現一次，而且都在頂端那一條", async () => {
+describe("2.3 面板：新任務與派工結果", () => {
+  it("新任務與派工在整個畫面各只出現一次，而且都在頂端那一條", async () => {
     stubFetch();
     const host = await render({ route: { page: "home" } });
-    for (const t of ["跑派工", "開新任務"]) {
+    for (const t of ["派工", "新任務"]) {
       const all = btn(host, t);
       expect(all, t).toHaveLength(1);
       expect(bar(host).contains(all[0]!), t).toBe(true);
     }
-    expect(host.querySelector("main [aria-label='開新任務']")).toBeNull();
-    expect(host.querySelector("main [aria-label='跑派工']")).toBeNull();
+    expect(host.querySelector("main [aria-label='新任務']")).toBeNull();
+    expect(host.querySelector("main [aria-label='派工']")).toBeNull();
   });
 
-  it("按「開新任務」：頂端下面出現表單，按鈕 aria-expanded 是 true；再按「跑派工」表單收起", async () => {
+  it("按「新任務」：頂端下面出現表單，按鈕 aria-expanded 是 true；再按「派工」表單收起", async () => {
     stubFetch();
     const host = await render();
-    const newTask = btn(host, "開新任務")[0]!;
-    const dispatch = btn(host, "跑派工")[0]!;
+    const newTask = btn(host, "新任務")[0]!;
+    const dispatch = btn(host, "派工")[0]!;
     expect(newTask.getAttribute("aria-expanded")).toBe("false");
     expect(host.querySelector(".new-task")).toBeNull();
     await act(async () => newTask.click());
@@ -332,7 +343,7 @@ describe("2.3 面板：開新任務與派工結果", () => {
   it("再按同一顆收起來", async () => {
     stubFetch();
     const host = await render();
-    const newTask = btn(host, "開新任務")[0]!;
+    const newTask = btn(host, "新任務")[0]!;
     await act(async () => newTask.click());
     await act(async () => newTask.click());
     expect(host.querySelector(".new-task")).toBeNull();
@@ -342,7 +353,7 @@ describe("2.3 面板：開新任務與派工結果", () => {
   it("送出表單的請求內容與改版前相同：POST /api/tasks，{title, body}", async () => {
     const f = stubFetch();
     const host = await render();
-    await act(async () => btn(host, "開新任務")[0]!.click());
+    await act(async () => btn(host, "新任務")[0]!.click());
     const title = host.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, "新標題");
@@ -359,7 +370,7 @@ describe("2.3 面板：開新任務與派工結果", () => {
     expect(JSON.parse(init.body as string)).toEqual({ title: "新標題", body: "" });
   });
 
-  it("按「跑派工」：POST /api/dispatch/run，body 是 {}，結果出現在面板", async () => {
+  it("按「派工」：POST /api/dispatch/run，body 是 {}，結果出現在面板", async () => {
     const f = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/dispatch/run") return new Response(JSON.stringify({ ok: true }));
       if (url === "/api/dispatch" && init === undefined)
@@ -370,13 +381,14 @@ describe("2.3 面板：開新任務與派工結果", () => {
     const host = await render();
     await act(async () => {});
     f.mockClear();
-    await act(async () => btn(host, "跑派工")[0]!.click());
+    await act(async () => btn(host, "派工")[0]!.click());
     const call = f.mock.calls.find((c) => c[0] === "/api/dispatch/run")!;
     expect(call).toBeDefined();
     expect((call[1] as RequestInit).method).toBe("POST");
     expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({});
     const panel = host.querySelector<HTMLElement>(".top-panel")!;
-    expect(panel.textContent).toContain("#5 fac-ready → fac-implement");
+    expect(panel.textContent!.replace(/\s+/g, " ")).toContain("#5 fac-ready fac-implement");
+    expect(panel.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
     expect(bar(host).contains(panel)).toBe(false);
   });
 });

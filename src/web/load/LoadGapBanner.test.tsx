@@ -66,9 +66,23 @@ describe("LoadGapBanner", () => {
   it("預設收起：只有標題與類數，沒有任何一類的列", async () => {
     const host = await show(<LoadGapBanner gaps={[specs, traces]} />);
     expect(btn(host).getAttribute("aria-expanded")).toBe("false");
-    expect(btn(host).textContent).toContain("⚠ 有 2 類資料沒讀到，首頁可能不完整");
+    expect(btn(host).textContent).toContain("有 2 類資料沒讀到，首頁可能不完整");
+    expect(btn(host).textContent).not.toContain("⚠");
+    const icon = btn(host).querySelector("svg.tabler-icon")!;
+    expect(icon.getAttribute("class")).toContain("tabler-icon-alert-circle");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
     expect(gapRows(host)).toHaveLength(0);
     expect(host.textContent).not.toContain("讀不了");
+  });
+
+  it("展開鈕的圖示：aria-expanded 為 false 與 true 時方向不同", async () => {
+    const host = await show(<LoadGapBanner gaps={[specs]} />);
+    const chev = () => btn(host).querySelector<HTMLElement>(".chev")!;
+    expect(chev().querySelector("svg.tabler-icon-chevron-right")).not.toBeNull();
+    expect(chev().getAttribute("data-open")).toBe("false");
+    await click(btn(host));
+    expect(btn(host).getAttribute("aria-expanded")).toBe("true");
+    expect(chev().getAttribute("data-open")).toBe("true");
   });
 
   it("展開後每一類一行：名稱、原因、影響；再按收起", async () => {

@@ -3,8 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Console, Task } from "../shared/model.ts";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Box, Console, Task } from "../shared/model.ts";
 import { compareSeverity } from "../shared/severity.ts";
 import { createApp } from "../server/app.ts";
 import { loadDispatchTable } from "../server/line/table.ts";
@@ -14,7 +15,9 @@ import { Home } from "./Home.tsx";
 import { LineView } from "./line/LineView.tsx";
 import { StationPanel } from "./line/StationPanel.tsx";
 import { CELLS, weightOf } from "./map/layout.ts";
-import { PipelineMap } from "./map/PipelineMap.tsx";
+import { resetLastSeen, visibleNumbers } from "./map/moves.ts";
+import { bandIsEmpty, PipelineMap } from "./map/PipelineMap.tsx";
+import { FLASH_MS } from "./map/useMoveFlash.ts";
 import { Providers } from "./Providers.tsx";
 import { loadRelations } from "./relations/useRelations.ts";
 import { Shell } from "./Shell.tsx";
@@ -350,6 +353,34 @@ describe("產線圖的展開鈕", () => {
     expect(el.closest(".map-grid")!.hasAttribute("data-has-expanded")).toBe(false);
   });
 
+  it("縮回時按鈕裡是展開圖示，展開時是縮回圖示；aria-expanded 跟著變，文字沒有 ⇤ ⇥", async () => {
+    const { host } = await mountMap();
+    const box = withTasks[0]!;
+    const before = toggler(host, box)!;
+    expect(before.getAttribute("aria-expanded")).toBe("false");
+    expect(before.querySelector("svg.tabler-icon-arrows-maximize")).not.toBeNull();
+    expect(before.querySelector("svg.tabler-icon-arrows-minimize")).toBeNull();
+    expect(before.textContent).toBe("");
+    await act(async () => before.click());
+    const after = toggler(host, box, "縮回")!;
+    expect(after.getAttribute("aria-expanded")).toBe("true");
+    expect(after.querySelector("svg.tabler-icon-arrows-minimize")).not.toBeNull();
+    expect(after.querySelector("svg.tabler-icon-arrows-maximize")).toBeNull();
+    expect(after.textContent).toBe("");
+  });
+
+  it("十六個框各自：有單的框 .box-icon 裡有一個 svg.tabler-icon，沒單的框不畫圖示", async () => {
+    const all = CELLS.map((c) => c.box);
+    const ts: Task[] = all.map((box, i) => ({ ...open[0]!, number: 9000 + i, place: { ...open[0]!.place!, box } }));
+    const full = await mountMap(ts);
+    for (const box of all) {
+      const el = boxEl(full.host, box);
+      expect(el.querySelectorAll(".box-icon svg.tabler-icon"), box).toHaveLength(1);
+    }
+    const empty = await mountMap([]);
+    for (const box of all) expect(boxEl(empty.host, box).querySelector("svg"), box).toBeNull();
+  });
+
   it("按展開鈕不呼叫 onPick、不送請求；按框名才呼叫", async () => {
     const { host, onPick, fetchMock } = await mountMap();
     const box = withTasks[0]!;
@@ -370,12 +401,62 @@ describe("產線圖的展開鈕", () => {
     expect(boxEl(host, b).hasAttribute("data-expanded")).toBe(true);
   });
 
-  it("一條帶全空時每一框都是 data-empty，也沒有展開鈕", async () => {
+  it("三條帶都沒任務時，每一框是 data-resting，沒有 data-empty、沒有展開鈕、文字含 0", async () => {
     const { host } = await mountMap([]);
     for (const c of CELLS) {
-      expect(boxEl(host, c.box).hasAttribute("data-empty"), c.box).toBe(true);
+      const el = boxEl(host, c.box);
+      expect(el.hasAttribute("data-resting"), c.box).toBe(true);
+      expect(el.hasAttribute("data-empty"), c.box).toBe(false);
+      expect(el.style.getPropertyValue("--col"), c.box).toBe(String(c.col));
+      expect(el.style.getPropertyValue("--span"), c.box).toBe(String(c.span));
+      expect(el.textContent, c.box).toContain("0");
+      expect(el.querySelector("svg"), c.box).toBeNull();
+      expect(el.querySelector(".box-note"), c.box).toBeNull();
     }
     expect(host.querySelector('button[aria-label^="展開"]')).toBeNull();
+    expect(host.querySelectorAll(".map-grid[data-band-empty]")).toHaveLength(3);
+  });
+
+  it("只有一條帶沒任務：只有那一條有 data-band-empty，有任務的帶沒任務的框仍是 data-empty", async () => {
+    const noBottom = tasks.filter((t) => !(t.state === "open" && t.place !== null && CELLS.some((c) => c.row === "bottom" && c.box === t.place!.box)));
+    const { host } = await mountMap(noBottom);
+    const band = (row: string): Element => host.querySelector(`[data-band="${row}"] .map-grid`)!;
+    expect(band("bottom").hasAttribute("data-band-empty")).toBe(true);
+    expect(band("top").hasAttribute("data-band-empty")).toBe(false);
+    expect(band("mid").hasAttribute("data-band-empty")).toBe(false);
+    for (const c of CELLS.filter((x) => x.row === "bottom")) expect(boxEl(host, c.box).hasAttribute("data-resting"), c.box).toBe(true);
+    for (const c of CELLS.filter((x) => x.row !== "bottom")) {
+      const el = boxEl(host, c.box);
+      expect(el.hasAttribute("data-resting"), c.box).toBe(false);
+      expect(el.hasAttribute("data-empty"), c.box).toBe(!hasTasks(c.box));
+    }
+  });
+
+  it("bandIsEmpty：整條空、有一框有任務、只有別條有任務", () => {
+    const inTop = tasks.find((t) => t.state === "open" && t.place !== null && CELLS.some((c) => c.row === "top" && c.box === t.place!.box))!;
+    expect(bandIsEmpty([], "top")).toBe(true);
+    expect(bandIsEmpty([inTop], "top")).toBe(false);
+    expect(bandIsEmpty([inTop], "bottom")).toBe(true);
+  });
+
+  it("任務從有變沒，重畫後換成空帶版面", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const root = createTestRoot(host);
+    const render = async (ts: Task[]): Promise<void> => {
+      await act(async () => {
+        root.render(
+          <Providers>
+            <PipelineMap tasks={ts} now={info.now} onPick={() => {}} />
+          </Providers>,
+        );
+      });
+    };
+    await render(tasks);
+    expect(host.querySelector(".map-grid[data-band-empty]")).toBeNull();
+    await render([]);
+    expect(host.querySelectorAll(".map-grid[data-band-empty]")).toHaveLength(3);
   });
 });
 
@@ -384,8 +465,8 @@ describe("首頁的按鈕", () => {
     const host = await mount();
     const actions = [...host.querySelectorAll<HTMLButtonElement>("button:not([data-nav])")];
     expect(actions).toHaveLength(0);
-    expect(host.querySelector('[aria-label="開新任務"]')).toBeNull();
-    expect(host.querySelector('[aria-label="跑派工"]')).toBeNull();
+    expect(host.querySelector('[aria-label="新任務"]')).toBeNull();
+    expect(host.querySelector('[aria-label="派工"]')).toBeNull();
     for (const b of host.querySelectorAll('section[aria-label="產線圖"] button')) {
       expect(b.hasAttribute("data-nav"), b.textContent ?? "").toBe(true);
     }
@@ -401,7 +482,7 @@ describe("首頁的按鈕", () => {
 });
 
 describe("關掉的任務與圖底部", () => {
-  it("關掉的任務不在圖上；首頁沒有「關掉的」展開清單；圖底部有圖例與「已完成 N 筆 →」連到 #/done", async () => {
+  it("關掉的任務不在圖上；首頁沒有「關掉的」展開清單；圖底部有圖例與「已完成 N 筆」加箭頭圖示連到 #/done", async () => {
     const host = await mount();
     expect(closed.length).toBeGreaterThan(0);
     const map = host.querySelector('section[aria-label="產線圖"]')!;
@@ -412,7 +493,8 @@ describe("關掉的任務與圖底部", () => {
     const foot = map.querySelector(".map-foot")!;
     expect(foot.querySelector(".map-legend")).not.toBeNull();
     const a = foot.querySelector("a")!;
-    expect(a.textContent).toBe(`已完成 ${closed.length} 筆 →`);
+    expect(a.textContent).toBe(`已完成 ${closed.length} 筆`);
+    expect(a.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
     expect(a.getAttribute("href")).toBe("#/done");
   });
 
@@ -422,7 +504,7 @@ describe("關掉的任務與圖底部", () => {
         <Home tasks={tasks.filter((t) => t.state === "closed").slice(0, 2).concat(open)} now={info.now} />
       </TestShell>,
     );
-    expect(html).toContain("已完成 2 筆 →");
+    expect(html).toMatch(/已完成 (<!-- -->)?2(<!-- -->)? 筆<svg[^>]*tabler-icon-arrow-right/);
   });
 
   it("關掉 0 筆：寫「已完成 0 筆」，連結仍在", () => {
@@ -431,7 +513,7 @@ describe("關掉的任務與圖底部", () => {
         <Home tasks={open} now={info.now} />
       </TestShell>,
     );
-    expect(html).toContain("已完成 0 筆 →");
+    expect(html).toMatch(/已完成 (<!-- -->)?0(<!-- -->)? 筆<svg[^>]*tabler-icon-arrow-right/);
     expect(html).toContain('href="#/done"');
   });
 });
@@ -564,5 +646,149 @@ describe("任務內文不執行", () => {
     // 原始 HTML 只會變成跳脫過的文字，不會變成有 src 的元素。
     expect(html).not.toMatch(/src="https?:/);
     expect(html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("換框的卡片閃", () => {
+  beforeEach(() => resetLastSeen());
+
+  const moveTo = (ts: Task[], moves: Array<[number, Box]>): Task[] =>
+    ts.map((t) => {
+      const m = moves.find(([n]) => n === t.number);
+      return m === undefined ? t : { ...t, place: { ...t.place!, box: m[1] } };
+    });
+
+  // 從 seed 找 count 筆換框之後仍畫在框裡的移動（編號從 seed 算，不寫死）。
+  function visibleMoves(count: number): Array<[number, Box]> {
+    const picked: Array<[number, Box]> = [];
+    for (const t of open) {
+      for (const c of CELLS) {
+        if (c.cap === 0 || c.box === t.place!.box) continue;
+        const trial = [...picked, [t.number, c.box] as [number, Box]];
+        if (visibleNumbers(moveTo(tasks, trial)).has(t.number) && trial.every(([n]) => visibleNumbers(moveTo(tasks, trial)).has(n))) {
+          picked.push([t.number, c.box]);
+          break;
+        }
+      }
+      if (picked.length === count) return picked;
+    }
+    throw new Error(`seed 找不到 ${count} 筆看得到的換框`);
+  }
+
+  // 換框但畫不出來（排在「＋N 筆」之後，或那一框 cap 是 0）。
+  function hiddenMove(): [number, Box] {
+    for (const t of open) {
+      for (const c of CELLS) {
+        if (c.box === t.place!.box) continue;
+        if (!visibleNumbers(moveTo(tasks, [[t.number, c.box]])).has(t.number)) return [t.number, c.box];
+      }
+    }
+    throw new Error("seed 找不到畫不出來的換框");
+  }
+
+  async function mountFlash(ts: Task[]): Promise<{ host: HTMLElement; root: Root; render: (ts: Task[], now?: string) => Promise<void> }> {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createTestRoot(host);
+    const render = async (next: Task[], now: string = info.now): Promise<void> => {
+      await act(async () => {
+        root.render(
+          <Providers>
+            <PipelineMap tasks={next} now={now} onPick={() => {}} />
+          </Providers>,
+        );
+      });
+    };
+    await render(ts);
+    return { host, root, render };
+  }
+  const flashed = (host: HTMLElement): number[] =>
+    [...host.querySelectorAll<HTMLAnchorElement>("[data-flash]")]
+      .map((a) => Number(a.getAttribute("href")!.slice("#/task/".length)))
+      .sort((a, b) => a - b);
+
+  it("第一次掛上沒有任何卡片閃", async () => {
+    const { host } = await mountFlash(tasks);
+    expect(flashed(host)).toEqual([]);
+  });
+
+  it("一筆換框，只有那一張帶 data-flash 與 class flash", async () => {
+    const [m] = visibleMoves(1) as [[number, Box]];
+    const { host, render } = await mountFlash(tasks);
+    await render(moveTo(tasks, [m]));
+    expect(flashed(host)).toEqual([m[0]]);
+    expect(host.querySelector(`[data-flash]`)!.classList.contains("flash")).toBe(true);
+  });
+
+  it("同次三筆換框，三張各自帶；1800 毫秒後都不帶", async () => {
+    const ms = visibleMoves(3);
+    const { host, render } = await mountFlash(tasks);
+    vi.useFakeTimers();
+    try {
+      await render(moveTo(tasks, ms));
+      expect(flashed(host)).toEqual(ms.map(([n]) => n).sort((a, b) => a - b));
+      await act(async () => {
+        vi.advanceTimersByTime(FLASH_MS - 1);
+      });
+      expect(flashed(host)).toHaveLength(3);
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(flashed(host)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("換框但落在「＋N 筆」之後或 cap 是 0，沒有任何卡片帶", async () => {
+    const m = hiddenMove();
+    const { host, render } = await mountFlash(tasks);
+    await render(moveTo(tasks, [m]));
+    expect(flashed(host)).toEqual([]);
+  });
+
+  it("卸載再掛上，期間換框的那一筆帶", async () => {
+    const [m] = visibleMoves(1) as [[number, Box]];
+    const first = await mountFlash(tasks);
+    await act(async () => first.root.unmount());
+    const second = await mountFlash(moveTo(tasks, [m]));
+    expect(flashed(second.host)).toEqual([m[0]]);
+  });
+
+  it("now 變而 tasks 同一份，不重閃", async () => {
+    const [m] = visibleMoves(1) as [[number, Box]];
+    const moved = moveTo(tasks, [m]);
+    const { host, render } = await mountFlash(tasks);
+    vi.useFakeTimers();
+    try {
+      await render(moved);
+      await act(async () => {
+        vi.advanceTimersByTime(FLASH_MS);
+      });
+      expect(flashed(host)).toEqual([]);
+      await render(moved, "2099-01-01T00:00:00Z");
+      expect(flashed(host)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("不寫任何瀏覽器儲存，也不多送請求", async () => {
+    const ms = visibleMoves(3);
+    const local = vi.spyOn(Storage.prototype, "setItem");
+    const cookie = vi.spyOn(document, "cookie", "set");
+    try {
+      const { render } = await mountFlash(tasks);
+      const fetchMock = vi.mocked(globalThis.fetch);
+      fetchMock.mockClear();
+      await render(moveTo(tasks, ms));
+      expect(local).toHaveBeenCalledTimes(0);
+      expect(cookie).toHaveBeenCalledTimes(0);
+      expect(fetchMock).toHaveBeenCalledTimes(0);
+    } finally {
+      local.mockRestore();
+      cookie.mockRestore();
+    }
   });
 });

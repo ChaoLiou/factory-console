@@ -1,6 +1,8 @@
 import { UnstyledButton } from "@mantine/core";
 import { useEffect, useReducer, type ReactNode } from "react";
 import type { GlossaryEntry } from "../../shared/model.ts";
+import { Pause, Resume } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { InlineText } from "../detail/inline-text.tsx";
 import { useGlossary } from "../detail/useGlossary.ts";
 
@@ -92,7 +94,7 @@ export function Tip(props: { clock?: TipClock }): ReactNode {
         aria-label="暫停名詞提示"
         onClick={() => dispatch({ type: "togglePin" })}
       >
-        {held ? "▶" : "▮▮"}
+        <Icon of={held ? Resume : Pause} size={14} />
       </UnstyledButton>
       <div className="w">
         <b>{e.term}</b>

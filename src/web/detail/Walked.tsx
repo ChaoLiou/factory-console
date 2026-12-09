@@ -2,6 +2,8 @@ import { List } from "@mantine/core";
 import type { ReactNode } from "react";
 import { STATIONS, type Line, type PathEdge, type PathNode, type Station } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { GoTo } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 
 const isStation = (n: PathNode): n is Station => (STATIONS as readonly string[]).includes(n);
 
@@ -60,7 +62,7 @@ export function Walked({ line }: { line: Line }): ReactNode {
           <List.Item key={`${s.station}-${i}`} className="walked-item">
             {i > 0 ? (
               <span className="walked-arrow" aria-hidden="true">
-                →{" "}
+                <Icon of={GoTo} size={14} />{" "}
               </span>
             ) : null}
             <span className={`walked-box${s.again ? " again" : ""}${i === currentAt ? " current" : ""}`}>

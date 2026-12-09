@@ -1,5 +1,7 @@
 import { Table } from "@mantine/core";
 import type { ReactNode } from "react";
+import { GoBack } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { Mark } from "./Mark.tsx";
 import type { HistoryTask, Thread } from "./threads.ts";
@@ -40,7 +42,11 @@ function RouteCell({ t }: { t: HistoryTask }): ReactNode {
   if (t.stations === null) return <Table.Td>{NO_DATA}</Table.Td>;
   return (
     <Table.Td>
-      {t.stations} 站{t.back !== null && t.back > 0 && <span className="history-back"> ↩{t.back}</span>}
+      {t.stations} 站{t.back !== null && t.back > 0 && <span className="history-back">
+          {" "}
+          <Icon of={GoBack} size={14} label="退回" />
+          {t.back}
+        </span>}
     </Table.Td>
   );
 }

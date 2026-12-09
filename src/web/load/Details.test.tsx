@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "../Providers.tsx";
@@ -102,8 +104,22 @@ describe("Details", () => {
     expect(pulls.textContent).toContain("PR 與 CI 狀態");
     expect(pulls.textContent).toContain("每個 PR 的審查、留言、CI");
     expect(pulls.textContent).toContain("48／120");
-    expect(pulls.querySelector(".ic")?.textContent).toBe("◐");
+    expect(pulls.querySelector(".ic svg.tabler-icon-loader-2")).not.toBeNull();
     expect(host.querySelector('[data-key="console"]')!.textContent).toMatch(/\d+\.\ds/);
+  });
+
+  it("展開鈕的圖示：aria-expanded 為 false 與 true 時方向不同，styles.css 沒有 content 符號", async () => {
+    const host = await show(initialLoad(0));
+    const chev = () => toggle(host).querySelector<HTMLElement>(".chev")!;
+    expect(chev().querySelector("svg.tabler-icon-chevron-right")).not.toBeNull();
+    expect(toggle(host).getAttribute("aria-expanded")).toBe("false");
+    expect(chev().getAttribute("data-open")).toBe("false");
+    await click(toggle(host));
+    expect(toggle(host).getAttribute("aria-expanded")).toBe("true");
+    expect(chev().getAttribute("data-open")).toBe("true");
+    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    expect(css).not.toContain('content: "▸"');
+    expect(css).toMatch(/\.details-toggle \.chev\[data-open="true"\]\s*\{\s*transform: rotate\(90deg\)/);
   });
 
   it("三，收起來那一行寫「詳細　3／7」，0 項寫「0／7」", async () => {

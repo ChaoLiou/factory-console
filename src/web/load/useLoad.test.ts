@@ -200,6 +200,17 @@ describe("useLoad：runLoad 轉送 seed-fail", () => {
     expect(await urlFor("?seed-fail=specs&seed-severity=no-major")).toBe("/api/load?seed-fail=specs&seed-severity=no-major");
   });
 
+  it("?seed-board：只放行 empty、bottom-empty，其他值丟掉，與別的參數並存", async () => {
+    expect(await urlFor("?seed-board=empty")).toBe("/api/load?seed-board=empty");
+    expect(await urlFor("?seed-board=bottom-empty")).toBe("/api/load?seed-board=bottom-empty");
+    expect(await urlFor("?seed-board=all")).toBe("/api/load");
+    expect(await urlFor("?seed-board=")).toBe("/api/load");
+    expect(await urlFor("?seed-board=Empty")).toBe("/api/load");
+    expect(await urlFor("?seed-fail=specs&seed-severity=no-major&seed-board=empty")).toBe(
+      "/api/load?seed-fail=specs&seed-severity=no-major&seed-board=empty",
+    );
+  });
+
   it("?seed-fail=relations-no-credential：帶過去，可與其他值並存", async () => {
     expect(await urlFor("?seed-fail=relations-no-credential")).toBe("/api/load?seed-fail=relations-no-credential");
     expect(await urlFor("?seed-fail=specs,relations-no-credential")).toBe("/api/load?seed-fail=specs,relations-no-credential");

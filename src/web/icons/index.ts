@@ -1,0 +1,102 @@
+// 圖示的唯一入口。元件只從這裡取圖示，不直接匯入 @tabler/icons-react。
+// 一個意思一個名字；換庫只改這個檔案。
+import {
+  IconActivity,
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconAlertTriangleFilled,
+  IconArrowBackUp,
+  IconArrowDown,
+  IconArrowRight,
+  IconArrowUp,
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconBan,
+  IconCheck,
+  IconChevronDown,
+  IconChevronRight,
+  IconCircleDashed,
+  IconCircleOff,
+  IconCircleX,
+  IconClock,
+  IconCode,
+  IconDeviceDesktop,
+  IconFileText,
+  IconFlag,
+  IconGitFork,
+  IconHelpCircle,
+  IconInbox,
+  IconLayoutDashboard,
+  IconLoader2,
+  IconMoon,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlayerPlayFilled,
+  IconRefresh,
+  IconSearch,
+  IconSignRight,
+  IconSun,
+  IconUpload,
+  IconUser,
+  IconVideo,
+  IconX,
+} from "@tabler/icons-react";
+import type { Box } from "../../shared/model.ts";
+
+export type { Icon as IconComponent } from "@tabler/icons-react";
+
+export const ThemeLight = IconSun;
+export const ThemeDark = IconMoon;
+export const ThemeAuto = IconDeviceDesktop;
+
+export const StateRunning = IconPlayerPlayFilled;
+export const StateWaiting = IconUser;
+export const StateQueued = IconClock;
+
+export const Done = IconCheck;
+export const Failed = IconX;
+export const Blocked = IconBan;
+export const Warn = IconAlertCircle;
+
+export const SeverityMajor = IconAlertTriangleFilled;
+export const SeverityImportant = IconAlertTriangle;
+export const SeverityUnrated = IconHelpCircle;
+
+export const Refresh = IconRefresh;
+export const Pause = IconPlayerPause;
+export const Resume = IconPlayerPlay;
+export const Running = IconPlayerPlay;
+
+export const LoadWait = IconCircleDashed;
+export const LoadRun = IconLoader2;
+
+export const GoTo = IconArrowRight;
+export const GoBack = IconArrowBackUp;
+export const Parent = IconArrowUp;
+export const Child = IconArrowDown;
+
+export const Expanded = IconChevronDown;
+export const Collapsed = IconChevronRight;
+
+export const BoxExpand = IconArrowsMaximize;
+export const BoxCollapse = IconArrowsMinimize;
+
+// 十六個框各自的圖示。
+export const BoxIcon: Record<Box, typeof IconFlag> = {
+  異常: IconCircleX,
+  入口: IconInbox,
+  分辨: IconGitFork,
+  規格: IconFileText,
+  實作: IconCode,
+  審查: IconSearch,
+  驗證: IconVideo,
+  上線: IconUpload,
+  監控: IconActivity,
+  待補充: IconHelpCircle,
+  待裁決: IconSignRight,
+  不處理: IconCircleOff,
+  畫面稿: IconLayoutDashboard,
+  規格關卡: IconFlag,
+  審查關卡: IconFlag,
+  驗證關卡: IconFlag,
+};

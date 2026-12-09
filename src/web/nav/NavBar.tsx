@@ -11,9 +11,9 @@ export function MainNav({ current, tasks }: { current: NavKey | null; tasks: Tas
   const count = navCount(waitingTasks(tasks).length);
   const items: { key: NavKey; label: string; href: string }[] = [
     { key: "home", label: "產線", href: "#/" },
-    { key: "decide", label: "等你決定", href: oldest === null ? "#/decide" : `#/decide/${oldest.number}` },
+    { key: "decide", label: "待決定", href: oldest === null ? "#/decide" : `#/decide/${oldest.number}` },
     { key: "done", label: "已完成", href: "#/done" },
-    { key: "specs", label: "規格", href: "#/specs" },
+    { key: "specs", label: "規格書", href: "#/specs" },
   ];
   return (
     <nav aria-label="主導覽" className="main-nav">

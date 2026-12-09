@@ -331,7 +331,16 @@ describe("seed-verify", () => {
     }
   });
 
-  for (const name of ["change", "clear"]) {
+  // task-move-flash：換框三筆的變化檔。
+  it("seed/poll/move-three.json 只換兩筆就失敗，指出檔名與實際換了幾筆", () => {
+    failsWith((d) => ({ issues: d.issues.slice(0, 2) }), "seed/poll/move-three.json 套用後要有至少 3 筆換框、而且排在那一框前 3 位（換框 2 筆、看得到 2 筆）", "poll/move-three.json");
+  });
+
+  it("seed/poll/move-three.json 換框的任務沒有長標題就失敗，指出檔名", () => {
+    failsWith((d) => ({ issues: d.issues.map((e) => (e.number === 164 ? { number: 101, labels: ["fac-ready"] } : e)) }), "seed/poll/move-three.json 換框的任務裡要有一筆標題超過 80 個字元", "poll/move-three.json");
+  });
+
+  for (const name of ["change", "clear", "move-three"]) {
     it(`缺 seed/poll/${name}.json 就失敗並指出`, () => {
       const dir = copySeed();
       try {

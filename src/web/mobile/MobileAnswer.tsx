@@ -18,7 +18,7 @@ function Done({ result }: { result: EventResult | null }): ReactNode {
   if (!result.ok) return <p role="alert">失敗：{result.error}</p>;
   return (
     <p role="status">
-      成功。 <a href="#/m">回等你決定</a>
+      成功。 <a href="#/m">回待決定</a>
     </p>
   );
 }

@@ -99,6 +99,6 @@ describe("換裝：用 Mantine 元件", () => {
 
 describe("Home 外殼", () => {
   it("Home 畫得出來", () => {
-    expect(render(<Home tasks={[task()]} />)).toContain("產品產線");
+    expect(render(<Home tasks={[task()]} />)).toContain("產線圖");
   });
 });

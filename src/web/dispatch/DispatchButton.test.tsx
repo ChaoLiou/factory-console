@@ -27,7 +27,7 @@ describe("DispatchView", () => {
 
   it("跑完顯示派工清單、其他行與錯誤輸出", () => {
     const html = render(<DispatchView run={done} onRun={() => {}} />);
-    expect(html).toContain("fac-ready → fac-implement");
+    expect(html).toMatch(/fac-ready <svg[^>]*tabler-icon-arrow-right[^>]*>[\s\S]*?<\/svg> fac-implement/);
     expect(html).toContain("已經派過了，跳過");
     expect(html).toContain("boom");
   });
