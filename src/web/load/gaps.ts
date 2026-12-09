@@ -11,7 +11,7 @@ export interface LoadGap {
 
 // 影響首頁哪一塊。寫死在畫面，跟 TEXT 同一種做法。見 specs/home-load-failed/design.md 6.1。
 export const GAP_EFFECT: Record<GapKey, string> = {
-  specs: "可能少列「等你核准規格」的任務",
+  specs: "可能少列「待核准規格」的任務",
   traces: "任務走過哪幾站可能不完整",
 };
 

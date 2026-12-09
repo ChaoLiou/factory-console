@@ -119,7 +119,7 @@ describe("決定頁骨架（3.1）", () => {
     expect(html).toContain(`href="#/task/${t.number}"`);
     // 沒有 place 就不在等廠主，頁面寫不在等
     const full = render(<DecidePage number={t.number} raw={String(t.number)} tasks={[t]} now={now} repo={info.repo} />);
-    expect(full).toContain("現在不在等你決定");
+    expect(full).toContain("現在沒有要你決定的事");
   });
 });
 
@@ -352,7 +352,7 @@ describe("邊界情況（3.4）", () => {
   it("任務不在等廠主的框：寫「#N 現在不在等你決定」並連到詳細頁，沒有 Pager", () => {
     const t = tasks.find((x) => x.state === "open" && x.place?.state !== "waiting") as Task;
     const html = page(t.number);
-    expect(html).toContain(`#${t.number} 現在不在等你決定`);
+    expect(html).toContain(`#${t.number} 現在沒有要你決定的事`);
     expect(html).toContain(`href="#/task/${t.number}"`);
     expect(html).toContain("任務詳情 <svg");
     expect(html).toContain("tabler-icon-arrow-right");
@@ -363,7 +363,7 @@ describe("邊界情況（3.4）", () => {
 
   it("已關掉的任務也是不在等", () => {
     const t = tasks.find((x) => x.state === "closed") as Task;
-    expect(page(t.number)).toContain(`#${t.number} 現在不在等你決定`);
+    expect(page(t.number)).toContain(`#${t.number} 現在沒有要你決定的事`);
   });
 
   it("沒有任務等廠主時 #/decide 寫「無」並連回產線", () => {

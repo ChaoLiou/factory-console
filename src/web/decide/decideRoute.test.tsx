@@ -126,10 +126,10 @@ describe("App 的 decide 路由", () => {
     for (const a of pager.querySelectorAll("a")) expect(a.getAttribute("href")).toMatch(/^#\/decide\/\d+$/);
   });
 
-  it("任務不在等廠主的框：寫現在不在等你決定，頂端與主導覽照樣顯示", async () => {
+  it("任務不在等廠主的框：寫現在沒有要你決定的事，頂端與主導覽照樣顯示", async () => {
     const t = tasks.find((x) => x.state === "open" && x.place?.state !== "waiting")!;
     const host = await mountAt(`#/decide/${t.number}`);
-    expect(host.textContent).toContain(`#${t.number} 現在不在等你決定`);
+    expect(host.textContent).toContain(`#${t.number} 現在沒有要你決定的事`);
     expect(host.querySelector(".decision-layout")).toBeNull();
     expect(host.querySelector('a[href="#/done"]')).not.toBeNull();
   });
@@ -179,10 +179,10 @@ describe("不帶編號的決定頁", () => {
     expect(window.location.hash).toBe("#/decide/abc");
   });
 
-  it("編號對但不在等：寫現在不在等你決定，不換網址", async () => {
+  it("編號對但不在等：寫現在沒有要你決定的事，不換網址", async () => {
     const t = tasks.find((x) => x.state === "open" && x.place?.state !== "waiting")!;
     const host = await mountAt(`#/decide/${t.number}`);
-    expect(host.textContent).toContain(`#${t.number} 現在不在等你決定`);
+    expect(host.textContent).toContain(`#${t.number} 現在沒有要你決定的事`);
     expect(window.location.hash).toBe(`#/decide/${t.number}`);
   });
 });
