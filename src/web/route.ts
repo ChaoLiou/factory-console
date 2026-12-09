@@ -6,6 +6,8 @@ export type Route =
   | { page: "task"; number: number | null; raw: string }
   | { page: "decide"; number: number | null; raw: string }
   | { page: "done" }
+  | { page: "learn"; lesson: string | null }
+  | { page: "m-learn"; lesson: string | null }
   | { page: "m-home" }
   | { page: "m-spec"; name: string }
   | { page: "m-answer"; number: number | null; raw: string };
@@ -22,9 +24,16 @@ function taskNumber(raw: string): number | null {
   return /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : null;
 }
 
-// 手機的三條路由。壞的百分比編碼回手機首頁；壞的編號帶 null 與原字，同 task。
+// 前情知識頁。課名壞的百分比編碼回 null，頁面照開。
+function learnLesson(part: string | undefined): string | null {
+  return part === undefined ? null : decoded(part);
+}
+
+// 手機的四條路由。壞的百分比編碼回手機首頁；壞的編號帶 null 與原字，同 task。
 function parseMobile(hash: string): Route | null {
   if (/^#\/m\/?$/.test(hash)) return { page: "m-home" };
+  const l = /^#\/m\/learn(?:\/([^/]+))?\/?$/.exec(hash);
+  if (l) return { page: "m-learn", lesson: learnLesson(l[1]) };
   const s = /^#\/m\/spec\/([^/]+)\/?$/.exec(hash);
   if (s) {
     const name = decoded(s[1] as string);
@@ -44,6 +53,8 @@ export function parseRoute(hash: string): Route {
   const mobile = parseMobile(hash);
   if (mobile) return mobile;
   if (/^#\/done\/?$/.test(hash)) return { page: "done" };
+  const learn = /^#\/learn(?:\/([^/]+))?\/?$/.exec(hash);
+  if (learn) return { page: "learn", lesson: learnLesson(learn[1]) };
   const t = /^#\/task\/([^/]*)\/?$/.exec(hash);
   if (t) {
     const raw = decoded(t[1] as string) ?? (t[1] as string);

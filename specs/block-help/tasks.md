@@ -35,14 +35,14 @@
   - _Boundary: 說明內容_
 - 驗證：沒有可操作的畫面。證據指向第 1 塊的解析測試讀真正的 `CONTEXT.md`。
 
-- [ ] 3. 前情知識頁
-- [ ] 3.1 路由與導覽
+- [x] 3. 前情知識頁
+- [x] 3.1 路由與導覽
   - `src/web/route.ts` 加 `learn` 與 `m-learn`（`#/learn`、`#/learn/<課名>`、`#/m/learn`、`#/m/learn/<課名>`）；壞的百分比編碼回 `lesson: null`
   - `navModel` 的 `NavKey` 加 `learn`；桌面導覽加「前情知識」；`MobileHome` 加入口
   - 可觀察完成狀態：`route.test.ts` 與 `navModel.test.ts` 涵蓋四條網址與壞編碼；桌面導覽與手機首頁都找得到「前情知識」連結，連到對的 hash
   - _Requirements: 5.1_
   - _Boundary: 前情知識頁_
-- [ ] 3.2 頁面
+- [x] 3.2 頁面
   - 新增 `src/web/learn/LearnPage.tsx`：載入時請求 `/api/block-help`，畫目錄與一課一課的內文，每課底下「下一課」，最後一課不畫；`lesson` 有值就捲到那一課
   - 內文以 `inline-text.tsx` 顯示粗體與行內程式碼，文字節點，不當 HTML
   - 可觀察完成狀態：RTL 測試確認目錄項數等於 `lessons` 筆數、每課有編號與名稱、點目錄呼叫 `scrollIntoView`、最後一課沒有「下一課」、`body` 為 `null` 的課寫「`CONTEXT.md` 找不到這個名詞」、`unreadable` 時畫原因；`lessons` 為空時畫「沒有課」而不是空白

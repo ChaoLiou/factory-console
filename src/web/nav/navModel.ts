@@ -1,7 +1,7 @@
 import type { Task } from "../../shared/model.ts";
 import type { Route } from "../route.ts";
 
-export type NavKey = "home" | "decide" | "done" | "specs";
+export type NavKey = "home" | "decide" | "done" | "specs" | "learn";
 // href 是 null 的是最後一段，畫純文字。
 export interface Crumb {
   label: string;
@@ -41,6 +41,9 @@ export function navModel(route: Route, tasks: Task[] = []): NavView {
       return { current: "specs", crumbs: [HOME, SPECS, { label: route.name, href: null }] };
     case "done":
       return { current: "done", crumbs: [] };
+    case "learn":
+    case "m-learn":
+      return { current: "learn", crumbs: [] };
     case "decide":
       return { current: "decide", crumbs: taskCrumbs(route, tasks) };
     case "task":

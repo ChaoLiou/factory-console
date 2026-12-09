@@ -30,6 +30,27 @@ describe("決定頁路由", () => {
   });
 });
 
+describe("前情知識頁路由", () => {
+  it("#/learn 與 #/learn/<課名>", () => {
+    expect(parseRoute("#/learn")).toEqual({ page: "learn", lesson: null });
+    expect(parseRoute("#/learn/")).toEqual({ page: "learn", lesson: null });
+    expect(parseRoute("#/learn/%E5%B7%A5%E5%BB%A0")).toEqual({ page: "learn", lesson: "工廠" });
+  });
+  it("#/m/learn 與 #/m/learn/<課名>", () => {
+    expect(parseRoute("#/m/learn")).toEqual({ page: "m-learn", lesson: null });
+    expect(parseRoute("#/m/learn/")).toEqual({ page: "m-learn", lesson: null });
+    expect(parseRoute("#/m/learn/%E7%AD%89%E7%B4%9A")).toEqual({ page: "m-learn", lesson: "等級" });
+  });
+  it("壞的百分比編碼：lesson 是 null，頁面照開", () => {
+    expect(parseRoute("#/learn/%E0%A4%A")).toEqual({ page: "learn", lesson: null });
+    expect(parseRoute("#/m/learn/%E0%A4%A")).toEqual({ page: "m-learn", lesson: null });
+  });
+  it("#/learnX、#/learn/a/b 不是", () => {
+    expect(parseRoute("#/learnX")).toEqual({ page: "home" });
+    expect(parseRoute("#/learn/a/b")).toEqual({ page: "home" });
+  });
+});
+
 describe("手機路由", () => {
   it("#/m 是手機首頁，尾斜線也是", () => {
     expect(parseRoute("#/m")).toEqual({ page: "m-home" });

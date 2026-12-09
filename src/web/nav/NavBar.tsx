@@ -4,7 +4,7 @@ import { navCount, oldestWaiting } from "../decide/queue.ts";
 import { waitingTasks } from "../map/PipelineMap.tsx";
 import type { Crumb, NavKey } from "./navModel.ts";
 
-// 主導覽四格。「等你決定」連到等最久的那一筆；沒有任務在等就連到 #/decide。
+// 主導覽五格。「等你決定」連到等最久的那一筆；沒有任務在等就連到 #/decide。
 // 筆數用 waitingTasks 算，與圖和清單同一份；不用通知的計數。
 export function MainNav({ current, tasks }: { current: NavKey | null; tasks: Task[] }) {
   const oldest = oldestWaiting(tasks);
@@ -14,6 +14,7 @@ export function MainNav({ current, tasks }: { current: NavKey | null; tasks: Tas
     { key: "decide", label: "待決定", href: oldest === null ? "#/decide" : `#/decide/${oldest.number}` },
     { key: "done", label: "已完成", href: "#/done" },
     { key: "specs", label: "規格書", href: "#/specs" },
+    { key: "learn", label: "前情知識", href: "#/learn" },
   ];
   return (
     <nav aria-label="主導覽" className="main-nav">
