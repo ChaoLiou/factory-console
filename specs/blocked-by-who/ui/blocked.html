@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>草圖：看得出卡住的任務是被誰卡住</title>
+<style>
+:root{--bg:#f1f3f5;--card:#fff;--line:#ced4da;--ink:#212529;--sub:#59636e;--wait-bg:#fff4e6;--wait:#d9480f;--hold-bg:#e7f5ff;--hold:#1864ab;--bad:#c92a2a;--bad-bg:#fff5f5}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--card:#1f2124;--line:#3b3f45;--ink:#e9ecef;--sub:#a5adb5;--wait-bg:#3a2a14;--wait:#e8943a;--hold-bg:#13293d;--hold:#74c0fc;--bad:#ff8787;--bad-bg:#3a1c1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;font-size:14px}
+button,select{font:inherit;color:inherit}
+.sketch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#212529;color:#fff;font-size:12px}
+.sketch select,.sketch button{padding:3px 8px}
+.sketch button[aria-pressed=true]{background:#1971c2;color:#fff}
+.wrap{padding:16px}
+h2{margin:0;font-size:16px}h2 small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+.banner{margin:0 0 12px;padding:8px 12px;border:2px dashed var(--bad);border-radius:8px;background:var(--bad-bg);color:var(--bad);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.box>.bh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.box>.bh b{font-size:14px}
+.box .cnt{font-size:12px;color:var(--sub)}
+.box.dec{background:var(--wait-bg);border:2px solid var(--wait)}
+.stay{width:100%;text-align:left;padding:3px 6px;border:1px dashed var(--hold);border-radius:6px;background:var(--hold-bg);color:var(--hold);cursor:pointer;font-size:12px}
+.stay-list{display:none;font-size:12px;padding-left:10px}
+.stay-list.open{display:block}
+.cards{display:flex;flex-wrap:wrap;gap:6px}
+.card{flex:1 1 130px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--card);font-size:12px;display:flex;flex-direction:column;gap:2px}
+.card .r1{display:flex;gap:6px;align-items:center}
+.card .t{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.g{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:10px}
+.g.queued{background:#868e96}.g.hold{background:#1864ab;border-radius:4px}.g.dec{background:#d9480f}.g.unk{background:#868e96;border-radius:4px}
+.card.hold{border:1px dashed var(--hold);background:var(--hold-bg)}
+.card.unk{border:1px dashed var(--sub)}
+.on{color:var(--hold);word-break:break-all}
+.src{color:var(--wait);font-weight:700}
+a{color:inherit}
+.more{border:1px dashed var(--line);background:none;border-radius:6px;min-height:26px;font-size:12px}
+.kv{display:grid;grid-template-columns:7em 1fr;gap:6px 10px;margin:8px 0}
+.kv dt{color:var(--sub)}.kv dd{margin:0;min-width:0;word-break:break-all}
+.phone{max-width:390px;margin:0 auto}
+.mcard{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);margin-bottom:8px;display:flex;flex-direction:column;gap:4px;word-break:break-all}
+.tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="sketch">
+  <b>草圖</b>
+  <span>畫面：</span>
+  <button data-view="map" aria-pressed="true">產線圖</button>
+  <button data-view="detail" aria-pressed="false">詳細頁</button>
+  <button data-view="mobile" aria-pressed="false">手機首頁</button>
+  <span>情況：</span>
+  <select id="scene">
+    <option value="normal">一般</option>
+    <option value="none">沒有任何在等</option>
+    <option value="many">很多（20 筆在等、8 筆停在上線）</option>
+    <option value="long">很長的標題與很多擋住者</option>
+    <option value="unreadable">讀不到關係</option>
+  </select>
+</div>
+<div class="wrap" id="app"></div>
+<script>
+// 全部是寫死的假資料。不連任何資料，不帶任何憑證。
+const LONG = "這是一個非常非常長的標題用來測試換行以及截斷是否正常運作 Averyveryverylongunbrokenenglishwordthatnevereverhasaspaceinsideit".repeat(2);
+function build(scene){
+  const d = {readable:true, queued:[], hold:[], dec:[]};
+  d.queued = [{n:480,t:"控制台：加匯出",b:[]},{n:481,t:"修錯字",b:[]}];
+  d.hold = [{n:484,t:"實作 第 2 塊",b:[{n:468,st:"實作",parent:false}]},
+            {n:485,t:"實作 第 3 塊",b:[{n:468,st:"實作",parent:true},{n:470,st:"審查關卡",parent:false}]}];
+  d.dec = [{n:475,t:"已合併，上線站停下",src:"上線"},{n:479,t:"範圍不清",src:"分辨"},{n:499,t:"舊的待裁決",src:null}];
+  if(scene==="none"){d.hold=[];}
+  if(scene==="many"){
+    d.hold=[];for(let i=0;i<20;i++)d.hold.push({n:600+i,t:"第 "+i+" 塊",b:[{n:468,st:"實作",parent:i%2===0}]});
+    d.dec=[];for(let i=0;i<8;i++)d.dec.push({n:700+i,t:"已合併，上線站停下 "+i,src:"上線"});
+  }
+  if(scene==="long"){
+    d.hold=[{n:484,t:LONG,b:Array.from({length:9},(_,i)=>({n:1000+i*37,st:i%3?"實作":null,parent:i%4===0}))}];
+    d.dec=[{n:475,t:LONG,src:"上線"}];
+  }
+  if(scene==="unreadable"){d.readable=false;d.queued.push(...d.hold.map(h=>({n:h.n,t:h.t,b:[],unk:true})));d.hold=[];}
+  return d;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function bl(b){return b.map(x=>`<a href="#task-${x.n}">#${x.n}</a>${x.parent?"（主任務掛的）":""}`).join("　");}
+function card(c,kind){
+  if(kind==="hold") return `<div class="card hold"><div class="r1"><span class="g hold" aria-hidden="true">⏸</span><b>#${c.n}</b></div><div class="t" title="${esc(c.t)}">${esc(c.t)}</div><div class="on">在等 ${bl(c.b.slice(0,3))}${c.b.length>3?`　＋${c.b.length-3}`:""}</div></div>`;
+  if(kind==="unk") return `<div class="card unk"><div class="r1"><span class="g unk" aria-hidden="true">？</span><b>#${c.n}</b></div><div class="t">${esc(c.t)}</div><div>不知道在不在等</div></div>`;
+  if(kind==="dec") return `<div class="card"><div class="r1"><span class="g dec" aria-hidden="true">!</span><b>#${c.n}</b></div><div class="t" title="${esc(c.t)}">${esc(c.t)}</div><div class="src">來源：${c.src?c.src+"站":"來源不明"}</div></div>`;
+  return `<div class="card"><div class="r1"><span class="g queued" aria-hidden="true">…</span><b>#${c.n}</b></div><div class="t">${esc(c.t)}</div></div>`;
+}
+function cap(list,fn,max){const shown=list.slice(0,max).map(fn).join("");const rest=list.length-max;return shown+(rest>0?`<button class="more">＋${rest} 筆</button>`:"");}
+function mapView(d){
+  const stay = d.dec.filter(x=>x.src==="上線").length;
+  const stayD = d.dec.filter(x=>x.src==="分辨").length;
+  const unkQ = d.queued.filter(x=>x.unk);
+  const realQ = d.queued.filter(x=>!x.unk);
+  return `${d.readable?"":`<div class="banner" role="alert">⚠ 關係讀不到。受影響的任務寫「不知道在不在等」</div>`}
+  <div class="panel"><h2>產線圖<small>${d.hold.length+realQ.length+unkQ.length} 筆開著・待派工 ${realQ.length}・在等 ${d.hold.length}</small></h2>
+  <div class="grid" style="margin-top:10px">
+   <div class="box"><div class="bh"><b>分辨</b><span class="cnt">0 筆</span></div>${stayD?`<button class="stay" data-open="s1">${stayD} 筆停在這裡</button><div class="stay-list" id="s1">${d.dec.filter(x=>x.src==="分辨").map(x=>`<a href="#task-${x.n}">#${x.n}</a>`).join("　")}</div>`:""}</div>
+   <div class="box"><div class="bh"><b>實作</b><span class="cnt">待派工 ${realQ.length}${d.hold.length?`・在等 ${d.hold.length}`:""}</span></div>
+     <div class="cards">${cap(realQ,c=>card(c,"q"),4)}${cap(d.hold,c=>card(c,"hold"),4)}${unkQ.map(c=>card(c,"unk")).join("")}</div></div>
+   <div class="box"><div class="bh"><b>上線</b><span class="cnt">0 筆</span></div>${stay?`<button class="stay" data-open="s2">${stay} 筆停在這裡</button><div class="stay-list" id="s2">${d.dec.filter(x=>x.src==="上線").map(x=>`<a href="#task-${x.n}">#${x.n}</a>`).join("　")}</div>`:""}</div>
+   <div class="box dec"><div class="bh"><b>待裁決</b><span class="cnt">${d.dec.length} 筆</span></div><div class="cards">${cap(d.dec,c=>card(c,"dec"),4)}</div></div>
+  </div></div>
+  <div class="panel"><h2>狀態<small>待派工不含在等</small></h2><p>待派工 <b>${realQ.length}</b> 筆　待決定 <b>${d.dec.length}</b> 筆</p></div>`;
+}
+function detailView(d){
+  const h = d.hold[0], x = d.dec[0];
+  const hold = h ? `<h2>目前<small>實作 · 在等</small></h2><dl class="kv"><dt>在等</dt><dd>${h.b.map(b=>`<a href="#task-${b.n}">#${b.n}</a>（${b.st?b.st:"所在站讀不到"}）${b.parent?"主任務掛的":""}`).join("<br>")}</dd></dl>` : `<h2>目前<small>實作 · 待派工</small></h2><p>實作站排隊中，等派工起工人。</p>`;
+  const dec = x ? `<h2>目前<small>待裁決</small></h2><dl class="kv"><dt>來源</dt><dd class="src">${x.src?x.src+"站停下":"來源不明"}</dd></dl><p>〔送回分辨〕〔不做〕（照舊）</p>` : "";
+  const unk = !d.readable ? `<p role="alert">⚠ 讀不到擋住者，不知道在不在等</p>` : "";
+  return `<div class="panel">#${h?h.n:480} <b>${esc(h?h.t:"控制台：加匯出")}</b></div><div class="panel">${unk||hold}</div><div class="panel">${dec}</div>`;
+}
+function mobileView(d){
+  return `<div class="phone"><h2>待決定<small>${d.dec.length} 筆</small></h2><br>${d.dec.map(x=>`<div class="mcard"><span class="tag">其他</span><b>#${x.n}</b><span>${esc(x.t)}</span><span class="src">來源：${x.src?x.src+"站":"來源不明"}</span><span>回電腦做</span></div>`).join("")||"<p>沒有任務在等你</p>"}</div>`;
+}
+let view="map";
+function render(){
+  const d=build(document.getElementById("scene").value);
+  document.getElementById("app").innerHTML = view==="map"?mapView(d):view==="detail"?detailView(d):mobileView(d);
+  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
+}
+document.addEventListener("click",e=>{
+  const v=e.target.closest("[data-view]");if(v){view=v.dataset.view;render();return;}
+  const s=e.target.closest("[data-open]");if(s){document.getElementById(s.dataset.open).classList.toggle("open");}
+});
+document.getElementById("scene").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
