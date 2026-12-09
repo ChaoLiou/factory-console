@@ -1,6 +1,6 @@
 // 檢查 seed/ 涵蓋 design 第 9 節最後一段列的每一種情況。
 // 用法：node scripts/seed-verify.mjs [seed 目錄]
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pendingGates } from "../src/shared/gate-notify.ts";
@@ -728,20 +728,17 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
 
   // 站內時間的四種進行中任務（specs/status-cells-revise requirements 第 4 條）：
   // 沒有 log、log 開始時間早於 place.since、有 log 而且正常、有 log 而且站內時間達該站平常的 HIGH_FACTOR 倍。
-  // run log 檔名的時間是本地時間；這裡與 src/server/local/runs.ts 一樣，只看檔名與大小，不開檔案。
+  // 開始時間讀派工記的 seed/dispatch-running.json（src/server/local/runs.ts 讀的同一份）。
   const SKILL_OF = { 入口: "fac-intake", 分辨: "fac-triage", 規格: "fac-spec", 實作: "fac-implement", 審查: "fac-review", 驗證: "fac-verify", 上線: "fac-ship", 監控: "fac-monitor" };
-  const runsDir = join(seed, "runs");
-  need(existsSync(runsDir), "seed/runs/ 不存在");
-  const runLatest = new Map(); // `${task}|${skill}` -> 最晚一份非空 .jsonl 的開始時間（毫秒）
-  for (const f of existsSync(runsDir) ? readdirSync(runsDir) : []) {
-    const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(fac-[a-z]+)-(\d+)\.jsonl$/.exec(f);
-    if (!m || !STATION_SKILLS.includes(m[7])) continue;
-    const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
-    const t = new Date(y, mo - 1, d, h, mi, s);
-    if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d || t.getHours() !== h || t.getMinutes() !== mi || t.getSeconds() !== s) continue;
-    if (statSync(join(runsDir, f)).size === 0) continue;
-    const key = `${Number(m[8])}|${m[7]}`;
-    runLatest.set(key, Math.max(runLatest.get(key) ?? -Infinity, t.getTime()));
+  const runningFile = join(seed, "dispatch-running.json");
+  need(existsSync(runningFile), "seed/dispatch-running.json 不存在");
+  const runLatest = new Map(); // `${task}|${skill}` -> 開始時間（毫秒）
+  const runningData = existsSync(runningFile) ? JSON.parse(readFileSync(runningFile, "utf8")) : {};
+  for (const [k, v] of Object.entries(runningData)) {
+    if (!/^\d+$/.test(k) || !v || !STATION_SKILLS.includes(v.skill)) continue;
+    const t = Date.parse(v.started);
+    if (Number.isNaN(t)) continue;
+    runLatest.set(`${Number(k)}|${v.skill}`, t);
   }
   const typicalOfSkill = (skill) => {
     const gs = [...groups.entries()].filter(([k]) => k.endsWith(`|${skill}`)).flatMap(([, g]) => g);
@@ -762,7 +759,7 @@ need(existsSync(tracesDir), "seed/traces/ 不存在");
       };
     });
   for (const [name, key] of [["沒有 log", "noLog"], ["有 log 但開始時間早於 place.since", "stale"], ["有 log 而且正常", "normal"], ["有 log 而且站內時間超過該站平常的 2 倍", "high"]]) {
-    need(standingCases.some((c) => c[key]), `進行中的任務沒有「${name}」這一種（seed/runs/）`);
+    need(standingCases.some((c) => c[key]), `進行中的任務沒有「${name}」這一種（seed/dispatch-running.json）`);
   }
 }
 

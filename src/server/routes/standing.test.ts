@@ -11,28 +11,30 @@ const HOST = { Host: `127.0.0.1:${PORT}` };
 const PATH = "/api/standing/runs";
 
 let root: string;
-let runsDir: string;
+let runningFile: string;
 let traceDir: string;
 beforeEach(() => {
-  process.env.TZ = "UTC";
   root = mkdtempSync(join(tmpdir(), "standing-route-"));
-  runsDir = join(root, "runs");
+  runningFile = join(root, "dispatch-running.json");
   traceDir = join(root, "traces");
-  mkdirSync(runsDir);
   mkdirSync(traceDir);
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function makeApp(over: { runsDir?: string; traceDir?: string } = {}) {
+function putRunning(data: unknown = { "437": { skill: "fac-implement", signature: "fac-ready", started: "2026-12-09T10:15:30Z" } }) {
+  writeFileSync(runningFile, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+function makeApp(over: { runningFile?: string; traceDir?: string } = {}) {
   return createApp({
     port: PORT,
     repo: "a/b",
     source: "github",
     hasCredential: () => false,
     webRoot: "/nonexistent",
-    standing: { runsDir: over.runsDir ?? runsDir, traceDir: over.traceDir ?? traceDir },
+    standing: { runningFile: over.runningFile ?? runningFile, traceDir: over.traceDir ?? traceDir },
   });
 }
 
@@ -72,7 +74,7 @@ const snapshot = (dir: string) =>
 
 describe("GET /api/standing/runs", () => {
   it("回應有 ok、runs、typical 三欄，Cache-Control 是 no-store", async () => {
-    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    putRunning();
     trace("a", 1, "fac-implement", 60_000);
     trace("b", 2, "fac-implement", 120_000);
     trace("c", 3, "fac-implement", 180_000);
@@ -93,17 +95,23 @@ describe("GET /api/standing/runs", () => {
     expect(body.typical).toEqual({});
   });
 
-  it("沒有 run log 目錄：ok false，runs 與 typical 為空", async () => {
+  it("dispatch-running.json 壞掉：ok false，runs 與 typical 為空", async () => {
+    putRunning("{broken");
     trace("a", 1, "fac-implement", 60_000);
     trace("b", 2, "fac-implement", 120_000);
     trace("c", 3, "fac-implement", 180_000);
-    const res = await makeApp({ runsDir: join(root, "nope") }).request(PATH, { headers: HOST });
+    const res = await makeApp().request(PATH, { headers: HOST });
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ ok: false, runs: [], typical: {} });
   });
 
+  it("dispatch-running.json 不在：沒有人在跑，ok true、runs 為空", async () => {
+    const body = await (await makeApp().request(PATH, { headers: HOST })).json();
+    expect(body).toEqual({ ok: true, runs: [], typical: {} });
+  });
+
   it("動作紀錄目錄讀不到：runs 照回，typical 為空", async () => {
-    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    putRunning();
     const body = (await (await makeApp({ traceDir: join(root, "nope") }).request(PATH, { headers: HOST })).json()) as {
       ok: boolean;
       runs: unknown[];
@@ -121,7 +129,7 @@ describe("GET /api/standing/runs", () => {
   });
 
   it("query 字串一律忽略", async () => {
-    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+    putRunning();
     const a = await (await makeApp().request(PATH, { headers: HOST })).json();
     const b = await (await makeApp().request(`${PATH}?dir=/etc&task=1`, { headers: HOST })).json();
     expect(b).toEqual(a);
@@ -144,27 +152,30 @@ describe("GET /api/standing/runs", () => {
     }
   });
 
-  it("請求後 run log 目錄與動作紀錄目錄的檔案沒有變動", async () => {
-    writeFileSync(join(runsDir, "20261209-101530-fac-implement-437.jsonl"), "{}\n");
+  it("請求後 dispatch-running.json 與動作紀錄目錄的檔案沒有變動", async () => {
+    putRunning();
     trace("a", 1, "fac-implement", 60_000);
-    const before = [snapshot(runsDir), snapshot(traceDir)];
+    const before = [snapshot(root), snapshot(traceDir)];
     const app = makeApp();
     await app.request(PATH, { headers: HOST });
     await app.request(PATH, { headers: HOST });
-    expect([snapshot(runsDir), snapshot(traceDir)]).toEqual(before);
+    expect([snapshot(root), snapshot(traceDir)]).toEqual(before);
   });
 });
 
-describe("standingDirs（main.ts 注入的目錄）", () => {
-  it("seed 模式讀 seed/runs 與 seed/traces，不碰 .factory", () => {
+describe("standingDirs（main.ts 注入的路徑）", () => {
+  it("seed 模式讀 seed/dispatch-running.json 與 seed/traces，不碰 .factory", () => {
     const d = standingDirs({ source: "seed", local_path: "/factory" }, "/console");
-    expect(d).toEqual({ runsDir: join("/console", "seed", "runs"), traceDir: join("/console", "seed", "traces") });
+    expect(d).toEqual({
+      runningFile: join("/console", "seed", "dispatch-running.json"),
+      traceDir: join("/console", "seed", "traces"),
+    });
     expect(JSON.stringify(d)).not.toContain(".factory");
     expect(JSON.stringify(d)).not.toContain("/factory");
   });
-  it("github 模式讀 local_path 底下 .factory 的 runs 與 traces", () => {
+  it("github 模式讀 local_path 底下 .factory 的 dispatch-running.json 與 traces", () => {
     expect(standingDirs({ source: "github", local_path: "/factory" }, "/console")).toEqual({
-      runsDir: join("/factory", ".factory", "runs"),
+      runningFile: join("/factory", ".factory", "dispatch-running.json"),
       traceDir: join("/factory", ".factory", "traces"),
     });
   });
