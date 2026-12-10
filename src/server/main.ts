@@ -23,6 +23,7 @@ import type { LineContext } from "./routes/read.ts";
 import { createCachedSource } from "./source/cached.ts";
 import { createConditionalOctokit } from "./source/conditional.ts";
 import { createGithubSource, createOctokitFromCredential, type OctokitLike } from "./source/github.ts";
+import { createQuotaOctokit, createQuotaTracker, type QuotaTracker } from "./source/quota.ts";
 import { createSeedSource } from "./source/seed.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
 
@@ -147,11 +148,14 @@ export function buildReader(o: {
   owner: string;
   repo: string;
   now: () => number;
+  // 額度記錄。給了就包在 octokit 外面、請求層裡面，所以 304 也記得到。
+  quota?: QuotaTracker;
 }): { reader?: ReadSource; cache?: CacheControl } {
   if (o.source === "seed") return { reader: createSeedSource(o.seedDir, { delayMs: o.seedDelayMs }) };
   if (!o.octokit) return {};
+  const metered = o.quota ? createQuotaOctokit(o.octokit, o.quota) : o.octokit;
   const cached = createCachedSource(
-    createGithubSource({ octokit: createConditionalOctokit(o.octokit), owner: o.owner, repo: o.repo }),
+    createGithubSource({ octokit: createConditionalOctokit(metered), owner: o.owner, repo: o.repo }),
     o.now,
   );
   return { reader: cached, cache: cached };
@@ -165,7 +169,9 @@ async function main(): Promise<void> {
 
   const [owner, name] = config.repo.split("/") as [string, string];
   const octokit = config.source === "github" ? createOctokitFromCredential() : undefined;
+  const quota = config.source === "github" ? createQuotaTracker(() => Date.now()) : undefined;
   const { reader, cache } = buildReader({
+    ...(quota ? { quota } : {}),
     source: config.source,
     seedDir: join(root, "seed"),
     seedDelayMs: config.seed_delay_ms,
@@ -201,6 +207,7 @@ async function main(): Promise<void> {
     ...(reader ? { reader } : {}),
     ...(cache ? { cache } : {}),
     ...(events ? { events } : {}),
+    ...(quota ? { quota } : {}),
     ...(monitorLogWriter ? { monitorLog: monitorLogWriter } : {}),
     line,
     standing: standingDirs(config, root),
