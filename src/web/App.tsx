@@ -12,6 +12,7 @@ import { parseSeedSpeed } from "../shared/poll.ts";
 import { loadGaps, pollGaps } from "./load/gaps.ts";
 import { useClock } from "./poll/clock.ts";
 import { usePoll } from "./poll/usePoll.ts";
+import { quotaFromRate } from "./quota/fromRate.ts";
 import { useQuota } from "./quota/useQuota.ts";
 import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
@@ -124,7 +125,9 @@ export function App(): ReactNode {
     ready !== null && (route.page === "task" || route.page === "decide") && route.number !== null && !ready.tasks.some((t) => t.number === route.number);
   const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll });
   // 額度橫幅：跟著首頁的重讀，每一輪結束讀一次。重讀進行中不讀，免得一輪讀兩次。
-  const quota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
+  // 輪詢帶了額度就用它，同一條橫幅；沒帶（預覽的 seed 模式）才用 /api/quota 讀到的。
+  const fetchedQuota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
+  const quota = poll.rate ? quotaFromRate(poll.rate, Date.now()) : fetchedQuota;
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];

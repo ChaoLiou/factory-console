@@ -61,10 +61,11 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 請求預算測試_
 
-- [ ] 4. 額度交給橫幅
-- [ ] 4.1 把 `PollView.rate` 交給 #580 的橫幅
+- [x] 4. 額度交給橫幅
+- [x] 4.1 把 `PollView.rate` 交給 #580 的橫幅
   - 開工前先讀 #580 合併後的橫幅元件實際輸入；`PollView.rate` 的形狀必要時跟著調
   - `src/web/App.tsx` 把 `rate` 傳給橫幅元件，不另外畫第二條
   - 可觀察完成狀態：首頁輪詢收到新的 `rate` 時，#580 的橫幅顯示跟著更新（元件測試看得到）；畫面上只有一條額度橫幅
+  - _偏離原計畫：#580 的橫幅吃 `Quota`（state、remaining、reset_at），不吃 `RateInfo`，所以 `PollView.rate` 的形狀沒動，改在前端加 `quotaFromRate` 轉成 `Quota`，門檻 `LOW_QUOTA` 搬到 `src/shared/rate.ts` 讓兩邊共用同一個數字。輪詢沒帶 `rate`（預覽的 seed 模式）時照舊用 `/api/quota` 讀到的，所以橫幅仍只有一條。_
   - _Requirements: 2.5_
   - _Boundary: 額度交給橫幅_
