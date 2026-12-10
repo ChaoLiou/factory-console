@@ -1,18 +1,18 @@
 # 實作任務 — poll-slim
 
-- [ ] 1. B1 前端接住瘦的任務
-- [ ] 1.1 `Task` 加 `slim` 標記與 `mergeSlim`
+- [x] 1. B1 前端接住瘦的任務
+- [x] 1.1 `Task` 加 `slim` 標記與 `mergeSlim`
   - `src/shared/model.ts` 的 `Task` 加 `slim?: true`
   - 新增 `src/web/poll/mergeSlim.ts`，照 design 6.1 四種輸入處理
   - 可觀察完成狀態：`mergeSlim.test.tsx` 有四種輸入各一條，而且全綠；`known` 有完整版時，瘦的任務換回完整版的 `line`、`body`、`label_events`，`state`、`status_labels`、`severity`、`place`、`pulls`、`closed_at` 用新的
   - _Requirements: 1.4, 1.5_
   - _Boundary: B1 前端接住瘦的任務_
-- [ ] 1.2 `usePoll` 與 `useGateWatch` 接上 `mergeSlim`
+- [x] 1.2 `usePoll` 與 `useGateWatch` 接上 `mergeSlim`
   - 兩處各自保留 `known`，起點是 `ready.tasks`
   - 可觀察完成狀態：測試餵一份帶 `slim: true` 的 `/api/poll` 回應，任務頁對已關掉的任務仍畫得出站與時間線；餵不帶 `slim` 的回應時，輸出與合併前逐欄相同
   - _Requirements: 1.4, 1.5_
   - _Boundary: B1 前端接住瘦的任務_
-- [ ] 1.3 掃讀取點
+- [x] 1.3 掃讀取點
   - 列出 `src/web` 裡讀 `.line.stations`、`.line.edges` 的每一處，各有一個測試覆蓋，或在測試檔註明只對完整版
   - 可觀察完成狀態：測試裡有一份清單與 `src/web` 的實際讀取點對得上，多一處讀取點、清單沒有，測試就紅
   - _Requirements: 1.4_
