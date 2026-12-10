@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Hono } from "hono";
 import type { StandingRuns } from "../../shared/model.ts";
 import { readRuns } from "../local/runs.ts";
@@ -5,7 +6,21 @@ import { createTypicalCache } from "../local/typical-cache.ts";
 
 export interface StandingRouteOptions {
   // 由 main.ts 注入。seed 模式指到 seed/，不碰工廠的 .factory/。沒給就讀不到。
-  dirs?: { runningFile: string; traceDir: string };
+  // configFile：factory.json。沒給或讀不到，max 是 null。
+  dirs?: { runningFile: string; traceDir: string; configFile?: string };
+}
+
+// 同時最多幾個工人：dispatch.parallel 加主 checkout 的 1（照 dispatch.py 的 max_workers）。
+// 不是正整數、檔案不在、壞掉，都是 null。
+function readMax(path: string | undefined): number | null {
+  if (path === undefined) return null;
+  try {
+    const parallel = (JSON.parse(readFileSync(path, "utf8")) as { dispatch?: { parallel?: unknown } } | null)?.dispatch
+      ?.parallel;
+    return typeof parallel === "number" && Number.isSafeInteger(parallel) && parallel >= 1 ? parallel + 1 : null;
+  } catch {
+    return null;
+  }
 }
 
 // 只有 GET，沒有參數：query 字串一律忽略。只讀派工記的 dispatch-running.json、動作紀錄的檔案，不寫入。
@@ -15,7 +30,7 @@ export function registerStandingRoutes(app: Hono, opts: StandingRouteOptions): v
   const cache = opts.dirs ? createTypicalCache(opts.dirs.traceDir) : null;
   app.get("/api/standing/runs", (c) => {
     c.header("Cache-Control", "no-store");
-    const out: StandingRuns = { ok: false, runs: [], typical: {} };
+    const out: StandingRuns = { ok: false, runs: [], typical: {}, max: readMax(opts.dirs?.configFile) };
     if (!opts.dirs || !cache) return c.json(out);
     const read = readRuns(opts.dirs.runningFile);
     if (!read.ok) return c.json(out);

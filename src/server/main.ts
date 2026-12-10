@@ -129,13 +129,14 @@ export function createLineContext(
 export function standingDirs(
   config: { source: "github" | "seed"; local_path: string },
   root: string,
-): { runningFile: string; traceDir: string } {
+): { runningFile: string; traceDir: string; configFile?: string } {
   if (config.source === "seed") {
     return { runningFile: join(root, "seed", "dispatch-running.json"), traceDir: join(root, "seed", "traces") };
   }
   return {
     runningFile: join(config.local_path, ".factory", "dispatch-running.json"),
     traceDir: join(config.local_path, ".factory", "traces"),
+    configFile: join(config.local_path, ".factory", "factory.json"),
   };
 }
 

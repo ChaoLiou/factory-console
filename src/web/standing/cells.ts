@@ -37,6 +37,8 @@ export interface Card {
   items: CardItem[];
   // 只有進行中卡可能是 true：runs 是 null 或 ok 是 false。
   failed: boolean;
+  // 只有進行中卡可能有值：同時最多幾個工人。讀不到是 null，卡上只寫 n。
+  max: number | null;
 }
 
 // 膠囊的時間長度：持續時間，不是時間戳。小於 0 當 0，只寫一個單位，無條件捨去。
@@ -100,6 +102,11 @@ function runningItems(running: Task[], now: number, runs: StandingRuns | null): 
   });
 }
 
+// 不是正整數就當讀不到，不猜數字。
+function validMax(max: number | null | undefined): number | null {
+  return typeof max === "number" && Number.isSafeInteger(max) && max >= 1 ? max : null;
+}
+
 // relations 沒給就當作還沒讀：要等擋住者的站，排隊的任務不算待派工。
 export function computeCards(
   tasks: Task[],
@@ -134,16 +141,17 @@ export function computeCards(
     .map((x) => itemOf(x, anomalyReasons(x), `#/task/${x.number}`));
 
   return [
-    { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false },
-    { key: "major", label: "重大", count: major.length, items: majorItems, failed: false },
+    { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false, max: null },
+    { key: "major", label: "重大", count: major.length, items: majorItems, failed: false, max: null },
     {
       key: "running",
       label: "進行中",
       count: running.length,
       items: runningList,
       failed: runs === null || !runs.ok,
+      max: validMax(runs?.max),
     },
-    { key: "queued", label: "待派工", count: queued.length, items: queuedItems, failed: false },
-    { key: "anomaly", label: "異常", count: anomaly.length, items: anomalyItems, failed: false },
+    { key: "queued", label: "待派工", count: queued.length, items: queuedItems, failed: false, max: null },
+    { key: "anomaly", label: "異常", count: anomaly.length, items: anomalyItems, failed: false, max: null },
   ];
 }

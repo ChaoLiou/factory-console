@@ -78,6 +78,11 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
             <Text fz={24} fw={700} className="num-tabular" c={alert ? "red.6" : undefined} data-count="">
               {card.count}
             </Text>
+            {card.max === null ? null : (
+              <Text fz="xs" c="dimmed" className="num-tabular" data-max="">
+                /{card.max}
+              </Text>
+            )}
             <Text fz="xs" c="dimmed">
               筆
             </Text>
