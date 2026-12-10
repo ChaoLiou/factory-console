@@ -1554,15 +1554,15 @@ button.status-pos {
 }
 /* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
 :root {
-  --sev-s3: #6741d9;
-  --sev-s2: #9c36b5;
+  --sev-s3: #f5a800;
+  --sev-s2: #7048e8;
   --sev-s1: #1971c2;
   --sev-sub: #59636e;
   --sev-on: #fff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --sev-s3: #b197fc;
-  --sev-s2: #e599f7;
+  --sev-s3: #ffd43b;
+  --sev-s2: #b197fc;
   --sev-s1: #74c0fc;
   --sev-sub: #a5adb5;
   --sev-on: #141517;
@@ -1577,7 +1577,7 @@ button.status-pos {
 }
 .sev.s3 {
   background: var(--sev-s3);
-  color: var(--sev-on);
+  color: #2b1d00;
 }
 .sev.s2 {
   background: var(--sev-s2);
