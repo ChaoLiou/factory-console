@@ -106,6 +106,131 @@ function runningSub(running: Task[], t: number, runs: StandingRuns | null): SubP
   return [{ text: `最久已進行 ${span(elapsed)}（站內）`, href }];
 }
 
+// ---- 卡：每張卡的全部筆數，與排好序的下段清單（status-cards-kpi 6.1）----
+
+export interface CardItem {
+  number: number;
+  title: string | null;
+  pill: string;
+  alert: boolean;
+  href: string;
+}
+export interface Card {
+  key: CellKey;
+  label: string;
+  count: number;
+  items: CardItem[];
+  // 只有進行中卡可能是 true：runs 是 null 或 ok 是 false。
+  failed: boolean;
+}
+
+// 膠囊的時間長度：持續時間，不是時間戳。小於 0 當 0，只寫一個單位，無條件捨去。
+export function shortSpan(ms: number): string {
+  const v = Math.max(0, ms);
+  if (v >= DAY) return `${Math.floor(v / DAY)}天`;
+  if (v >= HOUR) return `${Math.floor(v / HOUR)}時`;
+  return `${Math.floor(v / MINUTE)}分`;
+}
+
+// 時間早的在前；讀不懂或沒有的排最後；相同（含都沒有）編號小的在前。
+function bySince(a: Task, b: Task): number {
+  const x = parse(a.place?.since);
+  const y = parse(b.place?.since);
+  const nx = Number.isNaN(x);
+  const ny = Number.isNaN(y);
+  if (nx !== ny) return nx ? 1 : -1;
+  if (!nx && x !== y) return x - y;
+  return a.number - b.number;
+}
+
+function itemOf(task: Task, pill: string, href: string, alert = false): CardItem {
+  const title = typeof task.title === "string" && task.title !== "" ? task.title : null;
+  return { number: task.number, title, pill, alert, href };
+}
+
+function sinceSpan(now: number, task: Task): string {
+  const at = parse(task.place?.since);
+  return Number.isNaN(now) || Number.isNaN(at) ? "" : shortSpan(now - at);
+}
+
+function anomalyReasons(task: Task): string {
+  const names: string[] = [];
+  if (task.status_labels.length >= 2) names.push(MULTI_LABEL);
+  if (task.pulls.length >= 2) names.push(MULTI_PR);
+  if (task.line.unknown_labels.length > 0 || names.length === 0) names.push(OFF_TABLE);
+  return names.join("、");
+}
+
+function runningItems(running: Task[], now: number, runs: StandingRuns | null): CardItem[] {
+  if (runs === null || !runs.ok || Number.isNaN(now)) return [];
+  const found: { task: Task; station: Station; elapsed: number }[] = [];
+  for (const task of running) {
+    const place = task.place;
+    if (place === null) continue;
+    const since = parse(place.since);
+    if (Number.isNaN(since)) continue;
+    const run = runs.runs.find((r) => r.task === task.number && r.station === place.box);
+    if (run === undefined) continue;
+    const at = parse(run.started_at);
+    if (Number.isNaN(at) || at < since) continue;
+    found.push({ task, station: run.station, elapsed: Math.max(0, now - at) });
+  }
+  found.sort((a, b) => b.elapsed - a.elapsed || a.task.number - b.task.number);
+  return found.map(({ task, station, elapsed }) => {
+    const typical = runs.typical[station];
+    const alert = typical !== undefined && elapsed >= typical * HIGH_FACTOR;
+    const span = shortSpan(elapsed);
+    return itemOf(task, alert ? `⚠ ${span}` : span, `#/task/${task.number}`, alert);
+  });
+}
+
+// relations 沒給就當作還沒讀，與 computeCells 一樣：要等擋住者的站，排隊的任務不算待派工。
+export function computeCards(
+  tasks: Task[],
+  now: string,
+  runs: StandingRuns | null,
+  relations: RelationsInput = { phase: "loading" },
+): Card[] {
+  const t = parse(now);
+  const open = tasks.filter((x) => x.state === "open" && x.place !== null);
+  const waiting = waitingTasks(tasks);
+  const running = open.filter((x) => x.place?.state === "running");
+  const kinds = classifyQueued(tasks, relations);
+  const queued = open.filter((x) => kinds.get(x.number)?.kind === "free");
+  const major = tasks.filter((x) => x.state === "open" && x.severity.level === "major");
+  const anomaly = tasksInBox(tasks, "異常");
+  const isMajor = (x: Task): boolean => x.severity.level === "major";
+
+  const waitingItems = [...waiting].sort(bySince).map((x) => itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`));
+  const majorItems = [...major]
+    .sort((a, b) => {
+      const wa = a.place?.state === "waiting";
+      const wb = b.place?.state === "waiting";
+      if (wa !== wb) return wa ? -1 : 1;
+      return bySince(a, b);
+    })
+    .map((x) => itemOf(x, x.place === null ? "—" : x.place.state === "waiting" ? "決定" : x.place.box, `#/task/${x.number}`));
+  const runningList = runningItems(running, t, runs);
+  const queuedItems = [...queued].sort(bySince).map((x) => itemOf(x, sinceSpan(t, x), `#/task/${x.number}`));
+  const anomalyItems = [...anomaly]
+    .sort((a, b) => Number(isMajor(b)) - Number(isMajor(a)) || a.number - b.number)
+    .map((x) => itemOf(x, anomalyReasons(x), `#/task/${x.number}`));
+
+  return [
+    { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false },
+    { key: "major", label: "重大", count: major.length, items: majorItems, failed: false },
+    {
+      key: "running",
+      label: "進行中",
+      count: running.length,
+      items: runningList,
+      failed: runs === null || !runs.ok,
+    },
+    { key: "queued", label: "待派工", count: queued.length, items: queuedItems, failed: false },
+    { key: "anomaly", label: "異常", count: anomaly.length, items: anomalyItems, failed: false },
+  ];
+}
+
 // relations 沒給就當作還沒讀：要等擋住者的站，排隊的任務不算待派工。
 export function computeCells(
   tasks: Task[],

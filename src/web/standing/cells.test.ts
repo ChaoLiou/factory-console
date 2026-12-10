@@ -6,7 +6,7 @@ import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
 import type { RelationsInput } from "../../shared/waiting-on.ts";
 import { classifyQueued } from "../map/classify.ts";
 import { tasksInBox } from "../map/PipelineMap.tsx";
-import { computeCells } from "./cells.ts";
+import { computeCards, computeCells, shortSpan } from "./cells.ts";
 
 const NOW = "2026-01-10T12:00:00Z";
 const ago = (minutes: number): string => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
@@ -321,5 +321,171 @@ describe("待派工不含在等（blocked-by-who 4.1）", () => {
     const rels = loaded({ 1: rel([]), 2: rel([]), 4: rel([2]), 5: rel([2]) });
     const free = [...classifyQueued(tasks, rels).values()].filter((v) => v.kind === "free").length;
     expect(queuedCell(tasks, rels).title).toBe(`待派工 ${free} 筆`);
+  });
+});
+
+describe("shortSpan", () => {
+  it("邊界：只寫一個單位，無條件捨去，負數當 0", () => {
+    expect(shortSpan(59_000)).toBe("0分");
+    expect(shortSpan(60_000)).toBe("1分");
+    expect(shortSpan(59 * MIN + 59_000)).toBe("59分");
+    expect(shortSpan(60 * MIN)).toBe("1時");
+    expect(shortSpan(23 * 60 * MIN + 59 * MIN)).toBe("23時");
+    expect(shortSpan(24 * 60 * MIN)).toBe("1天");
+    expect(shortSpan(-5 * MIN)).toBe("0分");
+  });
+});
+
+describe("computeCards", () => {
+  const card = (tasks: Task[], key: string, runs: StandingRuns | null = NONE) => {
+    const c = computeCards(tasks, NOW, runs).find((x) => x.key === key);
+    if (!c) throw new Error(`沒有 ${key}`);
+    return c;
+  };
+  const nums = (c: { items: { number: number }[] }): number[] => c.items.map((i) => i.number);
+
+  it("五張卡順序固定、標籤照寫、0 筆 items 為空、failed 只有進行中可能是 true", () => {
+    const cards = computeCards([], NOW, null);
+    expect(cards.map((c) => c.key)).toEqual(["waiting", "major", "running", "queued", "anomaly"]);
+    expect(cards.map((c) => c.label)).toEqual(["待決定", "重大", "進行中", "待派工", "異常"]);
+    for (const c of cards) {
+      expect(c.count).toBe(0);
+      expect(c.items).toEqual([]);
+    }
+    expect(cards.map((c) => c.failed)).toEqual([false, false, true, false, false]);
+  });
+
+  it("count 與 computeCells 的筆數相同", () => {
+    const tasks = [
+      task(1, "入口", "waiting", ago(5), { level: "major" }),
+      task(2, "實作", "running", ago(50)),
+      task(3, "實作", "queued", ago(5)),
+      task(4, "異常", "waiting", null, { labels: ["a", "b"] }),
+    ];
+    const runs = runsOf([{ task: 2, ms: 10 * MIN }]);
+    const cells = computeCells(tasks, NOW, runs);
+    const cards = computeCards(tasks, NOW, runs);
+    for (const c of cards) expect(c.count).toBe(Number(/(\d+) 筆/.exec(cells.find((x) => x.key === c.key)!.title)![1]));
+  });
+
+  it("待決定與待派工：等得久的在前、沒有時間的在後、相同編號小的在前；膠囊是 shortSpan", () => {
+    const w = card(
+      [
+        task(1, "入口", "waiting", null),
+        task(9, "入口", "waiting", ago(60)),
+        task(4, "入口", "waiting", ago(60)),
+        task(7, "入口", "waiting", ago(120)),
+        task(2, "入口", "waiting", "亂寫"),
+      ],
+      "waiting",
+    );
+    expect(nums(w)).toEqual([7, 4, 9, 1, 2]);
+    expect(w.items.map((i) => i.pill)).toEqual(["2時", "1時", "1時", "", ""]);
+    const q = card([task(3, "實作", "queued", ago(5)), task(2, "實作", "queued", ago(45)), task(1, "實作", "queued", null)], "queued");
+    expect(nums(q)).toEqual([2, 3, 1]);
+  });
+
+  it("href：待決定是決定頁，其他是任務頁", () => {
+    const tasks = [
+      task(1, "入口", "waiting", ago(5), { level: "major" }),
+      task(2, "實作", "running", ago(60)),
+      task(3, "實作", "queued", ago(5)),
+      task(4, "異常", "waiting", null, { labels: ["a", "b"] }),
+    ];
+    const runs = runsOf([{ task: 2, ms: 5 * MIN }]);
+    const cards = computeCards(tasks, NOW, runs);
+    const hrefs = (k: string): string[] => cards.find((c) => c.key === k)!.items.map((i) => i.href);
+    expect(hrefs("waiting")).toEqual(["#/decide/1", "#/decide/4"]);
+    expect(hrefs("major")).toEqual(["#/task/1"]);
+    expect(hrefs("running")).toEqual(["#/task/2"]);
+    expect(hrefs("queued")).toEqual(["#/task/3"]);
+    expect(hrefs("anomaly")).toEqual(["#/task/4"]);
+  });
+
+  it("重大：待決定在前，膠囊是框名或「決定」，place 為 null 寫「—」，已關掉的不收", () => {
+    const tasks = [
+      task(1, "實作", "running", ago(5), { level: "major" }),
+      task(2, "入口", "waiting", ago(5), { level: "major" }),
+      task(3, "入口", "waiting", null, { level: "major", closed: true }),
+      { ...task(4, "入口", "waiting", null, { level: "major" }), place: null } as Task,
+    ];
+    const c = card(tasks, "major");
+    expect(c.count).toBe(3);
+    expect(nums(c)).toEqual([2, 1, 4]);
+    expect(c.items.map((i) => i.pill)).toEqual(["決定", "實作", "—"]);
+  });
+
+  describe("進行中", () => {
+    const typical = 10 * MIN;
+    const one = (ms: number, tp: StandingRuns["typical"]) =>
+      card([task(5, "實作", "running", ago(900))], "running", runsOf([{ task: 5, ms }], tp));
+    it("只收有開始時間的，站內時間長的在前；count 照算；failed 為 false", () => {
+      const tasks = [
+        task(1, "實作", "running", ago(900)),
+        task(2, "實作", "running", ago(900)),
+        task(3, "實作", "running", ago(900)),
+      ];
+      const c = card(tasks, "running", runsOf([{ task: 2, ms: 10 * MIN }, { task: 3, ms: 30 * MIN }]));
+      expect(c.count).toBe(3);
+      expect(nums(c)).toEqual([3, 2]);
+      expect(c.items.map((i) => i.pill)).toEqual(["30分", "10分"]);
+      expect(c.failed).toBe(false);
+    });
+    it("剛好等於 typical × HIGH_FACTOR 是警示，少一毫秒不是", () => {
+      expect(one(typical * HIGH_FACTOR, { 實作: typical }).items[0]).toMatchObject({ pill: "⚠ 20分", alert: true });
+      expect(one(typical * HIGH_FACTOR - 1, { 實作: typical }).items[0]).toMatchObject({ pill: "19分", alert: false });
+    });
+    it("該站沒有 typical 不警示", () => {
+      expect(one(800 * MIN, { 審查: typical }).items[0]?.alert).toBe(false);
+    });
+    it("開始時間早於 place.since 的不收", () => {
+      const since = ago(60);
+      const c = card([task(1, "實作", "running", since)], "running", runsOf([{ task: 1, ms: 61 * MIN }]));
+      expect(c.items).toEqual([]);
+      expect(c.count).toBe(1);
+    });
+    it("runs 為 null 或 ok:false：items 空、count 照算、failed 為 true", () => {
+      for (const r of [null, { ok: false, runs: [], typical: {} } as StandingRuns]) {
+        const c = card([task(1, "實作", "running", ago(900))], "running", r);
+        expect(c).toMatchObject({ count: 1, items: [], failed: true });
+      }
+    });
+    it("有 count 但沒有任何開始時間：failed 為 false", () => {
+      const c = card([task(1, "實作", "running", ago(5))], "running");
+      expect(c).toMatchObject({ count: 1, items: [], failed: false });
+    });
+  });
+
+  it("異常：重大在前，其次編號小；膠囊依序是多狀態、多PR、例外", () => {
+    const tasks = [
+      task(10, "異常", "waiting", null, { labels: ["a", "b"] }),
+      task(11, "異常", "waiting", null, { pulls: 2, level: "major" }),
+      task(12, "異常", "waiting", null, { labels: ["a", "b"], pulls: 2 }),
+      task(13, "異常", "waiting", null, { unknown: ["fac-x"] }),
+      task(14, "異常", "waiting", null),
+    ];
+    const c = card(tasks, "anomaly");
+    expect(nums(c)).toEqual([11, 10, 12, 13, 14]);
+    expect(c.items.map((i) => i.pill)).toEqual(["多PR", "多狀態", "多狀態、多PR", "例外", "例外"]);
+  });
+
+  it("標題空字串是 null，有字就照給", () => {
+    const empty = { ...task(1, "入口", "waiting", ago(5)), title: "" } as Task;
+    expect(card([empty], "waiting").items[0]?.title).toBeNull();
+    expect(card([task(2, "入口", "waiting", ago(5))], "waiting").items[0]?.title).toBe("任務 2");
+  });
+
+  it("原始碼的字串只在 cells.ts 出現「多狀態」「多PR」「例外」", () => {
+    const src = readFileSync(join(import.meta.dirname, "cells.ts"), "utf8");
+    for (const w of ["多狀態", "多PR", "例外"]) expect(src, w).toContain(w);
+    for (const f of ["StatusRow.tsx", "StatusCard.tsx"]) {
+      let other = "";
+      try {
+        other = readFileSync(join(import.meta.dirname, f), "utf8");
+      } catch {
+        continue;
+      }
+      for (const w of ["多狀態", "多PR", "例外"]) expect(other, `${f} ${w}`).not.toContain(w);
+    }
   });
 });
