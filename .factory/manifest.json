@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "2c3c4ac",
-    "commit": "2c3c4ac02c266f1d739688fb0918cea96c351b6a"
+    "version": "076607e",
+    "commit": "076607e1b9bf8c5a57c9cb1e3fc1be32d5ef5621"
   },
   "tier": "L3",
   "console": {
@@ -13,7 +13,7 @@
   "shared": {
     ".claude/skills/fac-implement/SKILL.md": {
       "mode": "file",
-      "sha256": "9111776d20261582cdcc17088884117fd138cd447ae45ce1970b63d2d1f887e3"
+      "sha256": "945cd6494c8c46cdca88f5cfafa15a071c3a5da7a967a1270a022c6314e897d6"
     },
     ".claude/skills/fac-improve-implement/SKILL.md": {
       "mode": "file",
@@ -49,7 +49,7 @@
     },
     ".claude/skills/fac-ship/SKILL.md": {
       "mode": "file",
-      "sha256": "32b3358bd88a0c93635ac850ef168a2071a0a37482f5a0e587a0a3f8190980c3"
+      "sha256": "bf408c78b8c9d4dd6f747d37934940e9690cfb26990e350191cd8e44e06792cb"
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
@@ -57,7 +57,7 @@
     },
     ".claude/skills/fac-triage/SKILL.md": {
       "mode": "file",
-      "sha256": "e2608c4093f658b985226b94a87bd89587a7391eae16778f7d9f8ab0eb47852a"
+      "sha256": "a0887f30f3daf088b33071fbaaee1fd714d38550e32152746a7d3a315ef46350"
     },
     ".claude/skills/fac-verify/SKILL.md": {
       "mode": "file",
@@ -65,7 +65,7 @@
     },
     ".factory/approve-spec.sh": {
       "mode": "file",
-      "sha256": "f3e6c7b3a7b6a8c0a0ae745a9ac5d230a66920c58f61be50f807caedaa4a4abb"
+      "sha256": "a354c1dd77624407be3ee9b78ad6fe9179aff3b491653f0a31fcca910e46093d"
     },
     ".factory/ci.py": {
       "mode": "file",
@@ -77,7 +77,11 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "6e459e57ee414025fe266d16983afadea3d7a9170d1a4475402b7db585007e73"
+      "sha256": "54fa0d0f5b4f28a2f01a8196b51836a1d7c1806ce8431a695d44de40ab30907e"
+    },
+    ".factory/gates.json": {
+      "mode": "file",
+      "sha256": "6713beecf0f882ea006239e93fcbde2def1e7eeb58ea0eecd60c43ce399a438a"
     },
     ".factory/gh-events.py": {
       "mode": "file",
@@ -121,11 +125,11 @@
     },
     "CLAUDE.md": {
       "mode": "region",
-      "sha256": "f151512841ee8b76d8630046be068fb3e3f8189ffa0e35e81b1d0ea8de006d19"
+      "sha256": "005a7a3f0620d42ab97dcc3d0a06f5bbae4fc02afaa5eb8276d9f927b0359071"
     },
     "CONTEXT.md": {
       "mode": "region",
-      "sha256": "984f8fc6a6d17015912557b2501785aaa7c3c2423bd2c39a1fda19c75fc69636"
+      "sha256": "8014fa32f21105d82f7b65d97d97b0df8446ba0a3865f4ebd3e03f42c0e76b3a"
     }
   }
 }
