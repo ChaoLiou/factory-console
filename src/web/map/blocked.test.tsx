@@ -64,7 +64,7 @@ const rel = (blocked_by: number[]): Relations => ({
   mentioned_by: [],
 });
 const loaded = (relations: Record<number, Relations>): RelationsState => ({ phase: "loaded", status: "ok", relations });
-const blockers = (...ns: number[]): Blocker[] => ns.map((number) => ({ number, via: "self", box: "實作" }));
+const blockers = (...ns: number[]): Blocker[] => ns.map((number) => ({ number, via: "self", box: "實作", state: "queued", waitingFor: [] }));
 
 function html(node: React.ReactNode): HTMLElement {
   const host = document.createElement("div");
@@ -114,7 +114,7 @@ describe("MapCard：在等", () => {
     expect(line.querySelector("[data-more]")?.getAttribute("title")).toBe("#4 #5 #6");
   });
   it("擋住者不在清單裡（box 是 null）照樣寫編號", () => {
-    const host = html(<MapCard task={t} now={NOW} view={{ kind: "waiting", blockers: [{ number: 99, via: "self", box: null }] }} relations={loaded({})} />);
+    const host = html(<MapCard task={t} now={NOW} view={{ kind: "waiting", blockers: [{ number: 99, via: "self", box: null, state: "unlinked", waitingFor: [] }] }} relations={loaded({})} />);
     expect(host.querySelector('[data-block="waiting"]')?.textContent).toContain("#99");
   });
   it("標題含 <b> 顯示為字面，不長出標籤", () => {
