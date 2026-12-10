@@ -82,6 +82,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 |---|---|
 | 生產部署 | 廠主筆電上的 systemd user 服務 `factory-console`。沒有部署平台 |
 | 怎麼觸發 | timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責 |
+| 換版間隔 | 兩次換版之間最短 5 分鐘。觸發檔引起的更新也受這個限制。間隔內有新 commit，不換，把 `state/queued` 寫成「排隊中」記號（一行，只含時間與 commit）。`state/last-swapped` 記上次換版成功的時間 |
 | 怎麼確認 | **拉式**（`fac-ship` 3.1）：生產那一邊自己確認。`run.mjs` 重啟後打 health，不過就換回去，並把那個 commit 寫進狀態目錄的 `last-failed`。壞了看 `last-failed` 與 `factory-console-update` 的 journal。上線站連不到筆電，不跑下面的「確認上線」 |
 
 ### 確認上線
@@ -91,6 +92,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | 回應得了 | `curl -fsS http://127.0.0.1:4870/api/health`。回 `ok` 只證明服務活著，不證明版本 |
 | 跑著的 commit | `~/.local/share/factory-console/current` 這個 symlink 指向的目錄名。確認某個 commit 上線了沒有，就拿該目錄名與該 commit 比對 |
 | 兩者不同 | 看該 commit 與跑著的 commit 之間改到的檔案。全部在 `specs/` 或 `docs/` 底下，落後是正常的，該 commit 算已上線。有任何一個不在，該 commit 還沒上線，要看更新程序的紀錄 |
+| 跑著的 commit 與 main 不同，而 `queued` 存在 | 排隊中，不是失敗。等間隔過了會換。失敗看 `last-failed` |
 | 更新程序的紀錄 | systemd 的 journal，單元是 `factory-console-update` |
 
 換的時候守一條：**生產的密鑰由生產部署那一邊注入，工人讀不到。**

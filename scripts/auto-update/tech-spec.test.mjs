@@ -24,6 +24,23 @@ describe("技術規格「部署」", () => {
     expect(deploy).toContain("auto-update");
   });
 
+  it("寫出換版間隔與兩個狀態檔", () => {
+    expect(deploy).toContain("換版間隔");
+    expect(deploy).toContain("5 分鐘");
+    expect(deploy).toContain("觸發檔");
+    expect(deploy).toContain("state/queued");
+    expect(deploy).toContain("排隊中");
+    expect(deploy).toContain("state/last-swapped");
+  });
+
+  it("「確認上線」說明 queued 存在是排隊中，不是失敗", () => {
+    const start = deploy.indexOf("### 確認上線");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const sec = deploy.slice(start);
+    expect(sec).toContain("queued");
+    expect(sec).toContain("排隊中，不是失敗");
+  });
+
   it("保留生產密鑰的那一句", () => {
     expect(deploy).toContain("生產的密鑰由生產部署那一邊注入，工人讀不到");
   });
