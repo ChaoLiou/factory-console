@@ -875,26 +875,170 @@
   gap: 16px;
   align-items: stretch;
 }
-.stat-cell {
+
+/* 狀態五張卡（status-cards-kpi 6.4）。顏色只走 Mantine 色階變數，深色有對應值。 */
+.map-stats {
+  container-type: inline-size;
+}
+.status-card {
+  --card-wait: var(--mantine-color-orange-6);
+  --card-red: var(--mantine-color-red-6);
+  --card-link: var(--mantine-color-blue-6);
+  position: relative;
   min-width: 0;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  overflow: hidden;
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+}
+:root[data-mantine-color-scheme="dark"] .status-card {
+  --card-wait: var(--mantine-color-orange-4);
+  --card-red: var(--mantine-color-red-4);
+  --card-link: var(--mantine-color-blue-3);
+}
+.status-card.is-waiting {
+  border-bottom: 4px solid var(--card-wait);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--card-wait) 30%, transparent);
+}
+.status-card.is-major {
+  border-bottom: 4px solid var(--card-red);
+}
+.status-card.is-anomaly {
+  border: 2px dashed var(--card-red);
+}
+.status-card.is-zero {
+  opacity: 0.7;
+}
+.status-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.status-head {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--map-idle-border);
-  border-radius: 8px;
-  font-size: 16px;
+  min-width: 0;
 }
-.stat-num {
-  font-size: inherit;
+.status-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--mantine-color-dimmed);
+  background: var(--mantine-color-default-hover);
+}
+.status-card.is-waiting .status-icon {
+  color: var(--card-wait);
+}
+.status-card.is-major .status-icon,
+.status-card.is-anomaly .status-icon {
+  color: var(--card-red);
+}
+.status-divider {
+  border: 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+  margin: 0;
+}
+/* 等寬數字：變動的數字不跳。 */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* 下段固定一行高，換筆時新的一筆從下往上滑進來，不撐高整張卡。 */
+.status-lower {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 0;
+  overflow: hidden;
+}
+.status-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.status-item:focus-visible,
+.status-pos:focus-visible {
+  outline: 2px solid var(--card-link);
+  outline-offset: 1px;
+}
+.status-item.is-enter {
+  animation: status-slide-up 0.35s ease-out;
+}
+@keyframes status-slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.status-pill {
+  flex: none;
+  padding: 1px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--mantine-color-default-hover);
+}
+.status-pill.is-alert {
   font-weight: 700;
+  color: var(--card-red);
 }
-.stat-cell.is-main {
-  padding: 10px 18px;
-  border: 2px solid var(--map-waiting-border);
-  background: var(--map-waiting-bg);
-  font-size: 20px;
+.status-no {
+  flex: none;
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+}
+.status-title {
+  flex: 1;
+  min-width: 0;
+}
+.status-pos {
+  flex: none;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+  background: none;
+  border: 0;
+}
+button.status-pos {
+  cursor: pointer;
+  text-decoration: underline;
+  color: var(--card-link);
+}
+/* 容器窄到放不下兩張卡：一欄五張，每張壓矮，標題仍一行，沒有橫向捲動。 */
+@container (max-width: 319px) {
+  .map-stats-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .status-card {
+    gap: 6px;
+    padding: 8px 12px 6px;
+  }
 }
 .standing-grid {
   display: grid;
@@ -1429,55 +1573,6 @@
 .task-link:has(.sev.unrated) {
   border-style: dashed;
 }
-.stat-cell.is-major {
-  border: 3px solid var(--sev-s3);
-  color: var(--sev-s3);
-}
-.stat-title {
-  display: inline-flex;
-  flex-direction: column;
-  min-width: 4em;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.stat-cell .age-badge {
-  max-width: 100%;
-}
-.stat-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.stat-subline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  min-width: 0;
-  flex-basis: 100%;
-}
-.stat-sub {
-  font-size: 13px;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.stat-sub.is-link {
-  color: #1971c2;
-  text-decoration: underline;
-}
-.stat-sub.is-plain {
-  color: #868e96;
-}
-/* 警示：紅字加粗；開頭的「⚠」讓它不只靠顏色分辨。 */
-.stat-sub.is-link.is-alert {
-  color: var(--sev-anomaly, #c92a2a);
-  font-weight: 700;
-}
-/* 副標沒有字：標題在格內垂直置中。格高由格線拉成一樣。 */
-.stat-cell.is-nosub {
-  align-content: center;
-}
 .station-list-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -1486,9 +1581,6 @@
 .station-list .task-link {
   min-height: 44px;
   font-size: 14px;
-}
-.stat-cell.is-anomaly {
-  border: 3px dashed var(--sev-anomaly, #c92a2a);
 }
 .waiting-foot {
   display: flex;
@@ -1974,6 +2066,15 @@ svg.tabler-icon {
   .map-card.flash {
     animation: none;
     box-shadow: 0 0 0 3px var(--flash-ring);
+  }
+}
+/* 狀態卡：減少動態時下段不滑，與 JS 那邊不輪播是同一個來源的兩個保險。 */
+@media (prefers-reduced-motion: reduce) {
+  .status-item.is-enter {
+    animation: none;
+  }
+  .status-item {
+    transition: none;
   }
 }
 /* 提示氣泡：浮在那一列下面，不推開下面的列。Mantine Card 預設 overflow: hidden，要放開才不會被切。 */

@@ -168,13 +168,13 @@ describe("Home 的「可能少算」標記", () => {
     const host = await show(<Home tasks={tasks} gaps={[specs]} />);
     expect(mark(host)?.textContent).toBe("可能少算");
     expect(host.querySelector("#waiting .map-stats-row")!.textContent!.replace("可能少算", "")).toBe(plainRow);
-    expect(host.querySelectorAll("#waiting .map-stats-row > span")).toHaveLength(5);
+    expect(host.querySelectorAll("#waiting .map-stats-row > [data-cell]")).toHaveLength(5);
     expect(plainMap).toBe(host.querySelector(".pipeline-map, [data-box]") !== null);
   });
 
   it("標記在「等廠主」那一格裡，不在其他兩格", async () => {
     const host = await show(<Home tasks={tasks} gaps={[specs, traces]} />);
-    const cells = [...host.querySelectorAll("#waiting .map-stats-row > span")];
+    const cells = [...host.querySelectorAll("#waiting .map-stats-row > [data-cell]")];
     expect(cells[0]!.querySelector(".count-warn")).not.toBeNull();
     expect(cells[1]!.querySelector(".count-warn")).toBeNull();
     expect(cells[2]!.querySelector(".count-warn")).toBeNull();

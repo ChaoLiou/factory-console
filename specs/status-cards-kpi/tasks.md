@@ -22,18 +22,21 @@
   - _Boundary: 卡資料計算_
   - _偏離原計畫：design 6.1 寫 `computeCards(tasks, now, runs)`，待派工 count 寫「開著且 `place.state === "queued"`」，但同一段說「與現在五格完全相同」，而 `computeCells` 的待派工只算 `classifyQueued` 的 free。照字面寫會讓 count 比現在多（把在等的也算進去）。改成 `computeCards` 多一個選用的 `relations` 參數（預設與 `computeCells` 相同），待派工用同一份 `classifyQueued`。第 3 塊 `StatusRow` 要把它現在傳給 `computeCells` 的 relations 一起傳進來。_
 
-- [ ] 3. 卡畫面與輪播
-- [ ] 3.1 `useCarousel`
+- [x] 3. 卡畫面與輪播
+- [x] 3.1 `useCarousel`
   - 新增 `src/web/standing/useCarousel.ts`，依 design 6.2
   - 可觀察完成狀態：假計時器測試顯示：兩筆以上時每 4000 毫秒前進一格、到尾回第一格；一筆或零筆不計時；`pause()` 後不前進、`resume()` 後從目前這一筆重新計 4000 毫秒；減少動態效果為真時不計時、索引為 0、`next()` 仍前進；項目陣列換成新陣列但編號相同時索引不變、計時不重來；目前那一筆的編號不在新陣列時索引夾回範圍；卸載後沒有殘留計時器
   - _Requirements: 5.1, 5.2, 5.3, 5.5, 6.1, 6.2, 6.3, 6.4, 6.5_
   - _Boundary: 卡畫面與輪播_
-- [ ] 3.2 `StatusCard`、`StatusRow` 與樣式
+  - _偏離原計畫：design 6.2 寫 `useCarousel(length, reduced)`，但「項目陣列換成新陣列但編號相同時索引不變」要靠編號比對，只給項目數做不到。改成 `useCarousel(numbers, reduced)`，傳每一筆的編號陣列；回傳照 design 加了 `index`、`pause`、`resume`、`next`。_
+- [x] 3.2 `StatusCard`、`StatusRow` 與樣式
   - 新增 `StatusCard.tsx`；`StatusRow.tsx` 改畫五張卡；`styles.css` 換掉 `stat-*` 那一組，含深色、窄螢幕、`prefers-reduced-motion`；刪 `computeCells`、舊的 `span`、副標型別與它們的測試；改 `standing.test.tsx`、`Home.test.tsx`
   - 可觀察完成狀態：`standing.test.tsx` 顯示：五張卡同樣的結構、依序是待決定、重大、進行中、待派工、異常；上段有標籤、數字、「筆」、圖示，圖示在讀屏上有名稱；下段一行：膠囊、號碼、標題、`k/N`，一筆時沒有 `k/N`；標題一行截斷，外面包 Tooltip，內容是完整標題；標題為 `null` 時只有膠囊與號碼、不包 Tooltip，畫面文字沒有 `undefined`；0 筆的卡有變淡的 class 且下段寫「沒有」；進行中 `failed` 為 `true` 時下段寫「讀取失敗」且大數字照舊顯示原本讀得到的筆數；`count` 大於 0 而 `items` 為空且不是失敗時下段寫「沒有可顯示的時間」；待決定下段是 `<a>`、`href` 指向決定頁，其他四張指向任務頁；上段與卡的空白處沒有 `<a>`；下段容器有「第 k 筆，共 N 筆」的 `aria-label` 且整個畫面沒有 `aria-live`；`matchMedia` 設成減少動態效果時不輪播、`k/N` 是 `<button>`、點一下換下一筆；換筆時 `fetch` 的呼叫次數不變；點下段與點 `k/N` 前後沒有非 GET 請求；「可能少算」只在待決定卡、問號只在異常卡且仍開「狀態」說明；原始碼與畫面找不到「副標」與重大、異常卡的舊彙總字（「筆待決定」「多狀態 <n> 筆」）；`styles.css` 的卡的樣式沒有寫死色碼
   - 驗證站證據：預覽首頁錄到一般（五張都有多筆輪播）、停在卡上不動、很長的標題被截成一行、減少動態效果、深色、窄螢幕六種畫面；全部 0 筆那一種由測試看（seed 不含它，驗證站不錄）
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 5.4, 5.5, 6.5, 6.6, 6.7, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.2, 8.3, 9.1, 9.2, 9.3, 9.4, 11.1_
   - _Boundary: 卡畫面與輪播_
+  - _偏離原計畫：design 6.2 的「空」表把 `count` 為 0 排在 `failed` 之前讀，兩者同時成立（讀不到時間、任務也是 0 筆）時沒有寫。照 design-system「讀取失敗不畫成空狀態」，`failed` 先判：寫「讀取失敗」，卡仍照 0 筆變淡。_
+  - _偏離原計畫：design 6.4 寫外框顏色走主題色階；新增的 `.status-card` 內用 `--card-wait`、`--card-red`、`--card-link` 三個變數指向 Mantine 色階（淺色 `orange-6`／`red-6`／`blue-6`，深色 `orange-4`／`red-4`／`blue-3`），不用既有的 `--map-waiting-border`、`--sev-*`（它們是色碼）。`mapLayoutStyles.test.ts` 與其他引用舊 `stat-*` 的測試（`LoadGapBanner.test.tsx`、`severity.test.tsx`、`useStationRuns.test.tsx`）一併改成新結構。_
 
 - [ ] 4. 說明
 - [ ] 4.1 `CONTEXT.md`

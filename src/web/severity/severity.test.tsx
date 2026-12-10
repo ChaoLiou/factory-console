@@ -163,10 +163,12 @@ describe("現況列", () => {
       task(2, "normal", { since: "2026-01-08T12:00:00Z" }),
     ];
     const host = await mount(row(tasks));
-    expect(host.querySelector('[data-cell="waiting"] .stat-subline')?.textContent).toContain("2 天");
+    // 下段第一筆是等最久的那一筆（編號 2，等了 2 天），不因等級而變。
+    expect(host.querySelector('[data-cell="waiting"] .status-lower')?.textContent).toContain("2天");
+    expect(host.querySelector('[data-cell="waiting"] .status-no')?.textContent).toBe("#2");
   });
 
-  it("重大格：筆數與其中等廠主的筆數，不含 null 與已關掉的", async () => {
+  it("重大卡：筆數與下段每一筆，待決定的在前，不含 null 與已關掉的", async () => {
     const tasks = [
       task(1, "major", { since: NOW }),
       task(2, "major", { state: "running" }),
@@ -175,16 +177,19 @@ describe("現況列", () => {
       task(5, "normal"),
       task(6, null, { severity: deriveSeverity(["fac-sev-major", "fac-sev-normal"]) }),
     ];
-    const text = cell(await mount(row(tasks))).textContent ?? "";
-    expect(text).toContain("重大");
-    expect(text).toContain("2 筆");
-    expect(text).toContain("1 筆待決定");
+    const card = cell(await mount(row(tasks)));
+    expect(card.textContent).toContain("重大");
+    expect(card.querySelector("[data-count]")?.textContent).toBe("2");
+    expect(card.querySelector(".status-no")?.textContent).toBe("#1");
+    expect(card.querySelector(".status-pill")?.textContent).toBe("決定");
+    expect(card.querySelector(".status-pos")?.textContent).toBe("1/2");
   });
 
-  it("沒有重大與 tasks 為空：寫 0 筆，格子還在", async () => {
+  it("沒有重大與 tasks 為空：數字是 0、下段寫「沒有」，卡還在", async () => {
     for (const tasks of [[task(1, "normal")], []]) {
       const host = await mount(row(tasks));
-      expect(cell(host).textContent).toContain("0 筆");
+      expect(cell(host).querySelector("[data-count]")?.textContent).toBe("0");
+      expect(cell(host).querySelector(".status-lower")?.textContent).toBe("沒有");
       document.body.innerHTML = "";
     }
   });
