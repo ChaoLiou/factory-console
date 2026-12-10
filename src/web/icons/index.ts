@@ -40,6 +40,7 @@ import {
   IconPlus,
   IconRefresh,
   IconSearch,
+  IconSettings,
   IconSignRight,
   IconSun,
   IconUpload,
@@ -83,6 +84,8 @@ export const TabSpecs = IconFileText;
 export const TabMore = IconDots;
 
 export const SkippedBell = IconBell;
+
+export const Settings = IconSettings;
 
 // 頂端的動作按鈕與選單兩項。
 export const Action = IconBolt;

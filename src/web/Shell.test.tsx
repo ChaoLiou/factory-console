@@ -150,14 +150,14 @@ describe("右上的通知提示（gate-notify）", () => {
 });
 
 describe("版面與頂端一條（R1.1、R1.2、R1.6）", () => {
-  it("沒有側欄；頂端一條在內容區上面，有標題、主導覽、色彩切換", async () => {
+  it("沒有側欄；頂端一條在內容區上面，有標題、主導覽、設定", async () => {
     await render(info);
     expect(document.querySelector("aside")).toBeNull();
     const bar = document.querySelector("header.top-bar")!;
     expect(bar.textContent).toContain("Console");
     expect(bar.textContent).not.toContain("工廠控制台");
     expect(bar.querySelector('nav[aria-label="主導覽"]')).not.toBeNull();
-    expect(bar.querySelector('button[aria-label="色彩"]')).not.toBeNull();
+    expect(bar.querySelector('button[aria-label="設定"]')).not.toBeNull();
     expect(bar.querySelector("select")).toBeNull();
     const main = document.querySelector("main")!;
     expect(bar.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

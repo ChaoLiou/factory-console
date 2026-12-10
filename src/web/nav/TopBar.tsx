@@ -10,7 +10,7 @@ import { ActionMenu } from "./ActionMenu.tsx";
 import { MainNav } from "./NavBar.tsx";
 import { navModel } from "./navModel.ts";
 import { RepoChip } from "./RepoChip.tsx";
-import { ThemeMenu } from "./ThemeMenu.tsx";
+import { SettingsMenu } from "./SettingsMenu.tsx";
 
 export interface PollView {
   lastOk: string | null;
@@ -63,11 +63,11 @@ export function TopBar({
           <span data-top="action">
             <ActionMenu dispatch={dispatch} />
           </span>
-          <span data-top="color">
-            <ThemeMenu />
-          </span>
           <span data-top="bell">
             <Bell skipped={skipped} badge />
+          </span>
+          <span data-top="settings">
+            <SettingsMenu />
           </span>
         </div>
       </header>
