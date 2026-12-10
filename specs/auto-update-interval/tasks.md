@@ -1,7 +1,7 @@
 # 實作任務 — auto-update-interval
 
-- [ ] 1. 更新判斷
-- [ ] 1.1 `decide` 加間隔規則
+- [x] 1. 更新判斷
+- [x] 1.1 `decide` 加間隔規則
   - `decide.mjs`：新增選填輸入 `sinceLastSwapMs`，新增輸出 `action: "wait"`、`reason: "min-interval"`。規則插在 `docs-only` 之後、`code-changed` 之前。間隔常數 5 分鐘寫在 `decide.mjs`，不讀環境變數
   - `decide.test.mjs`：加表格測試
   - 可觀察完成狀態：測試涵蓋並通過：4 分 59 秒是 `wait`、剛好 5 分鐘是 `update`、`null` 與沒給是 `update`；間隔內 `docs-only` 是 `record`；間隔內 `up-to-date`、`already-failed`、`already-seen` 仍是 `skip`；沒給 `sinceLastSwapMs` 時，原有的測試一條都不用改就過
