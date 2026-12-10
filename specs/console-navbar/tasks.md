@@ -1,7 +1,7 @@
 # 實作任務 — console-navbar
 
-- [ ] 1. 頂端外框
-- [ ] 1.1 重排 `TopBar`，換成 Console 字樣與膠囊導覽
+- [x] 1. 頂端外框
+- [x] 1.1 重排 `TopBar`，換成 Console 字樣與膠囊導覽
   - `TopBar` 左到右：Console 字樣、`MainNav`；右邊一組先放現在的 repo 元件、跑派工、新任務、亮暗下拉、鈴鐺，行為與 `Panel` 都不動
   - `MainNav` 現在這一頁畫成白色（暗色為卡片色）膠囊，「待決定」筆數標畫成黑底圓角；項目、文字、連結不動
   - 窄了換行，不橫向捲動，不隱藏項目；亮暗兩套樣式都寫
@@ -9,14 +9,14 @@
   - 驗證站證據：桌面 1440 寬亮色與暗色頂端各一張截圖、窄視窗一張
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 2.1, 10.1, 10.2_
   - _Boundary: 頂端外框_
-- [ ] 1.2 提供 Console 字樣的字體
+- [x] 1.2 提供 Console 字樣的字體
   - `package.json` 與 `package-lock.json` 一起加 `@fontsource/space-grotesk`，`src/web/main.tsx` 只匯入 `latin-600.css`
   - 「Console」字樣的 font-family 寫成 `Space Grotesk`，退路 `ui-monospace, monospace`
   - 裝不了套件就停下來回報，不用系統字體頂替，不手寫字體檔
   - 可觀察完成狀態：`npm run build` 後 `dist/web` 裡有隨附的字體檔、built CSS 裡沒有 `http` 開頭的字體網址；樣式規則寫了退路字體；`npm run check:lockfile` 與 `npm run check:secrets` 通過
   - _Requirements: 2.2, 2.3, 2.4_
   - _Boundary: 頂端外框_
-- [ ] 1.3 三顆右邊圓形按鈕共用的樣式
+- [x] 1.3 三顆右邊圓形按鈕共用的樣式
   - 樣式表有一個共用的圓形按鈕 class（鈴鐺、設定、縮寫同大），第 1 塊先套在鈴鐺上
   - 可觀察完成狀態：樣式表只有一組寬高定義給三顆圓鈕共用；鈴鐺的測試仍通過
   - _Requirements: 1.6_

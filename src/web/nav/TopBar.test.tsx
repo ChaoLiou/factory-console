@@ -129,7 +129,8 @@ describe("2.1 頂端一條", () => {
     expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "dispatch", "new-task", "color", "bell"]);
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
     expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
-    expect(part(host, "title").textContent).toContain("工廠控制台");
+    expect(part(host, "title").textContent).toBe("Console");
+    expect(bar(host).textContent).not.toContain("工廠控制台");
     expect(part(host, "repo").textContent).toBe("o/r");
     expect(btn(host, "派工")).toHaveLength(1);
     expect(btn(host, "新任務")).toHaveLength(1);
@@ -272,9 +273,14 @@ describe("2.1 頂端一條", () => {
     expect(rule(".nav-count")).toMatch(/border-radius/);
     expect(rule(".nav-count")).toMatch(/--nav-pill/);
     expect(rule(".main-nav-item.current")).toMatch(/font-weight:\s*700/);
-    expect(rule(".main-nav-item.current")).toMatch(/border-bottom-color/);
-    expect(rule('.top-bar [data-top="dispatch"]')).toContain("margin-left: auto");
+    expect(rule(".main-nav-item.current")).toMatch(/--nav-cur-bg/);
+    expect(rule(".top-bar .top-right")).toContain("margin-left: auto");
+    expect(rule(".top-bar .top-right")).toContain("flex-wrap: wrap");
     expect(rule('.top-bar [data-top="color"]')).not.toContain("margin-left");
+    expect(css).toMatch(/:root\[data-mantine-color-scheme="dark"\]\s*\{[^}]*--nav-cur-bg/);
+    expect(rule(".top-bar .wordmark")).toMatch(/"Space Grotesk",\s*ui-monospace,\s*monospace/);
+    expect(rule(".top-bar .round-btn")).toMatch(/width:\s*36px/);
+    expect(rule(".bell-button")).not.toMatch(/width:/);
     expect(css).toMatch(/--nav-pill:/);
     expect(css).toMatch(/--nav-cur-fg:/);
   });

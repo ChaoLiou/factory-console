@@ -154,7 +154,8 @@ describe("版面與頂端一條（R1.1、R1.2、R1.6）", () => {
     await render(info);
     expect(document.querySelector("aside")).toBeNull();
     const bar = document.querySelector("header.top-bar")!;
-    expect(bar.textContent).toContain("工廠控制台");
+    expect(bar.textContent).toContain("Console");
+    expect(bar.textContent).not.toContain("工廠控制台");
     expect(bar.querySelector('nav[aria-label="主導覽"]')).not.toBeNull();
     expect(bar.querySelector('button[aria-label="色彩"]')).not.toBeNull();
     expect(bar.querySelector("select")).toBeNull();
