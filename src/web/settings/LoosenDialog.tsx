@@ -1,3 +1,4 @@
+import { Button, List } from "@mantine/core";
 import { useEffect, type ReactNode } from "react";
 import { costOf } from "./costs.ts";
 
@@ -29,19 +30,19 @@ export function LoosenDialog(props: {
     <div className="loosen-backdrop">
       <div className="loosen-dialog" role="alertdialog" aria-modal="true" aria-label="放掉關卡之前先看">
         <p className="loosen-title">你要放掉這幾格：</p>
-        <ul className="loosen-list">
+        <List className="loosen-list">
           {props.released.map((g) => (
-            <li key={g.id} data-gate={g.id}>
+            <List.Item key={g.id} data-gate={g.id}>
               <strong>{g.name}</strong>：{costOf(g.id)}
-            </li>
+            </List.Item>
           ))}
-        </ul>
+        </List>
         {props.alwaysStop.length > 0 ? (
           <p className="loosen-always">照樣停的：{props.alwaysStop.join("、")}</p>
         ) : null}
         <div className="loosen-actions">
-          <button type="button" onClick={props.onCancel}>取消</button>
-          <button type="button" onClick={props.onConfirm}>我了解</button>
+          <Button variant="default" onClick={props.onCancel}>取消</Button>
+          <Button onClick={props.onConfirm}>我了解</Button>
         </div>
       </div>
     </div>

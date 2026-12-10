@@ -2,9 +2,20 @@
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { Providers } from "../Providers.tsx";
 import { LoosenDialog } from "./LoosenDialog.tsx";
 
 beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 afterEach(() => {
@@ -21,7 +32,9 @@ async function render(released: { id: string; name: string }[], always = ["å¾…è£
   document.body.append(host);
   await act(async () => {
     createTestRoot(host).render(
-      <LoosenDialog released={released} alwaysStop={always} onConfirm={onConfirm} onCancel={onCancel} />,
+      <Providers>
+        <LoosenDialog released={released} alwaysStop={always} onConfirm={onConfirm} onCancel={onCancel} />
+      </Providers>,
     );
   });
   return { onConfirm, onCancel };

@@ -3,9 +3,20 @@ import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { EventResult, GateSettings } from "../../shared/model.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { Providers } from "../Providers.tsx";
 import { SettingsContent } from "./SettingsContent.tsx";
 
 beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 afterEach(() => {
@@ -40,7 +51,11 @@ async function render(s: GateSettings, save: (b: unknown) => Promise<EventResult
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
-    createTestRoot(host).render(<SettingsContent load={load} save={save} />);
+    createTestRoot(host).render(
+      <Providers>
+        <SettingsContent load={load} save={save} />
+      </Providers>,
+    );
   });
 }
 const q = (sel: string): HTMLElement => document.querySelector<HTMLElement>(sel)!;

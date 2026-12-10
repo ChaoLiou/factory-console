@@ -1,3 +1,4 @@
+import { Button, List, TextInput } from "@mantine/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { EventResult, GateCell, GateSettings } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
@@ -112,29 +113,28 @@ export function SettingsContent(props: {
         </p>
       ) : null}
 
-      <label className="settings-parallel">
-        最大工人數量
-        <input
-          type="text"
-          inputMode="numeric"
-          aria-label="最大工人數量"
-          aria-invalid={parallelReasonShown !== null}
-          value={parallelText}
-          placeholder={settings.parallel === null ? "沒有設定" : undefined}
-          onChange={(e) => {
-            setParallelText(e.target.value);
-            setDone(false);
-          }}
-        />
-      </label>
+      <TextInput
+        className="settings-parallel"
+        label="最大工人數量"
+        type="text"
+        inputMode="numeric"
+        aria-label="最大工人數量"
+        aria-invalid={parallelReasonShown !== null}
+        value={parallelText}
+        placeholder={settings.parallel === null ? "沒有設定" : undefined}
+        onChange={(e) => {
+          setParallelText(e.currentTarget.value);
+          setDone(false);
+        }}
+      />
       {settings.parallel === null ? <p className="settings-hint">沒有設定</p> : null}
       {parallelReasonShown !== null ? <p className="settings-error" role="alert">{parallelReasonShown}</p> : null}
 
       <div className="settings-presets" role="group" aria-label="套餐">
         {settings.presets.map((p) => (
-          <button
+          <Button
             key={p.id}
-            type="button"
+            variant="default"
             aria-pressed={currentPreset === p.id}
             onClick={() => {
               setCells({ ...p.gates });
@@ -142,25 +142,25 @@ export function SettingsContent(props: {
             }}
           >
             {p.name}
-          </button>
+          </Button>
         ))}
-        <button type="button" aria-pressed={currentPreset === "custom"} disabled>
+        <Button variant="default" aria-pressed={currentPreset === "custom"} disabled>
           自訂
-        </button>
+        </Button>
       </div>
 
-      <ul className="settings-gates">
+      <List className="settings-gates" listStyleType="none">
         {gates.map((g) => (
-          <li key={g.id} data-gate={g.id}>
+          <List.Item key={g.id} data-gate={g.id}>
             <span>{g.name}</span>
             {cells[g.id] === "unreadable" ? (
               <span className="settings-unreadable">讀不懂</span>
             ) : (
               <span role="radiogroup" aria-label={g.name}>
                 {(["stop", "auto"] as const).map((v) => (
-                  <button
+                  <Button
                     key={v}
-                    type="button"
+                    variant="default"
                     role="radio"
                     aria-checked={cells[g.id] === v}
                     onClick={() => {
@@ -169,20 +169,20 @@ export function SettingsContent(props: {
                     }}
                   >
                     {v === "stop" ? "停" : "自動"}
-                  </button>
+                  </Button>
                 ))}
               </span>
             )}
-          </li>
+          </List.Item>
         ))}
-      </ul>
+      </List>
 
       <p className="settings-always">
         不論怎麼設，照樣停：{settings.always_stop.join("、")}
       </p>
 
       <div className="settings-save">
-        <button type="button" disabled={!canSave} onClick={onSave}>儲存</button>
+        <Button disabled={!canSave} onClick={onSave}>儲存</Button>
         <span className="settings-effect">{NOT_EFFECTIVE_NOW}</span>
         {pending ? <span role="status">送出中</span> : null}
       </div>
