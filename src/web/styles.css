@@ -1088,8 +1088,6 @@ button.status-pos {
 .waiting-col {
   min-width: 0;
   position: relative;
-  border: 2px solid var(--map-waiting-border);
-  border-radius: 8px;
 }
 .waiting-scroll {
   position: absolute;
@@ -1102,7 +1100,7 @@ button.status-pos {
 }
 .waiting-card {
   padding: 8px 10px;
-  border: 1px solid var(--map-waiting-border);
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: 8px;
   background: var(--mantine-color-body);
   overflow-wrap: anywhere;
