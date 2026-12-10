@@ -230,6 +230,7 @@ export function createCachedSource(
     },
   };
   // 沒有 Light 的來源，不要多露出一個 undefined 的方法。
+  if (inner.rateLimit) source.rateLimit = () => inner.rateLimit!();
   if (!source.listPullsLight) delete source.listPullsLight;
   if (!source.listSpecFilesLight) delete source.listSpecFilesLight;
   return source;

@@ -1,6 +1,7 @@
 // design 第 7 節的十二個模型。server 與前端共用。
 // 控制台不存資料，這些是 server 每一次請求重算的形狀。
 
+import type { RateInfo } from "./rate.ts";
 import type { SeverityView } from "./severity.ts";
 
 export const STATIONS =["入口", "分辨", "規格", "實作", "審查", "驗證", "上線", "監控"] as const;
@@ -303,6 +304,8 @@ export interface PollResponse {
   tasks: Task[];
   // 這一次沒讀到的兩類。空的就是都讀到。
   gaps: { key: "specs" | "traces"; reason: string }[];
+  // GitHub 最後一次回應給的額度。沒有就不帶這個欄位（seed 模式）。
+  rate?: RateInfo;
 }
 
 export type EventResult = { ok: true; url?: string; note?: string } | { ok: false; status?: number; error: string };

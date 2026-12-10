@@ -19,6 +19,73 @@ function fake(handlers: Record<string, Handler>) {
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 
+describe("github 來源：額度", () => {
+  const ISSUES = "GET /repos/{owner}/{repo}/issues";
+  function withHeaders(headers: () => Record<string, string> | undefined, fail?: { status: number }) {
+    const octokit: OctokitLike = {
+      request: async () => {
+        if (fail) {
+          throw Object.assign(new Error("限速"), { status: fail.status, response: { headers: headers() } });
+        }
+        const h = headers();
+        return { data: [], ...(h ? { headers: h } : {}) };
+      },
+    };
+    return createGithubSource({ octokit, owner: "o", repo: "r" });
+  }
+
+  it("標頭解析成 RateInfo，reset 由 epoch 秒轉 ISO", async () => {
+    const src = withHeaders(() => ({ "x-ratelimit-remaining": "4321", "x-ratelimit-reset": "1767225600" }));
+    expect(src.rateLimit?.()).toBeUndefined();
+    await src.listTasks();
+    expect(src.rateLimit?.()).toEqual({ remaining: 4321, reset: "2026-01-01T00:00:00.000Z" });
+  });
+
+  it("缺任一個標頭不更新", async () => {
+    let h: Record<string, string> | undefined = { "x-ratelimit-remaining": "10", "x-ratelimit-reset": "1767225600" };
+    const partial = (o: Record<string, string>): Record<string, string> => o;
+    const src = withHeaders(() => h);
+    await src.listTasks();
+    for (const bad of [
+      partial({ "x-ratelimit-remaining": "9" }),
+      partial({ "x-ratelimit-reset": "1767225700" }),
+      undefined,
+    ]) {
+      h = bad;
+      await src.listTasks();
+      expect(src.rateLimit?.()).toEqual({ remaining: 10, reset: "2026-01-01T00:00:00.000Z" });
+    }
+  });
+
+  it("壞值不更新", async () => {
+    let h: Record<string, string> = { "x-ratelimit-remaining": "10", "x-ratelimit-reset": "1767225600" };
+    const src = withHeaders(() => h);
+    await src.listTasks();
+    for (const bad of [
+      { "x-ratelimit-remaining": "abc", "x-ratelimit-reset": "1767225700" },
+      { "x-ratelimit-remaining": "9", "x-ratelimit-reset": "soon" },
+      { "x-ratelimit-remaining": "", "x-ratelimit-reset": "1767225700" },
+    ]) {
+      h = bad;
+      await src.listTasks();
+      expect(src.rateLimit?.()).toEqual({ remaining: 10, reset: "2026-01-01T00:00:00.000Z" });
+    }
+  });
+
+  it("沒給 headers 的假 OctokitLike 照常通過，沒有額度", async () => {
+    const { octokit } = fake({ ...BASE, [ISSUES]: () => [] });
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    expect(await src.listTasks()).toEqual([]);
+    expect(src.rateLimit?.()).toBeUndefined();
+  });
+
+  it("403 的錯誤帶額度：也記下來，錯誤照丟", async () => {
+    const src = withHeaders(() => ({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1767225600" }), { status: 403 });
+    await expect(src.listTasks()).rejects.toThrow("限速");
+    expect(src.rateLimit?.()).toEqual({ remaining: 0, reset: "2026-01-01T00:00:00.000Z" });
+  });
+});
+
 const BASE: Record<string, Handler> = {
   "GET /repos/{owner}/{repo}": () => ({ default_branch: "main" }),
   "GET /repos/{owner}/{repo}/branches": () => [],

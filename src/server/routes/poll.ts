@@ -43,10 +43,15 @@ export function registerPollRoutes(
           ? closeSpecGates(applyChange(reader, sim.change), gatesToClose(sim.change))
           : reader;
       const read = await lightRead(source, line, now, opts.source === "seed" ? undefined : memo);
-      const body: PollResponse = { now, ...read };
+      // 額度在讀完之後才問：這一次讀的標頭才算數。沒有就不放這個欄位。
+      const rate = reader.rateLimit?.();
+      const body: PollResponse = { now, ...read, ...(rate ? { rate } : {}) };
       c.header("Cache-Control", "no-store");
       return c.json(body);
     } catch (e) {
+      // 額度用完才帶重置時間。只複製這一個值，不轉任何 GitHub 的標頭。
+      const rate = reader.rateLimit?.();
+      if (rate && rate.remaining <= 0) c.header("X-GitHub-Reset", rate.reset);
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
   });

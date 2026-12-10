@@ -1,4 +1,5 @@
 // 讀取來源的介面。github.ts 與 seed.ts 各實作一份，回一樣的形狀。
+import type { RateInfo } from "../../shared/rate.ts";
 
 export interface IssueRef {
   number: number;
@@ -129,4 +130,6 @@ export interface ReadSource {
   // PR head commit 上 .factory/evidence/pr-<編號>/ 底下的檔案
   listEvidence(number: number): Promise<EvidenceFile[]>;
   readEvidence(number: number, path: string): Promise<EvidenceBlob | undefined>;
+  // GitHub 最後一次回應（含失敗）給的額度。還沒有、或標頭缺或壞就是 undefined。seed 沒有。
+  rateLimit?(): RateInfo | undefined;
 }

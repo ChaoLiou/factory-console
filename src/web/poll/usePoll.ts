@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
+import type { RateInfo } from "../../shared/rate.ts";
 import { asPollStamp, type PollStamp } from "./stamps.ts";
 
 export type PollStatus = "fresh" | "reading" | "stale" | "off";
@@ -20,6 +21,17 @@ export interface PollView {
   intervalMs: number;
   // 這個 hook 的生命期內有過至少一次成功的重讀。
   polled: boolean;
+  // 最後一次成功回應帶的額度；失敗時是 X-GitHub-Reset 的重置時間（remaining 0）。沒有就是 null。
+  rate: RateInfo | null;
+}
+
+// 壞的額度丟掉，不丟整個回應。
+function parseRate(raw: unknown): RateInfo | null {
+  const r = raw as Partial<RateInfo> | null;
+  if (r === null || typeof r !== "object") return null;
+  if (typeof r.remaining !== "number" || !Number.isFinite(r.remaining)) return null;
+  if (typeof r.reset !== "string" || Number.isNaN(Date.parse(r.reset))) return null;
+  return { remaining: r.remaining, reset: r.reset };
 }
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -32,7 +44,9 @@ function parseBody(raw: unknown): PollResponse {
   if (b === null || typeof b !== "object" || typeof b.now !== "string" || !Array.isArray(b.tasks) || !gapsOk) {
     throw new Error("回應讀不懂");
   }
-  return b as PollResponse;
+  const { rate: rawRate, ...rest } = b as PollResponse;
+  const rate = parseRate(rawRate);
+  return { ...rest, ...(rate ? { rate } : {}) };
 }
 
 // 首頁每 30 秒重讀一次 /api/poll。只在首頁（active）而且已經 ready（info 不是 null）時跑。
@@ -51,6 +65,7 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
   const openedNow = info === null ? null : asPollStamp(info.now);
 
   const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: PollStamp } | null>(null);
+  const [rate, setRate] = useState<RateInfo | null>(null);
   const [stale, setStale] = useState<Stale | null>(null);
   const [reading, setReading] = useState(false);
   const lastOk = useRef<PollStamp | null>(null);
@@ -78,6 +93,11 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
           : "/api/poll";
         const res = await fetch(url, { signal: mine.signal });
         if (!res.ok) {
+          const reset = res.headers.get("X-GitHub-Reset");
+          if (reset !== null && !stopped) {
+            const limited = parseRate({ remaining: 0, reset });
+            if (limited) setRate(limited);
+          }
           const text = await res.text().catch(() => "");
           throw new Error(text === "" ? `HTTP ${res.status}` : text);
         }
@@ -91,6 +111,7 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
         const stamp = asPollStamp(body.now);
         lastOk.current = stamp;
         setData({ tasks: body.tasks, gaps: body.gaps, now: stamp });
+        setRate(body.rate ?? null);
         setStale(null);
       } catch (e) {
         if (stopped || mine.signal.aborted) return;
@@ -128,5 +149,6 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
     lastOk: data?.now ?? openedNow,
     intervalMs,
     polled: data !== null,
+    rate,
   };
 }
