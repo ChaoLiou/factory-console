@@ -107,6 +107,74 @@ describe("decide 順序", () => {
   });
 });
 
+const MIN = 5 * 60 * 1000;
+
+const intervalCases = [
+  {
+    name: "4 分 59 秒：wait，min-interval",
+    input: { ...base, sinceLastSwapMs: MIN - 1000 },
+    expected: { action: "wait", reason: "min-interval", installDeps: false },
+  },
+  {
+    name: "0 毫秒：wait",
+    input: { ...base, sinceLastSwapMs: 0 },
+    expected: { action: "wait", reason: "min-interval" },
+  },
+  {
+    name: "剛好 5 分鐘：update",
+    input: { ...base, sinceLastSwapMs: MIN },
+    expected: { action: "update", reason: "code-changed" },
+  },
+  {
+    name: "超過 5 分鐘：update",
+    input: { ...base, sinceLastSwapMs: MIN + 1 },
+    expected: { action: "update", reason: "code-changed" },
+  },
+  {
+    name: "null：update",
+    input: { ...base, sinceLastSwapMs: null },
+    expected: { action: "update", reason: "code-changed" },
+  },
+  {
+    name: "沒給：update",
+    input: { ...base },
+    expected: { action: "update", reason: "code-changed" },
+  },
+  {
+    name: "間隔內 docs-only：record",
+    input: { ...base, changed: ["docs/a.md"], sinceLastSwapMs: 1000 },
+    expected: { action: "record", reason: "docs-only" },
+  },
+  {
+    name: "間隔內 up-to-date：skip",
+    input: { ...base, main: "aaa", sinceLastSwapMs: 1000 },
+    expected: { action: "skip", reason: "up-to-date" },
+  },
+  {
+    name: "間隔內 already-failed：skip",
+    input: { ...base, lastFailed: "bbb", sinceLastSwapMs: 1000 },
+    expected: { action: "skip", reason: "already-failed" },
+  },
+  {
+    name: "間隔內 already-seen：skip",
+    input: { ...base, lastSeen: "bbb", sinceLastSwapMs: 1000 },
+    expected: { action: "skip", reason: "already-seen" },
+  },
+  {
+    name: "間隔內動了 lockfile：wait，installDeps 為假",
+    input: { ...base, changed: ["package-lock.json"], sinceLastSwapMs: 1000 },
+    expected: { action: "wait", reason: "min-interval", installDeps: false },
+  },
+];
+
+describe("decide 換版間隔", () => {
+  for (const c of intervalCases) {
+    it(c.name, () => {
+      expect(decide(c.input)).toMatchObject(c.expected);
+    });
+  }
+});
+
 describe("decide 不改輸入", () => {
   it("changed 不被改動", () => {
     const changed = ["b", "a"];

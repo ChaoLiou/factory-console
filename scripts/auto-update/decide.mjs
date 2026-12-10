@@ -7,7 +7,10 @@ function isDocPath(path) {
   return DOC_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
-export function decide({ main, running, lastSeen, lastFailed, changed }) {
+// 兩次換版之間最短的間隔。常數，不讀環境變數。
+const MIN_INTERVAL_MS = 5 * 60 * 1000;
+
+export function decide({ main, running, lastSeen, lastFailed, changed, sinceLastSwapMs }) {
   if (main === running) {
     return { action: "skip", installDeps: false, reason: "up-to-date" };
   }
@@ -19,6 +22,9 @@ export function decide({ main, running, lastSeen, lastFailed, changed }) {
   }
   if (changed.every(isDocPath)) {
     return { action: "record", installDeps: false, reason: "docs-only" };
+  }
+  if (typeof sinceLastSwapMs === "number" && sinceLastSwapMs < MIN_INTERVAL_MS) {
+    return { action: "wait", installDeps: false, reason: "min-interval" };
   }
   return {
     action: "update",
