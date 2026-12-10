@@ -9,8 +9,8 @@ import { dispatchStatePath, readDispatchState } from "../../server/local/dispatc
 import { readRuns } from "../../server/local/runs.ts";
 import { standingDirs } from "../../server/main.ts";
 import { createSeedSource } from "../../server/source/seed.ts";
-import { tasksInBox } from "../map/PipelineMap.tsx";
-import { computeCells } from "./cells.ts";
+import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
+import { computeCards, computeCells } from "./cells.ts";
 
 // 預覽要錄的情境，seed 都要有。筆數不寫死，只確認每一種都大於 0。
 const ROOT = resolve(import.meta.dirname, "..", "..", "..");
@@ -74,6 +74,21 @@ describe("seed 涵蓋第 2 塊要錄的情境", () => {
     const cell = computeCells(tasks, now, { ok: true, runs: [], typical: {} }).find((c) => c.key === "running")!;
     expect(cell.title).toBe(`進行中 ${running.length} 筆`);
     expect(cell.sub).toEqual([]);
+  });
+
+  it("每張卡 items 筆數與現有函式算出的預期相同，不寫死數字", async () => {
+    const { tasks, runs, now } = await seedData();
+    const cards = computeCards(tasks, now, runs);
+    const get = (k: string) => cards.find((c) => c.key === k)!;
+    const open = tasks.filter((t) => t.state === "open");
+    expect(get("waiting").items).toHaveLength(waitingTasks(tasks).length);
+    expect(get("major").items).toHaveLength(open.filter((t) => t.severity.level === "major").length);
+    expect(get("anomaly").items).toHaveLength(tasksInBox(tasks, "異常").length);
+    // 進行中與待派工：items 是 count 的子集（進行中只收有開始時間的）。
+    expect(get("running").count).toBe(open.filter((t) => t.place?.state === "running").length);
+    expect(get("running").items.length).toBeLessThanOrEqual(get("running").count);
+    expect(get("queued").items).toHaveLength(get("queued").count);
+    expect(get("running").failed).toBe(false);
   });
 
   it("異常任務的等級不同（至少兩種：含沒標等級的或不同等級）", async () => {

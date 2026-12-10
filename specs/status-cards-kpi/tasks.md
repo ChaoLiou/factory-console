@@ -12,14 +12,15 @@
   - _Boundary: 初始資料_
   - _偏離原計畫：不新增任務編號。新增待決定、排隊、異常的任務會讓 `routes.tasks.test.ts` 與 `seed-verify.test.mjs` 寫死的編號與筆數變紅，所以改在既有任務上補：#164 與 #122 加 `fac-sev-major`，#111 加兩個 PR（#208、#209）。另修 `seed-verify.test.mjs` 的 `STATUS` 正規式，讓 `fac-sev-*` 不被當成狀態標籤。_
 
-- [ ] 2. 卡資料計算
-- [ ] 2.1 `shortSpan` 與 `computeCards`
+- [x] 2. 卡資料計算
+- [x] 2.1 `shortSpan` 與 `computeCards`
   - 在 `src/web/standing/cells.ts` 新增 `shortSpan`、`Card`（含 `failed`）、`CardItem`、`computeCards`，依 design 6.1；舊的 `computeCells` 與 `span` 不動，`StatusRow` 還用舊的
   - 可觀察完成狀態：`cells.test.ts` 顯示：`shortSpan` 在 59 秒是 `0分`、60 秒是 `1分`、59 分 59 秒是 `59分`、60 分是 `1時`、23 時 59 分是 `23時`、24 時是 `1天`、負數是 `0分`；五張卡依序是待決定、重大、進行中、待派工、異常；每張卡 `count` 與現在 `computeCells` 的筆數相同；待決定與待派工依等待時間長到短，沒有時間的排最後，時間相同編號小的在前；重大的待決定排在前、膠囊是框名或「決定」、`place` 為 `null` 時寫「—」；進行中只收有開始時間的、`count` 照算、站內時間剛好等於平常的 2 倍時膠囊是 `⚠ <時間>` 且 `alert` 為 `true`、少一毫秒不是、該站沒有平常時不警示；`runs` 為 `null` 或 `ok: false` 時 `items` 為空、`count` 照算、`failed` 為 `true`，其餘情況（含有 `count` 但沒有任何開始時間）`failed` 為 `false`，其餘四張卡 `failed` 永遠為 `false`；異常的膠囊同時多狀態與多PR 時是「多狀態、多PR」、重大排在前；待決定的 `href` 是 `#/decide/<編號>`，其他四張是 `#/task/<編號>`；標題為空字串時 `title` 是 `null`；0 筆的卡 `items` 為空陣列；原始碼的字串只在這一支出現「多狀態」「多PR」「例外」
   - `cells.seed.test.ts` 加一條：從 `seed/` 算出的每張卡 `items.length` 與用 `waitingTasks`、`tasksInBox` 等現有函式算出的預期相同，不寫死數字
   - 驗證：沒有可操作的畫面，證據指向測試
   - _Requirements: 3.1, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 7.1, 7.2, 11.2, 11.3_
   - _Boundary: 卡資料計算_
+  - _偏離原計畫：design 6.1 寫 `computeCards(tasks, now, runs)`，待派工 count 寫「開著且 `place.state === "queued"`」，但同一段說「與現在五格完全相同」，而 `computeCells` 的待派工只算 `classifyQueued` 的 free。照字面寫會讓 count 比現在多（把在等的也算進去）。改成 `computeCards` 多一個選用的 `relations` 參數（預設與 `computeCells` 相同），待派工用同一份 `classifyQueued`。第 3 塊 `StatusRow` 要把它現在傳給 `computeCells` 的 relations 一起傳進來。_
 
 - [ ] 3. 卡畫面與輪播
 - [ ] 3.1 `useCarousel`
