@@ -92,6 +92,24 @@ export interface CacheControl {
   cachedAt(number: number): string | undefined;
 }
 
+// 磁碟上的快取檔內容。只有 GitHub 回應資料，沒有權杖、標頭、ETag。
+export interface DiskSnapshot {
+  version: 1;
+  repo: string;
+  tasks: Record<string, { at: number; timeline: TimelineEvent[]; relations: RawRelations }>;
+  pulls: Record<string, { updated_at: string; at: number; value: PullInfo }>;
+  blobs: Record<string, string>;
+}
+
+export interface DiskStore {
+  // 檔案屬於哪個 repo（owner/name）。快取層組快照時用。
+  readonly repo: string;
+  // 檔案不存在、讀不了、格式不對、版本不認得、repo 不符、at 是未來：一律回 undefined，不丟例外，不刪檔。
+  load(): Promise<DiskSnapshot | undefined>;
+  // 寫失敗丟例外，由呼叫端吞掉。
+  save(snapshot: DiskSnapshot): Promise<void>;
+}
+
 export interface ReadSource {
   listTasks(): Promise<IssueRef[]>;
   // 預覽用。seed 來源讀的時候略過的那幾筆（hidden_until）。變化檔的 reveal 從這裡把它加回來。真實來源沒有。

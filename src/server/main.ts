@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import type { AddressInfo } from "node:net";
-import { networkInterfaces } from "node:os";
+import { homedir, networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveAccount } from "./account.ts";
@@ -25,7 +25,8 @@ import { createConditionalOctokit } from "./source/conditional.ts";
 import { createGithubSource, createOctokitFromCredential, type OctokitLike } from "./source/github.ts";
 import { createQuotaOctokit, createQuotaTracker, type QuotaTracker } from "./source/quota.ts";
 import { createSeedSource } from "./source/seed.ts";
-import type { CacheControl, ReadSource } from "./source/types.ts";
+import { cachePath, createDiskStore } from "./source/disk-store.ts";
+import type { CacheControl, DiskStore, ReadSource } from "./source/types.ts";
 
 // 寫死。不從設定讀。
 export const BIND_HOSTNAME = "127.0.0.1";
@@ -150,6 +151,8 @@ export function buildReader(o: {
   now: () => number;
   // 額度記錄。給了就包在 octokit 外面、請求層裡面，所以 304 也記得到。
   quota?: QuotaTracker;
+  // 磁碟存放。只有 github 模式用；seed 模式即使給了也不接。
+  store?: DiskStore;
 }): { reader?: ReadSource; cache?: CacheControl } {
   if (o.source === "seed") return { reader: createSeedSource(o.seedDir, { delayMs: o.seedDelayMs }) };
   if (!o.octokit) return {};
@@ -157,6 +160,7 @@ export function buildReader(o: {
   const cached = createCachedSource(
     createGithubSource({ octokit: createConditionalOctokit(metered), owner: o.owner, repo: o.repo }),
     o.now,
+    o.store,
   );
   return { reader: cached, cache: cached };
 }
@@ -170,8 +174,14 @@ async function main(): Promise<void> {
   const [owner, name] = config.repo.split("/") as [string, string];
   const octokit = config.source === "github" ? createOctokitFromCredential() : undefined;
   const quota = config.source === "github" ? createQuotaTracker(() => Date.now()) : undefined;
+  // 磁碟快取只在 github 模式建。路徑在家目錄底下，不在 release 目錄。
+  const store =
+    config.source === "github" && octokit
+      ? createDiskStore({ file: cachePath(homedir(), owner, name), repo: config.repo })
+      : undefined;
   const { reader, cache } = buildReader({
     ...(quota ? { quota } : {}),
+    ...(store ? { store } : {}),
     source: config.source,
     seedDir: join(root, "seed"),
     seedDelayMs: config.seed_delay_ms,

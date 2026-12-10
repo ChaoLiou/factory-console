@@ -7,7 +7,9 @@ import { loadDispatchTable } from "./line/table.ts";
 import { buildReader } from "./main.ts";
 import { createMonitorLogWriter } from "./monitor-log/writer.ts";
 import type { OctokitLike } from "./source/github.ts";
+import { cachePath } from "./source/disk-store.ts";
 import { createQuotaTracker } from "./source/quota.ts";
+import type { DiskStore } from "./source/types.ts";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 
@@ -84,6 +86,36 @@ describe("main 接線：buildReader", () => {
     expect(quota.current()).toBeNull();
     await built.reader!.listTasks();
     expect(quota.current()?.state).toBe("out");
+  });
+
+  it("seed 模式不接磁碟存放：給了也不讀不寫；github 模式會讀回", async () => {
+    let loads = 0;
+    let saves = 0;
+    const store: DiskStore = {
+      repo: "a/b",
+      async load() {
+        loads++;
+        return undefined;
+      },
+      async save() {
+        saves++;
+      },
+    };
+    const seed = buildReader({ source: "seed", seedDir: join(ROOT, "seed"), seedDelayMs: 0, owner: "a", repo: "b", now: () => 0, store });
+    await seed.reader!.listTasks();
+    expect(loads).toBe(0);
+    expect(saves).toBe(0);
+    const { octokit } = fakeOctokit();
+    const gh = buildReader({ source: "github", seedDir: join(ROOT, "seed"), seedDelayMs: 0, octokit, owner: "a", repo: "b", now: () => 0, store });
+    await gh.reader!.listTasks();
+    expect(loads).toBe(1);
+  });
+
+  it("快取檔路徑在家目錄的 .local/share/factory-console/cache 底下，不在 release 目錄", () => {
+    const home = "/home/someone";
+    const p = cachePath(home, "o", "r");
+    expect(p).toBe(`${home}/.local/share/factory-console/cache/o__r.json`);
+    expect(p.startsWith(ROOT)).toBe(false);
   });
 
   it("seed 模式兩層都不包", () => {
