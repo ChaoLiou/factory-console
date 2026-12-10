@@ -44,14 +44,14 @@
   - _Requirements: 2.1, 2.3_
   - _Boundary: 額度資訊上行_
 
-- [ ] 3. 請求預算測試
-- [ ] 3.1 預算定義處
+- [x] 3. 請求預算測試
+- [x] 3.1 預算定義處
   - 新增 `src/server/poll/budget.ts`：`WARM_POLL_BUDGET = 6`、`coldPollBudget(fixture)`、`overPollBudget(calls, budget)`
   - 冷的公式先照 `getPaged` 與 `toPull` 現況推，再用下一條的實測校正；對不上就修公式，不放寬到測試能過為止
   - 可觀察完成狀態：`budget.ts` 是 6 這個數字唯一出現的地方；`overPollBudget` 在沒超標時回 null，超標時回 `{ count, budget, paths }`
   - _Requirements: 3.7_
   - _Boundary: 請求預算測試_
-- [ ] 3.2 暖、冷、違規對照
+- [x] 3.2 暖、冷、違規對照
   - 新增 `src/server/poll/poll-budget.test.ts`：假 `OctokitLike` 每次 `request(route)` 記一筆；測試資料大小寫在檔案頂端一個物件
   - 暖：先讀一次暖 `memo`，之後每次都在預算內；預備資料的 `updated_at` 要比 `now` 早超過 `SETTLE_MS`；資料不放開著的 PR。放開著的 PR 另寫一個案例，上限 `4 + 4 × 開著的 PR 數`
   - 冷：新的 `createMemo()` 第一次讀，上限用 `coldPollBudget`
@@ -60,6 +60,7 @@
   - 可觀察完成狀態：`npm test` 跑得到這支測試且綠；把違規對照拿來當被測物時判超標；測試檔裡沒有出現 `6` 這個預算字面值，也沒有任何網路呼叫
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 請求預算測試_
+  - _偏離原計畫：有開著的 PR 時，上限的底數寫 `4`，實作用 `5`。實測暖的一次是 5 次：repo、tree、branches、issues、pulls，規格漏算 `overlaySpecBranches` 讀的 branches 清單。`WARM_POLL_BUDGET` 仍是 6。_
 
 - [x] 4. 額度交給橫幅
 - [x] 4.1 把 `PollView.rate` 交給 #580 的橫幅
