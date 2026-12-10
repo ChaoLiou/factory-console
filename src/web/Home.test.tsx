@@ -48,6 +48,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   document.head.innerHTML = "";
   window.location.hash = "";
+  window.history.replaceState(null, "");
 });
 
 // jsdom 沒有排版。框內寬由測試給定：每一個被觀察的元素一掛上就量到 width，

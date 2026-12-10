@@ -120,7 +120,7 @@ describe("首頁自己重讀（R1）", () => {
     const head = box(host, "審查關卡").querySelector<HTMLButtonElement>(".box-head")!;
     await act(async () => head.click());
     const mapBefore = box(host, "審查關卡");
-    const listBefore = host.querySelector(".station-list");
+    const listBefore = host.querySelector(".station-drawer");
     expect(listBefore).not.toBeNull();
 
     await wait(700);
@@ -133,7 +133,7 @@ describe("首頁自己重讀（R1）", () => {
     expect(host.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
     expect(input.value).toBe("寫到一半");
     expect(box(host, "審查關卡")).toBe(mapBefore);
-    expect(host.querySelector(".station-list")).toBe(listBefore);
+    expect(host.querySelector(".station-drawer")).toBe(listBefore);
     expect(listBefore!.getAttribute("data-list")).toBe("審查關卡");
     expect(host.querySelector(".stale-banner")).toBeNull();
   });

@@ -60,6 +60,7 @@ export const StateHolding = IconHourglass;
 
 export const Done = IconCheck;
 export const Failed = IconX;
+export const Close = IconX;
 export const Blocked = IconBan;
 export const Warn = IconAlertCircle;
 
