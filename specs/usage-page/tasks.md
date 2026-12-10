@@ -1,0 +1,92 @@
+# 實作任務 — usage-page
+
+順序：1 → 2 → 3 → 4。每一塊合併之後 `npm test` 與 `check:fs-reads` 都要是綠的。
+
+- [ ] 1. 讀取來源
+- [ ] 1.1 額度追蹤器多記上限與資源，新增 `snapshot()`
+  - `observe` 多記 `x-ratelimit-limit` 與 `x-ratelimit-resource`；`current()` 與 `createQuotaOctokit` 不改
+  - `snapshot()` 回 `{ rest, graphql }`，各是 `none`、`ok`（帶 `remaining`、`limit`、`reset_at`）或 `failed`
+  - `src/shared/model.ts` 新增 `QuotaLine`
+  - 可觀察完成狀態：單元測試證明 (a) `core` 與沒有資源標頭的回應只進 `rest`，`graphql` 的只進 `graphql`，`search` 的兩邊都不進；(b) 缺 `remaining`、`reset` 或 `limit` 的回應不改 `snapshot()`；(c) 重置時間已過回 `none`；(d) `current()` 既有的測試一條都沒改而且全過；(e) `snapshot()` 的程式路徑沒有呼叫 octokit
+  - _Requirements: 4.1, 4.2, 4.5, 4.8, 4.9, 4.10_
+  - _Boundary: 讀取來源_
+- [ ] 1.2 冷卻讀取
+  - 新增 `src/server/local/limit-hits.ts`：掃 `dispatch-outcome.json` 所有物件值，取 `result === "limit"` 的最大 `at`，算還要幾分鐘（進位、最小 0）
+  - `limit_cooldown_minutes` 沒寫時用 15
+  - 走 `fs-cache`，不直接讀檔
+  - 可觀察完成狀態：單元測試證明 (a) 非數字鍵上的 `limit` 也算；(b) `at` 格式不對當沒有；(c) 剩 12 分 1 秒回 13；(d) 檔案不在回 `ok: true`、0，檔案壞掉回 `ok: false`；(e) `npm run check:fs-reads` 通過
+  - _Requirements: 2.2, 2.7, 2.9_
+  - _Boundary: 讀取來源_
+- [ ] 1.3 動作紀錄的用量讀取與快取
+  - 新增 `src/server/local/usage-rounds.ts`：`readUsageRounds(dir)` 與 `usageOf(rounds, nowMs)`
+  - 從 `traces.ts` 匯出 `readAttrs`、`isoOf` 等要重用的小函式，不複製
+  - 以 `listDirCached(...).signature` 為鍵快取整理好的清單
+  - 可觀察完成狀態：單元測試證明 (a) 今天以本機日 00:00 為界，前後各一輪分在兩邊；(b) 夏令時間那一天的邊界正確；(c) 前 7 天都沒有輪時 `avg7` 是 `null`；(d) 有輪時平均是 7 日合計除以 7；(e) 缺 cost 或缺 token 的輪整輪跳過；(f) 沒有 `fac.task` 的根 span 也算；(g) 壞檔略過、目錄讀不到回 `ok: false`；(h) 注入假的 `FsOps`，目錄沒變時第二次呼叫對每個動作紀錄檔的 `readFileSync` 次數是 0；(i) `readTraceIndex` 既有測試全過
+  - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 5.10, 5.11_
+  - _Boundary: 讀取來源_
+- [ ] 2. 用量路由
+- [ ] 2.1 `GET /api/usage`
+  - 新增 `src/shared/model.ts` 的 `UsageResponse`、`src/server/routes/usage.ts`；`app.ts` 註冊；`main.ts` 組出目錄（github 模式讀 `.factory/`，seed 模式讀 `seed/`）
+  - 四塊各自 try／catch；`workers.limit` 是 `factory.json` 的 `dispatch.parallel` 原值（正整數才算，否則 `null`），不動 `standing.ts`
+  - 回應只有數字與時間，沒有路徑與標頭原文；`Cache-Control: no-store`；只有 GET
+  - 可觀察完成狀態：路由測試證明 (a) 一塊的來源丟錯時那一塊 `ok: false`、其他三塊照回、HTTP 200；(b) `workers.limit` 在 `parallel` 是 4 時回 4（不是 5），不是正整數時回 `null`；(c) 回應 JSON 的字串值不含 `/`開頭的路徑；(d) `/api/quota` 與 `/api/standing/runs` 的既有測試全過；(e) 對 `/api/usage` 發 POST 回 404 或 405
+  - _Requirements: 3.1, 3.7, 3.8, 5.9, 6.1, 6.3, 6.5, 7.6_
+  - _Boundary: 用量路由_
+- [ ] 2.2 seed 模式的情境開關
+  - seed 模式讀 `?seed-usage=`，可用逗號接多個：`cooldown`、`no-workers`、`many-workers`、`quota-low`、`quota-out`、`fail-workers`、`fail-cooldown`、`fail-quota`、`fail-claude`
+  - 額度初始值、冷卻的「幾分鐘前撞到」、極端量的工人清單讀 `seed/usage.json`；檔案不在就是空狀態（額度 `none`、沒有冷卻、沒有極端量）
+  - github 模式不看這個參數
+  - 可觀察完成狀態：路由測試證明 (a) github 模式帶 `?seed-usage=cooldown` 的回應與不帶的相同；(b) seed 模式每一個值各產生第 8 節描述的效果；(c) 不認得的值被丟掉；(d) `seed/usage.json` 不存在時路由仍回 200
+  - _Requirements: 4.6, 8.2_
+  - _Boundary: 用量路由_
+- [ ] 2.3 請求預算測試
+  - 測試裡用假的 `FsOps` 與假的 octokit，模擬 60 秒、每 30 秒一次呼叫 `/api/usage`，目錄沒變
+  - 可觀察完成狀態：測試通過，而且上限寫死在測試裡：每個動作紀錄檔的 `readFileSync` 總共 ≤ 1、`readdirSync` ≤ 呼叫次數、octokit 的 `request` 呼叫數 = 0。把快取拿掉測試會紅
+  - _Requirements: 4.8, 5.11_
+  - _Boundary: 用量路由_
+- [ ] 3. 預覽初始資料
+- [ ] 3.1 seed 檔
+  - 新增 `seed/factory.json`（`dispatch.parallel` 4、`limit_cooldown_minutes` 15）、`seed/usage.json`（形狀見 design 第 10 節）
+  - 新增 `seed/traces/usage-*.json`：根 span **不帶 `fac.task`**，有 `llm.cost.total`、`llm.token_count.total`；今天的輪放在 `seed/now.txt` 前 1 小時內，前 7 天各一到兩輪放在各日 12:00 附近；其中一份缺 cost 或 token
+  - `seed/usage.json` 的 `many_workers` 有 12 筆，編號有的在 `seed/issues.json`、有的不在，其中一筆標題很長
+  - 不含 `/home/` 或像憑證的字串
+  - 可觀察完成狀態：`readUsageRounds("seed/traces")` 回的今天與前 7 天都有輪；`readTraceIndex("seed/traces")` 的輸出與加檔案之前相同（各站平常、各任務的輪表不變）；seed 的 REST 與 GraphQL 都是 `ok`
+  - _Requirements: 8.1, 8.4_
+  - _Boundary: 預覽初始資料_
+- [ ] 3.2 `seed-verify` 加檢查，`contract.json` 登記情境
+  - `scripts/seed-verify.mjs` 檢查：`seed/factory.json` 與 `seed/usage.json` 合法、`dispatch-running.json` 在跑的工人 ≥ 2、今天與前 7 天都有帶金額與 token 的根 span、`many_workers` ≥ 6
+  - `.factory/contract.json` 的 `preview.scenarios` 加六條：冷卻中、沒工人而有人在等、額度低（REST）、額度用完（REST）、一塊讀取失敗、很多工人。`how` 寫網址參數，`from` 是 `specs/usage-page/`
+  - 任務內文要寫明「改 `contract.json` 的 `preview.scenarios`」
+  - 可觀察完成狀態：`npm run seed:verify` 通過；把 `seed/usage.json` 刪掉再跑會紅並說出缺什麼；`contract.json` 是合法 JSON，新增的每一條 `how` 裡的值都是 design 第 8 節列的
+  - _Requirements: 8.1, 8.2, 8.3, 8.4_
+  - _Boundary: 預覽初始資料_
+- [ ] 4. 用量頁
+- [ ] 4.1 路由與導覽
+  - `route.ts` 的 `Route` 加 `{ page: "usage" }`，`parseRoute` 認 `#/usage`（含結尾斜線）；`navModel.ts` 的 `NavKey` 加 `usage`；`NavBar.tsx` 的 `MainNav` 尾端加「用量」；`pageNeeds.ts` 對 `usage` 回 `[]`；`App.tsx` 的 `polling` 含 `usage`、`usage` 頁用 `Shell` 包 `UsagePage`
+  - 手機（`isMobile`）不加格，`#/usage` 落到 `MobileHomeRoute`
+  - 可觀察完成狀態：單元測試證明 (a) `parseRoute("#/usage")` 與 `"#/usage/"` 回 `{ page: "usage" }`；(b) `navModel` 對它回 `current: "usage"`；(c) `MainNav` 渲染六格、第六格是「用量」、在用量頁時帶 `aria-current="page"`、其他頁沒有；(d) 手機外殼渲染的導覽沒有「用量」；(e) 既有的導覽與路由測試全過
+  - _Requirements: 1.1, 1.2, 1.4, 1.5, 7.4_
+  - _Boundary: 用量頁_
+- [ ] 4.2 `useUsage`、`statusLine`、`format`
+  - `useUsage(active, tick)` 照 `useQuota`：`active` 為真讀一次，`tick` 變再讀；失敗時保留上一次的結果並回 `stale: true`；換頁時中止請求；沒有自己的計時器
+  - `api.ts` 只放行 design 第 8 節列的 `seed-usage` 值
+  - `statusLine` 是純函式，輸入冷卻、工人、等你的筆數、各塊 `ok`，輸出一句話與四種狀態之一
+  - `format.ts`：金額、token、百分比（四捨五入到整數、平均 ≤ 0 時回「沒有可比的」）、`HH:mm`
+  - 可觀察完成狀態：單元測試證明 (a) `statusLine` 的優先順序是冷卻 > 工人 > 等你 > 閒置；(b) 冷卻 12 分 1 秒的來源寫「冷卻中，還要 13 分鐘」；(c) `workers.ok` 或 `cooldown.ok` 為假時寫出哪一塊讀不到、狀態不是閒置；(d) 等你的筆數來源讀不到時寫「任務清單讀不到」，不寫 0；(e) `useUsage` 第二次讀失敗時仍回第一次的資料與 `stale: true`；(f) 原始碼沒有 `setInterval`、`setTimeout`
+  - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.7, 2.9, 5.4, 5.5, 7.4, 7.5_
+  - _Boundary: 用量頁_
+- [ ] 4.3 狀態卡與工人卡
+  - 狀態卡：一句話加狀態標示（文字加圓點），外框顏色四種：在跑 blue、等你 yellow、停著 red、閒置 gray，照 `docs/design-system.md`
+  - 工人卡：主數字 `n / 上限`，n 是 `runs` 中 `實作`、`審查` 的數量；下面寫「實作站與審查站 / 上限」；列每個在跑的工人（編號、標題、站），最多 5 列，多的寫「另外 N 個在跑」；標題用 `tasks` 找，找不到只寫 `#編號`；長標題截斷加 Tooltip
+  - 可觀察完成狀態：元件測試證明 (a) 沒有工人時寫「沒有工人在跑」、主數字是 `0 / 4`；(b) 12 個工人只列 5 列並寫「另外 7 個在跑」；(c) 其他站在跑的列出但不進 n；(d) `limit` 是 `null` 時上限寫「？」；(e) `workers.ok` 為假時寫「派工紀錄讀取失敗」，不寫「沒有工人在跑」；(f) 一百字的標題不增加卡片寬度（帶 Tooltip）；(g) 狀態卡與工人卡不含 `<button>`
+  - 驗證站證據：預設、冷卻、沒工人、很多工人、`fail-workers` 五張截圖
+  - _Requirements: 1.3, 2.1, 2.8, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 6.1_
+  - _Boundary: 用量頁_
+- [ ] 4.4 額度卡與 Claude 卡
+  - 額度卡：REST 與 GraphQL 各一條進度條，旁邊寫剩餘量與上限、重置時間（`hhmm()`）；低於 500 變黃並寫「低於 500」，0 變紅並寫「已用完」；`none` 寫「還沒有資料」；`failed` 寫出失敗；兩條互相獨立
+  - Claude 卡：主數字是今天金額，旁邊寫 token；比平均「+N%」或「-N%」並寫平均金額；沒有 `avg7` 寫「沒有可比的」；金額旁一行「依 API 定價換算，非帳單，也不是剩餘量」；`claude.ok` 為假寫「動作紀錄讀取失敗」，不寫 `$0.00`；今天沒有輪顯示 `$0.00` 與 0 tokens
+  - 重讀失敗時兩張卡保留上一次的數字並寫出重讀失敗
+  - 可觀察完成狀態：元件測試證明 (a) 剩 500 沒有警示字樣、剩 499 寫「低於 500」、剩 0 寫「已用完」；(b) REST 是 `ok` 而 GraphQL 是 `none` 時兩條各自正確；(c) 今天 1.2、平均 1.0 寫「+20%」；(d) `avg7` 是 `null` 不出現百分比；(e) `stale` 為真時仍畫上一次的數字並寫出失敗；(f) 兩張卡不含 `<button>`；(g) 數字元素套用等寬數字的樣式類別
+  - 驗證站證據：預設、額度低、額度用完、`fail-quota`、`fail-claude`、亮色與暗色各一張截圖；1280 × 720 視窗下四塊不用捲動
+  - _Requirements: 1.3, 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.9, 5.1, 5.4, 5.5, 5.6, 5.8, 5.9, 6.1, 7.1, 7.2, 7.3, 7.5, 7.6, 7.7, 7.8_
+  - _Boundary: 用量頁_
