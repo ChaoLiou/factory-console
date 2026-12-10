@@ -8,7 +8,10 @@ import { HIGH_FACTOR, HIGH_MIN_ROUNDS } from "../../shared/trace-rules.ts";
 const ROOT = process.cwd();
 const text = readFileSync(join(ROOT, "CONTEXT.md"), "utf8");
 const help = parseBlockHelp(text);
-const status = help.blocks.find((b) => b.name === "狀態");
+const status = help.blocks.find((b) => b.name === "異常卡");
+const running = help.blocks.find((b) => b.name === "進行中卡");
+// 五條卡說明：從「待決定卡」到右欄「待決定」之前。
+const cards = text.slice(text.indexOf("#### 待決定卡"), text.indexOf("\n#### 待決定\n"));
 const ABBREVS = ["多狀態", "多PR", "例外"];
 const OLD_WORDS = ["跑中", "多標", "表外"];
 
@@ -29,9 +32,9 @@ describe("CONTEXT.md「區塊說明 › 狀態」", () => {
   });
 
   it("what 不含「純顯示」與「跑中」", () => {
-    expect(status!.what).not.toContain("純顯示");
-    expect(status!.what).not.toContain("跑中");
-    expect(status!.what).toContain("進行中");
+    expect(cards).not.toContain("純顯示");
+    expect(cards).not.toContain("跑中");
+    expect(running!.terms).toContain("進行中");
   });
 
   it("三個縮寫各有名詞條目", () => {
@@ -52,8 +55,8 @@ describe("CONTEXT.md「區塊說明 › 狀態」", () => {
     for (const w of OLD_WORDS) expect(text, w).not.toContain(w);
   });
 
-  it("「狀態」說明：站內時間、沒有 log 的算筆數、警示條件", () => {
-    const body = text.slice(text.indexOf("#### 狀態"), text.indexOf("#### 待決定"));
+  it("「進行中卡」說明：站內時間、沒有 log 的算筆數、警示條件", () => {
+    const body = `${running!.what}\n${running!.terms}`;
     expect(body).toContain("這一站這一輪開始");
     expect(body).toContain("不是整張任務");
     expect(body).toMatch(/沒有 log[^。\n]*筆數[^。\n]*不進/);
@@ -61,13 +64,13 @@ describe("CONTEXT.md「區塊說明 › 狀態」", () => {
   });
 
   it("說明裡的倍數與最少輪數等於常數", () => {
-    const body = text.slice(text.indexOf("#### 狀態"), text.indexOf("#### 待決定"));
+    const body = running!.terms;
     expect(body).toContain(`${HIGH_FACTOR} 倍`);
     expect(body).toContain(`${HIGH_MIN_ROUNDS} 輪`);
   });
 
-  it("「狀態」說明：輪播、停下來、減少動態效果；沒有副標與第二行", () => {
-    const body = text.slice(text.indexOf("#### 狀態"), text.indexOf("#### 待決定"));
+  it("卡說明：輪播、停下來、減少動態效果；沒有副標與第二行", () => {
+    const body = cards;
     expect(body).toContain("輪播");
     expect(body).toContain("減少動態效果");
     expect(body).toContain("停");
