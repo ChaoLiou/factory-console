@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
+import { asPollStamp, type PollStamp } from "./stamps.ts";
 
 export type PollStatus = "fresh" | "reading" | "stale" | "off";
 
@@ -15,7 +16,7 @@ export interface PollView {
   tasks: Task[] | null;
   gaps: PollResponse["gaps"] | null;
   stale: Stale | null;
-  lastOk: string | null; // 最後一次成功讀到的 now（沒有重讀過就是打開那一次的）
+  lastOk: PollStamp | null; // 最後一次成功讀到的 now（沒有重讀過就是打開那一次的）
   intervalMs: number;
 }
 
@@ -42,12 +43,12 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
   const intervalMs = seed ? parseSeedPollMs(search) : POLL_INTERVAL_MS;
   const script = seed ? parseSeedPollScript(search) : null;
   const ready = info !== null;
-  const openedNow = info?.now ?? null;
+  const openedNow = info === null ? null : asPollStamp(info.now);
 
-  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: string } | null>(null);
+  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: PollStamp } | null>(null);
   const [stale, setStale] = useState<Stale | null>(null);
   const [reading, setReading] = useState(false);
-  const lastOk = useRef<string | null>(null);
+  const lastOk = useRef<PollStamp | null>(null);
   const leftHome = useRef(false);
   const step = useRef(0);
 
@@ -82,8 +83,9 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
           throw e instanceof SyntaxError ? new Error("回應讀不懂") : e;
         }
         if (stopped) return;
-        lastOk.current = body.now;
-        setData({ tasks: body.tasks, gaps: body.gaps, now: body.now });
+        const stamp = asPollStamp(body.now);
+        lastOk.current = stamp;
+        setData({ tasks: body.tasks, gaps: body.gaps, now: stamp });
         setStale(null);
       } catch (e) {
         if (stopped || mine.signal.aborted) return;

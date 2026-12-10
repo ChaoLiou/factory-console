@@ -5,6 +5,7 @@ import type { LoadGap } from "./load/gaps.ts";
 import { LoadGapBanner } from "./load/LoadGapBanner.tsx";
 import { PipelineMap, tasksInBox } from "./map/PipelineMap.tsx";
 import { StationList } from "./map/StationList.tsx";
+import type { PollStamp } from "./poll/stamps.ts";
 import type { RelationsState } from "./relations/useRelations.ts";
 import { StatusRow } from "./standing/StatusRow.tsx";
 import { WaitingList } from "./standing/WaitingList.tsx";
@@ -26,7 +27,7 @@ export function Home({
 }: {
   tasks: Task[];
   now?: string;
-  pollAt?: string | null;
+  pollAt?: PollStamp | null;
   gaps?: LoadGap[];
   relations?: RelationsState;
 }): ReactNode {

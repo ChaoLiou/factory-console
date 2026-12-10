@@ -6,6 +6,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import type { LoadGap } from "../load/gaps.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
+import type { PollStamp } from "../poll/stamps.ts";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { type CellKey, computeCells, type SubPart } from "./cells.ts";
 import { useStationRuns } from "./useStationRuns.ts";
@@ -61,7 +62,7 @@ export function StatusRow({
 }: {
   tasks: Task[];
   now: string;
-  pollAt?: string | null;
+  pollAt?: PollStamp | null;
   gaps: LoadGap[];
   relations?: RelationsInput;
 }): ReactNode {

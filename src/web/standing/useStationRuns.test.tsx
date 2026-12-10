@@ -6,6 +6,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { StandingRuns, Task } from "../../shared/model.ts";
 import { Providers } from "../Providers.tsx";
+import { asPollStamp, type PollStamp } from "../poll/stamps.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { StatusRow } from "./StatusRow.tsx";
 import { useStationRuns } from "./useStationRuns.ts";
@@ -51,7 +52,7 @@ const runCalls = (f: ReturnType<typeof vi.fn>): number =>
 
 // 每秒自己換 now 的外殼，pollAt 由外面給。
 let seen: StandingRuns | null | undefined;
-function Probe({ pollAt }: { pollAt: string | null }) {
+function Probe({ pollAt }: { pollAt: PollStamp | null }) {
   const [, setTick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setTick((n) => n + 1), 1000);
@@ -66,7 +67,7 @@ async function mountProbe(pollAt: string | null): Promise<Root> {
   document.body.append(host);
   const root = createTestRoot(host);
   await act(async () => {
-    root.render(<Probe pollAt={pollAt} />);
+    root.render(<Probe pollAt={pollAt === null ? null : asPollStamp(pollAt)} />);
   });
   return root;
 }
@@ -80,7 +81,7 @@ describe("useStationRuns 依輪詢時間重讀", () => {
     expect(runCalls(f)).toBe(1);
     await tick(5000);
     expect(runCalls(f)).toBe(1);
-    await act(async () => { root.render(<Probe pollAt="b" />); });
+    await act(async () => { root.render(<Probe pollAt={asPollStamp("b")} />); });
     expect(runCalls(f)).toBe(2);
     await tick(3000);
     expect(runCalls(f)).toBe(2);
@@ -124,7 +125,7 @@ describe("狀態那一格的站內時間仍每秒走", () => {
     document.body.append(host);
     const root = createTestRoot(host);
     await act(async () => {
-      root.render(<Providers><StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={[]} /></Providers>);
+      root.render(<Providers><StatusRow tasks={tasks} now={now} pollAt={pollAt === null ? null : asPollStamp(pollAt)} gaps={[]} /></Providers>);
     });
     return { host, root };
   }
@@ -135,7 +136,7 @@ describe("狀態那一格的站內時間仍每秒走", () => {
     const { host, root } = await mountRow([t4], "2026-01-10T12:00:00Z", "p1");
     expect(subText(host)).toContain("1 分鐘");
     await act(async () => {
-      root.render(<Providers><StatusRow tasks={[t4]} now="2026-01-10T12:02:00Z" pollAt="p1" gaps={[]} /></Providers>);
+      root.render(<Providers><StatusRow tasks={[t4]} now="2026-01-10T12:02:00Z" pollAt={asPollStamp("p1")} gaps={[]} /></Providers>);
     });
     expect(subText(host)).toContain("3 分鐘");
     expect(runCalls(f)).toBe(1);
@@ -148,7 +149,7 @@ describe("狀態那一格的站內時間仍每秒走", () => {
     expect(subText(host)).toContain("1 分鐘");
     started = "2026-01-10T11:00:00Z";
     await act(async () => {
-      root.render(<Providers><StatusRow tasks={[t4]} now="2026-01-10T12:00:00Z" pollAt="p2" gaps={[]} /></Providers>);
+      root.render(<Providers><StatusRow tasks={[t4]} now="2026-01-10T12:00:00Z" pollAt={asPollStamp("p2")} gaps={[]} /></Providers>);
     });
     expect(subText(host)).toContain("1 小時");
   });

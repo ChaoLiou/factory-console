@@ -2,13 +2,13 @@
 
 四塊。1、2、3 互不依賴，4 要等 3。每一塊都沒有畫面，驗證站證據指向測試。
 
-- [ ] 1. 時間型別
-- [ ] 1.1 新增 `PollStamp`、`ClockTick` 與兩個包裝函式
+- [x] 1. 時間型別
+- [x] 1.1 新增 `PollStamp`、`ClockTick` 與兩個包裝函式
   - 新增 `src/web/poll/stamps.ts`：兩個品牌字串型別（各自的 `unique symbol`）、`asPollStamp`、`asClockTick`
   - 可觀察完成狀態：`PollStamp` 與 `ClockTick` 互相不能指派，兩者都能指派給 `string`，普通 `string` 不能指派給任何一個；`tsc --noEmit` 通過
   - _Requirements: 1.1_
   - _Boundary: 時間型別_
-- [ ] 1.2 `usePoll`、`useClock` 各回一種，重讀的 hook 收窄
+- [x] 1.2 `usePoll`、`useClock` 各回一種，重讀的 hook 收窄
   - `usePoll` 的 `lastOk` 在 `body.now` 與 `info.now` 兩處包成 `PollStamp`；`useClock` 回 `ClockTick`（讀不出來的空字串也包）
   - `useStationRuns` 的 `pollAt` 改成 `PollStamp | null`；`App.tsx`、`Home.tsx`、`standing/StatusRow.tsx` 的 `pollAt` 型別跟著改
   - 既有測試傳字串給 `pollAt` 的，改用 `asPollStamp`，不改斷言
@@ -16,7 +16,7 @@
   - 可觀察完成狀態：把 `useClock` 的值傳給 `useStationRuns` 會讓 `tsc --noEmit` 失敗；`AgeBadge`、`computeCells` 的 `now: string` 沒有改動而 `tsc` 通過；既有測試全過
   - _Requirements: 1.2, 1.3, 1.4, 1.6_
   - _Boundary: 時間型別_
-- [ ] 1.3 型別測試
+- [x] 1.3 型別測試
   - 新增 `src/web/poll/stamps.test.ts`：`useStationRuns` 收 `ClockTick` 的呼叫、`PollStamp` 指派給 `ClockTick` 的那一行，前面各加 `// @ts-expect-error`；呼叫包在永遠不執行的函式裡
   - 可觀察完成狀態：測試檔通過；暫時把 `useStationRuns` 的參數改回 `string | null`，`tsc --noEmit` 因「未使用的 `@ts-expect-error`」而失敗
   - _Requirements: 1.5_
