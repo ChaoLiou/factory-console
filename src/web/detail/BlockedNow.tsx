@@ -40,7 +40,7 @@ export function BlockedNow({
           </dd>
         </dl>
       ) : null}
-      {view.kind === "unknown" ? <MText role="alert">⚠ 讀不到擋住者，不知道在不在等</MText> : null}
+      {view.kind === "unknown" ? <MText role="alert">⚠ 讀不到擋住者，關聯未知</MText> : null}
       {view.kind === "pending" ? <MText>關係還沒讀</MText> : null}
       {from === null ? null : (
         <dl className="kv stopped-from">

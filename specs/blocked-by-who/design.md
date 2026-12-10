@@ -167,7 +167,7 @@ flowchart LR
 | 框標題的待派工數、在等數 | `waitingOn` 對該框 `place.state === "queued"` 的任務分類後計數 |
 | 卡片「在等 #N」、「＋N」 | `waitingOn(...).blockers[].number` |
 | 在等卡片的圖示 | 新增一個圖示，加進 `src/web/icons/index.ts` 與 `StateIcon.tsx` |
-| 「不知道在不在等」、「關係還沒讀」 | `waitingOn` 的 `unknown`、`pending` |
+| 「關聯未知」、「關係還沒讀」 | `waitingOn` 的 `unknown`、`pending` |
 | 待裁決卡片的來源那一行 | `Task.place.stopped_from`（6.2 新增） |
 | 來源站框的「N 筆停在這裡」 | 對 `box === "待裁決"` 的任務依 `place.stopped_from` 分組計數 |
 | 點開「N 筆停在這裡」的清單 | 同一組任務的編號與標題（`Task`，純文字） |
@@ -187,7 +187,7 @@ flowchart LR
 | 擋住者現在的站 | `blockers[].box`，`null` 寫「所在站讀不到」 |
 | 「主任務掛的」 | `blockers[].via === "parent"` |
 | 來源 | `Task.place.stopped_from` |
-| 「讀不到擋住者，不知道在不在等」 | `waitingOn` 的 `unknown` |
+| 「讀不到擋住者，關聯未知」 | `waitingOn` 的 `unknown` |
 
 放進 `Now.tsx` 的 `data-block="now"` 區，在句子之後。沒有在等也不在待裁決就整段不畫。不新增按鈕。`DetailPage` 與 `App.tsx` 已有全部任務與 `RelationsState`，不新增請求。
 

@@ -86,7 +86,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;","
 function bl(b){return b.map(x=>`<a href="#task-${x.n}">#${x.n}</a>${x.parent?"（主任務掛的）":""}`).join("　");}
 function card(c,kind){
   if(kind==="hold") return `<div class="card hold"><div class="r1"><span class="g hold" aria-hidden="true">⏸</span><b>#${c.n}</b></div><div class="t" title="${esc(c.t)}">${esc(c.t)}</div><div class="on">在等 ${bl(c.b.slice(0,3))}${c.b.length>3?`　＋${c.b.length-3}`:""}</div></div>`;
-  if(kind==="unk") return `<div class="card unk"><div class="r1"><span class="g unk" aria-hidden="true">？</span><b>#${c.n}</b></div><div class="t">${esc(c.t)}</div><div>不知道在不在等</div></div>`;
+  if(kind==="unk") return `<div class="card unk"><div class="r1"><span class="g unk" aria-hidden="true">？</span><b>#${c.n}</b></div><div class="t">${esc(c.t)}</div><div>關聯未知</div></div>`;
   if(kind==="dec") return `<div class="card"><div class="r1"><span class="g dec" aria-hidden="true">!</span><b>#${c.n}</b></div><div class="t" title="${esc(c.t)}">${esc(c.t)}</div><div class="src">來源：${c.src?c.src+"站":"來源不明"}</div></div>`;
   return `<div class="card"><div class="r1"><span class="g queued" aria-hidden="true">…</span><b>#${c.n}</b></div><div class="t">${esc(c.t)}</div></div>`;
 }
@@ -96,7 +96,7 @@ function mapView(d){
   const stayD = d.dec.filter(x=>x.src==="分辨").length;
   const unkQ = d.queued.filter(x=>x.unk);
   const realQ = d.queued.filter(x=>!x.unk);
-  return `${d.readable?"":`<div class="banner" role="alert">⚠ 關係讀不到。受影響的任務寫「不知道在不在等」</div>`}
+  return `${d.readable?"":`<div class="banner" role="alert">⚠ 關係讀不到。受影響的任務寫「關聯未知」</div>`}
   <div class="panel"><h2>產線圖<small>${d.hold.length+realQ.length+unkQ.length} 筆開著・待派工 ${realQ.length}・在等 ${d.hold.length}</small></h2>
   <div class="grid" style="margin-top:10px">
    <div class="box"><div class="bh"><b>分辨</b><span class="cnt">0 筆</span></div>${stayD?`<button class="stay" data-open="s1">${stayD} 筆停在這裡</button><div class="stay-list" id="s1">${d.dec.filter(x=>x.src==="分辨").map(x=>`<a href="#task-${x.n}">#${x.n}</a>`).join("　")}</div>`:""}</div>
@@ -111,7 +111,7 @@ function detailView(d){
   const h = d.hold[0], x = d.dec[0];
   const hold = h ? `<h2>目前<small>實作 · 在等</small></h2><dl class="kv"><dt>在等</dt><dd>${h.b.map(b=>`<a href="#task-${b.n}">#${b.n}</a>（${b.st?b.st:"所在站讀不到"}）${b.parent?"主任務掛的":""}`).join("<br>")}</dd></dl>` : `<h2>目前<small>實作 · 待派工</small></h2><p>實作站排隊中，等派工起工人。</p>`;
   const dec = x ? `<h2>目前<small>待裁決</small></h2><dl class="kv"><dt>來源</dt><dd class="src">${x.src?x.src+"站停下":"來源不明"}</dd></dl><p>〔送回分辨〕〔不做〕（照舊）</p>` : "";
-  const unk = !d.readable ? `<p role="alert">⚠ 讀不到擋住者，不知道在不在等</p>` : "";
+  const unk = !d.readable ? `<p role="alert">⚠ 讀不到擋住者，關聯未知</p>` : "";
   return `<div class="panel">#${h?h.n:480} <b>${esc(h?h.t:"控制台：加匯出")}</b></div><div class="panel">${unk||hold}</div><div class="panel">${dec}</div>`;
 }
 function mobileView(d){

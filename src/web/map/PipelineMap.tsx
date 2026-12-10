@@ -38,7 +38,7 @@ export function tasksInBox(tasks: Task[], box: Box): Task[] {
 }
 
 // 排隊的任務的位置不動，只把它們之間的順序改成：在等的排在後面。
-// 待派工、不知道在不在等、關係還沒讀的都在前面，彼此維持原本的順序（等級、編號）；其他狀態的任務也不動。
+// 待派工、關聯未知、關係還沒讀的都在前面，彼此維持原本的順序（等級、編號）；其他狀態的任務也不動。
 const GROUP = { free: 0, unknown: 0, pending: 0, waiting: 1 } as const;
 export function orderQueued(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
   const group = (t: Task): number => GROUP[kinds.get(t.number)?.kind ?? "free"];

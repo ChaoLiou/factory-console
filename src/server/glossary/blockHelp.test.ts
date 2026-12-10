@@ -117,10 +117,10 @@ describe("真實的 CONTEXT.md", () => {
     expect(body("進行中卡")).not.toContain("可能少算");
   });
 
-  it("「待派工卡」說明：待派工不含在等與不知道在不在等；五格沒有「在等」那一格", () => {
+  it("「待派工卡」說明：待派工不含在等與關聯未知；五格沒有「在等」那一格", () => {
     const b = parseBlockHelp(text).blocks.find((x) => x.name === "待派工卡")!;
     expect(b.terms).toContain("待派工不含在等");
-    expect(b.terms).toContain("不知道在不在等");
+    expect(b.terms).toContain("關聯未知");
     expect(b.what).not.toContain("在等");
   });
 
