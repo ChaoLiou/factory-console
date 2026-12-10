@@ -714,14 +714,9 @@
 .state-icon.waiting .state-glyph {
   background: #d9480f;
 }
-.state-icon.queued .state-glyph {
-  background: #868e96;
-}
+.state-icon.queued .state-glyph,
 .state-icon.holding .state-glyph {
-  background: #5f3dc4;
-}
-:root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
-  background: #b197fc;
+  background: #868e96;
 }
 .state-icon.unlinked .state-glyph {
   background: #0b7285;
@@ -740,7 +735,8 @@
 :root[data-mantine-color-scheme="dark"] .state-icon.waiting .state-glyph {
   background: #ff922b;
 }
-:root[data-mantine-color-scheme="dark"] .state-icon.queued .state-glyph {
+:root[data-mantine-color-scheme="dark"] .state-icon.queued .state-glyph,
+:root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
   background: #adb5bd;
 }
 .age-badge {
