@@ -303,7 +303,7 @@ describe("StatusRow", () => {
     const shape = (k: string): string[] => [...cell(host, k).children].map((c) => c.className.split(" ")[0]!);
     for (const k of KEYS) expect(shape(k), k).toEqual(["status-top", "status-divider", "status-lower"]);
     expect([...host.querySelectorAll(".status-head")].map((h) => h.textContent!.replace("?", ""))).toEqual([
-      "待決定", "重大", "進行中", "待派工", "異常",
+      "待決定", "重大與重要", "進行中", "待派工", "異常",
     ].map((s, i) => (i === 4 ? s : s)));
   });
 

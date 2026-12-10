@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-TW"><head><meta charset="utf-8"><title>圖例草圖</title>
+<style>
+body{font-family:sans-serif;margin:16px;background:#fff;color:#212529}
+body.dark{background:#141517;color:#dee2e6}
+h3{font-size:14px;margin:18px 0 6px}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:13px}
+.legend-group{display:inline-flex;gap:12px;align-items:center}
+.g{display:inline-flex;align-items:center;gap:6px}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+body.dark .dot{color:#101113}
+.running .dot{background:#1c7ed6}.waiting .dot{background:#d9480f}.queued .dot{background:#868e96}
+.holding .dot{background:#868e96}.unlinked .dot{background:#0b7285}
+body.dark .waiting .dot{background:#ff922b}body.dark .queued .dot,body.dark .holding .dot{background:#adb5bd}body.dark .unlinked .dot{background:#66d9e8}
+.bar{display:inline-block;width:4px;height:16px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.age{padding:2px 8px;border-radius:10px;font-size:12px;background:#5f3dc4;color:#fff}.age.o{background:#b197fc;color:#24125f}
+button{margin-right:8px}
+.narrow{width:360px;border:1px dashed #adb5bd;padding:6px}
+.card{display:inline-flex;gap:6px;align-items:center;border:1px dashed #868e96;border-left:3px solid #868e96;padding:4px 8px;margin:4px}
+</style></head><body>
+<button onclick="document.body.classList.toggle('dark')">亮／暗</button>
+<h3>圖例（方案：在等、關聯未知放進第一組，跟三種狀態排在一起）</h3>
+<div class="map-legend" id="lg"></div>
+<h3>窄螢幕（360px）：自動換行，不出現水平捲動</h3>
+<div class="map-legend narrow" id="lg2"></div>
+<h3>卡片上的在等（沙漏，灰色，與待派工同色；形狀與虛線框分辨）</h3>
+<span class="card holding"><span class="g holding"><span class="dot">⌛</span></span>#12 在等 #9</span>
+<span class="card"><span class="g queued"><span class="dot">▤</span></span>#13 待派工</span>
+<script>
+const html=`<span class="legend-group">
+<span class="g running"><span class="dot">▶</span>進行中</span>
+<span class="g waiting"><span class="dot">●</span>待決定</span>
+<span class="g queued"><span class="dot">▤</span>待派工</span>
+<span class="g holding"><span class="dot">⌛</span>在等</span>
+<span class="g unlinked"><span class="dot">⛓</span>關聯未知</span></span>
+<span class="legend-group"><span><span class="bar" style="background:#e03131"></span>重大</span><span><span class="bar" style="background:#f76707"></span>重要</span><span><span class="bar" style="background:#fab005"></span>留意</span><span><span class="bar" style="background:#59636e"></span>一般</span><span><span class="bar" style="background:#ced4da"></span>未分級</span></span>
+<span class="legend-group"><span class="age">天</span>≥1 天 <span class="age o">時</span>≥4 小時</span>`;
+lg.innerHTML=html;lg2.innerHTML=html;
+</script></body></html>

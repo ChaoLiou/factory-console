@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>草圖：工廠設定（最大工人數量、關卡套餐）、單一任務蓋過預設、新任務視窗、看過了（只有寫死的假資料）</title>
+<style>
+:root{--bg:#f1f3f5;--panel:#fff;--fg:#212529;--sub:#59636e;--line:#ced4da;--hover:#e9ecef;--blue:#1971c2;--cur-bg:#e7f5ff;--cur-fg:#1864ab;--ok:#267a35;--bad:#c92a2a;--warn-bg:#fff4e6;--warn-line:#ffa94d}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--panel:#1a1b1e;--fg:#dee2e6;--sub:#a5adb5;--line:#373a40;--hover:#2c2e33;--blue:#4dabf7;--cur-bg:#1c3a5a;--cur-fg:#a5d8ff;--ok:#51cf66;--bad:#ff8787;--warn-bg:#3b2410;--warn-line:#a85a12}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif;color:var(--fg);background:var(--bg)}
+.sketch{padding:8px 24px;background:#fff3bf;color:#212529;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.sketch select,.sketch button{font:inherit}
+.tabs{display:flex;gap:4px;padding:8px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs button{padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--cur-bg);color:var(--cur-fg);font-weight:700}
+main{padding:16px 24px;max-width:760px}
+h2{font-size:16px;margin:0 0 4px}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.btn{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);cursor:pointer;font:inherit}
+.btn.primary{border:0;background:var(--blue);color:#fff}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.presets button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--fg);cursor:pointer;font:inherit}
+.presets button[aria-pressed="true"]{background:var(--cur-bg);color:var(--cur-fg);border-color:var(--blue);font-weight:700}
+table.g{width:100%;border-collapse:collapse}
+table.g td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:middle}
+table.g td.name{width:60%;overflow-wrap:anywhere}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{min-height:32px;padding:0 14px;border:0;background:var(--panel);color:var(--fg);cursor:pointer;font:inherit}
+.seg button[aria-pressed="true"]{background:var(--cur-bg);color:var(--cur-fg);font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:12px;background:var(--hover);font-size:12px}
+.badge .d{width:8px;height:8px;border-radius:50%;background:var(--sub)}
+.badge.stop .d{background:var(--bad)}.badge.auto .d{background:var(--ok)}
+input[type=number]{width:96px;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit}
+.err{color:var(--bad);font-size:13px}.okt{color:var(--ok);font-size:13px}
+.note{padding:8px 12px;border-left:3px solid var(--warn-line);background:var(--warn-bg);font-size:13px;margin:8px 0}
+.alert-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.alert-bg.open{display:flex}
+.alert{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.alert h2{color:var(--bad)}
+.alert ul{padding-left:18px}
+.hide{display:none}
+textarea,input[type=text],select.f{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit}
+</style>
+</head>
+<body>
+<div class="sketch">草圖。資料都是寫死的，按儲存不會真的送出。
+  <label>現在的設定
+    <select id="st">
+      <option value="engineer">有 dispatch.gates，等於「工程師」</option>
+      <option value="legacy">沒有 dispatch.gates，只有舊的 autopilot（整座工廠）</option>
+      <option value="custom">有 dispatch.gates，五格不等於任何套餐</option>
+    </select></label>
+  <label>送出結果
+    <select id="res">
+      <option value="ok">成功</option>
+      <option value="stale">別人先改了 factory.json</option>
+      <option value="nocred">沒有憑證</option>
+      <option value="fail">GitHub 回失敗</option>
+    </select></label>
+  <label><input type="checkbox" id="long"> 很長的任務標題（截斷考驗）</label>
+</div>
+<div class="tabs" role="tablist">
+  <button role="tab" data-v="settings" aria-selected="true">設定</button>
+  <button role="tab" data-v="task" aria-selected="false">任務頁：這一筆的套餐</button>
+  <button role="tab" data-v="new" aria-selected="false">新任務視窗</button>
+  <button role="tab" data-v="decide" aria-selected="false">決定頁：看過了</button>
+</div>
+
+<main>
+<!-- 一：設定（放在 #665 留的位置裡，與亮暗三選項同一個浮層，這裡只畫新加的區塊） -->
+<section id="v-settings">
+  <div class="card">
+    <h2>外觀</h2>
+    <div class="sub">#665 做的亮暗三選項在這裡，不在這一筆範圍。</div>
+  </div>
+
+  <div class="card">
+    <h2>最大工人數量</h2>
+    <div class="sub">一輪最多同時起幾個實作站或審查站的工人。1 到 32 的整數。</div>
+    <div class="row" style="margin-top:8px">
+      <input type="number" id="par" min="1" max="32" value="4" aria-label="最大工人數量">
+      <span class="err" id="par-err" role="alert"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 class="grow">關卡的套餐</h2><span class="badge" id="cur">目前：—</span></div>
+    <div class="sub">每一筆任務的預設。單一任務可以另外設，會蓋過這裡。</div>
+    <div class="note hide" id="legacy-note">這座工廠還在用舊的 autopilot 設定（整座工廠都開），下面是它現在實際的樣子。儲存之後改用這裡的五格，舊設定不會被刪，派工不再看它。</div>
+    <div class="presets" role="group" aria-label="套餐" id="presets"></div>
+    <table class="g" id="gates"></table>
+    <div class="sub" style="margin-top:8px">不論怎麼設，照樣停：待補充、待裁決、工人失敗、難撤銷 × 大範圍、規格站寫了 hold 的那一道、外迴圈。</div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="btn primary" id="save" disabled>儲存</button>
+      <button class="btn" id="reset" disabled>還原</button>
+      <span id="msg" role="status"></span>
+    </div>
+    <div class="sub" style="margin-top:6px">儲存會直接 commit 到預設分支的 <span class="mono">.factory/factory.json</span>，不開 PR。下一次排任務起生效，不是馬上生效。</div>
+  </div>
+</section>
+
+<!-- 二：任務頁 -->
+<section id="v-task" class="hide">
+  <div class="card">
+    <div class="row"><span class="mono">#412</span><h2 class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="ttl">匯出報表加上日期範圍</h2></div>
+    <div class="sub">難撤銷 × 大範圍</div>
+  </div>
+  <div class="card">
+    <h2>這一筆的關卡套餐</h2>
+    <div class="row" style="margin:6px 0"><span class="badge" id="eff"></span><span class="sub" id="eff-src"></span></div>
+    <div class="presets" id="tp" role="group" aria-label="這一筆的套餐"></div>
+    <div class="sub">只對這一筆與它的子任務有效，會蓋過整座工廠的預設。</div>
+    <div class="row" style="margin-top:8px"><span id="tmsg" role="status"></span></div>
+  </div>
+  <div class="card">
+    <h2>子任務 #413（第 2 塊）</h2>
+    <div class="row"><span class="badge" id="eff2"></span><span class="sub">沿用 #412 的設定，這裡不能單獨改。</span></div>
+  </div>
+</section>
+
+<!-- 三：新任務視窗 -->
+<section id="v-new" class="hide">
+  <div class="card">
+    <h2>開新任務</h2>
+    <label class="sub" for="nt">標題</label>
+    <input type="text" id="nt" value="登入頁的錯誤訊息改成白話">
+    <label class="sub" for="nb" style="display:block;margin-top:8px">內文</label>
+    <textarea id="nb" rows="4">使用者輸入錯的密碼時，現在寫的是 E401，看不懂。</textarea>
+    <div class="sub" style="margin-top:6px">會原樣送出，之後由工人整理。</div>
+    <fieldset style="border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:8px 12px">
+      <legend class="sub">這一筆的關卡</legend>
+      <label><input type="radio" name="ng" value="default" checked> 照預設（<span id="ndef"></span>）</label><br>
+      <label><input type="radio" name="ng" value="own"> 這筆另外設
+        <select id="nsel" class="f" style="width:auto;margin-left:6px" disabled>
+          <option value="engineer">工程師</option><option value="pm">PM</option><option value="general">一般人</option><option value="autopilot">autopilot</option>
+        </select></label>
+    </fieldset>
+    <div class="row"><button class="btn primary" id="nsend">送出</button><span id="nmsg" role="status"></span></div>
+  </div>
+</section>
+
+<!-- 四：決定頁 -->
+<section id="v-decide" class="hide">
+  <div class="card">
+    <div class="row"><span class="mono">#398</span><h2 class="grow">審查：看風險說明</h2><span class="badge"><span class="d"></span>fac-review-clean</span></div>
+    <div class="sub">這一筆的審查那一格是「停」（來源：整座工廠的預設）。</div>
+  </div>
+  <div class="card">
+    <h2>風險說明</h2>
+    <div class="sub">一點都沒有，clean。</div>
+  </div>
+  <div class="card">
+    <div class="row"><button class="btn primary" id="seen">看過了</button><span id="dmsg" role="status"></span></div>
+    <div class="sub" style="margin-top:6px">會在任務上貼 <span class="mono">fac-gate-reviewed</span>，派工下一次排任務時派驗證站。</div>
+  </div>
+</section>
+</main>
+
+<div class="alert-bg" id="ab"><div class="alert" role="alertdialog" aria-labelledby="at" aria-modal="true">
+  <h2 id="at">這會放掉關卡</h2>
+  <ul id="al"></ul>
+  <p class="sub">照樣停的是難撤銷 × 大範圍、待補充、待裁決、工人失敗。</p>
+  <p id="aq">確定嗎？</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="acancel">取消</button><button class="btn primary" id="aok">我了解</button></div>
+</div></div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var G=[['requirements','規格：需求與畫面'],['design','規格：技術設計'],['tasks','規格：拆任務'],['review','審查：看風險說明'],['verify','驗證：看證據後合併']];
+var P={engineer:['工程師',[1,1,1,1,1]],pm:['PM',[1,0,0,0,1]],general:['一般人',[0,0,0,0,1]],autopilot:['autopilot',[0,0,0,0,0]]}; // 1 = 停
+var WARN={requirements:'需求與畫面：沒有人看過就開始實作。做錯方向要到證據才看得到，那時候已經實作完了',design:'技術設計：沒有人看過就開始實作。做錯方向要到證據才看得到，那時候已經實作完了',tasks:'拆任務：沒有人看過就開始實作。做錯方向要到證據才看得到，那時候已經實作完了',review:'看風險說明：審查標出的風險不會有人先看',verify:'看證據後合併：證據的缺口會直接合併並上線。上線站不回滾，壞了要你自己回滾'};
+var saved,cur,par=4,parSaved=4;
+function nameOf(v){for(var k in P){if(P[k][1].join()===v.join())return P[k][0]}return '自訂'}
+function load(){var s=$('st').value;
+ saved=s==='engineer'?[1,1,1,1,1]:s==='legacy'?[0,0,0,0,0]:[1,0,1,0,1];cur=saved.slice();par=parSaved=4;$('par').value=4;
+ $('legacy-note').classList.toggle('hide',s!=='legacy');render();task();newtask()}
+function loosened(from,to){var o=[];for(var i=0;i<5;i++){if(from[i]&&!to[i])o.push(G[i][0])}return o}
+function render(){
+ $('presets').innerHTML='';
+ Object.keys(P).forEach(function(k){var b=document.createElement('button');b.textContent=P[k][0];b.setAttribute('aria-pressed',String(P[k][1].join()===cur.join()));b.onclick=function(){cur=P[k][1].slice();render()};$('presets').appendChild(b)});
+ var c=document.createElement('button');c.textContent='自訂';c.setAttribute('aria-pressed',String(nameOf(cur)==='自訂'));c.disabled=true;c.title='動下面任何一格就是自訂';$('presets').appendChild(c);
+ $('gates').innerHTML='';
+ G.forEach(function(g,i){var tr=document.createElement('tr');
+  tr.innerHTML='<td class="name">'+g[1]+'</td><td><div class="seg" role="group" aria-label="'+g[1]+'"><button type="button" aria-pressed="'+(cur[i]===1)+'">停</button><button type="button" aria-pressed="'+(cur[i]===0)+'">自動</button></div></td>';
+  var bs=tr.querySelectorAll('button');bs[0].onclick=function(){cur[i]=1;render()};bs[1].onclick=function(){cur[i]=0;render()};$('gates').appendChild(tr)});
+ $('cur').textContent='目前：'+nameOf(saved)+(nameOf(cur)!==nameOf(saved)||cur.join()!==saved.join()?'　→　'+nameOf(cur):'');
+ var bad=!(Number.isInteger(+$('par').value)&&+$('par').value>=1&&+$('par').value<=32);
+ $('par-err').textContent=bad?'要 1 到 32 的整數':'';
+ var dirty=cur.join()!==saved.join()||(+$('par').value!==parSaved);
+ $('save').disabled=!dirty||bad;$('reset').disabled=!dirty;
+}
+$('par').oninput=render;
+$('reset').onclick=function(){cur=saved.slice();$('par').value=parSaved;$('msg').textContent='';render()};
+var pending=null;
+function confirmLoosen(list,go){
+ if(!list.length){go();return}
+ $('al').innerHTML=list.map(function(k){return '<li>'+WARN[k]+'</li>'}).join('');
+ pending=go;$('ab').classList.add('open');$('aok').focus()}
+$('acancel').onclick=function(){pending=null;$('ab').classList.remove('open')};
+$('aok').onclick=function(){$('ab').classList.remove('open');var f=pending;pending=null;if(f)f()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('acancel').onclick()});
+function result(el,okText){var r=$('res').value;
+ if(r==='ok'){el.className='okt';el.textContent=okText;return true}
+ el.className='err';
+ el.textContent=r==='stale'?'別人在你打開之後改了 factory.json，沒有送出。已重新載入最新的，請再看一次':r==='nocred'?'沒有憑證，沒有送出':'送出失敗：GitHub 回 422（原文在這裡）';
+ return false}
+$('save').onclick=function(){confirmLoosen(loosened(saved,cur),function(){
+ if(result($('msg'),'已儲存。下一次排任務起生效。')){saved=cur.slice();parSaved=+$('par').value;render()}
+ else if($('res').value==='stale'){saved=[0,1,1,1,1];cur=saved.slice();render()}
+})};
+// 任務頁
+var tsel=null; // null = 沿用預設
+function eff(){return tsel?P[tsel][1]:saved}
+function task(){
+ $('ttl').textContent=$('long').checked?'匯出報表加上日期範圍，並且在欄位很多、資料很長、標題超過一行的時候也要能正常截斷而不是把整個版面撐開':'匯出報表加上日期範圍';
+ $('tp').innerHTML='';
+ var d=document.createElement('button');d.textContent='照預設';d.setAttribute('aria-pressed',String(!tsel));d.onclick=function(){setTask(null)};$('tp').appendChild(d);
+ Object.keys(P).forEach(function(k){var b=document.createElement('button');b.textContent=P[k][0];b.setAttribute('aria-pressed',String(tsel===k));b.onclick=function(){setTask(k)};$('tp').appendChild(b)});
+ var e=eff();var t=e.map(function(x,i){return G[i][1].split('：')[0]===G[i][1]?G[i][1]:''}) ;
+ var txt=(tsel?P[tsel][0]:nameOf(saved)); $('eff').innerHTML='<span class="d"></span>'+txt+'：'+e.map(function(x){return x?'停':'自動'}).join('／');
+ $('eff-src').textContent=tsel?'這一筆另外設的':'沿用整座工廠的預設';
+ $('eff2').innerHTML=$('eff').innerHTML;
+}
+function setTask(k){var from=eff(),to=k?P[k][1]:saved;
+ confirmLoosen(loosened(from,to),function(){
+  if(result($('tmsg'),k?'已貼上：'+P[k][0]:'已撕掉，改回照預設')){tsel=k}task()})}
+// 新任務
+function newtask(){$('ndef').textContent=nameOf(saved)}
+document.querySelectorAll('input[name=ng]').forEach(function(r){r.onchange=function(){$('nsel').disabled=document.querySelector('input[name=ng]:checked').value!=='own'}});
+$('nsend').onclick=function(){var own=document.querySelector('input[name=ng]:checked').value==='own';var to=own?P[$('nsel').value][1]:saved;
+ confirmLoosen(loosened(saved,to),function(){result($('nmsg'),own?'已送出，貼上：'+P[$('nsel').value][0]:'已送出，照預設')})};
+// 決定頁
+$('seen').onclick=function(){result($('dmsg'),'已貼上 fac-gate-reviewed');if($('res').value==='ok')$('seen').disabled=true};
+// 分頁
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});
+ ['settings','task','new','decide'].forEach(function(v){$('v-'+v).classList.toggle('hide',v!==b.dataset.v)});}});
+$('st').onchange=load;$('long').onchange=task;
+load();
+</script>
+</body>
+</html>
