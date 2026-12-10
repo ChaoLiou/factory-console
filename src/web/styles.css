@@ -1223,6 +1223,16 @@ button.status-pos {
   min-width: 0;
   width: auto;
 }
+/* 手機（519px 以下）的空帶：兩欄，框依序排，框名太長可以斷。 */
+@media (max-width: 519px) {
+  .map-grid[data-band-empty] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .map-grid[data-band-empty] .map-box[data-resting] {
+    grid-column: auto;
+    overflow-wrap: anywhere;
+  }
+}
 /* 展開的框：外圈藍框用 box-shadow，不改邊框粗細，卡片不跳動。 */
 .map-box[data-expanded] {
   min-width: 320px;
