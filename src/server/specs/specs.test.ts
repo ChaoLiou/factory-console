@@ -31,13 +31,25 @@ function specJson(over: Record<string, unknown> = {}, approvals?: Record<string,
 const NOW = new Date("2026-12-03T01:02:03.456Z");
 
 // 假的世界：一個 repo 的預設分支上有這些檔案。GET contents 回現在的 sha，PUT 改掉它。
-function world(files: Record<string, string>, opts: { putFails?: boolean; commentFails?: boolean } = {}) {
+function world(
+  files: Record<string, string>,
+  opts: { putFails?: boolean; commentFails?: boolean; branch?: "absent" | "merged" | "unmerged" } = {},
+) {
   const store = new Map(Object.entries(files));
   const calls: { route: string; params: Record<string, unknown> }[] = [];
   const octokit: EventRequester = {
     request: async (route, params = {}) => {
       calls.push({ route, params });
       if (route === "GET /repos/{owner}/{repo}") return { data: { default_branch: "main" } };
+      if (route === "GET /repos/{owner}/{repo}/branches/main") return { data: { commit: { sha: "d1" } } };
+      if (route.startsWith("GET /repos/{owner}/{repo}/branches/spec/")) {
+        if (opts.branch === "absent") throw Object.assign(new Error("Not Found"), { status: 404 });
+        return { data: { commit: { sha: "b1" } } };
+      }
+      if (route === "GET /repos/{owner}/{repo}/compare/{basehead}") {
+        return { data: { ahead_by: opts.branch === "merged" ? 0 : 1 } };
+      }
+      if (route === "POST /repos/{owner}/{repo}/git/refs") return { data: {} };
       if (route === "GET /repos/{owner}/{repo}/contents/{path}") {
         const c = store.get(String(params.path));
         if (c === undefined) throw Object.assign(new Error("Not Found"), { status: 404 });
@@ -61,7 +73,13 @@ function world(files: Record<string, string>, opts: { putFails?: boolean; commen
   } as unknown as ReadSource;
   const ctx = createEventContext({ octokit, owner: "o", repo: "r", reader, account: "a" });
   const writes = () => calls.filter((c) => !c.route.startsWith("GET "));
-  return { ctx, calls, writes, store };
+  // 全部送出去的請求裡，沒有任何一次寫入的 branch 是預設分支。
+  const onlySpecBranch = () => {
+    const puts = calls.filter((c) => c.route.startsWith("PUT "));
+    for (const c of puts) expect(c.params.branch).toBe("spec/2");
+    for (const c of calls) expect(c.params.branch).not.toBe("main");
+  };
+  return { ctx, calls, writes, store, onlySpecBranch };
 }
 
 const SJ = specJson();
@@ -150,10 +168,25 @@ describe("改檔案", () => {
     expect(w.store.get("specs/console/design.md")).toBe("# design\n新\n");
   });
 
-  it("沒有來源任務時 commit 訊息不寫編號", async () => {
+  it("寫到 spec/<issue>，沒有任何寫入落在預設分支", async () => {
+    const w = world(base());
+    await editSpecFile(w.ctx, "console", "design.md", { ...ok, sha: sha("# design\n舊\n") });
+    expect(w.writes()).toHaveLength(1);
+    w.onlySpecBranch();
+  });
+
+  it("沒有來源任務：不送，零個請求", async () => {
     const w = world({ ...base(), "specs/console/spec.json": specJson({ issue: undefined }) });
-    await editSpecFile(w.ctx, "console", "tasks.md", { content: "x", sha: sha("# tasks\n") });
-    expect((w.writes()[0] as { params: Record<string, unknown> }).params.message).toBe("控制台改 specs/console/tasks.md");
+    const r = await editSpecFile(w.ctx, "console", "tasks.md", { content: "x", sha: sha("# tasks\n") });
+    expect(r.ok).toBe(false);
+    expect(w.calls).toHaveLength(0);
+  });
+
+  it("分支已合併：不送", async () => {
+    const w = world(base(), { branch: "merged" });
+    const r = await editSpecFile(w.ctx, "console", "design.md", { ...ok, sha: sha("# design\n舊\n") });
+    expect(r.ok).toBe(false);
+    expect(w.writes()).toHaveLength(0);
   });
 
   it("那個檔案不存在回失敗、不寫", async () => {
@@ -276,11 +309,35 @@ describe("核准", () => {
     expect(w.calls).toHaveLength(0);
   });
 
-  it("沒有來源任務照樣可以核准，訊息不寫編號", async () => {
+  it("沒有來源任務：不送，零個請求", async () => {
     const s = specJson({ issue: undefined });
     const w = world({ ...base(), "specs/console/spec.json": s });
-    expect((await approveGate(w.ctx, "console", args({ sha: sha(s) }))).ok).toBe(true);
-    expect((w.writes()[0] as { params: Record<string, unknown> }).params.message).toBe("控制台核准 console 的 design");
+    expect((await approveGate(w.ctx, "console", args({ sha: sha(s) }))).ok).toBe(false);
+    expect(w.calls).toHaveLength(0);
+  });
+
+  it("寫到 spec/<issue>，沒有任何寫入落在預設分支", async () => {
+    const w = world(base());
+    await approveGate(w.ctx, "console", args());
+    w.onlySpecBranch();
+  });
+
+  it("分支不存在：先開分支再 commit，commit 訊息仍是「控制台核准 …」", async () => {
+    const w = world(base(), { branch: "absent" });
+    expect((await approveGate(w.ctx, "console", args())).ok).toBe(true);
+    expect(w.writes().map((c) => c.route.split(" ")[0] + (c.route.includes("git/refs") ? ":ref" : ""))).toEqual(["POST:ref", "PUT"]);
+    w.onlySpecBranch();
+  });
+
+  it("分支已合併：不送", async () => {
+    const w = world(base(), { branch: "merged" });
+    expect((await approveGate(w.ctx, "console", args())).ok).toBe(false);
+    expect(w.writes()).toHaveLength(0);
+  });
+
+  it("送出失敗：回傳不是成功", async () => {
+    const w = world(base(), { putFails: true });
+    expect((await approveGate(w.ctx, "console", args())).ok).toBe(false);
   });
 });
 
@@ -380,11 +437,23 @@ describe("退回", () => {
     expect(w.writes()).toHaveLength(0);
   });
 
-  it("沒有來源任務不能退回，寫入次數是 0", async () => {
+  it("沒有來源任務不能退回，零個請求", async () => {
     const s = specJson({ issue: undefined });
     const w = world({ ...base(), "specs/console/spec.json": s });
     const r = await returnGate(w.ctx, "console", args({ sha: sha(s) }));
     expect(r.ok).toBe(false);
+    expect(w.calls).toHaveLength(0);
+  });
+
+  it("退回寫到 spec/<issue>，沒有任何寫入落在預設分支", async () => {
+    const w = world(base());
+    await returnGate(w.ctx, "console", args());
+    w.onlySpecBranch();
+  });
+
+  it("分支已合併：不 commit、不留言", async () => {
+    const w = world(base(), { branch: "merged" });
+    expect((await returnGate(w.ctx, "console", args())).ok).toBe(false);
     expect(w.writes()).toHaveLength(0);
   });
 

@@ -142,11 +142,14 @@ export async function editSpecFile(
   if (target.sha !== a.sha) return { ok: false, error: STALE, latest: { content: target.content, sha: target.sha } };
   const sj = files.get("spec.json");
   const issue = sj ? parseSpecJson(sj.content).issue : null;
+  if (issue === null) return fail("找不到來源任務，不知道要寫到哪條分支，不送");
   return commitFile(ctx, {
     path: `specs/${feature}/${file}`,
     content: a.content,
     sha: a.sha,
     message: prefixed(issue, `控制台改 specs/${feature}/${file}`),
+    issue,
+    ref: target.ref,
   });
 }
 
@@ -154,7 +157,7 @@ const stamp = (now: Date) => now.toISOString().replace(/\.\d+Z$/, "Z");
 
 interface Loaded {
   spec: SpecFile;
-  parsed: ParsedSpec & { json: Record<string, unknown>; approvals: Record<Gate, GateState> };
+  parsed: ParsedSpec & { json: Record<string, unknown>; approvals: Record<Gate, GateState>; issue: number };
   gate: Gate;
 }
 
@@ -178,6 +181,7 @@ async function recheck(
   if (docSha === "" || doc.sha !== docSha) return { ok: false, error: DOC_STALE, latest: { content: doc.content, sha: doc.sha } };
   const parsed = parseSpecJson(spec.content);
   if (!parsed.json || !parsed.approvals) return fail("spec.json 讀不懂，不送");
+  if (parsed.issue === null) return fail("找不到來源任務，不知道要寫到哪條分支，不送");
   const state = parsed.approvals[gate];
   if (!(state.generated && !state.approved)) return fail(`${gate} 現在不在等核准的狀態（generated 要是 true、approved 要是 false）`);
   const prev = GATES[GATES.indexOf(gate) - 1];
@@ -208,6 +212,8 @@ export async function approveGate(
     content: nextSpecJson(l, (g) => void (g.approved = true), a.now ?? new Date()),
     sha: a.sha,
     message: prefixed(l.parsed.issue, `控制台核准 ${feature} 的 ${l.gate}`),
+    issue: l.parsed.issue,
+    ref: l.spec.ref,
   });
 }
 
@@ -222,7 +228,6 @@ export async function returnGate(
   const l = await recheck(ctx, feature, a.gate, a.sha, a.doc_sha);
   if (!isLoaded(l)) return l;
   const issue = l.parsed.issue;
-  if (issue === null) return fail("找不到來源任務，沒有地方留退回的原因，不退回");
 
   const committed = await commitFile(ctx, {
     path: `specs/${feature}/spec.json`,
@@ -236,6 +241,8 @@ export async function returnGate(
     ),
     sha: a.sha,
     message: prefixed(issue, `控制台退回 ${feature} 的 ${l.gate}`),
+    issue,
+    ref: l.spec.ref,
   });
   if (!committed.ok) return committed;
 

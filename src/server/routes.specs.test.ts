@@ -22,6 +22,8 @@ function make(opts: { credential?: boolean; withEvents?: boolean } = {}) {
     request: async (route, params = {}) => {
       calls.push({ route, params });
       if (route === "GET /repos/{owner}/{repo}") return { data: { default_branch: "main" } };
+      if (route.startsWith("GET /repos/{owner}/{repo}/branches/")) return { data: { commit: { sha: "h1" } } };
+      if (route === "GET /repos/{owner}/{repo}/compare/{basehead}") return { data: { ahead_by: 1 } };
       if (route === "GET /repos/{owner}/{repo}/contents/{path}") {
         const rel = String(params.path).replace(/^specs\//, "");
         return { data: { sha: sha(read(rel)) } };
