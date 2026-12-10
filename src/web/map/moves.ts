@@ -16,11 +16,12 @@ export function positionsOf(tasks: Task[]): Map<number, Box> {
   return out;
 }
 
-// 真的畫在框裡的卡片：每一框排序後的前 cap 筆。kinds 是排隊任務的分類，順序要與產線圖畫的相同；沒給就不調整。
+// 畫在框裡的卡片：每一框排序後的前 rows 筆（rows 是 0 的框不收）。一排幾張要量寬才知道，這裡取每排至少一張的下限。
+// kinds 是排隊任務的分類，順序要與產線圖畫的相同；沒給就不調整。
 export function visibleNumbers(tasks: Task[], kinds: ReadonlyMap<number, BlockView> = new Map()): Set<number> {
   const out = new Set<number>();
   for (const c of CELLS) {
-    for (const t of orderQueued(tasksInBox(tasks, c.box), kinds).slice(0, cellOf(c.box).cap)) out.add(t.number);
+    for (const t of orderQueued(tasksInBox(tasks, c.box), kinds).slice(0, cellOf(c.box).rows)) out.add(t.number);
   }
   return out;
 }

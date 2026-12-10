@@ -11,8 +11,8 @@ export interface Cell {
   // 空帶用的八欄格線：起始欄（1 到 8）與跨幾欄。有任務的帶不看它。
   col: number;
   span: number;
-  // 框裡最多放幾筆。0 表示框裡不放任務，只放數量，點框名才列出來。
-  cap: number;
+  // 框裡卡片放幾排。0 表示框裡不放任務，只放數量，點框名才列出來。
+  rows: number;
   // 這一框是廠主手上的（關卡、停下來），不是工人在做的。
   owner: boolean;
   // 框下方的一行說明。
@@ -22,23 +22,30 @@ export interface Cell {
 }
 
 export const CELLS: readonly Cell[] = [
-  { box: "畫面稿", row: "top", col: 1, span: 2, cap: 3, owner: true },
-  { box: "規格關卡", row: "top", col: 3, span: 1, cap: 3, owner: true },
-  { box: "審查關卡", row: "top", col: 5, span: 1, cap: 3, owner: true, note: "退回實作", noteIcon: "back" },
-  { box: "驗證關卡", row: "top", col: 6, span: 1, cap: 3, owner: true, note: "退回實作", noteIcon: "back" },
-  { box: "入口", row: "mid", col: 1, span: 1, cap: 3, owner: false },
-  { box: "分辨", row: "mid", col: 2, span: 1, cap: 3, owner: false },
-  { box: "規格", row: "mid", col: 3, span: 1, cap: 3, owner: false },
-  { box: "實作", row: "mid", col: 4, span: 1, cap: 3, owner: false },
-  { box: "審查", row: "mid", col: 5, span: 1, cap: 3, owner: false },
-  { box: "驗證", row: "mid", col: 6, span: 1, cap: 3, owner: false },
-  { box: "上線", row: "mid", col: 7, span: 1, cap: 3, owner: false },
-  { box: "監控", row: "mid", col: 8, span: 1, cap: 3, owner: false, note: "新任務", noteIcon: "back" },
-  { box: "待補充", row: "bottom", col: 1, span: 2, cap: 3, owner: true },
-  { box: "待裁決", row: "bottom", col: 3, span: 2, cap: 3, owner: true },
-  { box: "不處理", row: "bottom", col: 5, span: 1, cap: 0, owner: false, note: "任務留著" },
-  { box: "異常", row: "bottom", col: 6, span: 2, cap: 3, owner: false },
+  { box: "畫面稿", row: "top", col: 1, span: 2, rows: 2, owner: true },
+  { box: "規格關卡", row: "top", col: 3, span: 1, rows: 2, owner: true },
+  { box: "審查關卡", row: "top", col: 5, span: 1, rows: 2, owner: true, note: "退回實作", noteIcon: "back" },
+  { box: "驗證關卡", row: "top", col: 6, span: 1, rows: 2, owner: true, note: "退回實作", noteIcon: "back" },
+  { box: "入口", row: "mid", col: 1, span: 1, rows: 2, owner: false },
+  { box: "分辨", row: "mid", col: 2, span: 1, rows: 2, owner: false },
+  { box: "規格", row: "mid", col: 3, span: 1, rows: 2, owner: false },
+  { box: "實作", row: "mid", col: 4, span: 1, rows: 2, owner: false },
+  { box: "審查", row: "mid", col: 5, span: 1, rows: 2, owner: false },
+  { box: "驗證", row: "mid", col: 6, span: 1, rows: 2, owner: false },
+  { box: "上線", row: "mid", col: 7, span: 1, rows: 2, owner: false },
+  { box: "監控", row: "mid", col: 8, span: 1, rows: 2, owner: false, note: "新任務", noteIcon: "back" },
+  { box: "待補充", row: "bottom", col: 1, span: 2, rows: 2, owner: true },
+  { box: "待裁決", row: "bottom", col: 3, span: 2, rows: 2, owner: true },
+  { box: "不處理", row: "bottom", col: 5, span: 1, rows: 0, owner: false, note: "任務留著" },
+  { box: "異常", row: "bottom", col: 6, span: 2, rows: 2, owner: false },
 ];
+
+// 卡片最小寬與間距。styles.css 的 .box-cards 用同一組數字（mapLayoutStyles.test.ts 比對）。
+export const CARD_MIN = 130;
+export const CARD_GAP = 5;
+
+// 一排放幾張。內寬不到一張也回 1（格線欄寬用 min(130px, 100%)，卡縮到內寬）。
+export const cardsPerRow = (innerWidth: number): number => Math.max(1, Math.floor((innerWidth + CARD_GAP) / (CARD_MIN + CARD_GAP)));
 
 // 一框的份數。沒單是 0（直欄，不分寬度）；展開是 7（比最多 6 份再多 1，同條帶裡一定最大）；其餘 1 到 6。
 export const weightOf = (count: number, expanded: boolean): number => {

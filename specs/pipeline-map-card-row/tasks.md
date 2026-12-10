@@ -11,23 +11,25 @@
   - _Requirements: 6.1, 6.2, 6.3_
   - _Boundary: 初始資料守衛_
 
-- [ ] 2. 卡片橫排
-- [ ] 2.1 每排張數的算法與量寬
+- [x] 2. 卡片橫排
+- [x] 2.1 每排張數的算法與量寬
   - `layout.ts` 加 `CARD_MIN`（130）、`CARD_GAP`（5）、`cardsPerRow`；`Cell.cap` 改名 `rows`（各框 2，不處理 0）
   - 新增 `useCardsPerRow.ts`，在 layout effect 裡用 ResizeObserver 量 `box-cards` 的內寬；沒量到回 1
   - 可觀察完成狀態：`cardsPerRow(130)` 是 1、`cardsPerRow(265)` 是 2、`cardsPerRow(100)` 是 1、`cardsPerRow(0)` 是 1；`layout.test.ts` 通過；不處理的 `rows` 是 0，其餘是 2
+  - _偏離原計畫：`moves.ts` 的 `visibleNumbers`（換框閃的判斷）原本用 `cap`，改名後它量不到一排幾張，改取每框前 `rows` 張（每排至少一張的下限）。實際一排多於一張時，排在 `rows` 之後但畫得出來的換框卡片不會閃。`moves.test.ts` 兩條斷言跟著改_
   - _Requirements: 1.1, 1.3, 1.4_
   - _Boundary: 卡片橫排_
-- [ ] 2.2 `BoxView` 畫橫排與「＋N 筆」
+- [x] 2.2 `BoxView` 畫橫排與「＋N 筆」
   - 卡片放進 `box-cards` 容器；`shown` 是前 `perRow × rows` 張，`more` 是差額
   - 順序沿用 `tasksInBox`
   - 展開的框走同一段
   - `#編號` 用 Mantine `Code`；標題一行截斷，外面包 Tooltip，內容是 `#編號 標題`，不再用 `title` 屬性
   - 等待時間與「＋N 筆」的 N 用等寬數字 class
   - 可觀察完成狀態：測試 stub 內寬 265 時，一框 7 筆畫 4 張與「＋3 筆」；3 筆畫 3 張、沒有「＋N 筆」；內寬改成 400 後重算；不處理不畫卡片；按「＋N 筆」仍呼叫 `onPick`；順序斷言沿用既有的通過；`#編號` 是 `Code`；標題外面的 Tooltip 內容是 `#編號 標題`，卡片上沒有 `title` 屬性；等待時間與「＋N 筆」的 N 帶等寬數字 class
+  - _偏離原計畫：`BoxView` 有提早 return，hook 不能放在裡面，卡片容器與「＋N 筆」抽成同檔的 `BoxCards` 元件，量寬 hook 放在那裡。`#編號`、Tooltip、`truncate` 要動 `MapCard.tsx` 的元素（不是結構）；`MapCard.test.tsx`、`blocked.test.tsx` 因此需要 MantineProvider 與 `[data-title]`，並替 PipelineMap 的測試 stub 內寬 400（原本不在三個可改的測試檔裡，但同樣因 Code、Tooltip 與 cap 3 變兩排而紅）_
   - _Requirements: 1.1, 1.2, 1.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3_
   - _Boundary: 卡片橫排_
-- [ ] 2.3 卡片 CSS：格線與標題一行
+- [x] 2.3 卡片 CSS：格線與標題一行
   - `.box-cards` 仍在樣式檔，用 `auto-fill` 與 `minmax(min(130px, 100%), 1fr)`，間距 5px（Mantine 沒有這個 prop）
   - 標題一行截斷用 `truncate`，不再手寫 `.mc-title`，拿掉兩行 `line-clamp`；卡片是 Flex 子項目的地方，子項目 `miw={0}`
   - 其餘用 Mantine props，顏色走色階；樣式檔只留 `.box-cards` 與等寬數字共用 class（`font-variant-numeric: tabular-nums`）

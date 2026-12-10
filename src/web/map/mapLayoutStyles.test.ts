@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CARD_GAP, CARD_MIN } from "./layout.ts";
 import { FLASH_COUNT, FLASH_EACH_MS, FLASH_MS } from "./useMoveFlash.ts";
 
 // 註解先去掉，不然它會被當成下一條規則的選擇器。
@@ -130,10 +131,24 @@ describe("站卡片與任務列（3.2）", () => {
     expect(block(".box-count")).not.toMatch(/white-space:\s*nowrap;/);
   });
 
-  it("框內卡片：標題兩行截斷，第一行各欄不收縮", () => {
-    expect(block(".mc-title")).toMatch(/-webkit-line-clamp:\s*2;/);
+  it("框內卡片：第一行各欄不收縮；標題改用 truncate，樣式檔不再有 .mc-title 與兩行截斷", () => {
+    expect(css).not.toContain(".mc-title");
+    expect(css).not.toContain("line-clamp: 2");
     expect(block(".mc-head")).toMatch(/display:\s*flex;/);
     expect(block(".mc-age")).toMatch(/margin-left:\s*auto;/);
+  });
+
+  it("卡片格線：.box-cards 用 auto-fill 與 min(130px, 100%)，間距與 CARD_GAP、130px 與 CARD_MIN 相同", () => {
+    const b = block(".box-cards");
+    expect(b).toMatch(/display:\s*grid;/);
+    expect(b).toContain("auto-fill");
+    expect(b).toContain("minmax(min(130px, 100%), 1fr)");
+    expect(b).toContain(`gap: ${CARD_GAP}px`);
+    expect(b).toContain(`min(${CARD_MIN}px, 100%)`);
+  });
+
+  it("等寬數字共用 class 含 tabular-nums", () => {
+    expect(block(".tabular-nums")).toMatch(/font-variant-numeric:\s*tabular-nums;/);
   });
 
   it("框內舊的任務列規則已拿掉", () => {
