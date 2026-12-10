@@ -34,15 +34,17 @@
   - _Requirements: 2.1, 2.3, 4.1, 4.3, 4.6, 4.7, 4.9, 4.10_
   - _Boundary: 寫入設定_
 
-- [ ] 3. 單一任務的套餐與看過了
-- [ ] 3.1 標籤事件與建任務帶標籤
+- [x] 3. 單一任務的套餐與看過了
+- [x] 3.1 標籤事件與建任務帶標籤
   - `setGateLabel`、`markReviewed`；`createTask` 加選填 `labels`，只收 `gates.json` 的四個套餐標籤
+  - _偏離原計畫：規格寫「來自既有 `Task` 的標籤清單、沒有新欄位要加」。實際 `Task` 沒有原始標籤清單，加了選填的 `Task.gate_labels`（`fac-gate-` 開頭的標籤）與 `GateSettings.reviewed_label`；並加了 `POST /api/tasks/:number/gate`、`/reviewed` 兩條路由，`POST /api/tasks` 改收 `labels`（只收套餐標籤，最多一個）。`writer.ts` 現在是九個事件，第 2 塊進來時改成十個_
   - 可觀察完成狀態：測試涵蓋換套餐後任務同時只帶一個、照預設只撕不貼、已關掉的任務拒絕、`markReviewed` 只貼 `reviewed_label` 不動狀態標籤且已帶時不重貼、`createTask` 帶其他標籤被拒、不帶時不帶任何標籤
   - 驗證：沒有可操作的畫面
   - _Requirements: 6.2, 6.3, 6.4, 6.6, 6.7, 7.4, 7.5, 8.2, 8.5_
   - _Boundary: 單一任務的套餐與看過了_
-- [ ] 3.2 實際生效的五格、改鬆判斷、待決定判法
+- [x] 3.2 實際生效的五格、改鬆判斷、待決定判法
   - `src/server/settings/effective.ts`、`src/shared/` 的 `isLoosening`、`src/web/decide/queue.ts`
+  - _偏離原計畫：算法放在 `src/shared/effective.ts`（前後端同一份），`src/server/settings/effective.ts` 只轉出。R8.3 的「已帶 reviewed_label 不算待決定」只在實際生效的 review 是「停」時成立；「自動」照 R8.4 原判法（flagged 算待核准，不看 reviewed_label）。`decisionQueue` 與 `oldestWaiting` 加選填的第二個參數，沒給就照舊_
   - 可觀察完成狀態：測試涵蓋來源三種（自己、沿用主任務、預設）與同時帶兩個套餐標籤；`isLoosening` 表格測試含只改嚴、只改工人數、單一任務與新任務以實際生效為準；待決定在 review 停／自動 × clean／flagged × 有無 `reviewed_label` 的每一種組合都符合 R8.1、8.3、8.4
   - 驗證：沒有可操作的畫面
   - _Requirements: 5.1, 5.6, 5.8, 6.1, 6.5, 8.1, 8.3, 8.4_

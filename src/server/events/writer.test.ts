@@ -56,9 +56,19 @@ const issueLabels = (names: string[]) => () => ({ labels: names.map((name) => ({
 const STALE = "畫面上的狀態已經舊了，請重新整理";
 
 describe("writer 的介面", () => {
-  it("匯出正好七個函式", () => {
+  it("匯出正好九個函式", () => {
     expect(Object.keys(writer).sort()).toEqual(
-      ["commitFile", "createTask", "mergePull", "postComment", "submitReview", "swapKindLabel", "swapStatusLabel"].sort(),
+      [
+        "commitFile",
+        "createTask",
+        "markReviewed",
+        "mergePull",
+        "postComment",
+        "setGateLabel",
+        "submitReview",
+        "swapKindLabel",
+        "swapStatusLabel",
+      ].sort(),
     );
     for (const fn of Object.values(writer)) expect(typeof fn).toBe("function");
   });

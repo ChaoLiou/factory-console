@@ -246,6 +246,8 @@ export interface Task {
   state: "open" | "closed";
   status_labels: string[];
   kind_labels: string[];
+  // 關卡標籤（fac-gate- 開頭）：套餐標籤與看過了。沒有就是 []；舊資料沒有這個欄位時當作 []。
+  gate_labels?: string[];
   // 從 fac-sev-* 標籤讀的等級。每一筆都有，每一次請求重算。
   severity: SeverityView;
   line: Line;
@@ -370,6 +372,8 @@ export interface GateSettings {
   factory_sha: string;
   // gates.json 的 always_stop，原文。
   always_stop: string[];
+  // gates.json 的 reviewed_label。讀失敗時是空字串。
+  reviewed_label: string;
   // status 是 ok 而且沒有讀不懂的格。
   saveable: boolean;
 }

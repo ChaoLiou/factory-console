@@ -87,6 +87,7 @@ function toTask(
     state: issue.state,
     status_labels: statusLabels,
     kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
+    gate_labels: issue.labels.filter((l) => l.startsWith("fac-gate-")),
     severity: deriveSeverity(issue.labels),
     line: finalLine,
     label_events: taskLabelEvents(timeline, line.table),

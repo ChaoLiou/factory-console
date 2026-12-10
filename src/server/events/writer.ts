@@ -1,10 +1,11 @@
-// 送得出去的 GitHub 事件，全部在這裡，一共七個。表外的不送。
+// 送得出去的 GitHub 事件，全部在這裡，一共九個（第 2 塊的 commitFactoryJson 進來時改成十個）。表外的不送。
 // 沒有一個收陣列。簽名裡沒有 repo，repo 綁在 EventContext 裡。
 import type { EventResult } from "../../shared/model.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { EventContext } from "./context.ts";
 import { locateSpecBranch } from "../source/spec-branch.ts";
-import { failure,KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
+import { readSettings } from "../settings/read.ts";
+import { failure,HALF_DONE, KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
 
 type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -13,11 +14,96 @@ const urlOf = (data: unknown, path: (d: Data) => unknown): EventResult => {
   return typeof u === "string" ? { ok: true, url: u } : { ok: true };
 };
 
-// 1. 開任務：建 issue，不帶標籤。
-export async function createTask(ctx: EventContext, a: { title: string; body: string }): Promise<EventResult> {
+// 套餐標籤與看過了的標籤名稱只從預設分支的 gates.json 讀，這裡不寫死。
+// 讀不到套餐就回失敗，不猜。
+async function gateLabels(ctx: EventContext): Promise<{ ok: true; presets: string[]; reviewed: string } | { ok: false; error: string }> {
+  const s = await readSettings(ctx.reader);
+  if (s.presets.length === 0 || s.reviewed_label === "") {
+    return { ok: false, error: `讀不到 gates.json，不送。${s.error ?? ""}`.trim() };
+  }
+  return { ok: true, presets: s.presets.map((p) => p.label), reviewed: s.reviewed_label };
+}
+
+async function issueNow(ctx: EventContext, issue: number): Promise<{ state: string; labels: string[] }> {
+  const data = (await ctx.request("GET /repos/{owner}/{repo}/issues/{issue_number}", { issue_number: issue })).data as {
+    state?: string;
+    labels?: (string | { name?: string })[];
+  };
+  return {
+    state: data.state ?? "open",
+    labels: (data.labels ?? []).map((l) => (typeof l === "string" ? l : String(l.name))),
+  };
+}
+
+// 1. 開任務：建 issue。不給 labels 就不帶任何標籤；給了只收套餐標籤，而且最多一個。
+export async function createTask(
+  ctx: EventContext,
+  a: { title: string; body: string; labels?: string[] },
+): Promise<EventResult> {
   try {
-    const { data } = await ctx.request("POST /repos/{owner}/{repo}/issues", { title: a.title, body: a.body });
+    const labels = a.labels ?? [];
+    if (labels.length > 0) {
+      const known = await gateLabels(ctx);
+      if (!known.ok) return known;
+      const bad = labels.find((l) => !known.presets.includes(l));
+      if (bad !== undefined) return { ok: false, error: `不認得的標籤：${bad}。開任務只收套餐標籤` };
+      if (new Set(labels).size > 1) return { ok: false, error: "開任務最多帶一個套餐標籤" };
+    }
+    const { data } = await ctx.request("POST /repos/{owner}/{repo}/issues", {
+      title: a.title,
+      body: a.body,
+      ...(labels.length > 0 ? { labels: [...new Set(labels)] } : {}),
+    });
     return urlOf(data, (d) => d.html_url);
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 8. 換單一任務的套餐標籤。add 是 null 是「照預設」，只撕。任務同時只帶一個套餐標籤。
+// 先貼新、再撕舊；第二步失敗任務會同時帶兩個，訊息同 swapLabel。已關掉的任務拒絕。
+export async function setGateLabel(
+  ctx: EventContext,
+  a: { issue: number; seen: string[]; add: string | null },
+): Promise<EventResult> {
+  try {
+    const known = await gateLabels(ctx);
+    if (!known.ok) return known;
+    if (a.add !== null && !known.presets.includes(a.add)) return { ok: false, error: `不認得的標籤：${a.add}` };
+    const stray = a.seen.find((l) => !known.presets.includes(l));
+    if (stray !== undefined) return { ok: false, error: `不認得的標籤：${stray}` };
+
+    const now = await issueNow(ctx, a.issue);
+    if (now.state !== "open") return { ok: false, error: `任務 #${a.issue} 已經關掉，不改套餐` };
+    const onNow = now.labels.filter((l) => known.presets.includes(l));
+    if ([...onNow].sort().join("\n") !== [...a.seen].sort().join("\n")) return { ok: false, error: STALE };
+
+    if (a.add !== null && !onNow.includes(a.add)) {
+      await ctx.request("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", { issue_number: a.issue, labels: [a.add] });
+    }
+    for (const old of onNow.filter((l) => l !== a.add)) {
+      try {
+        await ctx.request("DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}", { issue_number: a.issue, name: old });
+      } catch (e) {
+        const f = failure(e) as Extract<EventResult, { ok: false }>;
+        return a.add === null ? f : { ...f, error: `${HALF_DONE}。${f.error}` };
+      }
+    }
+    return { ok: true };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 9. 看過了：只貼 gates.json 的 reviewed_label，不動別的標籤。已經帶了就回成功，不重貼。
+export async function markReviewed(ctx: EventContext, a: { issue: number }): Promise<EventResult> {
+  try {
+    const known = await gateLabels(ctx);
+    if (!known.ok) return known;
+    const now = await issueNow(ctx, a.issue);
+    if (now.labels.includes(known.reviewed)) return { ok: true };
+    await ctx.request("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", { issue_number: a.issue, labels: [known.reviewed] });
+    return { ok: true };
   } catch (e) {
     return failure(e);
   }

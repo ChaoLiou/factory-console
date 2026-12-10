@@ -65,6 +65,8 @@ const POST_ROUTES = [
   "/api/tasks/:number/answer",
   "/api/tasks/:number/status",
   "/api/tasks/:number/kind",
+  "/api/tasks/:number/gate",
+  "/api/tasks/:number/reviewed",
   "/api/tasks/:number/step-back",
   "/api/specs/:feature/files/:file",
   "/api/specs/:feature/approve",
