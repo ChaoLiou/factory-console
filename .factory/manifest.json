@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "02b36af",
-    "commit": "02b36afc916ae8c808dc057accfad942b83b479a"
+    "version": "34642e8",
+    "commit": "34642e88167f91d6d40449e9669455e87fd48d7c"
   },
   "tier": "L3",
   "console": {
@@ -41,7 +41,7 @@
     },
     ".claude/skills/fac-monitor/SKILL.md": {
       "mode": "file",
-      "sha256": "48e2fbaff427a1e1ac46368a9dca5f30218e8c59e0f6e23a1459bbbcda243e3c"
+      "sha256": "3bf35e2a609c32043989abe1877d6e308d1ffbb12c00ea653de79ddf12fe69f0"
     },
     ".claude/skills/fac-review/SKILL.md": {
       "mode": "file",
@@ -49,7 +49,7 @@
     },
     ".claude/skills/fac-ship/SKILL.md": {
       "mode": "file",
-      "sha256": "176d1154b1556c4f9d2a6fd7ff6e61621184831b09f6c5455f6e02d6d065a90d"
+      "sha256": "32b3358bd88a0c93635ac850ef168a2071a0a37482f5a0e587a0a3f8190980c3"
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
@@ -71,9 +71,13 @@
       "mode": "file",
       "sha256": "9c03057ff77037d93cb1d8e4aa5e4ce4d6c28edb801943f8b510cd304b679622"
     },
+    ".factory/deploy-wait.py": {
+      "mode": "file",
+      "sha256": "b312cfda312b7f5586b880d3c54f8561d1318fb080788b9192739df520fe6f41"
+    },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "e21ad1c73257956c7f96c2956adfc9418e2115e6822d35b62339dffe2e29e76e"
+      "sha256": "b51e093b4be36fbc1d1a2da482d32efdfd3ac962e32dcba3674c498328c1a1b0"
     },
     ".factory/gh-events.py": {
       "mode": "file",
@@ -101,7 +105,7 @@
     },
     ".factory/tools.json": {
       "mode": "file",
-      "sha256": "e18780eb9f84775a7a0a24078ba90973ff6394b1006e86af9f1673ecdd5bdd10"
+      "sha256": "2004bf5bd1fe266da66a456e1702d1a04e21c04570952e9b9f721c838d930460"
     },
     ".factory/trace-stats.py": {
       "mode": "file",
@@ -117,7 +121,7 @@
     },
     "CLAUDE.md": {
       "mode": "region",
-      "sha256": "ccaaec9286d7affd83df24ce39426a227f5c4f406509bdccc15cfeeee238c5a1"
+      "sha256": "f151512841ee8b76d8630046be068fb3e3f8189ffa0e35e81b1d0ea8de006d19"
     },
     "CONTEXT.md": {
       "mode": "region",
