@@ -5,6 +5,7 @@ import { NO_CREDENTIAL } from "../Home.tsx";
 import { UpdatedAt } from "../poll/UpdatedAt.tsx";
 import type { Route } from "../route.ts";
 import { formatClock } from "../time.ts";
+import { repoInitials } from "./repoInitials.ts";
 import type { PollView } from "./TopBar.tsx";
 
 export const NO_DATA = "還沒有資料";
@@ -18,7 +19,7 @@ interface Opening {
 }
 const CLOSED: Opening = { hover: false, focus: false, pinned: false };
 
-// repo 收成一顆有最大寬度的元件。憑證狀態與更新時間在浮層裡，平常不畫。
+// repo 收成一顆圓形縮寫按鈕（與鈴鐺同大）。憑證狀態與更新時間在浮層裡，平常不畫。
 // 浮層只顯示文字，不放會送出事件的按鈕。
 // Console.repo 是空字串視同沒資料，和 info === null 同一條路。
 export function RepoChip({ info, route, poll }: { info: Console | null; route: Route; poll?: PollView | undefined }): ReactNode {
@@ -68,13 +69,16 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
     >
       <UnstyledButton
         type="button"
-        className="repo-chip-button"
+        className="repo-chip-button round-btn"
         data-top="repo"
+        aria-label={data === null ? NO_DATA : data.repo}
         aria-expanded={open}
         aria-controls={popId}
         onClick={() => setO((c) => (c.pinned ? CLOSED : { ...c, pinned: true }))}
       >
-        <span className="repo-chip-name">{data === null ? NO_DATA : data.repo}</span>
+        <span className="repo-chip-name" aria-hidden="true">
+          {data === null ? "？" : repoInitials(data.repo)}
+        </span>
         {data !== null && !data.has_credential ? <span className="repo-chip-dot" role="img" aria-label="沒有憑證" /> : null}
       </UnstyledButton>
       {open ? (

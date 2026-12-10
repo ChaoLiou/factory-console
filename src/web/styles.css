@@ -26,37 +26,45 @@
   display: inline-block;
   min-width: 0;
 }
+/* 圓鈕的寬高來自共用的 .top-bar .round-btn，這裡不另寫。 */
 .repo-chip-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  max-width: 220px;
-  padding: 0.25rem 0.625rem;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
   font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
+.repo-chip-button:hover {
+  background: var(--mantine-color-default-hover);
+}
+.repo-chip-button:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
 .repo-chip-name {
-  min-width: 0;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 沒憑證的紅點：壓在圓鈕右上角。 */
 .repo-chip-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--mantine-color-body);
   border-radius: 50%;
   background: var(--mantine-color-red-filled);
 }
 .repo-popover {
   position: absolute;
   top: 100%;
-  left: 0;
+  right: 0;
   z-index: 100;
   min-width: 240px;
   max-width: 360px;

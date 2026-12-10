@@ -63,17 +63,28 @@ const key = (k: string): Promise<void> =>
   });
 
 describe("RepoChip 平常的畫面", () => {
-  it("浮層沒開：查不到憑證文字與「HH:MM 更新」，只有 repo 名", async () => {
+  it("浮層沒開：查不到憑證文字與「HH:MM 更新」，圓鈕只有縮寫，aria-label 是全名", async () => {
     for (const has of [true, false]) {
       document.body.innerHTML = "";
-      const h = await mount({ info: { ...info, has_credential: has } });
+      const h = await mount({ info: { ...info, repo: "factory-console", has_credential: has } });
       expect(pop(h)).toBeNull();
       expect(h.textContent).not.toContain("有憑證，按鈕會送出");
       expect(h.textContent).not.toContain("按鈕不會送出");
       expect(h.textContent).not.toMatch(/\d\d:\d\d.*更新/);
-      expect(button(h).textContent).toBe("o/r");
+      expect(button(h).textContent).toBe("FC");
+      expect(button(h).getAttribute("aria-label")).toBe("factory-console");
       expect(button(h).getAttribute("aria-expanded")).toBe("false");
+      expect(button(h).className).toContain("round-btn");
     }
+  });
+
+  it("長 repo 名不改變圓鈕的 class", async () => {
+    const a = await mount({ info: { ...info, repo: "a-b" } });
+    const short = button(a).className;
+    document.body.innerHTML = "";
+    const b = await mount({ info: { ...info, repo: "a-very-long-repository-name-that-goes-on-and-on" } });
+    expect(button(b).className).toBe(short);
+    expect(button(b).textContent).toBe("AV");
   });
 
   it("沒憑證：元件上有紅點；有憑證：沒有", async () => {
@@ -84,11 +95,12 @@ describe("RepoChip 平常的畫面", () => {
     expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
   });
 
-  it("info 是 null 或 repo 是空字串：元件文字是「還沒有資料」，沒有紅點", async () => {
+  it("info 是 null 或 repo 是空字串：圓鈕是「？」、aria-label 是「還沒有資料」，沒有紅點", async () => {
     for (const i of [null, { ...info, repo: "" }]) {
       document.body.innerHTML = "";
       const h = await mount({ info: i });
-      expect(button(h).textContent).toBe("還沒有資料");
+      expect(button(h).textContent).toBe("？");
+      expect(button(h).getAttribute("aria-label")).toBe("還沒有資料");
       expect(h.querySelector(".repo-chip-dot")).toBeNull();
     }
   });
@@ -186,7 +198,7 @@ describe("RepoChip 浮層內容", () => {
       route: { page: "home" },
       poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: { at: "2026-01-01T03:20:00Z", reason: "額度用完" } as PollView["stale"] },
     });
-    expect(button(h).textContent).toBe("o/r");
+    expect(button(h).textContent).toBe("O/");
     expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
     await act(async () => button(h).click());
     expect(pop(h)!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
@@ -207,12 +219,10 @@ describe("RepoChip 浮層內容", () => {
 });
 
 describe("RepoChip 樣式規則", () => {
-  it("styles.css 有 max-width 與 text-overflow: ellipsis", () => {
+  it("styles.css：圓鈕沒有自己的寬高（與鈴鐺共用 round-btn），紅點定位在圓鈕角上", () => {
     const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
     const block = (sel: string): string => new RegExp(`\\.${sel}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
-    expect(block("repo-chip-button")).toMatch(/max-width:\s*220px/);
-    expect(block("repo-chip-name")).toMatch(/max-width:\s*220px/);
-    expect(block("repo-chip-name")).toContain("text-overflow: ellipsis");
-    expect(block("repo-chip-name")).toContain("white-space: nowrap");
+    expect(block("repo-chip-button")).not.toMatch(/(^|[^-])(width|height):/);
+    expect(block("repo-chip-dot")).toContain("position: absolute");
   });
 });
