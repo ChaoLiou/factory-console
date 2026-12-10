@@ -239,14 +239,14 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162, ...ADDED_REVIEW, ...ADDED_UI])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162, 327, ...ADDED_REVIEW, ...ADDED_UI])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
     }],
     ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
     ["實作框的任務不到 13 筆", keepImplement(12)],
-    ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
+    ["沒有規格關卡等廠主的任務", dropIssues([103, 114, 327])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
     ["沒有補資訊等廠主的任務", dropIssues([104, ...ADDED_INFO])],
@@ -256,7 +256,7 @@ describe("seed-verify", () => {
     ["關卡上的任務沒有「讀不到 Docker」這一種", dropIssues([109])],
     ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([161])],
     ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([160])],
-    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162, ...ADDED_REVIEW])],
+    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162, 327, ...ADDED_REVIEW])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -564,7 +564,7 @@ describe("seed-verify", () => {
       "關卡上：沒有任何關聯",
       (d) => {
         // 關卡上沒有關聯的不只 #166：#114、#160–#162、#167、#169 也沒有，一起補上。
-        for (const n of [114, 160, 161, 162, 166, 167, 169]) byNum(d, n).relations = { mentioned_by: [101] };
+        for (const n of [114, 160, 161, 162, 166, 167, 169, 327]) byNum(d, n).relations = { mentioned_by: [101] };
       },
     ],
     [

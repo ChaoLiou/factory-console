@@ -15,6 +15,7 @@ import type { Source } from "../config.ts";
 import { relate, type RawResult } from "../relations/relate.ts";
 import type { IssueRef, OnProgress, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
 import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
+import { SIM_FAIL, simulatedReader } from "./poll.ts";
 
 // B3 要的兩樣東西：派工表（啟動時讀好）與派工紀錄（每一次請求重讀）。
 export interface LineContext {
@@ -190,6 +191,7 @@ export function registerReadRoutes(
   line?: LineContext,
   glossaryDir?: string,
   source?: Source,
+  seedDir?: string,
 ): void {
   // 名詞定義：每一次請求重讀，不快取。檔名固定，不收請求帶來的路徑。
   app.get("/api/glossary", async (c) => {
@@ -248,8 +250,10 @@ export function registerReadRoutes(
 
   app.get("/api/specs", async (c) => {
     if (!reader) return c.text("找不到", 404);
+    const sim = simulatedReader(reader, source ?? "github", seedDir, (n) => c.req.query(n));
+    if (sim.fail) return c.text(SIM_FAIL, 502);
     try {
-      return c.json({ specs: await listSpecs(reader) });
+      return c.json({ specs: await listSpecs(sim.reader) });
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
@@ -258,8 +262,10 @@ export function registerReadRoutes(
   app.get("/api/specs/:feature", async (c) => {
     if (!isValidFeature(c.req.param("feature"))) return c.text("功能名稱不合法", 400);
     if (!reader) return c.text("找不到", 404);
+    const sim = simulatedReader(reader, source ?? "github", seedDir, (n) => c.req.query(n));
+    if (sim.fail) return c.text(SIM_FAIL, 502);
     try {
-      const feature = await readSpec(reader, c.req.param("feature"));
+      const feature = await readSpec(sim.reader, c.req.param("feature"));
       return feature ? c.json(feature) : c.text("找不到", 404);
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);

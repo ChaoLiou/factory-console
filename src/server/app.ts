@@ -114,7 +114,7 @@ export function createApp(opts: AppOptions): Hono {
     now: () => (opts.now ? opts.now() : new Date().toISOString()),
   });
 
-  registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source);
+  registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source, opts.seedDir);
   registerRefreshRoutes(app, { reader: opts.reader, cache: opts.cache });
   registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo, source: opts.source });
   registerPollRoutes(app, {
