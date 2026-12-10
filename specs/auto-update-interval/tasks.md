@@ -20,8 +20,8 @@
   - _Requirements: 1.1, 1.2, 1.4, 2.1, 2.2, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2_
   - _Boundary: 更新程序_
 
-- [ ] 3. 技術規格
-- [ ] 3.1 `docs/tech-spec.md`「部署」寫出換版間隔
+- [x] 3. 技術規格
+- [x] 3.1 `docs/tech-spec.md`「部署」寫出換版間隔
   - `docs/tech-spec.md`：「怎麼觸發」之後加「換版間隔」一列，寫兩次換版之間最短 5 分鐘、觸發檔引起的更新也受限、`state/queued` 是「排隊中」記號（一行，只含時間與 commit）、`state/last-swapped` 記換版成功時間。「確認上線」那一節加一句：跑著的 commit 與 main 不同而 `queued` 存在，是排隊中，不是失敗
   - `tech-spec.test.mjs`：加內容檢查
   - 可觀察完成狀態：`tech-spec.test.mjs` 通過，且讀「部署」那一節看得到 `5 分鐘`、`queued`、`last-swapped` 三個字串；原有的檢查（沒有 `npm run build && npm start`、含 `factory-console` 與 `auto-update`）仍過
