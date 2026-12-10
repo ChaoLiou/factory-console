@@ -9,6 +9,7 @@ import { Top } from "../detail/DetailPage.tsx";
 import { compareSince, PipelineMap, sortInBox } from "../map/PipelineMap.tsx";
 import { TaskLink } from "../map/StationList.tsx";
 import { Providers } from "../Providers.tsx";
+import { computeCards } from "../standing/cells.ts";
 import { StatusRow } from "../standing/StatusRow.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { SeverityBadge } from "./SeverityBadge.tsx";
@@ -171,24 +172,55 @@ describe("現況列", () => {
     expect(host.querySelector('[data-cell="waiting"] .status-no')?.textContent).toBe("#2");
   });
 
-  it("重大卡：筆數與下段每一筆，待決定的在前，不含 null 與已關掉的", async () => {
+  it("重大與重要卡：筆數與下段每一筆，重大在重要前，不含一般、null 與已關掉的", async () => {
     const tasks = [
-      task(1, "major", { since: NOW }),
+      task(1, "important", { state: "waiting", since: NOW }),
       task(2, "major", { state: "running" }),
       task(3, null),
       task(4, "major", { closed: true }),
       task(5, "normal"),
       task(6, null, { severity: deriveSeverity(["fac-sev-major", "fac-sev-normal"]) }),
+      task(7, "major", { state: "waiting", since: NOW }),
     ];
     const card = cell(await mount(row(tasks)));
-    expect(card.textContent).toContain("重大");
-    expect(card.querySelector("[data-count]")?.textContent).toBe("2");
-    expect(card.querySelector(".status-no")?.textContent).toBe("#1");
+    expect(card.textContent).toContain("重大與重要");
+    expect(card.querySelector("[data-count]")?.textContent).toBe("3");
+    // 第一筆是重大而且待決定的 #7，膠囊寫「決定」。
+    expect(card.querySelector(".status-no")?.textContent).toBe("#7");
     expect(card.querySelector(".status-pill")?.textContent).toBe("決定");
-    expect(card.querySelector(".status-pos")?.textContent).toBe("1/2");
+    expect(card.querySelector(".status-pos")?.textContent).toBe("1/3");
   });
 
-  it("沒有重大與 tasks 為空：數字是 0、下段寫「沒有」，卡還在", async () => {
+  it("computeCards 第二張卡：重大 2、重要 1、一般 1、沒等級 1、關掉的重大 1，筆數 3，順序正確", () => {
+    const tasks = [
+      task(1, "important", { state: "waiting", since: "2026-01-01T00:00:00Z" }),
+      task(2, "major", { state: "running", since: "2026-01-02T00:00:00Z" }),
+      task(3, "normal"),
+      task(4, null),
+      task(5, "major", { closed: true }),
+      task(6, "major", { state: "waiting", since: "2026-01-09T00:00:00Z" }),
+    ];
+    const card = computeCards(tasks, NOW, null)[1]!;
+    expect(card.key).toBe("major");
+    expect(card.label).toBe("重大與重要");
+    expect(card.count).toBe(3);
+    // 重大在前（待決定的 6 在 2 前），重要的 1 最後，即使它等最久。
+    expect(card.items.map((i) => i.number)).toEqual([6, 2, 1]);
+  });
+
+  it("computeCards 第二張卡：同級同狀態，等最久的在前，再編號小的在前", () => {
+    const tasks = [
+      task(9, "major", { state: "waiting", since: "2026-01-05T00:00:00Z" }),
+      task(8, "major", { state: "waiting", since: "2026-01-05T00:00:00Z" }),
+      task(7, "major", { state: "waiting", since: "2026-01-06T00:00:00Z" }),
+      task(3, "important", { state: "waiting", since: "2026-01-04T00:00:00Z" }),
+    ];
+    const card = computeCards(tasks, NOW, null)[1]!;
+    expect(card.items.map((i) => i.number)).toEqual([8, 9, 7, 3]);
+  });
+
+  it("沒有重大與重要、tasks 為空：數字是 0、下段寫「沒有」，卡還在", async () => {
+    expect(computeCards([task(1, "normal")], NOW, null)[1]).toMatchObject({ count: 0, items: [] });
     for (const tasks of [[task(1, "normal")], []]) {
       const host = await mount(row(tasks));
       expect(cell(host).querySelector("[data-count]")?.textContent).toBe("0");

@@ -121,13 +121,14 @@ export function computeCards(
   // 待派工只算 free：在等、關聯未知、關係還沒讀的都不算。與產線圖同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const queued = open.filter((x) => kinds.get(x.number)?.kind === "free");
-  const major = tasks.filter((x) => x.state === "open" && x.severity.level === "major");
+  const major = tasks.filter((x) => x.state === "open" && (x.severity.level === "major" || x.severity.level === "important"));
   const anomaly = tasksInBox(tasks, "異常");
   const isMajor = (x: Task): boolean => x.severity.level === "major";
 
   const waitingItems = [...waiting].sort(bySince).map((x) => itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`));
   const majorItems = [...major]
     .sort((a, b) => {
+      if (isMajor(a) !== isMajor(b)) return isMajor(a) ? -1 : 1;
       const wa = a.place?.state === "waiting";
       const wb = b.place?.state === "waiting";
       if (wa !== wb) return wa ? -1 : 1;
@@ -142,7 +143,7 @@ export function computeCards(
 
   return [
     { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false, max: null },
-    { key: "major", label: "重大", count: major.length, items: majorItems, failed: false, max: null },
+    { key: "major", label: "重大與重要", count: major.length, items: majorItems, failed: false, max: null },
     {
       key: "running",
       label: "進行中",
