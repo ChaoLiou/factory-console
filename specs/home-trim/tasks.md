@@ -13,8 +13,8 @@
   - 可觀察完成狀態：`parseBlockHelp` 解析得到五個新名稱、解析不到「狀態」；每一條的內文不含別張卡獨有的名詞（例如待決定卡不含「站內時間」）；覆蓋測試通過。
   - _Requirements: 1.3, 1.4, 1.5_
   - _Boundary: B1 狀態卡問號_
-- [ ] 2. B2 待決定列表
-- [ ] 2.1 副標、「無」、框線
+- [x] 2. B2 待決定列表
+- [x] 2.1 副標、「無」、框線
   - `WaitingList` 副標改成只寫筆數；沒有任務時不畫 `.waiting-empty`。
   - `styles.css`：`.waiting-col` 拿掉邊框；`.waiting-card` 邊框改一般灰。
   - 「無」相關測試改成沒有 `.waiting-empty`。

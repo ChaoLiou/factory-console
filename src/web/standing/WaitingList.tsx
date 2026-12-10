@@ -24,8 +24,7 @@ export function WaitingList({
   return (
     <section aria-label="待決定" className="waiting-col">
       <div className="waiting-scroll">
-      <Heading title="待決定" sub={`${list.length} 筆 · 等級高、等最久的在最上面`} help="待決定" />
-      {list.length === 0 ? <p className="waiting-empty">無</p> : null}
+      <Heading title="待決定" sub={`${list.length} 筆`} help="待決定" />
       {list.map((t) => {
         const place = t.place!;
         const what = t.line.waiting.length > 0 ? t.line.waiting.join("；") : `在${place.box}等你`;

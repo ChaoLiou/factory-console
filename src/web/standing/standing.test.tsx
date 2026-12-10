@@ -192,13 +192,20 @@ describe("WaitingList", () => {
     expect(host.querySelector("b")).toBeNull();
   });
 
-  it("沒有任務在等：寫「無」，不寫舊句；標題與副標題兩行", async () => {
+  it("沒有任務在等：不畫「無」；只有標題與「0 筆」", async () => {
     const host = await mount(<WaitingList tasks={[]} now={NOW} />);
-    expect(host.querySelector(".waiting-empty")?.textContent).toBe("無");
+    expect(host.querySelector(".waiting-empty")).toBeNull();
+    expect(host.textContent).not.toContain("無");
     expect(host.textContent).not.toContain("沒有任務在等你");
     expect(host.querySelector("[data-card]")).toBeNull();
     expect(host.querySelector(".heading-title")?.textContent).toBe("待決定");
-    expect(host.querySelector(".heading-sub")?.textContent).toContain("0 筆");
+    expect(host.querySelector(".heading-sub")?.textContent).toBe("0 筆");
+  });
+
+  it("有任務在等：副標只寫筆數，沒有排序說明；標題旁仍有問號", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    expect(host.querySelector(".heading-sub")?.textContent).toMatch(/^\d+ 筆$/);
+    expect(host.querySelector(".heading .help-button, .help-button")).not.toBeNull();
   });
 
   it("有任務在等：沒有 .waiting-empty", async () => {
@@ -214,10 +221,10 @@ describe("WaitingList", () => {
     expect(b.querySelector(".waiting-col")).not.toBeNull();
   });
 
-  it("styles.css：右欄有框線與內距，捲動、min-width、窄螢幕上限都還在", () => {
+  it("styles.css：右欄沒有框線，卡片框線不是橘色；捲動、min-width、窄螢幕上限都還在", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).toMatch(/\.waiting-col\s*\{[^}]*border:\s*2px solid var\(--map-waiting-border\)/);
-    expect(css).toMatch(/\.waiting-col\s*\{[^}]*border-radius:/);
+    expect(css).not.toMatch(/\.waiting-col\s*\{[^}]*border/);
+    expect(css).not.toMatch(/\.waiting-card\s*\{[^}]*--map-waiting-border/);
     expect(css).toMatch(/\.waiting-col\s*\{[^}]*min-width:\s*0/);
     expect(css).toMatch(/\.waiting-scroll\s*\{[^}]*padding:/);
     expect(css).toMatch(/\.waiting-scroll\s*\{[^}]*overflow-y:\s*auto/);
