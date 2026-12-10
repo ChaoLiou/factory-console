@@ -3,7 +3,8 @@
 import type { EventResult } from "../../shared/model.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { EventContext } from "./context.ts";
-import { failure, KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
+import { locateSpecBranch } from "../source/spec-branch.ts";
+import { failure,KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
 
 type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -48,26 +49,34 @@ export async function postComment(ctx: EventContext, a: { issue: number; body: s
 // 只收 specs/<feature>/ 底下四種檔。<feature> 的規則同 .factory/push-spec.sh。
 const SPEC_PATH = /^specs\/[A-Za-z0-9][A-Za-z0-9._-]*\/(spec\.json|requirements\.md|design\.md|tasks\.md)$/;
 
-// 5. commit 一個檔案：路徑受限、明確指定預設分支、帶 sha。送出前重讀，sha 變了就不送。
+// 5. commit 一個檔案：路徑受限、落在 spec/<issue>、帶 sha。送出前重讀分支上的檔，sha 變了就不送。
+// 寫的落點永遠是 spec/<issue>，沒有任何一條路徑把 branch 設成預設分支。
+// ref 只是呼叫端讀到的那一版在哪條分支，不參與落點的判斷；不一致時第 6 步的 sha 比對會擋下。
 export async function commitFile(
   ctx: EventContext,
-  a: { path: string; content: string; sha: string; message: string },
+  a: { path: string; content: string; sha: string; message: string; issue: number; ref?: string },
 ): Promise<EventResult> {
   if (!SPEC_PATH.test(a.path)) {
     return { ok: false, error: `不允許的路徑：${a.path}。只收 specs/<feature>/ 底下的 spec.json、requirements.md、design.md、tasks.md` };
   }
+  if (typeof a.issue !== "number" || !Number.isInteger(a.issue) || a.issue <= 0) {
+    return { ok: false, error: "找不到來源任務編號，不送" };
+  }
   try {
-    const repo = (await ctx.request("GET /repos/{owner}/{repo}", {})).data as Data;
-    const branch = String(repo.default_branch ?? "");
-    if (!branch) return { ok: false, error: "讀不到這個 repo 的預設分支" };
-    const now = (await ctx.request("GET /repos/{owner}/{repo}/contents/{path}", { path: a.path, ref: branch })).data as Data;
+    const state = await locateSpecBranch(ctx.request, a.issue);
+    if (state.kind === "merged") return { ok: false, error: "規格已合併進預設分支，不從這裡改" };
+    const specBranch = `spec/${a.issue}`;
+    if (state.kind === "absent") {
+      await ctx.request("POST /repos/{owner}/{repo}/git/refs", { ref: `refs/heads/${specBranch}`, sha: state.defaultSha });
+    }
+    const now = (await ctx.request("GET /repos/{owner}/{repo}/contents/{path}", { path: a.path, ref: specBranch })).data as Data;
     if (now.sha !== a.sha) return { ok: false, error: STALE };
     const { data } = await ctx.request("PUT /repos/{owner}/{repo}/contents/{path}", {
       path: a.path,
       message: a.message,
       content: Buffer.from(a.content, "utf8").toString("base64"),
       sha: a.sha,
-      branch,
+      branch: specBranch,
     });
     return urlOf(data, (d) => d.commit?.html_url);
   } catch (e) {

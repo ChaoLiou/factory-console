@@ -81,6 +81,9 @@ describe("每一種事件都送往設定的 repo", () => {
       "DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}": () => [],
       "POST /repos/{owner}/{repo}/issues/{issue_number}/comments": () => ({ html_url: "u2" }),
       "GET /repos/{owner}/{repo}": () => ({ default_branch: "main" }),
+      "GET /repos/{owner}/{repo}/branches/main": () => ({ commit: { sha: "d1" } }),
+      "GET /repos/{owner}/{repo}/branches/spec/7": () => ({ commit: { sha: "b1" } }),
+      "GET /repos/{owner}/{repo}/compare/{basehead}": () => ({ ahead_by: 1 }),
       "GET /repos/{owner}/{repo}/contents/{path}": () => ({ sha: "s1" }),
       "PUT /repos/{owner}/{repo}/contents/{path}": () => ({ commit: { html_url: "u3" } }),
       "POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews": () => ({ html_url: "u4" }),
@@ -92,7 +95,7 @@ describe("每一種事件都送往設定的 repo", () => {
       await writer.swapStatusLabel(ctx, { issue: 1, seen: ["fac-triage"], add: "fac-ready", remove: "fac-triage" }),
       await writer.swapKindLabel(ctx, { issue: 1, seen: ["fac-kind-bug"], add: "fac-kind-copy", remove: "fac-kind-bug" }),
       await writer.postComment(ctx, { issue: 1, body: "x" }),
-      await writer.commitFile(ctx, { path: "specs/a/design.md", content: "c", sha: "s1", message: "m" }),
+      await writer.commitFile(ctx, { path: "specs/a/design.md", content: "c", sha: "s1", message: "m", issue: 7, ref: "spec/7" }),
       await writer.submitReview(ctx, { pull: 5, body: "x" }),
       await writer.mergePull(ctx, { pull: 5, headSha: HEAD }),
     ];
@@ -223,34 +226,101 @@ describe("commit 一個檔案", () => {
   const REPO = "GET /repos/{owner}/{repo}";
   const GET = "GET /repos/{owner}/{repo}/contents/{path}";
   const PUT = "PUT /repos/{owner}/{repo}/contents/{path}";
+  const DEF = "GET /repos/{owner}/{repo}/branches/trunk";
+  const BR = "GET /repos/{owner}/{repo}/branches/spec/7";
+  const CMP = "GET /repos/{owner}/{repo}/compare/{basehead}";
+  const REF = "POST /repos/{owner}/{repo}/git/refs";
+  const notFound = () => {
+    throw Object.assign(new Error("Not Found"), { status: 404 });
+  };
+  // 預設：分支存在、未合併。
   const ok = () => ({
     [REPO]: () => ({ default_branch: "trunk" }),
+    [DEF]: () => ({ commit: { sha: "d1" } }),
+    [BR]: () => ({ commit: { sha: "b1" } }),
+    [CMP]: () => ({ ahead_by: 2 }),
     [GET]: () => ({ sha: "s1" }),
     [PUT]: () => ({ commit: { html_url: "u" } }),
+    [REF]: () => ({}),
   });
   const D = "specs/a/design.md";
-  it("帶 sha 送出，內容是 base64，並明確指定預設分支", async () => {
+  const base = { path: D, content: "c", sha: "s1", message: "m", issue: 7, ref: "spec/7" };
+  const noWriteOnDefault = (f: ReturnType<typeof fake>) => {
+    for (const c of f.calls) {
+      if (c.route.startsWith("PUT ") || c.route.startsWith("POST ")) {
+        expect(c.params.branch).not.toBe("trunk");
+        expect(c.params.ref).not.toBe("refs/heads/trunk");
+      }
+    }
+  };
+  it("帶 sha 送出，內容是 base64，落在 spec/<n>，不是預設分支", async () => {
     const f = fake(ok());
-    const r = await writer.commitFile(ctxOf(f.octokit), { path: D, content: "你好", sha: "s1", message: "m" });
+    const r = await writer.commitFile(ctxOf(f.octokit), { ...base, content: "你好" });
     expect(r).toEqual({ ok: true, url: "u" });
+    expect(f.writes()).toHaveLength(1);
     expect(f.writes()[0]?.params).toMatchObject({
       path: D,
       sha: "s1",
       message: "m",
-      branch: "trunk",
+      branch: "spec/7",
       content: Buffer.from("你好").toString("base64"),
     });
-    expect(f.calls.find((c) => c.route === GET)?.params).toMatchObject({ ref: "trunk" });
+    expect(f.calls.find((c) => c.route === GET)?.params).toMatchObject({ ref: "spec/7" });
+    noWriteOnDefault(f);
   });
   it.each(["spec.json", "requirements.md", "design.md", "tasks.md"])("合法路徑 %s 過", async (name) => {
     const f = fake(ok());
-    const r = await writer.commitFile(ctxOf(f.octokit), {
-      path: `specs/a.b_c-1/${name}`,
-      content: "c",
-      sha: "s1",
-      message: "m",
-    });
+    const r = await writer.commitFile(ctxOf(f.octokit), { ...base, path: `specs/a.b_c-1/${name}` });
     expect(r.ok).toBe(true);
+  });
+  it("分支不存在：先 POST git/refs 從預設分支 head 開，再 PUT，PUT 在 POST 之後", async () => {
+    const f = fake({ ...ok(), [BR]: notFound });
+    const r = await writer.commitFile(ctxOf(f.octokit), base);
+    expect(r.ok).toBe(true);
+    expect(f.writes().map((c) => c.route)).toEqual([REF, PUT]);
+    expect(f.writes()[0]?.params).toMatchObject({ ref: "refs/heads/spec/7", sha: "d1" });
+    expect(f.writes()[1]?.params).toMatchObject({ branch: "spec/7" });
+    noWriteOnDefault(f);
+  });
+  it("分支不存在，POST git/refs 失敗：沒有 PUT，原文照回", async () => {
+    const f = fake({
+      ...ok(),
+      [BR]: notFound,
+      [REF]: () => {
+        throw Object.assign(new Error("ref 失敗 原文"), { status: 422 });
+      },
+    });
+    const r = await writer.commitFile(ctxOf(f.octokit), base);
+    expect(r).toEqual({ ok: false, status: 422, error: "ref 失敗 原文" });
+    expect(f.calls.some((c) => c.route.startsWith("PUT "))).toBe(false);
+  });
+  it("分支已合併：零次寫入，回明確訊息", async () => {
+    const f = fake({ ...ok(), [CMP]: () => ({ ahead_by: 0 }) });
+    const r = await writer.commitFile(ctxOf(f.octokit), base);
+    expect(r).toEqual({ ok: false, error: "規格已合併進預設分支，不從這裡改" });
+    expect(f.writes()).toHaveLength(0);
+  });
+  it("分支上的檔 sha 與呼叫端給的不同：STALE，零次寫入", async () => {
+    const f = fake({ ...ok(), [GET]: () => ({ sha: "branch-sha" }) });
+    const r = await writer.commitFile(ctxOf(f.octokit), base);
+    expect(r).toEqual({ ok: false, error: STALE });
+    expect(f.writes()).toHaveLength(0);
+  });
+  it("分支剛開出來，檔案還在 sha 以外的版本：用分支的 sha 比對", async () => {
+    const f = fake({ ...ok(), [BR]: notFound, [GET]: () => ({ sha: "other" }) });
+    const r = await writer.commitFile(ctxOf(f.octokit), base);
+    expect(r).toEqual({ ok: false, error: STALE });
+    expect(f.writes().some((c) => c.route.startsWith("PUT "))).toBe(false);
+  });
+  it.each([undefined, null, 0, -1, 1.5, "7", Number.NaN])("issue 是 %s：零個請求", async (issue) => {
+    const f = fake(ok());
+    const r = await writer.commitFile(ctxOf(f.octokit), { ...base, issue: issue as never });
+    expect(r.ok).toBe(false);
+    expect(f.calls).toHaveLength(0);
+  });
+  it("原始碼裡沒有把 branch 設成預設分支的路徑", () => {
+    const src = readFileSync(new URL("./writer.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/branch\s*[:,]\s*(branch|state\.defaultBranch|defaultBranch)\b/);
   });
   it.each([
     ".factory/x",
@@ -265,14 +335,14 @@ describe("commit 一個檔案", () => {
     "p",
   ])("不合規則的路徑 %s：拒絕，不打 GitHub", async (path) => {
     const f = fake(ok());
-    const r = await writer.commitFile(ctxOf(f.octokit), { path, content: "c", sha: "s1", message: "m" });
+    const r = await writer.commitFile(ctxOf(f.octokit), { ...base, path });
     expect(r.ok).toBe(false);
     expect((r as { error: string }).error).toMatch(/路徑/);
     expect(f.calls.length).toBe(0);
   });
   it("sha 跟現在的不同：不送", async () => {
     const f = fake({ ...ok(), [GET]: () => ({ sha: "new" }) });
-    const r = await writer.commitFile(ctxOf(f.octokit), { path: D, content: "c", sha: "old", message: "m" });
+    const r = await writer.commitFile(ctxOf(f.octokit), { ...base, sha: "old" });
     expect(r).toEqual({ ok: false, error: STALE });
     expect(f.writes().length).toBe(0);
   });
@@ -283,7 +353,7 @@ describe("commit 一個檔案", () => {
         throw Object.assign(new Error("conflict 原文"), { status: 409 });
       },
     });
-    expect(await writer.commitFile(ctxOf(f.octokit), { path: D, content: "c", sha: "s1", message: "m" })).toEqual({
+    expect(await writer.commitFile(ctxOf(f.octokit), base)).toEqual({
       ok: false,
       status: 409,
       error: "conflict 原文",

@@ -23,8 +23,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
   - _Boundary: B-B 讀_
 
-- [ ] 3. B-C 寫
-- [ ] 3.1 `commitFile` 改落在 `spec/<n>`
+- [x] 3. B-C 寫
+- [x] 3.1 `commitFile` 改落在 `spec/<n>`
   - `writer.ts`：簽名改成 `{ path, content, sha, message, issue, ref }`，步驟照 design 第 6 節 B-C 的 1 到 7
   - `issue` 不是正整數就不送；`merged` 不送並回明確訊息；`absent` 先 `POST git/refs` 再 `PUT`
   - 程式裡沒有任何一條路徑把 `branch` 設成預設分支
@@ -32,7 +32,7 @@
   - 驗證：沒有可操作的畫面
   - _Requirements: 2.1, 2.2, 2.3, 2.7, 2.8, 3.1, 3.2, 3.3_
   - _Boundary: B-C 寫_
-- [ ] 3.2 `specs.ts` 的 `editSpecFile`、`recheck`、`approveGate`、`returnGate` 傳 `issue` 與 `ref`
+- [x] 3.2 `specs.ts` 的 `editSpecFile`、`recheck`、`approveGate`、`returnGate` 傳 `issue` 與 `ref`
   - `editSpecFile` 與 `recheck` 讀不到 `issue` 就不送
   - 核准與退回的 commit 內容只改那一道與 `updated_at`，訊息維持「控制台核准 …」
   - 退回先 commit 成功才留言
