@@ -161,6 +161,42 @@
   font-size: 13px;
 }
 
+/* 產線頁與已完成頁：桌面元件放進窄畫面，頁面不出現橫向捲軸，長標題折行。只動 .m-main 底下。 */
+.m-main .pipeline-map,
+.m-main .history,
+.m-main .map-frame,
+.m-main .map-band,
+.m-main .map-grid,
+.m-main .history-list,
+.m-main .history-aside,
+.m-main .history-thread {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.m-main .map-grid {
+  flex-wrap: wrap;
+}
+
+.m-main .history-head > div,
+.m-main .history-aside,
+.m-main .history-list {
+  flex: 1 1 100%;
+}
+
+.m-main .history table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.m-main .history td,
+.m-main .history th,
+.m-main .map-card,
+.m-main .station-list {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* 底部固定分頁列：約 56px，五格等寬。 */
 .m-tabs {
   position: fixed;

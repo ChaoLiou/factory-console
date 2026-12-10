@@ -162,8 +162,8 @@ describe("手機外殼", () => {
     }
   });
 
-  it("四個先放建置中的頁各寫一行「建置中」", async () => {
-    for (const hash of ["#/m/line", "#/m/done", "#/m/specs", "#/m/specs/x"]) {
+  it("兩個先放建置中的頁各寫一行「建置中」", async () => {
+    for (const hash of ["#/m/specs", "#/m/specs/x"]) {
       document.body.innerHTML = "";
       window.location.hash = hash;
       const host = await mount(390);
