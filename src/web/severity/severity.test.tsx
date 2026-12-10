@@ -204,11 +204,11 @@ describe("TaskLink 與產線圖", () => {
     expect(host.querySelector("button")).toBeNull();
   });
 
-  it("產線圖：各框的任務卡都帶等級符號", async () => {
+  it("產線圖：任務卡只有還沒分級帶圖示，重大沒有", async () => {
     const host = await mount(<PipelineMap tasks={[task(1, "major", { box: "實作", state: "running" }), task(2, null, { box: "實作", state: "queued" })]} now={NOW} onPick={() => {}} />);
     const chips = [...host.querySelectorAll("[data-box='實作'] .map-card")];
-    expect(chips.map((c) => c.querySelector(".mc-sev svg.tabler-icon")?.getAttribute("class")?.includes("filled"))).toEqual([true, false]);
-    expect(chips.map((c) => c.querySelector(".mc-sev")?.getAttribute("data-severity"))).toEqual(["major", "unrated"]);
+    expect(chips.map((c) => c.querySelector(".mc-sev svg.tabler-icon") !== null)).toEqual([false, true]);
+    expect(chips.map((c) => c.querySelector(".mc-sev")?.getAttribute("data-severity"))).toEqual([undefined, "unrated"]);
   });
 
   it("styles.css：標示不縮，標題可縮", () => {

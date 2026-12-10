@@ -356,7 +356,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
         // Mantine Tooltip（floating-ui）在參考元素上掛的是原生 mouseenter。
         title.dispatchEvent(new MouseEvent("mouseenter", { relatedTarget: document.body }));
       });
-      expect(document.body.querySelector('[role="tooltip"]')?.textContent).toBe("#9300 滑過看全文");
+      expect(document.body.querySelector('[role="tooltip"]')?.textContent).toBe("#9300 滑過看全文，還沒分級");
       expect(boxEl(h, "實作").querySelector(".mc-age")!.classList.contains("tabular-nums")).toBe(true);
       expect(boxEl(h, "實作").querySelector("button.more .tabular-nums")?.textContent).toBe("3");
     });
