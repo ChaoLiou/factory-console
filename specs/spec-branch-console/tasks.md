@@ -2,8 +2,8 @@
 
 三塊依序做：B-A、B-B、B-C。每一塊都沒有可操作的畫面，驗證站照 `fac-verify` 3.4 不錄影，證據指向測試。每一塊合併之後 CI 都是綠的：B-A 只加沒人用的模組，B-B 只改讀，`commitFile` 的簽名到 B-C 才換。
 
-- [ ] 1. B-A 分支判定
-- [ ] 1.1 新增 `src/server/source/spec-branch.ts`
+- [x] 1. B-A 分支判定
+- [x] 1.1 新增 `src/server/source/spec-branch.ts`
   - 實作 `locateSpecBranch(request, issue)` 與 `isSpecBranchName(name)`，介面照 design 第 6 節
   - `branches/spec/<n>` 回 404 是 `absent`；其他錯誤丟出去；存在則用 `compare` 的 `ahead_by` 判 `merged` 或 `unmerged`
   - 回傳帶預設分支名與兩邊的 head sha
