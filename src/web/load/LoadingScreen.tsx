@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Details, fmt, ICON, TEXT } from "./Details.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { Tip } from "./Tip.tsx";
+import { hhmm } from "../quota/api.ts";
+import { useFailedQuota } from "../quota/useQuota.ts";
 import type { LoadKey } from "../../shared/model.ts";
 import { BLOCKING, LOAD_KEYS, type LoadLine, type LoadState } from "./useLoad.ts";
 
@@ -62,6 +64,9 @@ function useNow(stop: boolean): number {
 export function LoadingScreen(props: { state: LoadState; only?: LoadKey[] }): ReactNode {
   const { state, only } = props;
   const now = useNow(state.failed);
+  // 失敗時問一次額度。用完就換標題；不是額度，照舊「讀取失敗」與原文。
+  const quota = useFailedQuota(state.failed);
+  const out = quota?.state === "out" ? quota : null;
   const pct = percentOf(state, only);
   const lines = only ? state.lines.filter((l) => only.includes(l.key)) : state.lines;
   const current = currentLine(lines);
@@ -69,7 +74,7 @@ export function LoadingScreen(props: { state: LoadState; only?: LoadKey[] }): Re
     <div className={`loading-screen${state.failed ? " failed-state" : ""}`}>
       <div className="load-box">
         <div className="brand">factory-console</div>
-        <h1>{state.failed ? "讀取失敗" : "正在讀取工廠"}</h1>
+        <h1>{out ? "GitHub 額度用完" : state.failed ? "讀取失敗" : "正在讀取工廠"}</h1>
         <div className="repo">{state.repo ?? ""}</div>
         <div className={`progress${state.failed ? " failed" : ""}`}>
           <i style={{ width: `${pct}%` }} />
@@ -80,6 +85,11 @@ export function LoadingScreen(props: { state: LoadState; only?: LoadKey[] }): Re
         </div>
         {current ? <Now line={current} /> : null}
         <Details lines={lines}failed={state.failed} now={now} />
+        {out ? (
+          <div className="failnote" role="alert">
+            GitHub 額度用完，{hhmm(out.reset_at)} 恢復。恢復之後重新整理再試。
+          </div>
+        ) : null}
         {state.failed ? <div className="failnote">{FAIL_NOTE}</div> : null}
         <Tip />
       </div>

@@ -1,6 +1,7 @@
 import { Stack } from "@mantine/core";
 import { useState, type ReactNode } from "react";
-import type { Box as MapBox, Task } from "../shared/model.ts";
+import type { Box as MapBox, Quota, Task } from "../shared/model.ts";
+import { QuotaBanner } from "./quota/QuotaBanner.tsx";
 import type { LoadGap } from "./load/gaps.ts";
 import { LoadGapBanner } from "./load/LoadGapBanner.tsx";
 import { PipelineMap, tasksInBox } from "./map/PipelineMap.tsx";
@@ -24,7 +25,9 @@ export function Home({
   pollAt = null,
   gaps = [],
   relations,
+  quota = null,
 }: {
+  quota?: Quota | null;
   tasks: Task[];
   now?: string;
   pollAt?: PollStamp | null;
@@ -37,6 +40,7 @@ export function Home({
 
   return (
     <Stack gap="md">
+      <QuotaBanner quota={quota} readAt={pollAt} />
       <LoadGapBanner gaps={gaps} />
       <StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={gaps} {...(relations === undefined ? {} : { relations })} />
       <div className="standing-grid">
