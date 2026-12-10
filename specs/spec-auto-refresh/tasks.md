@@ -1,0 +1,27 @@
+# 實作任務 — spec-auto-refresh
+
+- [ ] 1. 預覽規格跟著 step
+- [ ] 1.1 seed 模式的規格讀取套用 seed-script
+  - `/api/specs` 與 `/api/specs/:feature` 在 seed 模式讀 `step`、`seed-script`，用與 `/api/poll` 同一個函式套 `closeSpecGates`；`fail` 的 step 回 502
+  - 可觀察完成狀態：server 測試中，帶 `step=1` 與該 seed-script 時，`/api/specs/<名>` 的核准進度比沒帶時多一道；該 step 是 `fail` 時回 502；GitHub 模式帶同樣參數，回應與沒帶相同
+  - _Requirements: 3.1_
+  - _Boundary: 預覽規格跟著 step_
+- [ ] 1.2 初始資料加一筆規格關卡任務與推進腳本
+  - 新增任務、其 `spec.json`（requirements 已核准、design 未核准）與一份 seed-script，第 1 步讓它的 design 變成已核准
+  - 改 `contract.json` 的 `preview.scenarios`，登記這份 seed-script
+  - 可觀察完成狀態：seed 的任務列表含這一筆，其位置是規格關卡，首頁有連到 `#/decide/<編號>`；`contract.json` 的 `preview.scenarios` 有一條對到這份腳本；現有的 seed 一致性測試仍綠
+  - _Requirements: 3.1, 3.2_
+  - _Boundary: 預覽規格跟著 step_
+- [ ] 2. 前端規格重讀
+- [ ] 2.1 `usePoll` 回 `seedQuery`
+  - `PollView` 加 `seedQuery`：上一次成功那次請求的 seed 參數；GitHub 模式與還沒成功過是空字串
+  - 可觀察完成狀態：測試中，seed 模式第 2 次成功後 `seedQuery` 含 `step=2`；GitHub 模式永遠是空字串
+  - _Requirements: 3.1_
+  - _Boundary: 前端規格重讀_
+- [ ] 2.2 `useSpec` 跟著輪詢重讀
+  - 依 `wanted` 與時間戳重讀；重讀不回 `loading`、失敗保留舊的、序號擋舊回應、內容相同不換物件；記住功能名只打 `/api/specs/<名>`，404 才重走列表
+  - `DecideRoute` 收 `pollAt` 與 `seedQuery` 傳給它
+  - 可觀察完成狀態：hook 與元件測試涵蓋 R1.1–1.6、R2.1–2.5（含輸入框的值與焦點在重讀前後不變）；請求預算測試：10 次輪詢成功內，列表請求至多 1 次、單一功能請求至多 11 次，全是 GET
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: 前端規格重讀_
+- 驗證站證據：用該 seed-script 開預覽，停在這一筆的決定頁，錄到輪詢之後核准進度推進一道，畫面沒有閃出「讀取規格中」
