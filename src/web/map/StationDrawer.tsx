@@ -6,7 +6,8 @@ import { Icon } from "../icons/Icon.tsx";
 import { BoxIcon, Close } from "../icons/index.ts";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
-import { StateIcon, type StateKind } from "../state/StateIcon.tsx";
+import { StateIcon } from "../state/StateIcon.tsx";
+import { cardState } from "./cardState.ts";
 
 // 視窗裡的一張卡：第一行編號、等級、等多久或狀態；第二行完整標題。整張是連到詳細頁的連結，沒有按鈕。
 // 待決定才畫等多久；其他畫狀態。排隊的任務在等別的任務就寫「在等」。標題當文字節點，不截斷。
@@ -20,8 +21,7 @@ export function StationCard({
   view?: BlockView | undefined;
 }): ReactNode {
   const place = task.place;
-  const state: StateKind | null =
-    place === null ? null : place.state === "queued" && view?.kind === "waiting" ? "holding" : place.state;
+  const state = cardState(task, view);
   return (
     <a className="station-card" href={`#/task/${task.number}`}>
       <span className="sc-head">

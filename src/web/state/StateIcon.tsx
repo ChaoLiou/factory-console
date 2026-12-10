@@ -1,10 +1,18 @@
 import type { ReactNode } from "react";
 import type { TaskState } from "../../shared/model.ts";
-import { StateHolding, StateQueued, StateRunning, StateWaiting, type IconComponent } from "../icons/index.ts";
+import {
+  StateHolding,
+  StateQueued,
+  StateRunning,
+  StateUnlinked,
+  StateWaiting,
+  type IconComponent,
+} from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
 
 // holding：在等別的任務。它不是 TaskState，只在產線圖的卡片上用。
-export type StateKind = TaskState | "holding";
+// unlinked：關聯未知（關係讀不到）。同樣不是 TaskState。
+export type StateKind = TaskState | "holding" | "unlinked";
 
 // 圖示來自圖示庫入口，用 currentColor 上色。不靠字型，沒有 emoji 字型的環境也看得到。
 const LOOK: Record<StateKind, { icon: IconComponent; text: string }> = {
@@ -12,6 +20,7 @@ const LOOK: Record<StateKind, { icon: IconComponent; text: string }> = {
   waiting: { icon: StateWaiting, text: "待決定" },
   queued: { icon: StateQueued, text: "待派工" },
   holding: { icon: StateHolding, text: "在等" },
+  unlinked: { icon: StateUnlinked, text: "關聯未知" },
 };
 
 function Glyph({ state }: { state: StateKind }): ReactNode {
