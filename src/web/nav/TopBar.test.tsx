@@ -131,7 +131,8 @@ describe("2.1 頂端一條", () => {
     expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
     expect(part(host, "title").textContent).toBe("Console");
     expect(bar(host).textContent).not.toContain("工廠控制台");
-    expect(part(host, "repo").textContent).toBe("o/r");
+    expect(part(host, "repo").textContent).toBe("O/");
+    expect(part(host, "repo").getAttribute("aria-label")).toBe("o/r");
     // 跑派工與新任務收進動作按鈕：平常頂端沒有這兩顆按鈕。
     expect(btn(host, "派工")).toHaveLength(0);
     expect(btn(host, "新任務")).toHaveLength(0);
@@ -249,7 +250,8 @@ describe("2.1 頂端一條", () => {
     stubFetch();
     const host = await render({ info: null });
     expect(bar(host)).not.toBeNull();
-    expect(part(host, "repo").textContent).toBe("還沒有資料");
+    expect(part(host, "repo").textContent).toBe("？");
+    expect(part(host, "repo").getAttribute("aria-label")).toBe("還沒有資料");
     await act(async () => part(host, "repo").click());
     expect(part(host, "updated").textContent).toBe("還沒有資料");
     expect(navLinks(host)).toHaveLength(5);

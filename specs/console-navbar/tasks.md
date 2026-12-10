@@ -22,13 +22,13 @@
   - _Requirements: 1.6_
   - _Boundary: 頂端外框_
 
-- [ ] 2. 縮寫圓鈕
-- [ ] 2.1 `repoInitials` 縮寫規則
+- [x] 2. 縮寫圓鈕
+- [x] 2.1 `repoInitials` 縮寫規則
   - 新增 `src/web/nav/repoInitials.ts`，依設計 6.2 的規則取，用 `Array.from` 切字
   - 可觀察完成狀態：測試覆蓋 `factory-console`→`FC`、`a_b.c`→`AB`、`factory`→`FA`、`x`→`X`、多餘分隔符、中文、emoji；全部通過
   - _Requirements: 6.1, 6.2, 6.3_
   - _Boundary: 縮寫圓鈕_
-- [ ] 2.2 `RepoChip` 改成圓形縮寫
+- [x] 2.2 `RepoChip` 改成圓形縮寫
   - 圓鈕顯示縮寫，`aria-label` 是 repo 全名；沒有資料或 `repo` 是空字串時顯示「？」、`aria-label` 寫「還沒有資料」
   - 沒憑證時圓鈕上有紅色警示點；浮層沿用現在的內容與三種開法，只顯示文字
   - 可觀察完成狀態：測試看得到縮寫、`aria-label`、紅點、「？」；浮層含 repo 全名、憑證文字、更新時間；首頁浮層含 `UpdatedAt` 與讀不到的警告；Escape 與點外面收起；浮層裡沒有 `button`；長 repo 名不改變圓鈕的 class
