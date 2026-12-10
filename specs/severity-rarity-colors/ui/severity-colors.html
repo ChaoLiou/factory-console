@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-TW"><meta charset="utf-8"><title>等級四色方案</title>
 <style>
-:root{--s3:#c27c0e;--s2:#7048e8;--s1:#1971c2;--s0:#59636e;--wait:#f76707;--bg:#fff;--fg:#212529}
-.dark{--s3:#f0b429;--s2:#b197fc;--s1:#74c0fc;--s0:#a5adb5;--wait:#ffa94d;--bg:#141517;--fg:#e9ecef}
+:root{--s3:#f5a800;--s2:#7048e8;--s1:#1971c2;--s0:#59636e;--wait:#f76707;--bg:#fff;--fg:#212529}
+.dark{--s3:#ffd43b;--s2:#b197fc;--s1:#74c0fc;--s0:#a5adb5;--wait:#ffa94d;--bg:#141517;--fg:#e9ecef}
 body{font:14px sans-serif;margin:0;padding:12px;background:#ddd}
 .pane{background:var(--bg);color:var(--fg);padding:12px;margin-bottom:12px;border-radius:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
@@ -12,8 +12,11 @@ body{font:14px sans-serif;margin:0;padding:12px;background:#ddd}
 .card.wait{border-color:var(--wait);border-left-color:var(--s3)}
 .age{float:right;background:#ffc078;color:#5c2b00;border-radius:4px;padding:0 5px}
 .sev{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px}
-.sev.s3{background:var(--s3);color:#fff}.sev.s2{background:var(--s2);color:#fff}
-.dark .sev.s3,.dark .sev.s2{color:#141517}
+.sev.s3{background:var(--s3);color:#2b1d00}.sev.s2{background:var(--s2);color:#fff}
+.dark .sev.s2{color:#141517}
+.card{position:relative}
+.tip{display:none;position:absolute;left:0;top:100%;z-index:2;margin-top:2px;background:#212529;color:#fff;border-radius:4px;padding:3px 6px;white-space:nowrap}
+.card:hover .tip{display:block}
 .sev.s1{color:var(--s1);border:1px solid var(--s1)}.sev.s0{color:var(--s0);border:1px solid var(--s0);font-weight:400}
 .sev.un{color:var(--s0);border:1px dashed var(--s0);font-weight:400}
 .bar{display:inline-block;width:18px;height:8px;margin-right:4px}
@@ -21,17 +24,17 @@ body{font:14px sans-serif;margin:0;padding:12px;background:#ddd}
 .kpi.w{border-bottom-color:var(--wait)}
 </style>
 <body>
-<p>方案：只換顏色，拿掉重大與重要的三角。重大偏金橘（#c27c0e／深色 #f0b429），與「等你」的橘（#f76707）分開。重要紫、留意藍、一般灰。上面亮色、下面深色。</p>
+<p>方案：只換顏色，拿掉重大與重要的三角。重大偏金橘，比上一版亮（亮色 #f5a800，上一版 #c27c0e；深色 #ffd43b，上一版 #f0b429），與「等你」的橘（#f76707）分開。重要紫、留意藍、一般灰。上面亮色、下面深色。滑鼠移到任務卡上，跳出的文字寫出等級名（試試第一張卡）。</p>
 <script>
 for (const mode of ["", "dark"]) document.write(`<div class="pane ${mode}">
 <b>${mode ? "深色" : "亮色"}</b>
 <div class="row">
-<div class="card s3"><b>#101</b> <span class="age">5h</span><br>重大任務標題</div>
-<div class="card s2"><b>#102</b><br>重要任務標題</div>
-<div class="card s1"><b>#103</b><br>留意任務標題</div>
-<div class="card"><b>#104</b><br>一般任務標題</div>
-<div class="card unrated"><b>#105</b> ?<br>還沒分級（問號留著）</div>
-<div class="card s3 wait"><b>#106</b> <span class="age">1d</span><br>重大又等你：框是「等你」的橘，色條是金橘</div>
+<div class="card s3"><b>#101</b> <span class="age">5h</span><br>重大任務標題<span class="tip">#101 重大任務標題，重大</span></div>
+<div class="card s2"><b>#102</b><br>重要任務標題<span class="tip">#102 重要任務標題，重要</span></div>
+<div class="card s1"><b>#103</b><br>留意任務標題<span class="tip">#103 留意任務標題，留意</span></div>
+<div class="card"><b>#104</b><br>一般任務標題<span class="tip">#104 一般任務標題，一般</span></div>
+<div class="card unrated"><b>#105</b> ?<br>還沒分級（問號留著）<span class="tip">#105 還沒分級，還沒分級</span></div>
+<div class="card s3 wait"><b>#106</b> <span class="age">1d</span><br>重大又等你：框是「等你」的橘，色條是金橘<span class="tip">#106 重大又等你，重大</span></div>
 </div>
 <div class="row"><span class="sev s3">重大</span><span class="sev s2">重要</span><span class="sev s1">留意</span><span class="sev s0">一般</span><span class="sev un">還沒分級</span></div>
 <div class="row"><span><i class="bar" style="background:var(--s3)"></i>重大</span><span><i class="bar" style="background:var(--s2)"></i>重要</span><span><i class="bar" style="background:var(--s1)"></i>留意</span><span><i class="bar" style="background:var(--s0)"></i>一般</span></div>
