@@ -37,6 +37,7 @@ import {
   IconPlayerPlayFilled,
   IconRefresh,
   IconSearch,
+  IconSettings,
   IconSignRight,
   IconSun,
   IconUpload,
@@ -78,6 +79,8 @@ export const TabSpecs = IconFileText;
 export const TabMore = IconDots;
 
 export const SkippedBell = IconBell;
+
+export const Settings = IconSettings;
 
 export const Refresh = IconRefresh;
 export const Pause = IconPlayerPause;

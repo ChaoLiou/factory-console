@@ -36,15 +36,15 @@
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.4, 6.5, 6.6, 6.7_
   - _Boundary: 縮寫圓鈕_
 
-- [ ] 3. 設定浮層
-- [ ] 3.1 設定按鈕與浮層
+- [x] 3. 設定浮層
+- [x] 3.1 設定按鈕與浮層
   - 新增 `SettingsMenu`：圓形按鈕 `aria-label`「設定」，點開浮層；Escape 與點外面收起，焦點回按鈕
   - `icons/index.ts` 登記設定 icon；浮層用列的清單排版，目前只有「色彩」一列
   - 取代頂端右邊一組裡的亮暗下拉；`ThemeMenu` 本身不動，手機仍用它
   - 可觀察完成狀態：測試看得到設定按鈕與 `aria-expanded`；浮層只有一列；頂端沒有 `ThemeMenu`；`MobileMore` 的測試不改也通過
   - _Requirements: 4.1, 4.5, 4.9, 10.2_
   - _Boundary: 設定浮層_
-- [ ] 3.2 `ThemeSwitch` 三選項 switch
+- [x] 3.2 `ThemeSwitch` 三選項 switch
   - `radiogroup` 包三個 `radio`（亮、暗、跟著系統），只畫 icon；選了立刻改色彩、浮層不收；鍵盤可在三個間移動並選取
   - 可觀察完成狀態：測試看得到三個選項各有 `aria-label`、沒有可見文字、`aria-checked` 隨選擇變；ArrowLeft／ArrowRight 可移動；選了之後 `localStorage` 的 `console-color-scheme` 是新值、浮層仍開著；重新渲染還原；`localStorage` 不能用時不報錯
   - 驗證站證據：設定浮層展開的亮色與暗色截圖，三個選項各選一次

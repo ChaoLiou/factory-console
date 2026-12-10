@@ -140,6 +140,77 @@
 .theme-menu-item[aria-checked="true"] {
   border-color: var(--mantine-primary-color-filled);
 }
+/* 設定浮層：列的清單，高度跟著內容，之後加列不必改框。圓鈕的寬高用 .round-btn 那一組。 */
+.settings-menu {
+  position: relative;
+}
+.settings-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.settings-button:hover {
+  background: var(--mantine-color-default-hover);
+}
+.settings-button:focus-visible,
+.theme-switch-item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 300;
+  box-sizing: border-box;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+}
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 6px 8px;
+}
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+}
+.theme-switch-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.theme-switch-item:hover {
+  background: var(--mantine-color-default-hover);
+}
+.theme-switch-item[aria-checked="true"] {
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-white);
+}
 /* 跳過的通知鈴鐺：浮在內容上，不改頁面其他東西的寬高。沒有動畫。 */
 .bell {
   position: relative;

@@ -10,7 +10,7 @@ import { MainNav } from "./NavBar.tsx";
 import { navModel } from "./navModel.ts";
 import { Panel, type PanelKind } from "./Panel.tsx";
 import { RepoChip } from "./RepoChip.tsx";
-import { ThemeMenu } from "./ThemeMenu.tsx";
+import { SettingsMenu } from "./SettingsMenu.tsx";
 
 export interface PollView {
   lastOk: string | null;
@@ -77,11 +77,11 @@ export function TopBar({
               新任務
             </Button>
           </span>
-          <span data-top="color">
-            <ThemeMenu />
-          </span>
           <span data-top="bell">
             <Bell skipped={skipped} />
+          </span>
+          <span data-top="settings">
+            <SettingsMenu />
           </span>
         </div>
       </header>
