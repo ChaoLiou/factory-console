@@ -23,8 +23,8 @@
   - _Boundary: 時間型別_
 - 驗證：沒有可操作的畫面，證據指向測試。
 
-- [ ] 2. 請求預算測試
-- [ ] 2.1 首頁 60 秒計次與預算判斷
+- [x] 2. 請求預算測試
+- [x] 2.1 首頁 60 秒計次與預算判斷
   - 新增 `src/web/home-request-budget.test.tsx`：jsdom，`vi.useFakeTimers`（`toFake` 含 `setTimeout`、`setInterval`、`performance`），掛 `App`（`seed` 模式），一秒一步推進 60 秒，每步包 `act`
   - 假 `fetch` 以去掉查詢字串與 hash 的路徑計次；沒預備回應的路徑回 404 並照樣計次
   - 純函式 `overBudget(counts)` 回 `{ path, count, budget }[]`，`budget = /api/poll 次數 + 1`，`/api/poll` 自己也套
@@ -32,7 +32,7 @@
   - 可觀察完成狀態：測試在 `npm test` 內通過且不連網路；把某支路徑的預算人為壓低一格，失敗訊息含該路徑與實際次數；首頁正常就有某支超標時，停下來回報，不放寬預算
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: 請求預算測試_
-- [ ] 2.2 故意違規的對照
+- [x] 2.2 故意違規的對照
   - 同一檔加一個測試元件，`useEffect` 以每秒變的時間值當依賴去 `fetch("/api/probe")`，掛同一個假環境跑同樣 60 秒
   - 可觀察完成狀態：`overBudget` 回的清單含 `/api/probe`，且測試斷言了這一點
   - _Requirements: 2.6_
