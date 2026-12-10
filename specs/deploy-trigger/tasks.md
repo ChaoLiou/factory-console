@@ -1,12 +1,12 @@
 # 實作任務 — deploy-trigger
 
-- [ ] 1. 狀態檔
-- [ ] 1.1 `loadConfig` 讀 `AUTO_UPDATE_FACTORY`
+- [x] 1. 狀態檔
+- [x] 1.1 `loadConfig` 讀 `AUTO_UPDATE_FACTORY`
   - `config.factory` 是環境變數的值；沒設時是 `null`，並進 `usedDefaults`
   - 可觀察完成狀態：測試顯示設了就拿到路徑；沒設時 `config.factory` 是 `null`，且 `usedDefaults` 含 `AUTO_UPDATE_FACTORY`，執行入口照舊印 `config defaults-used`
   - _Requirements: 3.1, 3.2_
   - _Boundary: 狀態檔_
-- [ ] 1.2 `runOnce` 在每一個結局寫 `status.json`
+- [x] 1.2 `runOnce` 在每一個結局寫 `status.json`
   - `deps.fs` 加 `writeStatus`，只寫 `<工廠目錄>/.factory/deploy/status.json`，不建目錄
   - `report(result, commit, tried)` 照 design 6.1 對照表；寫檔包在 `attempt` 裡，失敗吞掉
   - 可觀察完成狀態：測試逐列覆蓋對照表。成功、換回（重啟失敗與 health 失敗各一）、checkout、install、build、換 current 失敗、`up-to-date`、`already-seen`、只動 `specs/`／`docs/`、`already-failed` 都寫出四個欄位的內容。`wait`、取 main 失敗、沒有 `current`、換回失敗都不寫。`config.factory` 是 `null` 時完全不寫

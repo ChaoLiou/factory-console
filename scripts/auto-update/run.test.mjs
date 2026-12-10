@@ -485,15 +485,253 @@ describe("設定", () => {
     expect(c.repo).toBe("/home/u/.local/share/factory-console/repo");
     expect(c.service).toBe("factory-console");
     expect(c.healthUrl).toBe("http://127.0.0.1:4870/api/health");
-    expect(usedDefaults.length).toBe(4);
+    expect(usedDefaults.length).toBe(5);
   });
 
   it("有設就用設的", () => {
     const { config: c, usedDefaults } = loadConfig(
-      { AUTO_UPDATE_ROOT: "/x", AUTO_UPDATE_REPO: "/y", AUTO_UPDATE_SERVICE: "svc", AUTO_UPDATE_HEALTH_URL: "http://h" },
+      {
+        AUTO_UPDATE_ROOT: "/x",
+        AUTO_UPDATE_REPO: "/y",
+        AUTO_UPDATE_SERVICE: "svc",
+        AUTO_UPDATE_HEALTH_URL: "http://h",
+        AUTO_UPDATE_FACTORY: "/f",
+      },
       "/home/u",
     );
-    expect(c).toMatchObject({ root: "/x", repo: "/y", service: "svc", healthUrl: "http://h" });
+    expect(c).toMatchObject({ root: "/x", repo: "/y", service: "svc", healthUrl: "http://h", factory: "/f" });
     expect(usedDefaults).toEqual([]);
+  });
+
+  it("AUTO_UPDATE_FACTORY 設了就拿到路徑", () => {
+    const { config: c, usedDefaults } = loadConfig({ AUTO_UPDATE_FACTORY: "/home/u/factory" }, "/home/u");
+    expect(c.factory).toBe("/home/u/factory");
+    expect(usedDefaults).not.toContain("AUTO_UPDATE_FACTORY");
+  });
+
+  it("AUTO_UPDATE_FACTORY 沒設：factory 是 null，進 usedDefaults", () => {
+    const { config: c, usedDefaults } = loadConfig({}, "/home/u");
+    expect(c.factory).toBeNull();
+    expect(usedDefaults).toContain("AUTO_UPDATE_FACTORY");
+  });
+});
+
+// ---- 狀態檔 ----
+
+const FACTORY = "/fac";
+const sconfig = { ...config, factory: FACTORY };
+
+// 在假依賴上加 writeStatus，記下每一次呼叫。
+function statusDeps(w, { throws = false } = {}) {
+  const deps = makeDeps(w);
+  w.statusCalls = [];
+  deps.fs.writeStatus = async (dir, json) => {
+    w.statusCalls.push({ dir, json });
+    if (throws) throw new Error(`status ${LEAK}`);
+  };
+  return deps;
+}
+async function runS(w, opts) {
+  const deps = statusDeps(w, opts);
+  await runOnce({ config: sconfig, deps });
+  return w.statusCalls;
+}
+const last = (calls) => calls[calls.length - 1];
+const status = (calls) => {
+  expect(calls).toHaveLength(1);
+  expect(calls[0].dir).toBe(FACTORY);
+  return typeof calls[0].json === "string" ? JSON.parse(calls[0].json) : calls[0].json;
+};
+
+describe("狀態檔：每一個結局", () => {
+  it("成功：ok，commit 與 tried 都是 main", async () => {
+    const w = makeWorld();
+    expect(status(await runS(w))).toEqual({ commit: "bbb", result: "ok", tried: "bbb", at: T0 });
+  });
+
+  it("重啟失敗換回：rolled_back，commit 是 running", async () => {
+    const w = makeWorld();
+    w.fail["systemctl.restart"] = false;
+    const deps = statusDeps(w);
+    const restart = deps.systemctl.restart;
+    let n = 0;
+    deps.systemctl.restart = async () => {
+      n += 1;
+      if (n === 1) throw new Error(LEAK);
+      return restart();
+    };
+    await runOnce({ config: sconfig, deps });
+    expect(status(w.statusCalls)).toEqual({ commit: "aaa", result: "rolled_back", tried: "bbb", at: T0 });
+  });
+
+  it("health 失敗換回：rolled_back", async () => {
+    const w = makeWorld();
+    w.health = () => false;
+    expect(status(await runS(w))).toEqual({ commit: "aaa", result: "rolled_back", tried: "bbb", at: T0 });
+  });
+
+  for (const [name, fail, changed] of [
+    ["checkout", "git.worktreeAdd"],
+    ["install（複製）", "fs.copyDir"],
+    ["install（npm ci）", "npm.ci", ["package-lock.json"]],
+    ["build", "npm.build"],
+  ]) {
+    it(`${name} 失敗：failed`, async () => {
+      const w = makeWorld(changed ? { changed } : {});
+      w.fail[fail] = true;
+      expect(status(await runS(w))).toEqual({ commit: "aaa", result: "failed", tried: "bbb", at: T0 });
+    });
+  }
+
+  it("換 current 失敗：failed", async () => {
+    const w = makeWorld();
+    w.fail["fs.symlink"] = true;
+    expect(status(await runS(w))).toEqual({ commit: "aaa", result: "failed", tried: "bbb", at: T0 });
+  });
+
+  it("up-to-date：ok，commit 是 running", async () => {
+    const w = makeWorld({ main: "aaa" });
+    expect(status(await runS(w))).toEqual({ commit: "aaa", result: "ok", tried: "aaa", at: T0 });
+  });
+
+  it("already-seen：ok，commit 是 running", async () => {
+    const w = makeWorld({ files: { [`${ROOT}/state/last-seen`]: "bbb" } });
+    expect(status(await runS(w))).toEqual({ commit: "aaa", result: "ok", tried: "bbb", at: T0 });
+  });
+
+  it("只動 specs／docs：ok，commit 是 running", async () => {
+    const w = makeWorld({ changed: ["specs/x.md", "docs/a.md"] });
+    expect(status(await runS(w))).toEqual({ commit: "aaa", result: "ok", tried: "bbb", at: T0 });
+  });
+
+  it("already-failed：failed", async () => {
+    const w = makeWorld({ files: { [`${ROOT}/state/last-failed`]: "bbb" } });
+    expect(status(await runS(w))).toEqual({ commit: "aaa", result: "failed", tried: "bbb", at: T0 });
+  });
+
+  it("at 是 now() 的 UTC ISO 8601，檔案只有四個欄位", async () => {
+    const w = makeWorld();
+    w.nowMs = Date.parse(T0) + 7 * MIN;
+    const s = status(await runS(w));
+    expect(s.at).toBe(iso(7 * MIN));
+    expect(Object.keys(s).sort()).toEqual(["at", "commit", "result", "tried"]);
+  });
+});
+
+describe("狀態檔：不寫的結局", () => {
+  it("wait（換版間隔）", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-1 * MIN) } });
+    expect(await runS(w)).toEqual([]);
+  });
+
+  it("取 main 失敗", async () => {
+    const w = makeWorld();
+    w.fail["git.fetch"] = true;
+    expect(await runS(w)).toEqual([]);
+  });
+
+  it("沒有 current", async () => {
+    const w = makeWorld({ current: null });
+    expect(await runS(w)).toEqual([]);
+  });
+
+  it("換回失敗", async () => {
+    const w = makeWorld();
+    w.health = () => false;
+    const deps = statusDeps(w);
+    const restart = deps.systemctl.restart;
+    let n = 0;
+    deps.systemctl.restart = async () => {
+      n += 1;
+      if (n === 2) throw new Error(LEAK);
+      return restart();
+    };
+    await runOnce({ config: sconfig, deps });
+    expect(w.statusCalls).toEqual([]);
+  });
+
+  it("config.factory 是 null：完全不寫", async () => {
+    for (const make of [() => makeWorld(), () => makeWorld({ main: "aaa" }), () => makeWorld({ files: { [`${ROOT}/state/last-failed`]: "bbb" } })]) {
+      const w = make();
+      const deps = statusDeps(w);
+      await runOnce({ config: { ...config, factory: null }, deps });
+      expect(w.statusCalls).toEqual([]);
+    }
+  });
+});
+
+describe("狀態檔：寫檔失敗不影響換版", () => {
+  it("成功換版：結果與沒有 writeStatus 時相同", async () => {
+    const a = makeWorld();
+    await run(a);
+    const b = makeWorld();
+    await runS(b, { throws: true });
+    expect(currentDir(b)).toBe(currentDir(a));
+    expect(b.files.get(`${ROOT}/state/last-seen`)).toBe(a.files.get(`${ROOT}/state/last-seen`));
+    expect(b.files.get(LAST_SWAPPED)).toBe(a.files.get(LAST_SWAPPED));
+    expect(b.logs).toEqual(a.logs);
+    expect(b.statusCalls).toHaveLength(1);
+  });
+
+  it("換回：結果與沒有 writeStatus 時相同", async () => {
+    const a = makeWorld();
+    a.health = () => false;
+    await run(a);
+    const b = makeWorld();
+    b.health = () => false;
+    await runS(b, { throws: true });
+    expect(currentDir(b)).toBe(currentDir(a));
+    expect(b.files.get(`${ROOT}/state/last-failed`)).toBe(a.files.get(`${ROOT}/state/last-failed`));
+    expect(b.logs).toEqual(a.logs);
+  });
+
+  it("writeStatus 丟例外時 runOnce 不丟出來", async () => {
+    const w = makeWorld({ main: "aaa" });
+    await expect(runS(w, { throws: true })).resolves.toHaveLength(1);
+  });
+
+  it("deps.fs 沒有 writeStatus：照常換版", async () => {
+    const w = makeWorld();
+    await runOnce({ config: sconfig, deps: makeDeps(w) });
+    expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+  });
+});
+
+describe("狀態檔：請求預算", () => {
+  it("每一種結局 writeStatus 最多一次，git.fetch 一次", async () => {
+    const setups = [
+      () => makeWorld(),
+      () => makeWorld({ main: "aaa" }),
+      () => makeWorld({ changed: ["docs/a.md"] }),
+      () => {
+        const w = makeWorld();
+        w.health = () => false;
+        return w;
+      },
+      () => {
+        const w = makeWorld();
+        w.fail["npm.build"] = true;
+        return w;
+      },
+      () => makeWorld({ files: { [LAST_SWAPPED]: iso(-1 * MIN) } }),
+    ];
+    for (const make of setups) {
+      const w = make();
+      const calls = await runS(w);
+      expect(calls.length).toBeLessThanOrEqual(1);
+      expect(w.calls.filter((c) => c === "git.fetch")).toHaveLength(1);
+      for (const c of calls) expect(c.dir).toBe(FACTORY);
+    }
+  });
+
+  it("5 分鐘每分鐘一輪：writeStatus 次數不超過有寫的輪數，且都寫在工廠目錄", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: T0 } });
+    const deps = statusDeps(w);
+    for (let i = 1; i <= 5; i += 1) {
+      w.nowMs = Date.parse(T0) + i * MIN - 1;
+      await runOnce({ config: sconfig, deps });
+    }
+    expect(w.statusCalls).toHaveLength(0);
+    expect(last(w.statusCalls)).toBeUndefined();
   });
 });
