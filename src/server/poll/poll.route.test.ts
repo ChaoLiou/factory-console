@@ -7,6 +7,7 @@ import { dispatchStatePath, readDispatchState } from "../local/dispatch-state.ts
 import { createGithubSource, type OctokitLike } from "../source/github.ts";
 import { createSeedSource } from "../source/seed.ts";
 import type { ReadSource } from "../source/types.ts";
+import { slimClosed } from "./slim.ts";
 
 const ROOT = resolve(import.meta.dirname, "..", "..", "..");
 const PORT = 4870;
@@ -56,7 +57,8 @@ describe("GET /api/poll（A 輪詢讀取 1.4）", () => {
     const poll = (await (await get(app, "/api/poll")).json()) as PollResponse;
     const all = (await (await get(app, "/api/tasks")).json()) as { tasks: Task[] };
     expect(poll.tasks.map((t) => t.place)).toEqual(all.tasks.map((t) => t.place));
-    expect(poll.tasks).toEqual(all.tasks);
+    // 已關掉的任務在 /api/poll 是瘦的版本，其餘一樣
+    expect(poll.tasks).toEqual(slimClosed(all.tasks));
   });
 
   it("規格讀失敗：gaps 含 specs，tasks 仍在", async () => {

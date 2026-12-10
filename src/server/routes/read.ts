@@ -123,8 +123,13 @@ export function assembleTasks(
   specs: SpecFile[],
   line: LineContext,
   traces: TraceIndex,
+  // 給了就由它決定每一筆怎麼算（輪詢用它暫存已關掉的任務）。build 是現算。
+  wrap?: (issue: IssueRef, matched: PullInfo[], build: () => Task) => Task,
 ): Task[] {
-  return issues.map((i, k) => toTask(i, timelines[k] ?? [], pulls, specs, line, traces));
+  return issues.map((i, k) => {
+    const build = () => toTask(i, timelines[k] ?? [], pulls, specs, line, traces);
+    return wrap ? wrap(i, matchPulls(i.number, pulls), build) : build();
+  });
 }
 
 // /api/relations 的回應。每一筆各自成敗：一筆失敗只標那一筆，不丟例外。
