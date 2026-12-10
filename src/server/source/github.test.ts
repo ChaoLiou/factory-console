@@ -21,6 +21,7 @@ const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 
 const BASE: Record<string, Handler> = {
   "GET /repos/{owner}/{repo}": () => ({ default_branch: "main" }),
+  "GET /repos/{owner}/{repo}/branches": () => [],
 };
 
 describe("github 來源：任務", () => {
@@ -360,6 +361,183 @@ describe("github 來源：specs 與證據", () => {
     expect(refs.every((r) => r === "HEAD1")).toBe(true);
     expect(await src.readEvidence(7, "../x.png")).toBeUndefined();
     expect(await src.readEvidence(7, "nope.png")).toBeUndefined();
+  });
+});
+
+// 假的倉庫：預設分支 main（sha M1），加上若干分支。每條分支一棵 tree，blob 以 sha 為鍵。
+function branchRepo(opts: {
+  main: Record<string, string>; // path -> sha（預設分支）
+  branches: Record<string, { sha: string; ahead: number; files: Record<string, string> }>;
+  blobs: Record<string, string>; // sha -> 內容
+  branchesFail?: boolean;
+}) {
+  const toTree = (files: Record<string, string>) => ({
+    truncated: false,
+    tree: Object.entries(files).map(([path, sha]) => ({ type: "blob", path, sha })),
+  });
+  return fake({
+    ...BASE,
+    "GET /repos/{owner}/{repo}/branches": () => {
+      if (opts.branchesFail) throw Object.assign(new Error("boom"), { status: 500 });
+      return [
+        { name: "main", commit: { sha: "M1" } },
+        ...Object.entries(opts.branches).map(([name, b]) => ({ name, commit: { sha: b.sha } })),
+      ];
+    },
+    "GET /repos/{owner}/{repo}/compare/{basehead}": (p) => {
+      const name = String(p.basehead).split("...")[1] as string;
+      return { ahead_by: opts.branches[name]?.ahead ?? 0 };
+    },
+    "GET /repos/{owner}/{repo}/git/trees/{tree_sha}": (p) => {
+      if (p.tree_sha === "main") return toTree(opts.main);
+      const b = Object.values(opts.branches).find((x) => x.sha === p.tree_sha);
+      return toTree(b?.files ?? {});
+    },
+    "GET /repos/{owner}/{repo}/git/blobs/{file_sha}": (p) => ({ content: b64(opts.blobs[String(p.file_sha)] ?? "") }),
+    "GET /repos/{owner}/{repo}/contents/{path}": (p) => {
+      const dir = String(p.path);
+      const paths = Object.keys(opts.main);
+      if (opts.main[dir] === undefined) {
+        const kids = new Map<string, Record<string, unknown>>();
+        for (const path of paths) {
+          if (!path.startsWith(`${dir}/`)) continue;
+          const rest = path.slice(dir.length + 1);
+          const seg = rest.split("/")[0] as string;
+          kids.set(
+            seg,
+            rest.includes("/")
+              ? { type: "dir", path: `${dir}/${seg}`, name: seg }
+              : { type: "file", path, name: seg, sha: opts.main[path] },
+          );
+        }
+        if (kids.size === 0) throw Object.assign(new Error("nf"), { status: 404 });
+        return [...kids.values()];
+      }
+      return { content: b64(opts.blobs[opts.main[dir] as string] ?? "") };
+    },
+  });
+}
+
+const specJson = (issue: number) => JSON.stringify({ issue });
+
+describe("github 來源：疊上未合併的 spec 分支", () => {
+  const blobs = {
+    m_spec: specJson(7),
+    m_design: "預設版",
+    b_spec: specJson(7),
+    b_design: "分支版",
+    old_spec: specJson(3),
+    c_spec: specJson(7),
+  };
+
+  for (const light of [false, true]) {
+    const call = (src: ReturnType<typeof createGithubSource>) =>
+      light ? src.listSpecFilesLight!(new Map()) : src.listSpecFiles();
+    const label = light ? "listSpecFilesLight" : "listSpecFiles";
+
+    it(`${label}：預設分支與未合併分支都有同一功能，回分支那一版，ref 是 spec/<n>`, async () => {
+      const { octokit } = branchRepo({
+        main: { "specs/f/spec.json": "m_spec", "specs/f/design.md": "m_design" },
+        branches: {
+          "spec/7": { sha: "B1", ahead: 2, files: { "specs/f/spec.json": "b_spec", "specs/f/design.md": "b_design" } },
+        },
+        blobs,
+      });
+      const files = await call(createGithubSource({ octokit, owner: "o", repo: "r" }));
+      expect(files.map((f) => [f.path, f.content, f.sha, f.ref]).sort()).toEqual(
+        [
+          ["specs/f/design.md", "分支版", "b_design", "spec/7"],
+          ["specs/f/spec.json", specJson(7), "b_spec", "spec/7"],
+        ].sort(),
+      );
+    });
+
+    it(`${label}：分支上 issue 不符的舊副本不蓋掉預設分支`, async () => {
+      const { octokit } = branchRepo({
+        main: { "specs/f/spec.json": "m_spec", "specs/f/design.md": "m_design" },
+        branches: {
+          "spec/7": { sha: "B1", ahead: 1, files: { "specs/f/spec.json": "old_spec", "specs/f/design.md": "b_design" } },
+        },
+        blobs,
+      });
+      const files = await call(createGithubSource({ octokit, owner: "o", repo: "r" }));
+      expect(files.every((f) => f.ref === undefined)).toBe(true);
+      expect(files.find((f) => f.path === "specs/f/design.md")?.content).toBe("預設版");
+    });
+
+    it(`${label}：已合併的分支不蓋掉預設分支`, async () => {
+      const { octokit } = branchRepo({
+        main: { "specs/f/spec.json": "m_spec", "specs/f/design.md": "m_design" },
+        branches: { "spec/7": { sha: "B1", ahead: 0, files: { "specs/f/spec.json": "b_spec", "specs/f/design.md": "b_design" } } },
+        blobs,
+      });
+      const files = await call(createGithubSource({ octokit, owner: "o", repo: "r" }));
+      expect(files.find((f) => f.path === "specs/f/design.md")?.content).toBe("預設版");
+    });
+
+    it(`${label}：兩條分支指向同一功能，只回一個 conflict: 的 spec.json`, async () => {
+      const repo8 = branchRepo({
+        main: { "specs/f/spec.json": "m_spec", "specs/f/design.md": "m_design" },
+        branches: {
+          "spec/7": { sha: "B1", ahead: 1, files: { "specs/f/spec.json": "b_spec7", "specs/f/design.md": "b_design" } },
+          "spec/8": { sha: "B2", ahead: 1, files: { "specs/f/spec.json": "b_spec8", "specs/f/design.md": "b_design2" } },
+        },
+        blobs: { ...blobs, b_spec7: specJson(7), b_spec8: specJson(8) },
+      });
+      const files = await call(createGithubSource({ octokit: repo8.octokit, owner: "o", repo: "r" }));
+      expect(files).toEqual([{ path: "specs/f/spec.json", content: "", sha: "conflict:f" }]);
+    });
+
+    it(`${label}：branches 失敗就丟例外，不退回預設分支那一版`, async () => {
+      const { octokit } = branchRepo({
+        main: { "specs/f/spec.json": "m_spec" },
+        branches: {},
+        blobs,
+        branchesFail: true,
+      });
+      await expect(call(createGithubSource({ octokit, owner: "o", repo: "r" }))).rejects.toThrow();
+    });
+
+    it(`${label}：沒有任何未合併分支時回傳與改動前相同`, async () => {
+      const { octokit } = branchRepo({
+        main: { "specs/f/spec.json": "m_spec", "specs/f/design.md": "m_design" },
+        branches: {},
+        blobs,
+      });
+      const files = await call(createGithubSource({ octokit, owner: "o", repo: "r" }));
+      expect(files.map((f) => [f.path, f.content, f.sha]).sort()).toEqual(
+        [
+          ["specs/f/design.md", "預設版", "m_design"],
+          ["specs/f/spec.json", specJson(7), "m_spec"],
+        ].sort(),
+      );
+      expect(files.some((f) => "ref" in f)).toBe(false);
+    });
+  }
+
+  it("請求預算：兩條未合併分支、sha 沒變、known 滿，Light 不超過 5 次，compare 與 blobs 為 0", async () => {
+    const { octokit, calls } = branchRepo({
+      main: { "specs/f/spec.json": "m_spec", "specs/f/design.md": "m_design" },
+      branches: {
+        "spec/7": { sha: "B1", ahead: 1, files: { "specs/g/spec.json": "g7" } },
+        "spec/8": { sha: "B2", ahead: 1, files: { "specs/h/spec.json": "h8" } },
+      },
+      blobs: { ...blobs, g7: specJson(7), h8: specJson(8) },
+    });
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const known = new Map([
+      ["m_spec", specJson(7)],
+      ["m_design", "預設版"],
+      ["g7", specJson(7)],
+      ["h8", specJson(8)],
+    ]);
+    await src.listSpecFilesLight!(known); // 第一次暖 compare 記憶
+    calls.length = 0;
+    const files = await src.listSpecFilesLight!(known);
+    expect(files.length).toBe(4);
+    expect(calls.length).toBeLessThanOrEqual(5);
+    expect(calls.filter((c) => c.route.includes("compare")).length).toBe(0);
+    expect(calls.filter((c) => c.route.includes("blobs")).length).toBe(0);
   });
 });
 

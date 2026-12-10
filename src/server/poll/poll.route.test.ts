@@ -169,6 +169,8 @@ function fakeGithub() {
           return { data: { check_runs: [] } };
         case "GET /repos/{owner}/{repo}/commits/{ref}/status":
           return { data: { statuses: [] } };
+        case "GET /repos/{owner}/{repo}/branches":
+          return { data: [] };
         case "GET /repos/{owner}/{repo}/git/trees/{tree_sha}":
           return { data: { truncated: false, tree: files.map((path) => ({ path, type: "blob", sha: `sha-${path}` })) } };
         case "GET /repos/{owner}/{repo}/git/blobs/{file_sha}":
@@ -187,7 +189,7 @@ describe("重讀的 GitHub 呼叫數（A 輪詢讀取 1.4）", () => {
     return { app, calls };
   };
 
-  it("穩定狀態每次 17 次，每小時 120 次共 2040 次，小於 5000", async () => {
+  it("穩定狀態每次 18 次（含 spec 分支清單 1 次），每小時 120 次共 2160 次，小於 5000", async () => {
     const { app, calls } = github();
     expect((await get(app, "/api/poll")).status).toBe(200); // 暫存冷的那一次
     calls.length = 0;
@@ -195,8 +197,8 @@ describe("重讀的 GitHub 呼叫數（A 輪詢讀取 1.4）", () => {
     expect(res.status).toBe(200);
     const perRead = calls.length;
     expect(perRead).toBeLessThanOrEqual(25);
-    expect(perRead).toBe(17);
-    expect(perRead * 120).toBe(2040);
+    expect(perRead).toBe(18);
+    expect(perRead * 120).toBe(2160);
     expect(perRead * 120).toBeLessThan(5000);
   });
 

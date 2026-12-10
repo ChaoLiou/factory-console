@@ -20,6 +20,8 @@ function fake(opts: { truncated?: boolean } = {}) {
       switch (route) {
         case "GET /repos/{owner}/{repo}":
           return { data: { default_branch: "main" } };
+        case "GET /repos/{owner}/{repo}/branches":
+          return { data: [] };
         case "GET /repos/{owner}/{repo}/git/trees/{tree_sha}":
           return {
             data: {
@@ -64,11 +66,11 @@ const known = (...shas: string[]) =>
 const sortByPath = <T extends { path: string }>(xs: T[]) => [...xs].sort((a, b) => a.path.localeCompare(b.path));
 
 describe("listSpecFilesLight（A 輪詢讀取 1.3）", () => {
-  it("known 全有時只有兩次呼叫", async () => {
+  it("known 全有時只有三次呼叫（預設分支、tree、branches）", async () => {
     const { octokit, calls } = fake();
     const src = createGithubSource({ octokit, owner: "o", repo: "r" });
     const out = await src.listSpecFilesLight!(known("sha-a1", "sha-a2", "sha-b1"));
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     expect(out.map((f) => f.content).sort()).toEqual(["A1", "A2", "B1"]);
   });
 
@@ -76,7 +78,7 @@ describe("listSpecFilesLight（A 輪詢讀取 1.3）", () => {
     const { octokit, calls } = fake();
     const src = createGithubSource({ octokit, owner: "o", repo: "r" });
     const out = await src.listSpecFilesLight!(known("sha-a1", "sha-b1"));
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
     const blob = calls.filter((c) => c.includes("blobs") || c.includes("contents"));
     expect(blob).toHaveLength(1);
     expect(out.find((f) => f.path === "specs/a/design.md")?.content).toBe("A2");

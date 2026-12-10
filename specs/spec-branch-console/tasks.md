@@ -12,8 +12,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.6, 2.2_
   - _Boundary: B-A 分支判定_
 
-- [ ] 2. B-B 讀
-- [ ] 2.1 `listSpecFiles` 與 `listSpecFilesLight` 疊上未合併的 spec 分支
+- [x] 2. B-B 讀
+- [x] 2.1 `listSpecFiles` 與 `listSpecFilesLight` 疊上未合併的 spec 分支
   - `types.ts`：`SpecFile` 加 `ref?: string`，改 `listSpecFiles` 的註解
   - `github.ts`：照 design 第 6 節 B-B 的七步；`compare` 結果以兩個 sha 為鍵記憶；檔頭補上這個模組層級快取的例外說明
   - 同一功能在兩條以上未合併分支時，只放一個內容為空字串、sha 為 `conflict:<功能名>` 的 `spec.json`

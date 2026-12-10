@@ -1,5 +1,6 @@
 import { Octokit } from "octokit";
 import { getCredential } from "../credential.ts";
+import { isSpecBranchName } from "./spec-branch.ts";
 import type {
   CiState,
   EvidenceBlob,
@@ -41,6 +42,7 @@ export function createOctokitFromCredential(): OctokitLike | undefined {
 }
 
 // 這個檔案沒有模組層級的快取。每一次呼叫都重打 GitHub。
+// 唯一的例外：compare 的結果以（分支 head sha、預設分支 head sha）為鍵，記在 createGithubSource 的閉包裡。
 export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions): ReadSource {
   const base = { owner, repo };
 
@@ -151,6 +153,95 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
 
   function evidenceDir(number: number): string {
     return `.factory/evidence/pr-${number}`;
+  }
+
+  async function readBlob(sha: string, known: ReadonlyMap<string, string>): Promise<string> {
+    const hit = known.get(sha);
+    if (hit !== undefined) return hit;
+    const blob = (await get("GET /repos/{owner}/{repo}/git/blobs/{file_sha}", { file_sha: sha })) as Json;
+    return Buffer.from(String(blob.content ?? ""), "base64").toString("utf8");
+  }
+
+  // compare 的結果，以（分支 head sha、預設分支 head sha）為鍵。這個 source 活多久就記多久。
+  const mergedMemo = new Map<string, boolean>();
+
+  async function isMerged(defaultName: string, defaultSha: string, name: string, sha: string): Promise<boolean> {
+    const key = `${sha}:${defaultSha}`;
+    const hit = mergedMemo.get(key);
+    if (hit !== undefined) return hit;
+    const cmp = (await get("GET /repos/{owner}/{repo}/compare/{basehead}", {
+      basehead: `${defaultName}...${name}`,
+    })) as Json;
+    if (typeof cmp.ahead_by !== "number") throw new Error(`讀不到 ${defaultName}...${name} 的 ahead_by`);
+    const merged = cmp.ahead_by === 0;
+    mergedMemo.set(key, merged);
+    return merged;
+  }
+
+  // 把未合併的 spec/<n> 分支疊在預設分支那一版上。判法同 spec-branch.ts：ahead_by 是 0 才算已合併。
+  // 為了請求預算，預設分支 head 從 branches 清單取，不逐條呼叫 locateSpecBranch。
+  async function overlaySpecBranches(
+    base: SpecFile[],
+    defaultName: string,
+    known: ReadonlyMap<string, string>,
+  ): Promise<SpecFile[]> {
+    const branches = await getPaged("GET /repos/{owner}/{repo}/branches");
+    const specBranches = branches
+      .map((b) => ({ name: String(b.name), n: isSpecBranchName(String(b.name)), sha: String(b.commit?.sha ?? "") }))
+      .filter((b): b is { name: string; n: number; sha: string } => b.n !== null);
+    if (specBranches.length === 0) return base;
+
+    const defaultSha = String(branches.find((b) => b.name === defaultName)?.commit?.sha ?? "");
+    if (!defaultSha) throw new Error(`讀不到預設分支 ${defaultName} 的 head`);
+
+    const baseShas = new Map(base.map((f) => [f.path, f.sha]));
+    // feature -> 宣稱它的分支
+    const claims = new Map<string, { ref: string; entries: Json[] }[]>();
+    for (const b of specBranches) {
+      if (await isMerged(defaultName, defaultSha, b.name, b.sha)) continue;
+      const tree = (await get("GET /repos/{owner}/{repo}/git/trees/{tree_sha}", {
+        tree_sha: b.sha,
+        recursive: "1",
+      })) as Json;
+      if (tree.truncated) throw new Error(`分支 ${b.name} 的檔案樹太大，讀不完`);
+      const all = ((tree.tree ?? []) as Json[]).filter(
+        (e) => e.type === "blob" && /^specs\/[^/]+\/.+/.test(String(e.path)),
+      );
+      // 跟預設分支同路徑同 blob 的是繼承來的，不算這條分支寫的
+      const written = new Set(
+        all.filter((e) => baseShas.get(String(e.path)) !== String(e.sha)).map((e) => String(e.path).split("/")[1]),
+      );
+      for (const feature of written as Set<string>) {
+        const spec = all.find((e) => e.path === `specs/${feature}/spec.json`);
+        if (!spec || baseShas.get(String(spec.path)) === String(spec.sha)) continue;
+        let issue: unknown;
+        try {
+          issue = (JSON.parse(await readBlob(String(spec.sha), known)) as Json).issue;
+        } catch {
+          continue;
+        }
+        if (issue !== b.n) continue;
+        const list = claims.get(feature) ?? [];
+        list.push({ ref: b.name, entries: all.filter((e) => String(e.path).startsWith(`specs/${feature}/`)) });
+        claims.set(feature, list);
+      }
+    }
+    if (claims.size === 0) return base;
+
+    const replaced = new Set(claims.keys());
+    const out = base.filter((f) => !replaced.has(f.path.split("/")[1] as string));
+    for (const [feature, list] of claims) {
+      if (list.length > 1) {
+        out.push({ path: `specs/${feature}/spec.json`, content: "", sha: `conflict:${feature}` });
+        continue;
+      }
+      const only = list[0] as { ref: string; entries: Json[] };
+      for (const e of only.entries) {
+        const sha = String(e.sha);
+        out.push({ path: String(e.path), content: await readBlob(sha, known), sha, ref: only.ref });
+      }
+    }
+    return out;
   }
 
   const source: ReadSource = {
@@ -296,7 +387,7 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
         });
         onProgress?.(out.length, entries.length);
       }
-      return out;
+      return overlaySpecBranches(out, ref, new Map());
     },
 
     // 輪詢用：預設分支一次、git/trees 遞迴一次。sha 在 known 裡的不再讀內容，其餘各讀一次。
@@ -320,7 +411,7 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
         }
         out.push({ path: String(e.path), content, sha });
       }
-      return out;
+      return overlaySpecBranches(out, ref, known);
     },
 
     async listEvidence(number: number): Promise<EvidenceFile[]> {
