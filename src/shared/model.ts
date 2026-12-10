@@ -159,6 +159,8 @@ export interface StandingRuns {
   ok: boolean;
   runs: { task: number; station: Station; started_at: string }[];
   typical: Partial<Record<Station, number>>;
+  // 同時最多幾個工人：factory.json 的 dispatch.parallel 加主 checkout 的 1。讀不到是 null，不猜。
+  max?: number | null;
 }
 
 // GitHub 額度。state 只有 low（剩 500 以下）與 out（剩 0）；夠或不知道就是沒有 Quota。

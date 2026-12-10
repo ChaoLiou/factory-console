@@ -48,7 +48,7 @@ export interface AppOptions {
   // 跑 docker 唯讀指令。測試注入假的；沒給就用 execFile 的預設。
   docker?: DockerRun;
   // 派工記的 dispatch-running.json 與動作紀錄的目錄。由 main.ts 注入（seed 模式指到 seed/）；沒給就讀不到。
-  standing?: { runningFile: string; traceDir: string };
+  standing?: { runningFile: string; traceDir: string; configFile?: string };
   // 區網模式。由 main.ts 注入；沒給就是關。
   lan?: LanGuard;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。

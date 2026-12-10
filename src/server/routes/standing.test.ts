@@ -85,6 +85,7 @@ describe("GET /api/standing/runs", () => {
       ok: true,
       runs: [{ task: 437, station: "實作", started_at: "2026-12-09T10:15:30.000Z" }],
       typical: { 實作: 120_000 },
+      max: null,
     });
   });
 
@@ -102,12 +103,12 @@ describe("GET /api/standing/runs", () => {
     trace("c", 3, "fac-implement", 180_000);
     const res = await makeApp().request(PATH, { headers: HOST });
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: false, runs: [], typical: {} });
+    expect(await res.json()).toEqual({ ok: false, runs: [], typical: {}, max: null });
   });
 
   it("dispatch-running.json 不在：沒有人在跑，ok true、runs 為空", async () => {
     const body = await (await makeApp().request(PATH, { headers: HOST })).json();
-    expect(body).toEqual({ ok: true, runs: [], typical: {} });
+    expect(body).toEqual({ ok: true, runs: [], typical: {}, max: null });
   });
 
   it("動作紀錄目錄讀不到：runs 照回，typical 為空", async () => {
@@ -125,7 +126,7 @@ describe("GET /api/standing/runs", () => {
   it("沒有注入 standing：ok false", async () => {
     const app = createApp({ port: PORT, repo: "a/b", source: "github", hasCredential: () => false, webRoot: "/nonexistent" });
     const res = await app.request(PATH, { headers: HOST });
-    expect(await res.json()).toEqual({ ok: false, runs: [], typical: {} });
+    expect(await res.json()).toEqual({ ok: false, runs: [], typical: {}, max: null });
   });
 
   it("query 字串一律忽略", async () => {
@@ -195,7 +196,7 @@ describe("快取", () => {
     putRunning({ "9": { skill: "fac-review", signature: "fac-in-pr", started: "2026-12-09T11:00:00Z" } });
     const body = (await (await app.request(PATH, { headers: HOST })).json()) as { runs: { task: number }[] };
     expect(body.runs.map((r) => r.task)).toEqual([9]);
-    expect(Object.keys(body).sort()).toEqual(["ok", "runs", "typical"]);
+    expect(Object.keys(body).sort()).toEqual(["max", "ok", "runs", "typical"]);
   });
 });
 
@@ -213,6 +214,7 @@ describe("standingDirs（main.ts 注入的路徑）", () => {
     expect(standingDirs({ source: "github", local_path: "/factory" }, "/console")).toEqual({
       runningFile: join("/factory", ".factory", "dispatch-running.json"),
       traceDir: join("/factory", ".factory", "traces"),
+      configFile: join("/factory", ".factory", "factory.json"),
     });
   });
 });
