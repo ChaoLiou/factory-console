@@ -20,6 +20,13 @@ describe("neededKeys", () => {
   it("已完成頁：relations", () => {
     expect(neededKeys({ page: "done" })).toEqual(["relations"]);
   });
+  it("手機新頁：空", () => {
+    expect(neededKeys({ page: "m-line" })).toEqual([]);
+    expect(neededKeys({ page: "m-done" })).toEqual([]);
+    expect(neededKeys({ page: "m-specs" })).toEqual([]);
+    expect(neededKeys({ page: "m-spec-view", name: "x" })).toEqual([]);
+    expect(neededKeys({ page: "m-more" })).toEqual([]);
+  });
   it("同輸入同輸出", () => {
     const r = { page: "task", number: null, raw: "x" } as const;
     expect(neededKeys(r)).toEqual(neededKeys(r));

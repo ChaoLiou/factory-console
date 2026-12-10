@@ -122,6 +122,15 @@ describe("手機規格關卡", () => {
     expect(doc.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("第一個內容元素是連到 #/m 的「‹ 待決定」", async () => {
+    stubFetch(feature(), () => json({ ok: true }));
+    const host = await mount();
+    const first = host.querySelector("section")!.firstElementChild as HTMLAnchorElement;
+    expect(first.tagName).toBe("A");
+    expect(first.getAttribute("href")).toBe("#/m");
+    expect(first.textContent).toBe("‹ 待決定");
+  });
+
   it("關聯預設收起；展開列出父、子、擋住它的、它擋住的", async () => {
     stubFetch(feature(), () => json({ ok: true }));
     const host = await mount();
@@ -199,7 +208,7 @@ describe("手機規格關卡", () => {
     await click(btn(host, "核准")!);
     expect(host.textContent).toContain("成功");
     expect(host.querySelector("a[href='#/m']")).not.toBeNull();
-    expect(host.querySelector("a[href='#/m']")!.textContent).toContain("回待決定");
+    expect(host.querySelector("a[href='#/m']")!.textContent).toContain("待決定");
     expect(btn(host, "核准")).toBeUndefined();
   });
 

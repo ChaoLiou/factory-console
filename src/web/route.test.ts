@@ -82,6 +82,25 @@ describe("手機路由", () => {
     expect(parseRoute("#/mx")).toEqual({ page: "home" });
   });
 
+  it("五條新網址各解成對的 Route，尾斜線也是", () => {
+    expect(parseRoute("#/m/line")).toEqual({ page: "m-line" });
+    expect(parseRoute("#/m/done/")).toEqual({ page: "m-done" });
+    expect(parseRoute("#/m/specs")).toEqual({ page: "m-specs" });
+    expect(parseRoute("#/m/specs/x")).toEqual({ page: "m-spec-view", name: "x" });
+    expect(parseRoute("#/m/specs/%E6%89%8B%E6%A9%9F")).toEqual({ page: "m-spec-view", name: "手機" });
+    expect(parseRoute("#/m/more")).toEqual({ page: "m-more" });
+  });
+
+  it("#/m/specs/x 不是 m-spec，#/m/spec/x 不是 m-spec-view", () => {
+    expect(parseRoute("#/m/specs/x").page).not.toBe("m-spec");
+    expect(parseRoute("#/m/spec/x").page).not.toBe("m-spec-view");
+    expect(parseRoute("#/m/specs/x/y")).toEqual({ page: "m-home" });
+  });
+
+  it("規格書內頁壞的百分比編碼回手機首頁", () => {
+    expect(parseRoute("#/m/specs/%E0%A4%A")).toEqual({ page: "m-home" });
+  });
+
   it("現有路由不變", () => {
     expect(parseRoute("")).toEqual({ page: "home" });
     expect(parseRoute("#/specs")).toEqual({ page: "specs" });

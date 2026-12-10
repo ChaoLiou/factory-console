@@ -10,6 +10,11 @@ export function neededKeys(route: Route): LoadKey[] {
     case "m-answer":
     case "learn":
     case "m-learn":
+    case "m-line":
+    case "m-done":
+    case "m-specs":
+    case "m-spec-view":
+    case "m-more":
       return [];
     case "specs":
     case "spec":

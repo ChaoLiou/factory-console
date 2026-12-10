@@ -22,6 +22,7 @@ import {
   IconClock,
   IconCode,
   IconDeviceDesktop,
+  IconDots,
   IconFileText,
   IconFlag,
   IconGitFork,
@@ -67,6 +68,13 @@ export const SeverityImportant = IconAlertTriangle;
 export const SeverityUnrated = IconHelpCircle;
 
 export const Help = IconHelpCircle;
+
+// 手機底部分頁列的五格。
+export const TabLine = IconLayoutDashboard;
+export const TabWaiting = IconUser;
+export const TabDone = IconCheck;
+export const TabSpecs = IconFileText;
+export const TabMore = IconDots;
 
 export const SkippedBell = IconBell;
 

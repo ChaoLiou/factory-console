@@ -1,19 +1,19 @@
 # 實作任務 — mobile-nav
 
-- [ ] 1. 手機外殼與路由
-- [ ] 1.1 路由
+- [x] 1. 手機外殼與路由
+- [x] 1.1 路由
   - `Route` 加 `m-line`、`m-done`、`m-specs`、`m-spec-view`、`m-more`，`parseRoute` 解對應網址
   - `pageNeeds.ts`、`navModel.ts` 補新 case
   - 可觀察完成狀態：測試顯示 `#/m/line`、`#/m/done`、`#/m/specs`、`#/m/specs/x`、`#/m/more` 各解成對的 Route；`#/m/specs/x` 不會被解成 `m-spec`，`#/m/spec/x` 不會被解成 `m-spec-view`；壞百分比編碼回 `m-home`
   - _Requirements: 4.4_
   - _Boundary: A. 手機外殼與路由_
-- [ ] 1.2 頂端一行
+- [x] 1.2 頂端一行
   - `MobileShell` 頂端只畫 repo 名（`Console.repo` 最後一段）與 `Bell`；拿掉標題、`ThemeMenu`、每頁的「電腦版」連結
   - `App.tsx` 手機分支把 `useGateWatch` 的 `skipped` 傳給外殼
   - 可觀察完成狀態：元件測試顯示手機頂端文字不含「工廠控制台」、不含組織名、不含派工、新任務、亮暗切換；有 repo 名與鈴鐺；頂端 CSS `min-height` 為 48px；寬度大於等於 640 時 `App` 仍畫電腦版 `Shell`，現有桌面測試全數通過
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 6.3_
   - _Boundary: A. 手機外殼與路由_
-- [ ] 1.3 底部分頁列與筆數
+- [x] 1.3 底部分頁列與筆數
   - 五格依序：產線、待決定、已完成、規格書、更多，圖示加文字；缺的「更多」圖示補進 `icons/index.ts`
   - 目前所在的格用 `aria-current="page"`、粗體與上緣底線；對照表：`m-spec`、`m-answer`、`m-home` 屬待決定，`m-spec-view`、`m-specs` 屬規格書，`m-learn`、`m-more` 屬更多
   - 待決定筆數用 `waitingCards(tasks).length`；0 與 `null`（讀取中或失敗）不畫，大於 99 畫「99+」
@@ -21,7 +21,7 @@
   - 可觀察完成狀態：元件測試顯示五格順序與文字；`aria-current` 在每一條路由對到的格；筆數 0、`null` 不畫數字，100 筆畫「99+」；同一份 tasks 下分頁列筆數等於電腦版首頁等廠主清單筆數；CSS 含 `position: fixed`、`min-height: 56px`；進決定頁、答覆頁、規格書內頁時分頁列仍在
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 6.4_
   - _Boundary: A. 手機外殼與路由_
-- [ ] 1.4 更多頁與返回連結
+- [x] 1.4 更多頁與返回連結
   - 新增 `MobileMore`：前情知識（連 `#/m/learn`）、亮暗切換（沿用 `ThemeMenu`）、電腦版（呼叫 `preferDesktop()` 並連 `#/`）
   - `m-line`、`m-done`、`m-specs`、`m-spec-view` 先各放一行「建置中」，由 B、C 取代
   - `MobileSpec`、`MobileAnswer` 最上面一行放「‹ 待決定」連 `#/m`
