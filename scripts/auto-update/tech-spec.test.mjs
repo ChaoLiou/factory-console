@@ -41,6 +41,26 @@ describe("技術規格「部署」", () => {
     expect(sec).toContain("排隊中，不是失敗");
   });
 
+  it("寫出觸發檔、狀態檔、四個欄位、.path、AUTO_UPDATE_FACTORY、deploy-wait.py", () => {
+    for (const word of [
+      ".factory/deploy/request",
+      ".factory/deploy/status.json",
+      "commit",
+      "result",
+      "tried",
+      "at",
+      ".path",
+      "AUTO_UPDATE_FACTORY",
+      "deploy-wait.py",
+    ]) {
+      expect(deploy).toContain(word);
+    }
+  });
+
+  it("不再寫上線站連不到筆電", () => {
+    expect(deploy).not.toContain("上線站連不到筆電");
+  });
+
   it("保留生產密鑰的那一句", () => {
     expect(deploy).toContain("生產的密鑰由生產部署那一邊注入，工人讀不到");
   });
@@ -119,5 +139,7 @@ describe("技術規格「目錄結構」", () => {
   it("列出 scripts/auto-update/ 與 deploy/", () => {
     expect(dirs).toContain("| `scripts/auto-update/` |");
     expect(dirs).toContain("| `deploy/` |");
+    const row = dirs.split("\n").find((l) => l.startsWith("| `deploy/` |"));
+    expect(row).toContain(".path");
   });
 });

@@ -81,14 +81,15 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | | |
 |---|---|
 | 生產部署 | 廠主筆電上的 systemd user 服務 `factory-console`。沒有部署平台 |
-| 怎麼觸發 | timer 每分鐘叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責 |
+| 怎麼觸發 | 兩條路都叫起 `factory-console-update`，由 `scripts/auto-update/run.mjs` 負責。一，timer 每分鐘一次。二，`.path` 單元（`factory-console-update.path`）盯觸發檔 `<工廠目錄>/.factory/deploy/request`，上線站用 `.factory/deploy-wait.py` 寫它，一變動就起一輪。更新程序不讀觸發檔，只認它叫起的這件事。工廠目錄由環境變數 `AUTO_UPDATE_FACTORY` 給（service 範本裡一行，廠主填）；沒設就不寫狀態檔 |
 | 換版間隔 | 兩次換版之間最短 5 分鐘。觸發檔引起的更新也受這個限制。間隔內有新 commit，不換，把 `state/queued` 寫成「排隊中」記號（一行，只含時間與 commit）。`state/last-swapped` 記上次換版成功的時間 |
-| 怎麼確認 | **拉式**（`fac-ship` 3.1）：生產那一邊自己確認。`run.mjs` 重啟後打 health，不過就換回去，並把那個 commit 寫進狀態目錄的 `last-failed`。壞了看 `last-failed` 與 `factory-console-update` 的 journal。上線站連不到筆電，不跑下面的「確認上線」 |
+| 怎麼確認 | 上線站用 `.factory/deploy-wait.py` 寫觸發檔，然後等狀態檔 `<工廠目錄>/.factory/deploy/status.json`，等多久由 `factory.json` 的 `deploy.wait_minutes` 定。`run.mjs` 在每一個結局寫它（`wait`、取 main 失敗、沒有 `current`、換回失敗不寫），內容只有四個欄位：`commit`（跑著的 commit）、`result`（`ok`、`rolled_back`、`failed`）、`tried`（這一輪試的 commit）、`at`（UTC ISO 8601）。格式由腳手架 `docs/factory.md` 5.6.3 定。`run.mjs` 重啟後打 health，不過就換回去，並把那個 commit 寫進狀態目錄的 `last-failed`。壞了看狀態檔、`last-failed` 與 `factory-console-update` 的 journal |
 
 ### 確認上線
 
 | 要確認 | 怎麼確認 |
 |---|---|
+| 狀態檔 | `.factory/deploy/status.json`。`result` 是 `ok`，而且 `commit` 是要確認的 commit 或它的後代（或只差 `specs/`、`docs/`），就算上去了。`at` 沒變表示那一輪沒寫，不是成功 |
 | 回應得了 | `curl -fsS http://127.0.0.1:4870/api/health`。回 `ok` 只證明服務活著，不證明版本 |
 | 跑著的 commit | `~/.local/share/factory-console/current` 這個 symlink 指向的目錄名。確認某個 commit 上線了沒有，就拿該目錄名與該 commit 比對 |
 | 兩者不同 | 看該 commit 與跑著的 commit 之間改到的檔案。全部在 `specs/` 或 `docs/` 底下，落後是正常的，該 commit 算已上線。有任何一個不在，該 commit 還沒上線，要看更新程序的紀錄 |
@@ -163,7 +164,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `seed/` | 初始資料。合成的，不從真實任務複製 |
 | `scripts/` | 檢查腳本：`check-secrets`、`check-node`、`check-lockfile`、`check-fs-reads`、`seed-verify` |
 | `scripts/auto-update/` | 自動更新：`decide.mjs` 判斷、`run.mjs` 更新程序 |
-| `deploy/` | systemd user 的服務與 timer 範本，以及安裝說明 |
+| `deploy/` | systemd user 的服務、timer 與 `.path` 單元範本，以及安裝說明 |
 | `specs/` | 功能規格 |
 | `dist/` | 建置輸出。不進版本控制 |
 
