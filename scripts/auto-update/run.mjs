@@ -27,6 +27,8 @@ export function loadConfig(env, home) {
     service: pick("AUTO_UPDATE_SERVICE", "factory-console"),
     healthUrl: pick("AUTO_UPDATE_HEALTH_URL", "http://127.0.0.1:4870/api/health"),
     healthTries: HEALTH_TRIES,
+    // 工廠目錄。沒設就不寫狀態檔。
+    factory: pick("AUTO_UPDATE_FACTORY", null),
   };
   return { config, usedDefaults };
 }
@@ -46,6 +48,11 @@ export async function runOnce({ config, deps }) {
     } catch {
       return false;
     }
+  };
+  // 狀態檔：結局寫一次，失敗吞掉。見 specs/deploy-trigger/design.md 6.1。
+  const report = async (result, commit, tried) => {
+    if (!config.factory || typeof fs.writeStatus !== "function") return;
+    await attempt(() => fs.writeStatus(config.factory, { commit, result, tried, at: now().toISOString() }));
   };
   // current 只用 rename 換，被打斷時不是舊的就是新的。
   const pointTo = async (target) => {
@@ -100,9 +107,13 @@ export async function runOnce({ config, deps }) {
     return;
   }
   await clearQueued();
-  if (decision.action === "skip") return;
+  if (decision.action === "skip") {
+    await report(decision.reason === "already-failed" ? "failed" : "ok", running, main);
+    return;
+  }
   if (decision.action === "record") {
     await fs.write(state("last-seen"), main);
+    await report("ok", running, main);
     return;
   }
 
@@ -117,6 +128,7 @@ export async function runOnce({ config, deps }) {
     emit(step, kind);
     await markFailed();
     await dropTmp();
+    await report("failed", running, main);
   };
 
   // 4. 只取 origin/main 的內容。
@@ -147,6 +159,7 @@ export async function runOnce({ config, deps }) {
   ) {
     emit("swap", "swap-failed");
     await markFailed();
+    await report("failed", running, main);
     return;
   }
 
@@ -180,12 +193,14 @@ export async function runOnce({ config, deps }) {
     }
     await markFailed();
     emit("rollback", "rolled-back");
+    await report("rolled_back", running, main);
     return;
   }
 
   // 12. 成功。清不掉不算失敗。
   await fs.write(state("last-seen"), main);
   await fs.write(state("last-swapped"), now().toISOString());
+  await report("ok", main, main);
   await attempt(async () => {
     const keep = new Set([path.basename(finalDir), path.basename(oldTarget)]);
     for (const name of await fs.list(releases)) {
@@ -225,6 +240,8 @@ export function realDeps(config) {
         }
       },
       write: (p, s) => fsp.writeFile(p, `${s}\n`),
+      // 只寫這一個檔，不建目錄。
+      writeStatus: (dir, json) => fsp.writeFile(path.join(dir, ".factory/deploy/status.json"), `${JSON.stringify(json)}\n`),
       readlink: async (p) => {
         try {
           return await fsp.readlink(p);
