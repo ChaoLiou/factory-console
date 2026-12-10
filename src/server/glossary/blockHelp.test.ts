@@ -79,9 +79,15 @@ describe("真實的 CONTEXT.md", () => {
     const b = parseBlockHelp(text).blocks.find((x) => x.name === "產線圖")!;
     expect(b.terms).toContain("框上的數字是那一框的筆數");
     expect(b.terms).toContain("零筆的框不顯示數字，只顯示 icon 與框名");
-    expect(b.terms).toContain("框內放不下的寫「＋N 筆」");
     expect(b.terms).toContain("「已完成 N 筆」");
     expect(b.terms).toContain("點框名只會切換下面的清單");
+  });
+
+  it("產線圖的筆數說明：寫放滿兩排之後寫＋N 筆，不再寫放不下", () => {
+    const terms = parseBlockHelp(text).blocks.find((b) => b.name === "產線圖")!.terms!;
+    expect(terms).toContain("放滿兩排");
+    expect(terms).toContain("框上的數字是那一框的筆數");
+    expect(terms).not.toContain("框內放不下的寫");
   });
 
   it("「狀態」說明：待派工不含在等與不知道在不在等；五格沒有「在等」那一格", () => {
