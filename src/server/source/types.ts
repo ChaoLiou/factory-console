@@ -60,6 +60,7 @@ export interface SpecFile {
   path: string; // 例：specs/console/design.md
   content: string;
   sha: string;
+  ref?: string; // 來自未合併的 spec/<n> 分支時的分支名。沒有＝預設分支
 }
 
 export interface EvidenceFile {
@@ -101,7 +102,7 @@ export interface ReadSource {
   listPulls(onProgress?: OnProgress): Promise<PullInfo[]>;
   getPull(number: number): Promise<PullInfo | undefined>;
   getDiff(number: number): Promise<string | undefined>;
-  // 預設分支上 specs/ 底下的檔案
+  // 預設分支上 specs/ 底下的檔案，疊上未合併的 spec 分支
   listSpecFiles(onProgress?: OnProgress): Promise<SpecFile[]>;
   // 輪詢用。sha 在 known（sha 到內容）裡的不再讀內容。回的 path 與 sha 與 listSpecFiles 一致。
   listSpecFilesLight?(known: ReadonlyMap<string, string>): Promise<SpecFile[]>;
