@@ -26,37 +26,45 @@
   display: inline-block;
   min-width: 0;
 }
+/* 圓鈕的寬高來自共用的 .top-bar .round-btn，這裡不另寫。 */
 .repo-chip-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  max-width: 220px;
-  padding: 0.25rem 0.625rem;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
   font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
+.repo-chip-button:hover {
+  background: var(--mantine-color-default-hover);
+}
+.repo-chip-button:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
 .repo-chip-name {
-  min-width: 0;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 沒憑證的紅點：壓在圓鈕右上角。 */
 .repo-chip-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--mantine-color-body);
   border-radius: 50%;
   background: var(--mantine-color-red-filled);
 }
 .repo-popover {
   position: absolute;
   top: 100%;
-  left: 0;
+  right: 0;
   z-index: 100;
   min-width: 240px;
   max-width: 360px;
@@ -74,8 +82,20 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.top-bar [data-top="dispatch"] {
+/* 右邊一組：靠右，第 2 至 5 塊各自換掉裡面的一格。 */
+.top-bar .top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
   margin-left: auto;
+}
+/* Console 字樣。字體由 @fontsource/space-grotesk 隨建置一起出，不連外部網址。 */
+.top-bar .wordmark {
+  margin: 0;
+  font-family: "Space Grotesk", ui-monospace, monospace;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .top-bar .no-credential {
   color: var(--mantine-color-red-filled);
@@ -128,6 +148,77 @@
 .theme-menu-item[aria-checked="true"] {
   border-color: var(--mantine-primary-color-filled);
 }
+/* 設定浮層：列的清單，高度跟著內容，之後加列不必改框。圓鈕的寬高用 .round-btn 那一組。 */
+.settings-menu {
+  position: relative;
+}
+.settings-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.settings-button:hover {
+  background: var(--mantine-color-default-hover);
+}
+.settings-button:focus-visible,
+.theme-switch-item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 300;
+  box-sizing: border-box;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+}
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 6px 8px;
+}
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+}
+.theme-switch-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.theme-switch-item:hover {
+  background: var(--mantine-color-default-hover);
+}
+.theme-switch-item[aria-checked="true"] {
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-white);
+}
 /* 跳過的通知鈴鐺：浮在內容上，不改頁面其他東西的寬高。沒有動畫。 */
 .bell {
   position: relative;
@@ -136,8 +227,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
@@ -145,12 +234,38 @@
   color: var(--mantine-color-text);
   cursor: pointer;
 }
+/* 頂端右邊的圓形按鈕（鈴鐺、之後的設定與縮寫）共用這一組寬高。手機的鈴鐺不帶這個範圍。 */
+.top-bar .round-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
 .bell-button:hover {
   background: var(--mantine-color-default-hover);
 }
 .bell-button:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
+}
+.bell-button {
+  position: relative;
+}
+.bell-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mantine-color-red-6);
+}
+.bell-button .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .bell-list {
   position: absolute;
@@ -198,18 +313,62 @@
 .top-wrap {
   position: relative;
 }
-.top-panel {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 60;
-  box-sizing: border-box;
-  width: min(420px, calc(100vw - 24px));
-  max-height: calc(100vh - 120px);
-  overflow: auto;
-  padding: 0.75rem 1rem;
+/* 動作按鈕：有 icon 與字的膠囊。選單浮在下面，高度與 .theme-menu-list 同層。亮暗兩色都用 Mantine 變數。 */
+.action-menu {
+  position: relative;
+}
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 36px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 18px;
   background: var(--mantine-color-body);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  color: var(--mantine-color-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.action-button:hover,
+.action-menu-item:hover,
+.action-menu-item:focus-visible {
+  background: var(--mantine-color-default-hover);
+}
+.action-button:focus-visible,
+.action-menu-item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.action-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+}
+.action-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 6px 10px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.dispatch-running {
+  margin: 0 0 0.5rem;
 }
 .shell-main {
   flex: 1;
@@ -236,11 +395,15 @@
 }
 .top-bar .main-nav {
   gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--nav-track);
 }
 .main-nav-item {
   display: inline-flex;
   align-items: center;
-  padding: 0.5rem 0.875rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
   border-bottom: 3px solid transparent;
   color: var(--mantine-color-dimmed);
   text-decoration: none;
@@ -251,7 +414,8 @@
 .main-nav-item.current {
   font-weight: 700;
   color: var(--nav-cur-fg);
-  border-bottom-color: var(--nav-cur-line);
+  background: var(--nav-cur-bg);
+  border-bottom-color: transparent;
 }
 .breadcrumb {
   display: flex;
@@ -558,6 +722,12 @@
 }
 :root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
   background: #b197fc;
+}
+.state-icon.unlinked .state-glyph {
+  background: #0b7285;
+}
+:root[data-mantine-color-scheme="dark"] .state-icon.unlinked .state-glyph {
+  background: #66d9e8;
 }
 .state-icon.large .state-glyph {
   width: 40px;
@@ -907,7 +1077,7 @@
   box-shadow: 0 6px 14px color-mix(in srgb, var(--card-wait) 30%, transparent);
 }
 .status-card.is-major {
-  border-bottom: 4px solid var(--card-red);
+  border-bottom: 4px solid var(--sev-s3);
 }
 .status-card.is-anomaly {
   border: 2px dashed var(--card-red);
@@ -942,7 +1112,9 @@
 .status-card.is-waiting .status-icon {
   color: var(--card-wait);
 }
-.status-card.is-major .status-icon,
+.status-card.is-major .status-icon {
+  color: var(--sev-s3);
+}
 .status-card.is-anomaly .status-icon {
   color: var(--card-red);
 }
@@ -1531,15 +1703,15 @@ button.status-pos {
 }
 /* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
 :root {
-  --sev-s3: #6741d9;
-  --sev-s2: #9c36b5;
+  --sev-s3: #f5a800;
+  --sev-s2: #7048e8;
   --sev-s1: #1971c2;
   --sev-sub: #59636e;
   --sev-on: #fff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --sev-s3: #b197fc;
-  --sev-s2: #e599f7;
+  --sev-s3: #ffd43b;
+  --sev-s2: #b197fc;
   --sev-s1: #74c0fc;
   --sev-sub: #a5adb5;
   --sev-on: #141517;
@@ -1554,7 +1726,7 @@ button.status-pos {
 }
 .sev.s3 {
   background: var(--sev-s3);
-  color: var(--sev-on);
+  color: #2b1d00;
 }
 .sev.s2 {
   background: var(--sev-s2);
@@ -2578,16 +2750,20 @@ svg.tabler-icon {
 
 /* 頂端：現在這一頁的藍與筆數標的橘，亮暗各一組。放在檔尾，不排在產線圖與等待標籤的變數前面。 */
 :root {
-  --nav-cur-fg: #1864ab;
+  --nav-cur-fg: #212529;
+  --nav-cur-bg: #ffffff;
   --nav-cur-line: #1971c2;
-  --nav-pill: #ffa94d;
-  --nav-pill-fg: #5c2b00;
+  --nav-track: #f1f3f5;
+  --nav-pill: #000000;
+  --nav-pill-fg: #ffffff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --nav-cur-fg: #a5d8ff;
+  --nav-cur-fg: #f1f3f5;
+  --nav-cur-bg: var(--mantine-color-dark-6);
   --nav-cur-line: #4dabf7;
-  --nav-pill: #7f3b00;
-  --nav-pill-fg: #ffe8cc;
+  --nav-track: var(--mantine-color-dark-8);
+  --nav-pill: #000000;
+  --nav-pill-fg: #ffffff;
 }
 /* 懸浮視窗的滑入。減少動態時沒有 transition。放在檔尾，loadingStyles.test.ts 取的是檔裡第一條 prefers-reduced-motion。 */
 @media (prefers-reduced-motion: reduce) {

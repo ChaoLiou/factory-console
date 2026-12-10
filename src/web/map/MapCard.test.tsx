@@ -3,9 +3,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Tooltip 的 label 平常只在 hover 時才出現。換成把 label 寫進屬性的版本，才看得到。
+vi.mock("@mantine/core", async (orig) => {
+  const mod = await orig<typeof import("@mantine/core")>();
+  return {
+    ...mod,
+    Tooltip: ({ label, children }: { label: string; children: unknown }) => (
+      <span data-tip-label={label}>{children as never}</span>
+    ),
+  };
+});
 import type { Box, Task } from "../../shared/model.ts";
 import { deriveSeverity, type SeverityLevel } from "../../shared/severity.ts";
+import type { BlockView } from "../../shared/waiting-on.ts";
 import { ageShort } from "../state/AgeBadge.tsx";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
@@ -91,8 +103,34 @@ describe("MapCard", () => {
     expect(card(task(1, "normal", { state: "waiting" })).querySelector(".mc-age")!.classList.contains("tabular-nums")).toBe(true);
   });
 
+  it("Tooltip 的 label 與 aria-label 同字串，含等級名；標題為空時是 #編號，等級名", () => {
+    const labelOf = (t: Task): string | null => {
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(
+        <MantineProvider withCssVariables={false} withGlobalClasses={false}>
+          <MapCard task={t} now={NOW} />
+        </MantineProvider>,
+      );
+      return host.querySelector("[data-tip-label]")?.getAttribute("data-tip-label") ?? null;
+    };
+    const cases: [SeverityLevel | null, string][] = [
+      ["major", "重大"],
+      ["important", "重要"],
+      ["notice", "留意"],
+      ["normal", "一般"],
+      [null, "還沒分級"],
+    ];
+    for (const [l, name] of cases) {
+      const t = task(7, l, { title: "標題" });
+      expect(labelOf(t)).toBe(`#7 標題，${name}`);
+      expect(labelOf(t)).toBe(card(t).getAttribute("aria-label"));
+      expect(labelOf(task(8, l, { title: "" }))).toBe(`#8，${name}`);
+      expect(card(task(8, l, { title: "" })).getAttribute("aria-label")).toBe(`#8，${name}`);
+    }
+  });
+
   it("第一行依序是狀態圖示、#編號、等級符號、等待時間", () => {
-    const a = card(task(42, "major"));
+    const a = card(task(42, null));
     const head = a.querySelector(".mc-head")!;
     const kids = [...head.children];
     expect(kids).toHaveLength(4);
@@ -105,26 +143,18 @@ describe("MapCard", () => {
     expect(a.querySelector("[data-title]")!.textContent).toBe("任務 42");
   });
 
-  it("重大、重要、還沒分級各一個不同的圖示；留意與一般沒有圖示", () => {
-    const cls = (l: SeverityLevel | null): string | undefined =>
-      card(task(1, l)).querySelector(".mc-sev svg.tabler-icon")?.getAttribute("class") ?? undefined;
-    const major = cls("major");
-    const important = cls("important");
-    const unrated = cls(null);
-    expect(major).toContain("tabler-icon-alert-triangle-filled");
-    expect(important).toContain("tabler-icon-alert-triangle");
-    expect(important).not.toContain("filled");
-    expect(unrated).toContain("tabler-icon-help-circle");
-    expect(new Set([major, important, unrated]).size).toBe(3);
-    expect(cls("notice")).toBeUndefined();
-    expect(cls("normal")).toBeUndefined();
+  it("只有還沒分級有圖示（問號）；重大、重要、留意、一般沒有 .mc-sev", () => {
+    for (const l of ["major", "important", "notice", "normal"] as const) {
+      expect(card(task(1, l)).querySelector(".mc-sev")).toBeNull();
+    }
+    const icon = card(task(1, null)).querySelector(".mc-sev svg.tabler-icon");
+    expect(icon?.getAttribute("class")).toContain("tabler-icon-help-circle");
   });
 
-  it("mc-sev 的 data-severity 不變，圖示是裝飾", () => {
-    const sev = card(task(1, "major")).querySelector(".mc-sev")!;
-    expect(sev.getAttribute("data-severity")).toBe("major");
+  it("mc-sev 的 data-severity 是 unrated，圖示是裝飾", () => {
+    const sev = card(task(1, null)).querySelector(".mc-sev")!;
+    expect(sev.getAttribute("data-severity")).toBe("unrated");
     expect(sev.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
-    expect(card(task(1, null)).querySelector(".mc-sev")!.getAttribute("data-severity")).toBe("unrated");
   });
 
   it("等級名在 aria-label", () => {
@@ -157,6 +187,59 @@ describe("MapCard", () => {
     expect(css).not.toMatch(/\.map-box \.task-link/);
     expect(css).not.toMatch(/\.task-link\.compact/);
     expect(css).not.toMatch(/\.legend-(waiting|running|anomaly)/);
+  });
+});
+
+describe("MapCard 左上角依分類挑圖示", () => {
+  const cardWith = (t: Task, view?: BlockView): HTMLElement => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      <MantineProvider withCssVariables={false} withGlobalClasses={false}>
+        <MapCard task={t} now={NOW} view={view} />
+      </MantineProvider>,
+    );
+    return host.firstElementChild as HTMLElement;
+  };
+  const queued = (n: number): Task => task(n, "normal", { state: "queued" });
+  const WAITING: BlockView = { kind: "waiting", blockers: [{ number: 9, via: "blocked-by" } as never] };
+  const headFirst = (el: HTMLElement): Element => el.querySelector(".mc-head")!.children[0]!;
+
+  it("在等：左上角是沙漏、「在等」那行沒有 svg、aria-label 結尾是「，在等」", () => {
+    const el = cardWith(queued(1), WAITING);
+    expect(headFirst(el).classList.contains("holding")).toBe(true);
+    expect(el.querySelector(".mc-block svg")).toBeNull();
+    expect(el.querySelector("a.mc-main")!.getAttribute("aria-label")!.endsWith("，在等")).toBe(true);
+  });
+
+  it("關聯未知：左上角是斷開的連結、不是時鐘、aria-label 結尾是「，關聯未知」", () => {
+    const el = cardWith(queued(2), { kind: "unknown", reason: "x" });
+    expect(headFirst(el).classList.contains("unlinked")).toBe(true);
+    expect(el.querySelector(".state-icon.queued")).toBeNull();
+    expect(el.getAttribute("aria-label")!.endsWith("，關聯未知")).toBe(true);
+  });
+
+  it("一般待派工、關係還沒讀、沒給 view：是時鐘，整張卡沒有 holding，aria-label 不變", () => {
+    for (const view of [{ kind: "free" } as BlockView, { kind: "pending" } as BlockView, undefined]) {
+      const el = cardWith(queued(3), view);
+      expect(headFirst(el).classList.contains("queued")).toBe(true);
+      expect(el.querySelector(".holding")).toBeNull();
+      expect(el.classList.contains("holding")).toBe(false);
+      expect(el.getAttribute("aria-label")).toBe("#3 任務 3，一般");
+    }
+  });
+
+  it("進行中與待決定不受 view 影響", () => {
+    for (const s of ["running", "waiting"] as const) {
+      const el = cardWith(task(4, "normal", { state: s }), { kind: "unknown", reason: "x" });
+      expect(headFirst(el).classList.contains(s)).toBe(true);
+      expect(el.getAttribute("aria-label")).toBe("#4 任務 4，一般");
+    }
+  });
+
+  it("在等的卡，第一行順序仍是狀態圖示、#編號", () => {
+    const kids = [...cardWith(queued(5), WAITING).querySelector(".mc-head")!.children];
+    expect(kids[0]!.classList.contains("state-icon")).toBe(true);
+    expect(kids[1]!.textContent).toBe("#5");
   });
 });
 

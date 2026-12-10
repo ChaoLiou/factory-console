@@ -176,9 +176,9 @@ flowchart LR
 
 ### 6.4 樣式 — Summary Only
 
-換掉 `stat-cell`、`stat-sub*`、`is-nosub` 那一組，改成卡與下段的樣式。卡與下段用 Mantine 元件與 props，顏色走色階。樣式檔只留：等寬數字共用 class（`font-variant-numeric: tabular-nums`）、滑動動畫、`prefers-reduced-motion`、窄螢幕的容器查詢。五張同樣大。待決定：底部橘色條加陰影；重大：底部紅色條、圖示方塊紅色；異常：虛線框；0 筆變淡但對比仍過。外框顏色一律走主題色階：待決定的橘用 `orange`，重大與異常用 `red`，不寫死色碼；深色模式有對應值（Requirement 9.1）。
+換掉 `stat-cell`、`stat-sub*`、`is-nosub` 那一組，改成卡與下段的樣式。卡與下段用 Mantine 元件與 props，顏色走色階。樣式檔只留：等寬數字共用 class（`font-variant-numeric: tabular-nums`）、滑動動畫、`prefers-reduced-motion`、窄螢幕的容器查詢。五張同樣大。待決定：底部橘色條加陰影；重大：底部紫色條、圖示方塊紫色（`--sev-s3`，跟重大等級同色）；異常：虛線框；0 筆變淡但對比仍過。外框顏色一律走主題色階：待決定的橘用 `orange`，異常用 `red`，重大用等級的紫色 `--sev-s3`，不另寫死色碼；深色模式有對應值（Requirement 9.1）。
 
-**不照規範（A7）：** R2 的外框（待決定橘、重大紅、異常虛線、進行中與待派工無框）是 requirements 已定的版面，不照規範 Status Card 的四種外框狀態（running blue、warning yellow、error red、idle gray）。理由：廠主在 #469 看過草圖說「好」，兩個畫面的卡長得不一樣是已知的代價。窄螢幕：容器寬度小於一張卡最小寬度的兩倍時一欄五張、每張壓矮，標題仍一行，無橫向捲軸。實際的顏色、間距、字級照 `docs/design-system.md`。
+**不照規範（A7）：** R2 的外框（待決定橘、重大紫、異常虛線、進行中與待派工無框）是 requirements 已定的版面，不照規範 Status Card 的四種外框狀態（running blue、warning yellow、error red、idle gray）。理由：廠主在 #469 看過草圖說「好」，兩個畫面的卡長得不一樣是已知的代價。窄螢幕：容器寬度小於一張卡最小寬度的兩倍時一欄五張、每張壓矮，標題仍一行，無橫向捲軸。實際的顏色、間距、字級照 `docs/design-system.md`。
 
 ### 6.5 說明 — Summary Only
 

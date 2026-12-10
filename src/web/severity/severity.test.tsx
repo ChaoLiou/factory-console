@@ -84,17 +84,20 @@ describe("SeverityBadge", () => {
     expect(texts[4]).toContain("還沒分級");
   });
 
-  it("重大、重要、還沒分級各畫一個不同的圖示；留意與一般沒有圖示", async () => {
-    const icon = async (l: SeverityLevel | null): Promise<string | undefined> => {
+  it("重大、重要、留意、一般的徽章不含 svg，文字是等級名；還沒分級含問號 svg", async () => {
+    const badge = async (l: SeverityLevel | null): Promise<Element> => {
       document.body.innerHTML = "";
       const host = await mount(<SeverityBadge severity={sev(l)} />);
-      return host.querySelector(".sev svg.tabler-icon")?.getAttribute("class") ?? undefined;
+      return host.querySelector(".sev")!;
     };
-    const set = new Set([await icon("major"), await icon("important"), await icon(null)]);
-    expect(set.size).toBe(3);
-    expect(set.has(undefined)).toBe(false);
-    expect(await icon("notice")).toBeUndefined();
-    expect(await icon("normal")).toBeUndefined();
+    for (const [l, name] of [["major", "重大"], ["important", "重要"], ["notice", "留意"], ["normal", "一般"]] as const) {
+      const el = await badge(l);
+      expect(el.querySelector("svg"), l).toBeNull();
+      expect(el.textContent?.trim(), l).toBe(name);
+    }
+    const unrated = await badge(null);
+    expect(unrated.querySelector("svg")).not.toBeNull();
+    expect(unrated.textContent).toContain("還沒分級");
   });
 
   it("null 與 normal 的文字與 class 都不同", async () => {
@@ -204,17 +207,38 @@ describe("TaskLink 與產線圖", () => {
     expect(host.querySelector("button")).toBeNull();
   });
 
-  it("產線圖：各框的任務卡都帶等級符號", async () => {
+  it("產線圖：任務卡只有還沒分級帶圖示，重大沒有", async () => {
     const host = await mount(<PipelineMap tasks={[task(1, "major", { box: "實作", state: "running" }), task(2, null, { box: "實作", state: "queued" })]} now={NOW} onPick={() => {}} />);
     const chips = [...host.querySelectorAll("[data-box='實作'] .map-card")];
-    expect(chips.map((c) => c.querySelector(".mc-sev svg.tabler-icon")?.getAttribute("class")?.includes("filled"))).toEqual([true, false]);
-    expect(chips.map((c) => c.querySelector(".mc-sev")?.getAttribute("data-severity"))).toEqual(["major", "unrated"]);
+    expect(chips.map((c) => c.querySelector(".mc-sev svg.tabler-icon") !== null)).toEqual([false, true]);
+    expect(chips.map((c) => c.querySelector(".mc-sev")?.getAttribute("data-severity"))).toEqual([undefined, "unrated"]);
   });
 
   it("styles.css：標示不縮，標題可縮", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
     expect(css).toMatch(/\.sev\s*\{[^}]*flex:\s*none/);
     expect(css).toMatch(/\.task-title\s*\{[^}]*min-width:\s*0/);
+  });
+
+  it("styles.css：亮暗兩組各有四個 --sev-*，重大是黃、重要是紫", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const light = css.match(/:root\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
+    const dark = css.match(/:root\[data-mantine-color-scheme="dark"\]\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
+    expect(light).toMatch(/--sev-s3:\s*#f5a800/);
+    expect(light).toMatch(/--sev-s2:\s*#7048e8/);
+    expect(light).toMatch(/--sev-s1:\s*#1971c2/);
+    expect(light).toMatch(/--sev-sub:\s*#59636e/);
+    expect(dark).toMatch(/--sev-s3:\s*#ffd43b/);
+    expect(dark).toMatch(/--sev-s2:\s*#b197fc/);
+    expect(dark).toMatch(/--sev-s1:\s*#74c0fc/);
+    expect(dark).toMatch(/--sev-sub:\s*#a5adb5/);
+  });
+
+  it("styles.css：.sev.s3 字色是固定深色，.sev.s2 讀 --sev-on", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).toMatch(/\.sev\.s3\s*\{[^}]*color:\s*#2b1d00/);
+    expect(css).not.toMatch(/\.sev\.s3\s*\{[^}]*var\(--sev-on\)/);
+    expect(css).toMatch(/\.sev\.s2\s*\{[^}]*color:\s*var\(--sev-on\)/);
   });
 });
 

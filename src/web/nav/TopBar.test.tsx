@@ -122,17 +122,22 @@ describe("2.1 頂端一條", () => {
     }
   });
 
-  it("頂端那一條的順序：標題、主導覽、repo 元件（憑證與更新時間在浮層，平常不畫）、派工、新任務、亮暗", async () => {
+  it("頂端那一條的順序：標題、主導覽、repo 元件（憑證與更新時間在浮層，平常不畫）、動作、亮暗、鈴鐺", async () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "dispatch", "new-task", "color", "bell"]);
+    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "action", "bell", "settings"]);
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
-    expect(part(host, "color").querySelector('button[aria-label="色彩"]')).not.toBeNull();
-    expect(part(host, "title").textContent).toContain("工廠控制台");
-    expect(part(host, "repo").textContent).toBe("o/r");
-    expect(btn(host, "派工")).toHaveLength(1);
-    expect(btn(host, "新任務")).toHaveLength(1);
+    expect(part(host, "settings").querySelector('button[aria-label="設定"]')).not.toBeNull();
+    expect(bar(host).querySelector(".theme-menu")).toBeNull();
+    expect(part(host, "title").textContent).toBe("Console");
+    expect(bar(host).textContent).not.toContain("工廠控制台");
+    expect(part(host, "repo").textContent).toBe("O/");
+    expect(part(host, "repo").getAttribute("aria-label")).toBe("o/r");
+    // 跑派工與新任務收進動作按鈕：平常頂端沒有這兩顆按鈕。
+    expect(btn(host, "派工")).toHaveLength(0);
+    expect(btn(host, "新任務")).toHaveLength(0);
+    expect(part(host, "action").querySelector('button[aria-haspopup="menu"]')).not.toBeNull();
   });
 
   it("主導覽五格：產線、待決定、已完成、規格書、前情知識，連到各自的頁", async () => {
@@ -246,7 +251,8 @@ describe("2.1 頂端一條", () => {
     stubFetch();
     const host = await render({ info: null });
     expect(bar(host)).not.toBeNull();
-    expect(part(host, "repo").textContent).toBe("還沒有資料");
+    expect(part(host, "repo").textContent).toBe("？");
+    expect(part(host, "repo").getAttribute("aria-label")).toBe("還沒有資料");
     await act(async () => part(host, "repo").click());
     expect(part(host, "updated").textContent).toBe("還沒有資料");
     expect(navLinks(host)).toHaveLength(5);
@@ -272,26 +278,31 @@ describe("2.1 頂端一條", () => {
     expect(rule(".nav-count")).toMatch(/border-radius/);
     expect(rule(".nav-count")).toMatch(/--nav-pill/);
     expect(rule(".main-nav-item.current")).toMatch(/font-weight:\s*700/);
-    expect(rule(".main-nav-item.current")).toMatch(/border-bottom-color/);
-    expect(rule('.top-bar [data-top="dispatch"]')).toContain("margin-left: auto");
-    expect(rule('.top-bar [data-top="color"]')).not.toContain("margin-left");
+    expect(rule(".main-nav-item.current")).toMatch(/--nav-cur-bg/);
+    expect(rule(".top-bar .top-right")).toContain("margin-left: auto");
+    expect(rule(".top-bar .top-right")).toContain("flex-wrap: wrap");
+    expect(rule('.top-bar [data-top="settings"]')).not.toContain("margin-left");
+    expect(css).toMatch(/:root\[data-mantine-color-scheme="dark"\]\s*\{[^}]*--nav-cur-bg/);
+    expect(rule(".top-bar .wordmark")).toMatch(/"Space Grotesk",\s*ui-monospace,\s*monospace/);
+    expect(rule(".top-bar .round-btn")).toMatch(/width:\s*36px/);
+    expect(rule(".bell-button")).not.toMatch(/width:/);
     expect(css).toMatch(/--nav-pill:/);
     expect(css).toMatch(/--nav-cur-fg:/);
   });
 });
 
 describe("2.2 亮暗切換", () => {
-  it("切換是一顆 icon 按鈕，在鈴鐺前一格，展開後三個值", async () => {
+  it("設定是一顆 icon 按鈕，在鈴鐺後面，展開後三個值", async () => {
     stubFetch();
     const host = await render();
     const controls = [...bar(host).querySelectorAll<HTMLElement>("a, button, input")];
-    const last = controls.at(-2)!;
-    expect(controls.at(-1)!.getAttribute("aria-label")).toBe("跳過的通知");
-    expect(last.getAttribute("aria-label")).toBe("色彩");
-    expect(last.closest("[data-top='color']")).not.toBeNull();
-    expect(part(host, "color").querySelector("input, select")).toBeNull();
+    const last = controls.at(-1)!;
+    expect(controls.at(-2)!.getAttribute("aria-label")).toBe("跳過的通知");
+    expect(last.getAttribute("aria-label")).toBe("設定");
+    expect(last.closest("[data-top='settings']")).not.toBeNull();
+    expect(part(host, "settings").querySelector("input, select")).toBeNull();
     await act(async () => last.click());
-    const radios = [...part(host, "color").querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    const radios = [...part(host, "settings").querySelectorAll<HTMLElement>('[role="radio"]')];
     expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual(["亮", "暗", "跟著系統"]);
   });
 
@@ -301,20 +312,20 @@ describe("2.2 亮暗切換", () => {
     await act(async () => {});
     f.mockClear();
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBeNull();
-    await act(async () => part(host, "color").querySelector<HTMLElement>('button[aria-label="色彩"]')!.click());
-    await act(async () => part(host, "color").querySelector<HTMLElement>('[aria-label="暗"]')!.click());
+    await act(async () => part(host, "settings").querySelector<HTMLElement>('button[aria-label="設定"]')!.click());
+    await act(async () => part(host, "settings").querySelector<HTMLElement>('[aria-label="暗"]')!.click());
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBe("dark");
     expect(f).not.toHaveBeenCalled();
   });
 });
 
 describe("鈴鐺（bell-skipped 3.2）", () => {
-  it("沒給 skipped 也畫鈴鐺，是頂端最右一格，在色彩之後；下拉寫「沒有跳過的通知」", async () => {
+  it("沒給 skipped 也畫鈴鐺，在設定之前；下拉寫「沒有跳過的通知」", async () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys.at(-1)).toBe("bell");
-    expect(part(host, "color").compareDocumentPosition(part(host, "bell")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(keys.at(-1)).toBe("settings");
+    expect(part(host, "bell").compareDocumentPosition(part(host, "settings")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await act(async () => part(host, "bell").querySelector<HTMLElement>('button[aria-label="跳過的通知"]')!.click());
     expect(part(host, "bell").textContent).toContain("沒有跳過的通知");
   });
@@ -336,54 +347,38 @@ describe("overlay-float 1：頂端面板浮起來", () => {
     new RegExp(`(?:^|\\n)${sel.replace(/[.[\]"=]/g, "\\$&")}\\s*\\{[^}]*\\}`).exec(text)?.[0] ?? "";
   const z = (block: string): number => Number(/z-index:\s*(\d+)/.exec(block)?.[1] ?? Number.NaN);
 
-  it(".top-wrap 的第一個子元素是 header，第二個是 Panel", async () => {
+  it(".top-wrap 只有 header 一個子元素，頂端下面不再展開面板", async () => {
     stubFetch();
     const host = await render();
-    await act(async () => btn(host, "新任務")[0]!.click());
+    await act(async () => {
+      part(host, "action").querySelector<HTMLElement>('button[aria-haspopup="menu"]')!.click();
+    });
+    await act(async () => {
+      document.querySelector<HTMLElement>('[role="menuitem"]:last-child')!.click();
+    });
     const wrap = host.querySelector<HTMLElement>(".top-wrap")!;
     expect(wrap).not.toBeNull();
+    expect(wrap.children).toHaveLength(1);
     expect(wrap.children[0]!.tagName).toBe("HEADER");
     expect(wrap.children[0]!.classList.contains("top-bar")).toBe(true);
-    expect(wrap.children[1]!.classList.contains("top-panel")).toBe(true);
+    expect(host.querySelector(".top-panel")).toBeNull();
   });
 
-  it("styles.css：.top-panel 是 absolute、z-index 60；.top-wrap 是 relative 且沒有 z-index", async () => {
+  it("styles.css：沒有 .top-panel；.top-wrap 是 relative 且沒有 z-index", async () => {
     const text = await css();
-    const panel = ruleOf(text, ".top-panel");
-    expect(panel).toMatch(/position:\s*absolute/);
-    expect(panel).toMatch(/top:\s*100%/);
-    expect(panel).toMatch(/right:\s*0/);
-    expect(z(panel)).toBe(60);
-    expect(panel).toContain("min(420px, calc(100vw - 24px))");
-    expect(panel).toContain("max-height: calc(100vh - 120px)");
-    expect(panel).toMatch(/overflow:\s*auto/);
+    expect(text).not.toContain(".top-panel");
     const wrap = ruleOf(text, ".top-wrap");
     expect(wrap).toMatch(/position:\s*relative/);
     expect(wrap).not.toContain("z-index");
   });
 
-  it("同一時間只有一個面板；開著時重畫，表單打的字還在；點外面不收起", async () => {
-    stubFetch();
-    const host = await render();
-    await act(async () => btn(host, "新任務")[0]!.click());
-    await act(async () => btn(host, "派工")[0]!.click());
-    expect(host.querySelectorAll(".top-panel")).toHaveLength(1);
-    await act(async () => btn(host, "新任務")[0]!.click());
-    const title = host.querySelector<HTMLInputElement>(".new-task input")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, "打到一半");
-      title.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => {
-      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-      document.body.click();
-    });
-    expect(host.querySelector(".new-task")).not.toBeNull();
-    expect(host.querySelector<HTMLInputElement>(".new-task input")!.value).toBe("打到一半");
-    expect(host.querySelectorAll(".top-panel")).toHaveLength(1);
+  it("src/web/nav/Panel.tsx 不存在", async () => {
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    expect(existsSync(join(import.meta.dirname, "Panel.tsx"))).toBe(false);
   });
 
-  it("已經浮著的下拉不動：.repo-popover 100、.theme-menu-list 300，都是 absolute，高過 .top-panel", async () => {
+  it("已經浮著的下拉不動：.repo-popover 100、.theme-menu-list 300，都是 absolute", async () => {
     const text = await css();
     const pop = ruleOf(text, ".repo-popover");
     const menu = ruleOf(text, ".theme-menu-list");
@@ -391,9 +386,6 @@ describe("overlay-float 1：頂端面板浮起來", () => {
     expect(menu).toMatch(/position:\s*absolute/);
     expect(z(pop)).toBe(100);
     expect(z(menu)).toBe(300);
-    const panelZ = z(ruleOf(text, ".top-panel"));
-    expect(z(pop)).toBeGreaterThan(panelZ);
-    expect(z(menu)).toBeGreaterThan(panelZ);
     // .gate-tip 若已有 z-index（第 2 塊），也要比兩個下拉低。
     const tipZ = z(ruleOf(text, ".gate-tip"));
     if (!Number.isNaN(tipZ)) {
@@ -403,61 +395,49 @@ describe("overlay-float 1：頂端面板浮起來", () => {
   });
 });
 
-describe("2.3 面板：新任務與派工結果", () => {
-  it("新任務與派工在整個畫面各只出現一次，而且都在頂端那一條", async () => {
+describe("2.3 動作選單：新任務與派工結果（置中視窗，細節在 ActionMenu.test.tsx）", () => {
+  const actionBtn = (host: HTMLElement): HTMLButtonElement =>
+    part(host, "action").querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+  const menuItem = (text: string): HTMLElement =>
+    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent === text)!;
+
+  it("動作按鈕在整個畫面只出現一次，在頂端那一條；選單兩項依序跑派工、新任務", async () => {
     stubFetch();
     const host = await render({ route: { page: "home" } });
-    for (const t of ["派工", "新任務"]) {
-      const all = btn(host, t);
-      expect(all, t).toHaveLength(1);
-      expect(bar(host).contains(all[0]!), t).toBe(true);
-    }
+    expect(host.querySelectorAll(".action-button")).toHaveLength(1);
+    expect(bar(host).contains(actionBtn(host))).toBe(true);
+    await act(async () => actionBtn(host).click());
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual(["跑派工", "新任務"]);
     expect(host.querySelector("main [aria-label='新任務']")).toBeNull();
     expect(host.querySelector("main [aria-label='派工']")).toBeNull();
   });
 
-  it("按「新任務」：頂端下面出現表單，按鈕 aria-expanded 是 true；再按「派工」表單收起", async () => {
+  it("按「新任務」：置中視窗出現，表單不在頂端裡面也不在頂端下面", async () => {
     stubFetch();
     const host = await render();
-    const newTask = btn(host, "新任務")[0]!;
-    const dispatch = btn(host, "派工")[0]!;
-    expect(newTask.getAttribute("aria-expanded")).toBe("false");
-    expect(host.querySelector(".new-task")).toBeNull();
-    await act(async () => newTask.click());
-    const form = host.querySelector<HTMLElement>(".new-task")!;
+    expect(document.querySelector(".new-task")).toBeNull();
+    await act(async () => actionBtn(host).click());
+    await act(async () => menuItem("新任務").click());
+    const form = document.querySelector<HTMLElement>(".new-task")!;
     expect(form).not.toBeNull();
-    expect(newTask.getAttribute("aria-expanded")).toBe("true");
+    expect(form.closest('[role="dialog"]')).not.toBeNull();
     expect(bar(host).contains(form)).toBe(false);
-    expect(bar(host).compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(form.compareDocumentPosition(host.querySelector("main")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await act(async () => dispatch.click());
-    expect(host.querySelector(".new-task")).toBeNull();
-    expect(newTask.getAttribute("aria-expanded")).toBe("false");
-    expect(dispatch.getAttribute("aria-expanded")).toBe("true");
-  });
-
-  it("再按同一顆收起來", async () => {
-    stubFetch();
-    const host = await render();
-    const newTask = btn(host, "新任務")[0]!;
-    await act(async () => newTask.click());
-    await act(async () => newTask.click());
-    expect(host.querySelector(".new-task")).toBeNull();
-    expect(newTask.getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector(".top-wrap")!.contains(form)).toBe(false);
   });
 
   it("送出表單的請求內容與改版前相同：POST /api/tasks，{title, body}", async () => {
     const f = stubFetch();
     const host = await render();
-    await act(async () => btn(host, "新任務")[0]!.click());
-    const title = host.querySelector<HTMLInputElement>(".new-task input")!;
+    await act(async () => actionBtn(host).click());
+    await act(async () => menuItem("新任務").click());
+    const title = document.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, "新標題");
       title.dispatchEvent(new Event("input", { bubbles: true }));
     });
     f.mockClear();
     await act(async () => {
-      host.querySelector<HTMLFormElement>(".new-task form")!.requestSubmit();
+      document.querySelector<HTMLFormElement>(".new-task form")!.requestSubmit();
     });
     const call = f.mock.calls.find((c) => c[0] === "/api/tasks")!;
     expect(call).toBeDefined();
@@ -466,7 +446,7 @@ describe("2.3 面板：新任務與派工結果", () => {
     expect(JSON.parse(init.body as string)).toEqual({ title: "新標題", body: "" });
   });
 
-  it("按「派工」：POST /api/dispatch/run，body 是 {}，結果出現在面板", async () => {
+  it("按「跑派工」：POST /api/dispatch/run，body 是 {}，結果出現在視窗", async () => {
     const f = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/dispatch/run") return new Response(JSON.stringify({ ok: true }));
       if (url === "/api/dispatch" && init === undefined)
@@ -477,15 +457,16 @@ describe("2.3 面板：新任務與派工結果", () => {
     const host = await render();
     await act(async () => {});
     f.mockClear();
-    await act(async () => btn(host, "派工")[0]!.click());
+    await act(async () => actionBtn(host).click());
+    await act(async () => menuItem("跑派工").click());
     const call = f.mock.calls.find((c) => c[0] === "/api/dispatch/run")!;
     expect(call).toBeDefined();
     expect((call[1] as RequestInit).method).toBe("POST");
     expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({});
-    const panel = host.querySelector<HTMLElement>(".top-panel")!;
-    expect(panel.textContent!.replace(/\s+/g, " ")).toContain("#5 fac-ready fac-implement");
-    expect(panel.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
-    expect(bar(host).contains(panel)).toBe(false);
+    const win = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(win.textContent!.replace(/\s+/g, " ")).toContain("#5 fac-ready fac-implement");
+    expect(win.querySelector("svg.tabler-icon-arrow-right")).not.toBeNull();
+    expect(bar(host).contains(win)).toBe(false);
   });
 });
 

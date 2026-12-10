@@ -13,6 +13,7 @@ import {
   IconArrowsMinimize,
   IconBan,
   IconBell,
+  IconBolt,
   IconCheck,
   IconChevronDown,
   IconChevronRight,
@@ -30,13 +31,16 @@ import {
   IconHourglass,
   IconInbox,
   IconLayoutDashboard,
+  IconLinkOff,
   IconLoader2,
   IconMoon,
   IconPlayerPause,
   IconPlayerPlay,
   IconPlayerPlayFilled,
+  IconPlus,
   IconRefresh,
   IconSearch,
+  IconSettings,
   IconSignRight,
   IconSun,
   IconUpload,
@@ -57,6 +61,8 @@ export const StateWaiting = IconUser;
 export const StateQueued = IconClock;
 // 在等別的任務（blocked-by）。不是 TaskState，是排隊的任務裡「動不了」的那一種。
 export const StateHolding = IconHourglass;
+// 排隊的任務，關係讀不到（關聯未知）。
+export const StateUnlinked = IconLinkOff;
 
 export const Done = IconCheck;
 export const Failed = IconX;
@@ -78,6 +84,13 @@ export const TabSpecs = IconFileText;
 export const TabMore = IconDots;
 
 export const SkippedBell = IconBell;
+
+export const Settings = IconSettings;
+
+// 頂端的動作按鈕與選單兩項。
+export const Action = IconBolt;
+export const ActionDispatch = IconPlayerPlay;
+export const ActionNewTask = IconPlus;
 
 export const Refresh = IconRefresh;
 export const Pause = IconPlayerPause;

@@ -225,7 +225,7 @@ describe("computeCards", () => {
       const tasks = [queued(1, 10), queued(2, 20, false)];
       expect(card(tasks, "queued", NONE, { phase: "loading" }).count).toBe(1);
     });
-    it("讀不到與沒有憑證：不知道在不在等的不算待派工", () => {
+    it("讀不到與沒有憑證：關聯未知的不算待派工", () => {
       const tasks = [queued(1, 10), queued(2, 20)];
       expect(card(tasks, "queued", NONE, { phase: "failed", reason: "x" }).count).toBe(0);
       expect(card(tasks, "queued", NONE, { phase: "loaded", status: "no-credential", relations: {} }).count).toBe(0);

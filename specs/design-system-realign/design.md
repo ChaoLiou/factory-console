@@ -94,8 +94,8 @@ flowchart LR
 
 | 項目 | 改成 |
 |---|---|
-| 顏色 | 一律走主題色階：待決定的橘用 `orange`，重大與異常用 `red`，不寫死色碼 |
-| 寫明例外 | 6.4 加一句：R2 的外框（待決定橘、重大紅、異常虛線、進行中與待派工無框）是 requirements 已定的版面，不照規範 Status Card 的四種外框狀態（running blue、warning yellow、error red、idle gray）。理由：廠主在 #469 看過草圖說「好」，兩個畫面的卡長得不一樣是已知的代價 |
+| 顏色 | 一律走主題色階：待決定的橘用 `orange`，異常用 `red`，重大用等級的紫色 `--sev-s3`，不另寫死色碼 |
+| 寫明例外 | 6.4 加一句：R2 的外框（待決定橘、重大紫、異常虛線、進行中與待派工無框）是 requirements 已定的版面，不照規範 Status Card 的四種外框狀態（running blue、warning yellow、error red、idle gray）。理由：廠主在 #469 看過草圖說「好」，兩個畫面的卡長得不一樣是已知的代價 |
 | 其他 | 規範只管顏色吃色階，這一點照做 |
 
 欄位從哪來（4.4）：`failed` 由 `computeCards` 的 `runs` 參數算出，`runs` 已是現有參數，不新增介面，也不改 server。#484 的限定介面不變，仍只動 `cells.ts`。

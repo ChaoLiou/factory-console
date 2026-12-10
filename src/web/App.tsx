@@ -18,7 +18,7 @@ import { LoadingScreen } from "./load/LoadingScreen.tsx";
 import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad, type LoadState } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
-import { relationOf, type RelationsState } from "./relations/useRelations.ts";
+import { relationOf, useRelationsFollowPoll, type RelationsState } from "./relations/useRelations.ts";
 import { pageTitle } from "./notify/title.ts";
 import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
@@ -124,7 +124,7 @@ export function App(): ReactNode {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   // 關係從串流來，ready 之後才讀完，慢或壞都不拖住任務。
-  const { ready, relations } = load;
+  const { ready } = load;
   // 手機路由在電腦外殼上當首頁。
   const route: Route = rawRoute.page.startsWith("m-") ? { page: "home" } : rawRoute;
   // 首頁、任務頁、決定頁共用同一個重讀，也自己算現在。其他頁不用。
@@ -134,6 +134,8 @@ export function App(): ReactNode {
   const needsPoll =
     ready !== null && (route.page === "task" || route.page === "decide") && route.number !== null && !ready.tasks.some((t) => t.number === route.number);
   const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll });
+  // 每次重讀成功，關係也重讀；沒重讀過就用打開那一次的。
+  const relations = useRelationsFollowPoll(load.relations, poll.polled ? poll.lastOk : null);
   // 額度橫幅：跟著首頁的重讀，每一輪結束讀一次。重讀進行中不讀，免得一輪讀兩次。
   // 輪詢帶了額度就用它，同一條橫幅；沒帶（預覽的 seed 模式）才用 /api/quota 讀到的。
   const fetchedQuota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);

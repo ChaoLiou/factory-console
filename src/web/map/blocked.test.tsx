@@ -128,11 +128,11 @@ describe("MapCard：在等", () => {
     const text = (view: Parameters<typeof MapCard>[0]["view"], relations: RelationsState): string =>
       html(<MapCard task={t} now={NOW} view={view} relations={relations} />).textContent ?? "";
     expect(text({ kind: "pending" }, { phase: "loading" })).toContain("關係還沒讀");
-    expect(text({ kind: "unknown", reason: "x" }, { phase: "failed", reason: "x" })).toContain("不知道在不在等（關係讀不到）");
+    expect(text({ kind: "unknown", reason: "x" }, { phase: "failed", reason: "x" })).toContain("關聯未知");
     expect(text({ kind: "unknown", reason: "x" }, { phase: "loaded", status: "no-credential", relations: {} })).toContain(
-      "沒有憑證，讀不到關係",
+      "關聯未知・沒有憑證",
     );
-    expect(text({ kind: "unknown", reason: "x" }, loaded({}))).toContain("不知道在不在等");
+    expect(text({ kind: "unknown", reason: "x" }, loaded({}))).toContain("關聯未知");
   });
   it("free 與沒給 view：不多任何一行", () => {
     expect(html(<MapCard task={t} now={NOW} view={{ kind: "free" }} relations={loaded({})} />).querySelector("[data-block]")).toBeNull();

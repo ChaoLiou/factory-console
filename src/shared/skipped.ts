@@ -48,6 +48,12 @@ function parseEntry(raw: unknown): SkippedEntry | null {
   return { number: r.number, title: r.title, gate: r.gate as GateName, reason: r.reason as SkipReason, at: r.at };
 }
 
+// 有沒有比上一次打開鈴鐺更新的通知。at 是 ISO 8601 UTC 字串，字典序比較。
+export function hasUnread(list: readonly SkippedEntry[], seenAt: string | null): boolean {
+  if (seenAt === null) return list.length > 0;
+  return list.some((e) => e.at > seenAt);
+}
+
 // 任何一筆不合法就整份當空的，不留一半。
 export function parseSkipped(raw: unknown): SkippedEntry[] {
   if (!Array.isArray(raw)) return [];

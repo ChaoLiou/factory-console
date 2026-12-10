@@ -1,0 +1,99 @@
+# 實作任務 — console-navbar
+
+- [x] 1. 頂端外框
+- [x] 1.1 重排 `TopBar`，換成 Console 字樣與膠囊導覽
+  - `TopBar` 左到右：Console 字樣、`MainNav`；右邊一組先放現在的 repo 元件、跑派工、新任務、亮暗下拉、鈴鐺，行為與 `Panel` 都不動
+  - `MainNav` 現在這一頁畫成白色（暗色為卡片色）膠囊，「待決定」筆數標畫成黑底圓角；項目、文字、連結不動
+  - 窄了換行，不橫向捲動，不隱藏項目；亮暗兩套樣式都寫
+  - 可觀察完成狀態：測試看得到頂端沒有「工廠控制台」、有「Console」；導覽五格文字與連結與改前相同；`aria-current="page"` 只在現在這一頁；筆數 0 不畫、100 以上「99+」；樣式表有換行規則（`flex-wrap`）與暗色對應的規則；既有的 `TopBar`、`Shell` 測試跟著結構調整後通過
+  - 驗證站證據：桌面 1440 寬亮色與暗色頂端各一張截圖、窄視窗一張
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 2.1, 10.1, 10.2_
+  - _Boundary: 頂端外框_
+- [x] 1.2 提供 Console 字樣的字體
+  - `package.json` 與 `package-lock.json` 一起加 `@fontsource/space-grotesk`，`src/web/main.tsx` 只匯入 `latin-600.css`
+  - 「Console」字樣的 font-family 寫成 `Space Grotesk`，退路 `ui-monospace, monospace`
+  - 裝不了套件就停下來回報，不用系統字體頂替，不手寫字體檔
+  - 可觀察完成狀態：`npm run build` 後 `dist/web` 裡有隨附的字體檔、built CSS 裡沒有 `http` 開頭的字體網址；樣式規則寫了退路字體；`npm run check:lockfile` 與 `npm run check:secrets` 通過
+  - _Requirements: 2.2, 2.3, 2.4_
+  - _Boundary: 頂端外框_
+- [x] 1.3 三顆右邊圓形按鈕共用的樣式
+  - 樣式表有一個共用的圓形按鈕 class（鈴鐺、設定、縮寫同大），第 1 塊先套在鈴鐺上
+  - 可觀察完成狀態：樣式表只有一組寬高定義給三顆圓鈕共用；鈴鐺的測試仍通過
+  - _Requirements: 1.6_
+  - _Boundary: 頂端外框_
+
+- [x] 2. 縮寫圓鈕
+- [x] 2.1 `repoInitials` 縮寫規則
+  - 新增 `src/web/nav/repoInitials.ts`，依設計 6.2 的規則取，用 `Array.from` 切字
+  - 可觀察完成狀態：測試覆蓋 `factory-console`→`FC`、`a_b.c`→`AB`、`factory`→`FA`、`x`→`X`、多餘分隔符、中文、emoji；全部通過
+  - _Requirements: 6.1, 6.2, 6.3_
+  - _Boundary: 縮寫圓鈕_
+- [x] 2.2 `RepoChip` 改成圓形縮寫
+  - 圓鈕顯示縮寫，`aria-label` 是 repo 全名；沒有資料或 `repo` 是空字串時顯示「？」、`aria-label` 寫「還沒有資料」
+  - 沒憑證時圓鈕上有紅色警示點；浮層沿用現在的內容與三種開法，只顯示文字
+  - 可觀察完成狀態：測試看得到縮寫、`aria-label`、紅點、「？」；浮層含 repo 全名、憑證文字、更新時間；首頁浮層含 `UpdatedAt` 與讀不到的警告；Escape 與點外面收起；浮層裡沒有 `button`；長 repo 名不改變圓鈕的 class
+  - 驗證站證據：預覽沒憑證，錄縮寫圓鈕上的紅點與點開的浮層
+  - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.4, 6.5, 6.6, 6.7_
+  - _Boundary: 縮寫圓鈕_
+
+- [x] 3. 設定浮層
+- [x] 3.1 設定按鈕與浮層
+  - 新增 `SettingsMenu`：圓形按鈕 `aria-label`「設定」，點開浮層；Escape 與點外面收起，焦點回按鈕
+  - `icons/index.ts` 登記設定 icon；浮層用列的清單排版，目前只有「色彩」一列
+  - 取代頂端右邊一組裡的亮暗下拉；`ThemeMenu` 本身不動，手機仍用它
+  - 可觀察完成狀態：測試看得到設定按鈕與 `aria-expanded`；浮層只有一列；頂端沒有 `ThemeMenu`；`MobileMore` 的測試不改也通過
+  - _Requirements: 4.1, 4.5, 4.9, 10.2_
+  - _Boundary: 設定浮層_
+- [x] 3.2 `ThemeSwitch` 三選項 switch
+  - `radiogroup` 包三個 `radio`（亮、暗、跟著系統），只畫 icon；選了立刻改色彩、浮層不收；鍵盤可在三個間移動並選取
+  - 可觀察完成狀態：測試看得到三個選項各有 `aria-label`、沒有可見文字、`aria-checked` 隨選擇變；ArrowLeft／ArrowRight 可移動；選了之後 `localStorage` 的 `console-color-scheme` 是新值、浮層仍開著；重新渲染還原；`localStorage` 不能用時不報錯
+  - 驗證站證據：設定浮層展開的亮色與暗色截圖，三個選項各選一次
+  - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.10_
+  - _Boundary: 設定浮層_
+
+- [x] 4. 鈴鐺紅點
+- [x] 4.1 未讀判斷與已讀紀錄
+  - `src/shared/skipped.ts` 加純函式 `hasUnread`；`skipStore.ts` 加 `readSeen`、`writeSeen`，key 是 `console-bell-seen`
+  - 可觀察完成狀態：測試覆蓋 `seenAt` 為 `null` 且清單有東西、清單空、剛好相等不算未讀、較新算未讀、`localStorage` 壞掉回 `null`；全部通過
+  - _Requirements: 3.2, 3.3, 3.6_
+  - _Boundary: 鈴鐺紅點_
+- [x] 4.2 `Bell` 的紅點
+  - `Bell` 加選填 `badge`，桌面頂端傳 `true`；有未讀畫紅點與隱藏文字「有未讀」，`aria-label` 仍是「跳過的通知」
+  - 開鈴鐺時把已讀時間寫成最新的 `at`，紅點消失；開著時進來新的，紅點再亮
+  - 沒給 `badge` 時與現在一致（手機走這條）
+  - 可觀察完成狀態：測試看得到有未讀才有紅點與隱藏文字；打開後紅點消失且 `localStorage` 有值；清單內容與沒改前相同；`MobileShell` 的測試不改也通過、手機沒有紅點
+  - 驗證站證據：預覽沒有跳過紀錄時錄到沒有紅點；有紅點那一半靠單元測試，證據裡寫明
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
+  - _Boundary: 鈴鐺紅點_
+
+- [x] 5. 動作選單與兩個視窗
+- [x] 5.1 動作按鈕與選單
+  - 新增 `ActionMenu`：有 icon 與文字的膠囊按鈕，`aria-haspopup="menu"`、`aria-expanded`；選單兩項依序「跑派工」「新任務」，各有 icon 與文字
+  - `icons/index.ts` 登記動作、跑派工、新任務的 icon；鍵盤可開、可移動、可選；Escape 與點外面收起
+  - 取代頂端右邊一組裡的跑派工與新任務兩顆按鈕
+  - 可觀察完成狀態：測試看得到兩項順序與每項都有 icon（`svg`）與文字；選了之後選單收起；鍵盤操作通過
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
+  - _Boundary: 動作選單與兩個視窗_
+- [x] 5.2 跑派工視窗
+  - 新增 `DispatchDialog`（`Modal`，置中）；進行中表示進行中；回應回來顯示 `DispatchResult`；失敗顯示 `error`
+  - 選單項目在 `running` 時只打開視窗，不再送 `/api/dispatch/run`；字永遠是「跑派工」
+  - 關閉鈕、Escape、點外面都關，派工繼續；焦點進視窗，關掉明確 `focus()` 動作按鈕
+  - 可觀察完成狀態：測試看得到進行中文字、回應清單、「沒有派任何任務」、失敗原因（沒有成功字樣）；進行中按鈕文字仍是「跑派工」；進行中再選只有一次 `/api/dispatch/run` 請求；關掉後 `useDispatch` 仍在重讀；`role="dialog"`、`aria-modal="true"`；關掉後 `document.activeElement` 是動作按鈕
+  - 驗證站證據：跑派工視窗進行中與回應各一張截圖
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9_
+  - _Boundary: 動作選單與兩個視窗_
+- [x] 5.3 新任務視窗
+  - 新增 `NewTaskDialog`（`Modal`，置中）裝 `NewTask`；`NewTask` 加選填 `onDirtyChange`，標題或內文有字就是有填
+  - 成功關閉；失敗保持開著、欄位不清；有填內容時點外面不關；Escape 與關閉鈕照關
+  - 刪除 `Panel.tsx` 與頂端下面展開的面板；請求內容不變、不貼 `fac-` 標籤
+  - 可觀察完成狀態：測試看得到成功後視窗關掉；失敗後視窗仍開、欄位值還在、顯示原因；有填時點外面不關、沒填時點外面關；請求裡沒有標籤欄位；`Panel.tsx` 不存在、頂端下面沒有 `top-panel`；`role="dialog"`、`aria-modal="true"`；關掉後焦點在動作按鈕
+  - 驗證站證據：新任務視窗開著的截圖
+  - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 10.3, 10.7_
+  - _Boundary: 動作選單與兩個視窗_
+- [x] 5.4 請求預算與收尾
+  - 加請求預算的測試：打開與關閉選單、浮層、視窗、設定而不派工時，`fetch` 呼叫數為 0；派工一次只送一次 `/api/dispatch/run`
+  - 可觀察完成狀態：測試在 `npm test` 裡跑，超過寫死的上限就紅；`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過
+  - _偏離原計畫：設計 6.5 的 `NewTaskDialog` props 有 `returnFocus`，實作沒有這個 prop；焦點還給動作按鈕統一由 `ActionMenu` 在視窗關掉那一刻 `focus()`，兩個視窗共用同一處，不必各傳一個函式。_
+  - _偏離原計畫：請求預算測試裡「設定」那一項沒測 —— 設定浮層屬於第 3 塊，這一塊的 worktree 裡還沒有它。第 3 塊合併後要在同一個預算測試補上設定的開關。_
+  - _Requirements: 10.3, 10.4, 10.5, 10.6_
+  - _Boundary: 動作選單與兩個視窗_

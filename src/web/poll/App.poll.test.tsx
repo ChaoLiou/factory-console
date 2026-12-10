@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Box, Console, LoadEvent, PollResponse, Task } from "../../shared/model.ts";
+import type { Box, Console, LoadEvent, PollResponse, RelationsResponse, Task } from "../../shared/model.ts";
 import { App } from "../App.tsx";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
@@ -57,15 +57,24 @@ function stub(initial: Task[]): void {
       polls.push(url);
       return (pollAnswers.shift() ?? (() => new Response("讀取失敗：沒有答案", { status: 502 })))();
     }
+    if (url === "/api/relations" && relationsAnswer !== null) {
+      relationCalls += 1;
+      return new Response(JSON.stringify(relationsAnswer));
+    }
     return new Response("nope", { status: 500 });
   });
 }
+
+let relationsAnswer: RelationsResponse | null = null;
+let relationCalls = 0;
 
 const good = (tasks: Task[], now: string): (() => Response) => () => new Response(JSON.stringify({ now, tasks, gaps: [] } satisfies PollResponse));
 
 beforeEach(() => {
   polls = [];
   pollAnswers = [];
+  relationsAnswer = null;
+  relationCalls = 0;
   window.location.hash = "";
   window.history.replaceState(null, "", "/?seed-poll-ms=500");
 });
@@ -108,11 +117,14 @@ describe("首頁自己重讀（R1）", () => {
     expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新 · 每 0.5 秒重讀");
     expect(box(host, "審查關卡").textContent).toContain("任務7");
 
-    // 開新任務的表單在頂端下面的面板裡；先打開它。
+    // 開新任務的表單在置中視窗裡（Modal 掛在 body）；先從動作選單打開它。
     await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "新任務")!.click();
+      host.querySelector<HTMLButtonElement>("header.top-bar .action-button")!.click();
     });
-    const input = host.querySelector<HTMLInputElement>(".new-task input")!;
+    await act(async () => {
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent === "新任務")!.click();
+    });
+    const input = document.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "寫到一半");
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -130,7 +142,7 @@ describe("首頁自己重讀（R1）", () => {
     expect(box(host, "審查關卡").textContent).not.toContain("任務7");
     expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新");
     // 沒有重新掛載：同一個 DOM 節點、字還在
-    expect(host.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
+    expect(document.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
     expect(input.value).toBe("寫到一半");
     expect(box(host, "審查關卡")).toBe(mapBefore);
     expect(host.querySelector(".station-drawer")).toBe(listBefore);
@@ -203,5 +215,35 @@ describe("首頁自己重讀（R1）", () => {
     expect(polls).toHaveLength(1);
     expect(host.querySelector(".updated-at")).toBeNull();
     expect(host.querySelector(".stale-banner")).toBeNull();
+  });
+});
+
+describe("首頁重讀時關係一起重讀（#682）", () => {
+  const queued = (n: number): Task =>
+    ({ ...task(n, "實作", `任務${n}`), place: { box: "實作", state: "queued", since: "2026-01-01T00:00:00Z", blocker_station: true } }) as unknown as Task;
+  const ok = (extra: object = {}): unknown => ({ status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...extra });
+
+  it("頁面打開之後才出現的任務，重讀之後有關係，不寫關係讀不到", async () => {
+    stub([queued(7)]);
+    relationsAnswer = { status: "ok", relations: { 7: ok(), 8: ok() } } as unknown as RelationsResponse;
+    pollAnswers.push(good([queued(7), queued(8)], "2026-01-01T03:20:30Z"));
+    const host = await mount();
+    await act(async () => box(host, "實作").querySelector<HTMLButtonElement>(".box-head")!.click());
+    const unknown = (): number => host.querySelectorAll('.mc-block[data-block="unknown"]').length;
+    expect(unknown()).toBe(1); // 7 的關係是空的
+    await wait(700);
+    expect(relationCalls).toBeGreaterThanOrEqual(1);
+    expect(host.textContent).toContain("任務8");
+    expect(unknown()).toBe(0);
+  });
+
+  it("關係重讀失敗：留著手上那一份", async () => {
+    stub([queued(7)]);
+    pollAnswers.push(good([queued(7)], "2026-01-01T03:20:30Z"));
+    const host = await mount();
+    await act(async () => box(host, "實作").querySelector<HTMLButtonElement>(".box-head")!.click());
+    await wait(700);
+    expect(polls.length).toBeGreaterThanOrEqual(1);
+    expect(host.querySelectorAll('.mc-block[data-block="unknown"]')).toHaveLength(1);
   });
 });

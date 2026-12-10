@@ -1,0 +1,60 @@
+# 實作任務 — poll-slim
+
+- [ ] 1. B1 前端接住瘦的任務
+- [ ] 1.1 `Task` 加 `slim` 標記與 `mergeSlim`
+  - `src/shared/model.ts` 的 `Task` 加 `slim?: true`
+  - 新增 `src/web/poll/mergeSlim.ts`，照 design 6.1 四種輸入處理
+  - 可觀察完成狀態：`mergeSlim.test.tsx` 有四種輸入各一條，而且全綠；`known` 有完整版時，瘦的任務換回完整版的 `line`、`body`、`label_events`，`state`、`status_labels`、`severity`、`place`、`pulls`、`closed_at` 用新的
+  - _Requirements: 1.4, 1.5_
+  - _Boundary: B1 前端接住瘦的任務_
+- [ ] 1.2 `usePoll` 與 `useGateWatch` 接上 `mergeSlim`
+  - 兩處各自保留 `known`，起點是 `ready.tasks`
+  - 可觀察完成狀態：測試餵一份帶 `slim: true` 的 `/api/poll` 回應，任務頁對已關掉的任務仍畫得出站與時間線；餵不帶 `slim` 的回應時，輸出與合併前逐欄相同
+  - _Requirements: 1.4, 1.5_
+  - _Boundary: B1 前端接住瘦的任務_
+- [ ] 1.3 掃讀取點
+  - 列出 `src/web` 裡讀 `.line.stations`、`.line.edges` 的每一處，各有一個測試覆蓋，或在測試檔註明只對完整版
+  - 可觀察完成狀態：測試裡有一份清單與 `src/web` 的實際讀取點對得上，多一處讀取點、清單沒有，測試就紅
+  - _Requirements: 1.4_
+  - _Boundary: B1 前端接住瘦的任務_
+  - 驗證：沒有可操作的畫面，伺服器還沒送瘦的，行為不變。證據指向測試
+
+- [ ] 2. B2 伺服器瘦身與暫存
+- [ ] 2.1 先量
+  - 量 12 MB 裡各欄位各占多少，以及 8～16 秒裡 CPU、GitHub 讀取、傳輸各占多少，數字寫進 PR 內文
+  - 可觀察完成狀態：PR 內文有一張表，列出以上各項的數字；沒有數字就不算完成
+  - _Requirements: 2.1, 2.2_
+  - _Boundary: B2 伺服器瘦身與暫存_
+- [ ] 2.2 `slimClosed`
+  - 新增 `src/server/poll/slim.ts`，照 design 6.2；`light-read.ts` 在 `assembleTasks` 之後呼叫
+  - 只拿 `stations`、`edges` 不到 2 MB 時，再依 2.1 的數字多拿 `body`、`label_events`，拿到達標為止，`mergeSlim` 同步換回
+  - 可觀察完成狀態：`slim.test.ts` 綠；開著的任務與輸入是同一個物件；關掉的任務帶 `slim: true`、`stations` 與 `edges` 是空陣列；Requirement 1.1 列的欄位逐一與完整版相等
+  - _Requirements: 1.1, 1.2, 1.3_
+  - _Boundary: B2 伺服器瘦身與暫存_
+- [ ] 2.3 已關掉任務的暫存
+  - `memo.ts` 多一格，失效條件照 design 6.2；seed 模式不暫存。2.1 量出 CPU 大頭不在 `toTask` 時，這一條不做，在 PR 內文寫明
+  - 可觀察完成狀態：測試對失效條件每一條各有一個案例（`updated_at` 變、`state` 變、動作紀錄新增、派工紀錄變、PR 變），變了就重算，沒變就不重算；暖的第二次打 GitHub 的次數不增加
+  - _Requirements: 2.2, 2.5_
+  - _Boundary: B2 伺服器瘦身與暫存_
+  - 驗證：沒有可操作的畫面。證據指向測試
+
+- [ ] 3. B3 大小與時間的測試
+- [ ] 3.1 `poll-size.test.ts`
+  - 新增 `src/server/poll/poll-size.test.ts`，夾具 356 筆、347 筆已關掉，照 design 6.3；上限兩個常數寫在檔案開頭
+  - 可觀察完成狀態：測試在 `npm test` 裡跑；回應 ≤ 2 MB、暖的最快一次 ≤ 1000 ms、打 GitHub 次數 ≤ `WARM_POLL_BUDGET`；把上限故意改小一格會紅，訊息印出實際數字與上限
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: B3 大小與時間的測試_
+  - 驗證：沒有可操作的畫面。證據指向測試
+
+- [ ] 4. B4 間隔改 10 秒
+- [ ] 4.1 常數與文字
+  - `src/shared/poll.ts` 的 `POLL_INTERVAL_MS` 改 10000；註解裡的「30 秒」跟著改；現有測試寫死 30000 或「每 30 秒」的，改成引用常數
+  - 可觀察完成狀態：首頁頂端那一行寫「每 10 秒重讀」；`seed-poll-ms=2000` 時照 2000；`npm test` 全綠，包含 B3 的測試
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
+  - _Boundary: B4 間隔改 10 秒_
+- [ ] 4.2 請求預算
+  - `home-request-budget.test.tsx` 與 `poll-budget.test.ts` 的上限依 10 秒重算，同時進行的請求最多一個
+  - 可觀察完成狀態：測試在假時鐘走 60 秒內數到的 `/api/poll` 不超過 `60 / 10 + 1`；請求還沒結束時不排下一次
+  - _Requirements: 3.1, 3.6_
+  - _Boundary: B4 間隔改 10 秒_
+  - 驗證站證據：首頁頂端的更新文字寫「每 10 秒重讀」，錄到至少兩次重讀之間約 10 秒
