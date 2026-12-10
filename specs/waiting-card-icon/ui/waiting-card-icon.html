@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>草圖：在等的卡片圖示</title>
+<style>
+  body { font: 14px/1.5 sans-serif; margin: 24px; background: #f4f5f7; color: #222; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .card { width: 200px; background: #fff; border: 1px solid #ccd; border-left: 4px solid #8a94a6; border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .head { display: flex; align-items: center; gap: 6px; }
+  .glyph { width: 16px; text-align: center; font-size: 14px; }
+  .no { font-family: monospace; font-size: 12px; background: #eef; padding: 0 3px; border-radius: 3px; }
+  .age { margin-left: auto; font-size: 12px; color: #666; }
+  .title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .block { font-size: 12px; color: #555; }
+  .block a { color: #1864ab; cursor: pointer; text-decoration: underline; }
+  .label { font-size: 12px; color: #666; margin-bottom: 4px; }
+  .note { font-size: 12px; color: #666; max-width: 640px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:18px">在等的卡片圖示（草圖）</h1>
+<p class="note">圖示是用字元代替，只表示位置與意思；實際用圖示庫入口的那一套：時鐘、沙漏、斷開的連結。</p>
+
+<h2>改之後</h2>
+<div class="row">
+  <div>
+    <div class="label">一般待派工（維持時鐘）</div>
+    <div class="card"><div class="head"><span class="glyph" title="待派工">🕒</span><span class="no">#701</span><span class="age">3 分</span></div><span class="title">一般待派工的任務</span></div>
+  </div>
+  <div>
+    <div class="label">在等，一個擋住者（沙漏，字前沒有圖示）</div>
+    <div class="card"><div class="head"><span class="glyph" title="在等">⌛</span><span class="no">#702</span><span class="age">2 小時</span></div><span class="title">在等 #690 的任務</span><span class="block">在等 <a>#690</a></span></div>
+  </div>
+  <div>
+    <div class="label">在等，三個加「＋N」，長標題</div>
+    <div class="card"><div class="head"><span class="glyph" title="在等">⌛</span><span class="no">#703</span><span class="age">1 天</span></div><span class="title">這是一個非常非常長的任務標題，會被截成一行不換行</span><span class="block">在等 <a>#690</a> <a>#691</a> <a>#692</a> ＋4</span></div>
+  </div>
+  <div>
+    <div class="label">關聯未知（斷開的連結）</div>
+    <div class="card"><div class="head"><span class="glyph" title="關聯未知">⛓‍💥</span><span class="no">#704</span><span class="age">5 分</span></div><span class="title">關係讀不到的任務</span><span class="block">不知道在不在等（關係讀不到）</span></div>
+  </div>
+  <div>
+    <div class="label">關係還沒讀（維持時鐘）</div>
+    <div class="card"><div class="head"><span class="glyph" title="待派工">🕒</span><span class="no">#705</span></div><span class="title">還在讀關係的任務</span><span class="block">關係還沒讀</span></div>
+  </div>
+</div>
+
+<h2>改之前（在等：左上角時鐘，字前又一個沙漏）</h2>
+<div class="row">
+  <div class="card"><div class="head"><span class="glyph">🕒</span><span class="no">#702</span><span class="age">2 小時</span></div><span class="title">在等 #690 的任務</span><span class="block">⌛ 在等 <a>#690</a></span></div>
+</div>
+</body>
+</html>
