@@ -61,6 +61,23 @@ export function useRelations(enabled: boolean): RelationsState {
   return state;
 }
 
+// 首頁每次自動重讀成功（stamp 換了），關係也跟著重讀一次，換掉打開頁面時那一份。
+// 重讀失敗就留著手上那一份，不降成讀不到。見 specs/blocked-by-who/design.md 的「輪詢更新任務」。
+export function useRelationsFollowPoll(base: RelationsState, stamp: string | null): RelationsState {
+  const [latest, setLatest] = useState<RelationsState | null>(null);
+  useEffect(() => {
+    if (stamp === null) return;
+    let alive = true;
+    void loadRelations().then((s) => {
+      if (alive && s.phase === "loaded") setLatest(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [stamp]);
+  return latest ?? base;
+}
+
 // 取某一筆任務的關係。整個請求失敗，或最上層 ok 卻沒有這一筆，都是 unreadable。
 export function relationOf(state: RelationsState, number: number): RelationView {
   if (state.phase === "loading") return { status: "loading" };
