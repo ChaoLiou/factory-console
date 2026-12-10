@@ -81,8 +81,8 @@
   - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.6, 8.7_
   - _Boundary: 任務頁、新任務視窗、決定頁_
 
-- [ ] 6. 白話規格
-- [ ] 6.1 `SPEC.md` 與 `docs/tech-spec.md`
+- [x] 6. 白話規格
+- [x] 6.1 `SPEC.md` 與 `docs/tech-spec.md`
   - `SPEC.md`「不做的事」那一條改成 R9.1 的字，核心能力加一條；`docs/tech-spec.md` 資料模型表加 `GateSettings`
   - 可觀察完成狀態：`SPEC.md` 的不變量表與改之前逐字相同；「不做的事」與核心能力的文字等於 R9.1、9.2
   - 驗證：沒有可操作的畫面
