@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SkippedEntry } from "../../shared/skipped.ts";
-import { readSkipped, SKIPPED_KEY, writeSkipped } from "./skipStore.ts";
+import { readSeen, readSkipped, SEEN_KEY, SKIPPED_KEY, writeSeen, writeSkipped } from "./skipStore.ts";
 
 const sample: SkippedEntry[] = [
   { number: 1, title: "甲", gate: "審查關卡", reason: "按了知道了", at: "2026-12-09T01:02:03.000Z" },
@@ -58,6 +58,25 @@ describe("skipStore", () => {
     writeSkipped(sample);
     expect(localStorage.length).toBe(1);
     expect(localStorage.key(0)).toBe(SKIPPED_KEY);
+  });
+
+  it("已讀時間：key 是 console-bell-seen，沒有值回 null，寫了讀得回", () => {
+    expect(SEEN_KEY).toBe("console-bell-seen");
+    expect(readSeen()).toBeNull();
+    writeSeen("2026-12-09T01:02:03.000Z");
+    expect(localStorage.getItem(SEEN_KEY)).toBe("2026-12-09T01:02:03.000Z");
+    expect(readSeen()).toBe("2026-12-09T01:02:03.000Z");
+  });
+
+  it("getItem 丟錯，readSeen 回 null；setItem 丟錯，writeSeen 不丟錯", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    expect(readSeen()).toBeNull();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    expect(() => writeSeen("x")).not.toThrow();
   });
 
   it("寫進去的值只有五個欄位，沒有 token", () => {
