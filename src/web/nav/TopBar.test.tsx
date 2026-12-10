@@ -247,14 +247,14 @@ describe("2.1 頂端一條", () => {
     expect(part(host, "updated").textContent).not.toContain("重讀");
   });
 
-  it("讀取中（沒有 Console）：頂端照樣有，repo 元件與浮層欄位寫「還沒有資料」", async () => {
+  it("讀取中（沒有 Console）：頂端照樣有，repo 元件是停用的灰圓，點不開浮層", async () => {
     stubFetch();
     const host = await render({ info: null });
     expect(bar(host)).not.toBeNull();
-    expect(part(host, "repo").textContent).toBe("？");
-    expect(part(host, "repo").getAttribute("aria-label")).toBe("還沒有資料");
+    expect(part(host, "repo").textContent).toBe("");
+    expect((part(host, "repo") as HTMLButtonElement).disabled).toBe(true);
     await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).toBe("還沒有資料");
+    expect(host.querySelector(".repo-popover")).toBeNull();
     expect(navLinks(host)).toHaveLength(5);
   });
 
