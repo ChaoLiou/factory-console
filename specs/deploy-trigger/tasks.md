@@ -1,0 +1,40 @@
+# 實作任務 — deploy-trigger
+
+- [ ] 1. 狀態檔
+- [ ] 1.1 `loadConfig` 讀 `AUTO_UPDATE_FACTORY`
+  - `config.factory` 是環境變數的值；沒設時是 `null`，並進 `usedDefaults`
+  - 可觀察完成狀態：測試顯示設了就拿到路徑；沒設時 `config.factory` 是 `null`，且 `usedDefaults` 含 `AUTO_UPDATE_FACTORY`，執行入口照舊印 `config defaults-used`
+  - _Requirements: 3.1, 3.2_
+  - _Boundary: 狀態檔_
+- [ ] 1.2 `runOnce` 在每一個結局寫 `status.json`
+  - `deps.fs` 加 `writeStatus`，只寫 `<工廠目錄>/.factory/deploy/status.json`，不建目錄
+  - `report(result, commit, tried)` 照 design 6.1 對照表；寫檔包在 `attempt` 裡，失敗吞掉
+  - 可觀察完成狀態：測試逐列覆蓋對照表。成功、換回（重啟失敗與 health 失敗各一）、checkout、install、build、換 current 失敗、`up-to-date`、`already-seen`、只動 `specs/`／`docs/`、`already-failed` 都寫出四個欄位的內容。`wait`、取 main 失敗、沒有 `current`、換回失敗都不寫。`config.factory` 是 `null` 時完全不寫
+  - 可觀察完成狀態：`writeStatus` 丟例外時，換版與換回的結果與沒有這個函式時相同
+  - 可觀察完成狀態：一輪 `runOnce` 裡 `writeStatus` 最多呼叫一次，而且寫的路徑只有 `status.json` 那一個；超過上限測試就紅
+  - 可觀察完成狀態：`at` 是 `now()` 的 UTC ISO 8601；檔案內容只有 `commit`、`result`、`tried`、`at`
+  - `realDeps` 接上真的寫檔
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.4, 1.5_
+  - _Boundary: 狀態檔_
+- [ ] 2. 觸發
+- [ ] 2.1 `.path` 單元範本與 service 範本
+  - 新增 `deploy/factory-console-update.path`：`PathChanged` 指向觸發檔，附說明要換成自己的工廠目錄
+  - `deploy/factory-console-update.service` 加 `Environment=AUTO_UPDATE_FACTORY=` 一行與說明
+  - 可觀察完成狀態：測試讀 `.path` 範本，含 `PathChanged` 與 `.factory/deploy/request`；讀 service 範本，含 `AUTO_UPDATE_FACTORY` 與要廠主改的說明
+  - 可觀察完成狀態：測試顯示 `deps` 裡沒有任何讀觸發檔的函式，`run.mjs` 的原始碼不含 `deploy/request`
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.3_
+  - _Boundary: 觸發_
+- [ ] 2.2 `deploy/README.md` 安裝與檢查
+  - 寫出：建 `.factory/deploy/` 目錄、改單元與 service 的路徑、`systemctl --user enable --now factory-console-update.path`、安裝後檢查（碰一下觸發檔，看 journal 有一輪、`status.json` 的 `at` 變了）
+  - 可觀察完成狀態：README 含上述四個步驟，以及 `AUTO_UPDATE_FACTORY`、`.path` 這兩個詞
+  - _Requirements: 4.3_
+  - _Boundary: 觸發_
+- [ ] 3. 技術規格
+- [ ] 3.1 `docs/tech-spec.md`「部署」那一節
+  - 「怎麼觸發」「怎麼確認」兩列與「確認上線」照新寫法改；目錄結構的 `deploy/` 列補 `.path`
+  - 拿掉「上線站連不到筆電，不跑下面的『確認上線』」那句
+  - 可觀察完成狀態：`tech-spec.test.mjs` 驗得到「部署」那一節含 `.factory/deploy/request`、`.factory/deploy/status.json`、`commit`、`result`、`tried`、`at`、`.path`、`AUTO_UPDATE_FACTORY`、`deploy-wait.py`，而且不含「上線站連不到筆電」
+  - _Requirements: 4.1, 4.2_
+  - _Boundary: 技術規格_
+- 驗證站證據：沒有可操作的畫面，三塊都是文字、範本與更新程序。證據指向測試
+- 要有人補：筆電上實際安裝 `.path` 單元並檢查（廠主做，在工廠之外）。見 R4.3 的安裝後檢查
