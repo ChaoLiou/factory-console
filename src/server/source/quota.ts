@@ -1,8 +1,9 @@
 import type { Quota } from "../../shared/model.ts";
 import type { OctokitLike } from "./github.ts";
 
-// 剩這個數字以下算「不多」。
-export const LOW_QUOTA = 500;
+import { LOW_QUOTA } from "../../shared/rate.ts";
+
+export { LOW_QUOTA };
 
 export interface QuotaTracker {
   observe(headers: Record<string, unknown> | undefined): void;

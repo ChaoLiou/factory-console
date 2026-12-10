@@ -172,6 +172,28 @@ describe("首頁自己重讀（R1）", () => {
     expect(polls).toHaveLength(1);
   });
 
+  it("輪詢帶的額度交給同一條額度橫幅：low 換成 out、再恢復，畫面上始終只有一條", async () => {
+    stub([task(7, "審查關卡")]);
+    const RESET = "2999-01-01T00:00:00.000Z";
+    // 每一次重讀都回目前這一個額度，不靠第幾次，免得跟別的讀取搶答案。
+    let current: PollResponse["rate"] = { remaining: 120, reset: RESET };
+    const answer = (): Response =>
+      new Response(JSON.stringify({ now: "2026-01-01T03:20:30Z", tasks: [task(7, "審查關卡")], gaps: [], rate: current } satisfies PollResponse));
+    for (let i = 0; i < 20; i++) pollAnswers.push(answer);
+    const host = await mount();
+    expect(host.querySelector("[data-quota]")).toBeNull();
+    await wait(700);
+    expect(host.querySelectorAll("[data-quota]")).toHaveLength(1);
+    expect(host.querySelector('[data-quota="low"]')!.textContent).toContain("120");
+    current = { remaining: 0, reset: RESET };
+    await wait(700);
+    expect(host.querySelectorAll("[data-quota]")).toHaveLength(1);
+    expect(host.querySelector('[data-quota="out"]')).not.toBeNull();
+    current = { remaining: 4000, reset: RESET };
+    await wait(700);
+    expect(host.querySelector("[data-quota]")).toBeNull();
+  });
+
   it("不在首頁：觀察者讀到的不換掉頁面的 tasks，也沒有更新時間與橫幅", async () => {
     window.location.hash = "#/specs";
     stub([task(7, "審查關卡")]);
