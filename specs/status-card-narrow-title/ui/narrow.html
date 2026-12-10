@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>狀態卡窄的時候 — 草圖</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 16px; }
+  .bar { margin-bottom: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .card { container-type: inline-size; border: 1px solid #ccc; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; resize: horizontal; overflow: auto; }
+  .top { font-weight: 700; font-size: 20px; margin-bottom: 4px; }
+  .item { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+  .pill { flex: none; padding: 1px 8px; font-size: 12px; border-radius: 999px; background: #eee; white-space: nowrap; }
+  .no { flex: none; min-width: 5ch; font-family: monospace; }
+  .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pos { flex: none; font-size: 12px; color: #666; background: none; border: 0; }
+  button.pos { color: #1c6ed5; text-decoration: underline; cursor: pointer; }
+  .arrow { display: none; }
+  /* 卡片寬度不到 280px：頁碼藏起來，標題換到第二行 */
+  @container (max-width: 279px) {
+    .item { flex-wrap: wrap; row-gap: 2px; }
+    .title { flex-basis: 100%; order: 3; }
+    .pos.num { display: none; }
+    button.pos.arrow { display: inline; }
+    .item.plain button.pos.arrow { display: none; }
+  }
+</style>
+<div class="bar">
+  <label><input type="checkbox" id="reduced"> 減少動態效果</label>
+  <span>拖卡片右下角改寬度。目前寬度：<b id="w"></b></span>
+</div>
+<div id="cards"></div>
+<script>
+  const data = [
+    ["異常", 3, "多狀態", 432, "標題很長很長很長很長很長很長很長很長的一筆任務", 1, 3],
+    ["待決定", 2, "1天", 2, "短標題", 1, 2],
+    ["進行中", 1, "1時", 15, "只有一筆，沒有頁碼", 1, 1],
+  ];
+  const box = document.getElementById("cards");
+  const reduced = document.getElementById("reduced");
+  function draw() {
+    box.innerHTML = "";
+    for (const [name, n, pill, no, title, i, total] of data) {
+      const c = document.createElement("div");
+      c.className = "card"; c.style.width = "520px";
+      const pos = total < 2 ? "" : reduced.checked
+        ? `<button class="pos num">${i}/${total}</button><button class="pos arrow" aria-label="換下一筆">›</button>`
+        : `<span class="pos num">${i}/${total}</span>`;
+      c.innerHTML = `<div class="top">${name} ${n} 筆</div>
+        <div class="item ${reduced.checked ? "" : "plain"}"><span class="pill">${pill}</span><code class="no">#${no}</code><span class="title">${title}</span>${pos}</div>`;
+      box.appendChild(c);
+    }
+  }
+  reduced.onchange = draw; draw();
+  new ResizeObserver(() => { document.getElementById("w").textContent = box.firstChild.offsetWidth + "px"; }).observe(box);
+  setInterval(() => { document.getElementById("w").textContent = box.firstChild.offsetWidth + "px"; }, 300);
+</script>
