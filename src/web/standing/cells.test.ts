@@ -68,7 +68,7 @@ describe("computeCards", () => {
   it("五張卡順序固定、標籤照寫、0 筆 items 為空、failed 只有進行中可能是 true", () => {
     const cards = computeCards([], NOW, null);
     expect(cards.map((c) => c.key)).toEqual(["waiting", "major", "running", "queued", "anomaly"]);
-    expect(cards.map((c) => c.label)).toEqual(["待決定", "重大", "進行中", "待派工", "異常"]);
+    expect(cards.map((c) => c.label)).toEqual(["待決定", "重大與重要", "進行中", "待派工", "異常"]);
     for (const c of cards) {
       expect(c.count).toBe(0);
       expect(c.items).toEqual([]);
@@ -137,9 +137,9 @@ describe("computeCards", () => {
       task(6, "入口", "waiting", ago(5), { level: null }),
     ];
     const c = card(tasks, "major");
-    expect(c.count).toBe(3);
-    expect(nums(c)).toEqual([2, 1, 4]);
-    expect(c.items.map((i) => i.pill)).toEqual(["決定", "實作", "—"]);
+    expect(c.count).toBe(4);
+    expect(nums(c)).toEqual([2, 1, 4, 5]);
+    expect(c.items.map((i) => i.pill)).toEqual(["決定", "實作", "—", "決定"]);
   });
 
   describe("進行中", () => {
