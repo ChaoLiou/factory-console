@@ -62,7 +62,7 @@ flowchart LR
 | `src/web/standing/StatusCard.tsx` | 新增 | 3 |
 | `src/web/standing/useCarousel.ts` | 新增 | 3 |
 | `src/web/standing/standing.test.tsx`、`Home.test.tsx` | 改成新樣子 | 3 |
-| `src/web/styles.css` | 換掉 `stat-*` 樣式（含深色、窄螢幕、`prefers-reduced-motion`） | 3 |
+| `src/web/styles.css` | 換掉 `stat-*` 樣式；只留等寬數字 class、滑動動畫、`prefers-reduced-motion`、窄螢幕容器查詢 | 3 |
 | `CONTEXT.md` | 改說明與「格」→「卡」 | 4 |
 | `src/server/glossary/statusHelp.test.ts` | 改成新說明的檢查 | 4 |
 
@@ -78,7 +78,7 @@ flowchart LR
 
 | 型別 | 欄位 | 說明 |
 |---|---|---|
-| `Card` | `key`、`label`、`count`、`items` | `key` 沿用 `CellKey`；`label` 是標籤字；`count` 是上段大數字；`items` 是下段清單 |
+| `Card` | `key`、`label`、`count`、`items`、`failed` | `key` 沿用 `CellKey`；`label` 是標籤字；`count` 是上段大數字；`items` 是下段清單；`failed`（`boolean`）只有進行中卡可能是 `true`，其餘卡永遠 `false`：`runs` 是 `null` 或 `ok` 是 `false` 時 `true`，否則 `false` |
 | `CardItem` | `number`、`title`（`string` 或 `null`）、`pill`、`alert`、`href` | 一行的內容 |
 
 **每個欄位從哪來：**
@@ -108,7 +108,7 @@ flowchart LR
 | 待派工 | 開著且 `place.state === "queued"` | `place.since` 早的在前，沒有的排最後 | 同待決定 |
 | 異常 | `tasksInBox(tasks, "異常")` | 重大的在前 | 原因照「多狀態、多PR、例外」的順序，用「、」接 |
 
-**`shortSpan(ms)`：** 小於 0 當 0；`ms ≥ 1 天` 寫 `<n>天`，`≥ 1 小時` 寫 `<n>時`，其餘寫 `<n>分`，各自無條件捨去，只寫一個單位。不到一分鐘寫 `0分`。與舊的 `span()` 分開，舊的在 3 刪掉。
+**`shortSpan(ms)`：** 膠囊的 `2天`、`3時`、`45分` 是持續時間，不是時間戳。**不照規範（A8）：** 規範「時間寫絕對時間」不適用，理由是膠囊量的是停留多久，寫絕對時間反而要讀者自己相減，所以這個函式不改。小於 0 當 0；`ms ≥ 1 天` 寫 `<n>天`，`≥ 1 小時` 寫 `<n>時`，其餘寫 `<n>分`，各自無條件捨去，只寫一個單位。不到一分鐘寫 `0分`。與舊的 `span()` 分開，舊的在 3 刪掉。
 
 **異常原因的判定**照舊：`status_labels.length ≥ 2` 是多狀態，`pulls.length ≥ 2` 是多PR，`unknown_labels` 有東西、或前兩條都不成立，是例外。一筆可以同時有兩個。「多狀態」「多PR」「例外」三個字串只寫在這一支。
 
@@ -116,12 +116,12 @@ flowchart LR
 
 | 情況 | 結果 |
 |---|---|
-| `runs` 是 `null` 或 `ok` 是 `false` | 進行中 `count` 照算，`items` 是空陣列，畫面下段沒有任何字 |
-| 進行中有 `count` 但沒有任何一筆有開始時間 | 同上 |
+| `runs` 是 `null` 或 `ok` 是 `false` | 進行中 `count` 照算，`items` 是空陣列，`failed` 是 `true`，畫面下段寫「讀取失敗」 |
+| 進行中有 `count` 但沒有任何一筆有開始時間 | `failed` 是 `false`、`items` 空。這不是讀取失敗，是沒有可輪播的筆，下段寫「沒有可顯示的時間」（Secondary Text） |
 | `count` 是 0 | `items` 是空陣列，畫面下段寫「沒有」 |
 | `now` 讀不懂 | 時間類膠囊是空字串，排序退到編號 |
 
-`count` 大於 0 而 `items` 是空，只會發生在進行中；畫面靠 `count` 區分「沒有」與「讀不到」。
+`count` 大於 0 而 `items` 是空，只會發生在進行中；畫面靠 `failed` 區分「讀取失敗」與「沒有可顯示的時間」，不再靠 `count` 與 `items` 的組合猜。`failed` 由 `computeCards` 的 `runs` 參數算出，不新增介面，也不改 server。
 
 ### 6.2 `StatusCard` 與 `useCarousel` — Full Block
 
@@ -147,11 +147,22 @@ flowchart LR
 
 | 部分 | 內容 |
 |---|---|
-| 連結 | 一個 `<a href>`，裡面一行：膠囊、號碼（等寬、固定寬度）、標題（一行，`text-overflow: ellipsis`，`title` 屬性是完整標題）。標題是 `null` 時只畫膠囊與號碼 |
+| 連結 | 一個 `<a href>`，裡面一行：膠囊、號碼（Mantine `Code`，`fz="xs"`，固定寬度）、標題（一行 `truncate`，外面包 Tooltip，內容是完整標題）。標題是 `null` 時只畫膠囊與號碼，不包 Tooltip |
 | 角落 `k/N` | 項目數 ≥ 2 才畫。輪播中是純文字；減少動態效果時是 `<button type="button">`，點了呼叫 `next()` |
 | 高度 | 下段固定一行高；換筆時新的一筆從下往上滑進來，舊的往上滑出，容器 `overflow: hidden`，不撐高整張卡 |
 | 讀屏 | 下段容器有 `aria-label`「第 k 筆，共 N 筆」；**不用 `aria-live`**。圖示 `Icon` 沿用 `label` |
-| 空 | `count` 為 0 寫「沒有」，卡加變淡的 class；`count` 大於 0 而 `items` 空，下段不畫任何字 |
+| 空 | `count` 為 0 寫「沒有」，卡加變淡的 class；`failed` 為 `true` 寫「讀取失敗」（狀態顏色加文字，不只靠顏色），大數字照舊顯示原本讀得到的筆數；`count` 大於 0 而 `items` 空且不是失敗，寫「沒有可顯示的時間」。三種都是 Secondary Text |
+
+**文字角色：**
+
+| 文字 | 角色 |
+|---|---|
+| 標籤 | Field Label |
+| 大數字 | Primary Metric（`fz={24} fw={700}`，等寬數字；警示或超標 `c="red.6"`） |
+| 膠囊時間 | Secondary Metric（等寬數字） |
+| 「沒有」「讀取失敗」「沒有可顯示的時間」 | Secondary Text |
+
+**卡的結構：** 三段。Header（標籤、圖示、「可能少算」、問號）、Metric（大數字與「筆」，`align="baseline"`）、Footer（下段）。對外的分隔線與下段行為不變。
 
 滑動只靠 CSS（`transform` 與 `transition`），用 `key={number}` 讓換筆時重新掛上。減少動態效果時 CSS 的 `@media (prefers-reduced-motion: reduce)` 把動畫與 transition 關掉，與 JS 那一邊的判斷是同一個來源的兩個保險。
 
@@ -165,7 +176,9 @@ flowchart LR
 
 ### 6.4 樣式 — Summary Only
 
-換掉 `stat-cell`、`stat-sub*`、`is-nosub` 那一組，改成卡與下段的樣式。五張同樣大。待決定：底部橘色條加陰影；重大：底部紅色條、圖示方塊紅色；異常：虛線框；0 筆變淡但對比仍過。顏色一律走 CSS 變數，深色模式有對應值（Requirement 9.1）。窄螢幕：容器寬度小於一張卡最小寬度的兩倍時一欄五張、每張壓矮，標題仍一行，無橫向捲軸。實際的顏色、間距、字級照 `docs/design-system.md`。
+換掉 `stat-cell`、`stat-sub*`、`is-nosub` 那一組，改成卡與下段的樣式。卡與下段用 Mantine 元件與 props，顏色走色階。樣式檔只留：等寬數字共用 class（`font-variant-numeric: tabular-nums`）、滑動動畫、`prefers-reduced-motion`、窄螢幕的容器查詢。五張同樣大。待決定：底部橘色條加陰影；重大：底部紅色條、圖示方塊紅色；異常：虛線框；0 筆變淡但對比仍過。外框顏色一律走主題色階：待決定的橘用 `orange`，重大與異常用 `red`，不寫死色碼；深色模式有對應值（Requirement 9.1）。
+
+**不照規範（A7）：** R2 的外框（待決定橘、重大紅、異常虛線、進行中與待派工無框）是 requirements 已定的版面，不照規範 Status Card 的四種外框狀態（running blue、warning yellow、error red、idle gray）。理由：廠主在 #469 看過草圖說「好」，兩個畫面的卡長得不一樣是已知的代價。窄螢幕：容器寬度小於一張卡最小寬度的兩倍時一欄五張、每張壓矮，標題仍一行，無橫向捲軸。實際的顏色、間距、字級照 `docs/design-system.md`。
 
 ### 6.5 說明 — Summary Only
 
@@ -203,14 +216,14 @@ sequenceDiagram
 
 | 層 | 驗什麼 |
 |---|---|
-| `cells.test.ts`（純函式） | 五張卡各自的收錄、排序、膠囊、相同值編號小的在前、`shortSpan` 的邊界（59 秒、60 秒、59 分、60 分、23 時、24 時）、警示剛好等於 `typical × HIGH_FACTOR` 與少一毫秒、`runs` 為 `null` 與 `ok: false`、0 筆、標題為空 |
+| `cells.test.ts`（純函式） | 五張卡各自的收錄、排序、膠囊、相同值編號小的在前、`shortSpan` 的邊界（59 秒、60 秒、59 分、60 分、23 時、24 時）、警示剛好等於 `typical × HIGH_FACTOR` 與少一毫秒、`runs` 為 `null` 與 `ok: false`（`failed` 為 `true`）、有 `count` 但沒有開始時間（`failed` 為 `false`）、0 筆、標題為空 |
 | `cells.seed.test.ts` | 從 `seed/` 讀，不寫死筆數（`docs/tech-spec.md` 測試慣例）：每張卡的 `items.length` 等於從 seed 算出的預期 |
 | `standing.test.tsx`（假計時器） | 4 秒換一筆、到尾回頭、一筆不輪播、滑鼠進入與離開、焦點進入與離開、`matchMedia` 設成減少動態效果時不輪播且 `k/N` 是按鈕、點按鈕換筆、換筆時 `fetch` 呼叫次數不變、點下段前後沒有非 GET 請求、`k/N` 在一筆時不出現、資料更新時索引跟著編號 |
 | 結構 | 卡的上段與空白處沒有 `<a>`；沒有 `aria-live`；原始碼找不到「副標」 |
 | 說明 | `statusHelp.test.ts`：說明含「輪播」「停」「減少動態效果」，不含「副標」「第二行」 |
 | 深色與窄螢幕 | 單元測試看不到對比與版面。靠驗證站的證據：深色、窄螢幕、減少動態效果各一組 |
 
-**Requirement 9 的 AC 1 的對比：** 樣式裡的顏色一律走變數，測試掃 `styles.css` 裡 `stat-` 與卡的區塊沒有寫死的色碼（與現有樣式測試的作法一致）；實際對比由證據看。
+**Requirement 9 的 AC 1 的對比：** 樣式裡的顏色一律走變數，測試掃 `styles.css` 裡卡的樣式沒有寫死的色碼（與現有樣式測試的作法一致）；實際對比由證據看。
 
 ## 10. Integration & Migration Notes
 
@@ -230,7 +243,7 @@ sequenceDiagram
 | 2 | 重大卡 `place` 為 `null` | 膠囊寫「—」 | 無 |
 | 3 | 進行中、待派工等多張卡同時輪播，各自計時 | 互不等待（Requirement 5.4），不同步 | 同一刻可能有幾張同時滑動，視覺略忙；要錯開要另外定 |
 | 4 | 輪詢更新時剛好在滑動 | 依編號重找索引，不重設計時 | 極端情況（那一筆剛好消失）換到下一筆時沒有滑動動畫 |
-| 5 | 設計系統 #468 | 實作站讀 `docs/design-system.md`；與 `ui/cards.html` 衝突時以設計系統的 token 為準、版面以草圖為準 | 若兩者版面也衝突，實作站在 `_偏離原計畫_` 寫出來 |
+| 5 | 設計系統 #468 | 文字角色、排版、資料呈現、寫法以規範為準；版面、外框的顏色語意與 R2 以 requirements 為準；兩者版面也衝突時實作站在 `_偏離原計畫_` 寫出來 | 兩者衝突卻沒寫出來，審查站會標出 |
 
 沒有會改範圍的未決事項。
 

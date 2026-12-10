@@ -218,5 +218,5 @@
 #### Acceptance Criteria
 
 1. The 輪播、停下來、點 `k/N` 換筆 shall 只影響畫面本身，不送出任何 GitHub 事件，也不寫任何檔案。
-2. If 讀取任務或動作紀錄失敗, then the 進行中卡 shall 顯示原本讀得到的筆數，下段沒有任何字，不顯示猜測的時間。
+2. If 讀取任務或動作紀錄失敗, then the 進行中卡 shall 顯示原本讀得到的筆數，下段寫「讀取失敗」，不顯示猜測的時間。
 3. If 某一張卡的下段取不到某一筆的標題, then the 那一筆 shall 只寫膠囊與號碼，不留空白也不顯示 `undefined`。
