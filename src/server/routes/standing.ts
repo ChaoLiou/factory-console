@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import type { Hono } from "hono";
 import type { StandingRuns } from "../../shared/model.ts";
+import { readJsonCached } from "../local/fs-cache.ts";
 import { readRuns } from "../local/runs.ts";
 import { createTypicalCache } from "../local/typical-cache.ts";
 
@@ -15,8 +15,7 @@ export interface StandingRouteOptions {
 function readMax(path: string | undefined): number | null {
   if (path === undefined) return null;
   try {
-    const parallel = (JSON.parse(readFileSync(path, "utf8")) as { dispatch?: { parallel?: unknown } } | null)?.dispatch
-      ?.parallel;
+    const parallel = readJsonCached<{ dispatch?: { parallel?: unknown } } | null>(path)?.dispatch?.parallel;
     return typeof parallel === "number" && Number.isSafeInteger(parallel) && parallel >= 1 ? parallel + 1 : null;
   } catch {
     return null;
