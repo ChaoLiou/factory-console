@@ -29,8 +29,8 @@
   - 可觀察完成狀態：README 含上述四個步驟，以及 `AUTO_UPDATE_FACTORY`、`.path` 這兩個詞
   - _Requirements: 4.3_
   - _Boundary: 觸發_
-- [ ] 3. 技術規格
-- [ ] 3.1 `docs/tech-spec.md`「部署」那一節
+- [x] 3. 技術規格
+- [x] 3.1 `docs/tech-spec.md`「部署」那一節
   - 「怎麼觸發」「怎麼確認」兩列與「確認上線」照新寫法改；目錄結構的 `deploy/` 列補 `.path`
   - 拿掉「上線站連不到筆電，不跑下面的『確認上線』」那句
   - 可觀察完成狀態：`tech-spec.test.mjs` 驗得到「部署」那一節含 `.factory/deploy/request`、`.factory/deploy/status.json`、`commit`、`result`、`tried`、`at`、`.path`、`AUTO_UPDATE_FACTORY`、`deploy-wait.py`，而且不含「上線站連不到筆電」
