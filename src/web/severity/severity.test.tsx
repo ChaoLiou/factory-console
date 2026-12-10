@@ -84,17 +84,20 @@ describe("SeverityBadge", () => {
     expect(texts[4]).toContain("還沒分級");
   });
 
-  it("重大、重要、還沒分級各畫一個不同的圖示；留意與一般沒有圖示", async () => {
-    const icon = async (l: SeverityLevel | null): Promise<string | undefined> => {
+  it("重大、重要、留意、一般的徽章不含 svg，文字是等級名；還沒分級含問號 svg", async () => {
+    const badge = async (l: SeverityLevel | null): Promise<Element> => {
       document.body.innerHTML = "";
       const host = await mount(<SeverityBadge severity={sev(l)} />);
-      return host.querySelector(".sev svg.tabler-icon")?.getAttribute("class") ?? undefined;
+      return host.querySelector(".sev")!;
     };
-    const set = new Set([await icon("major"), await icon("important"), await icon(null)]);
-    expect(set.size).toBe(3);
-    expect(set.has(undefined)).toBe(false);
-    expect(await icon("notice")).toBeUndefined();
-    expect(await icon("normal")).toBeUndefined();
+    for (const [l, name] of [["major", "重大"], ["important", "重要"], ["notice", "留意"], ["normal", "一般"]] as const) {
+      const el = await badge(l);
+      expect(el.querySelector("svg"), l).toBeNull();
+      expect(el.textContent?.trim(), l).toBe(name);
+    }
+    const unrated = await badge(null);
+    expect(unrated.querySelector("svg")).not.toBeNull();
+    expect(unrated.textContent).toContain("還沒分級");
   });
 
   it("null 與 normal 的文字與 class 都不同", async () => {
