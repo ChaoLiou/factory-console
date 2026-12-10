@@ -201,6 +201,20 @@ describe("詳細頁骨架（R4、R6）", () => {
     }
     expect(html).not.toMatch(/<a [^>]*href="#\/(?!decide\/)/);
   });
+  it("loading 三種分支：編號在清單裡照畫；不在且 loading 為真寫讀取中；不在且 loading 為假寫找不到", () => {
+    const inList = page(tasks[0]!.number, { loading: true });
+    expect(inList).toContain(`data-detail="${tasks[0]!.number}"`);
+    expect(inList).not.toContain('data-detail="loading"');
+    const loading = page(99999, { loading: true });
+    expect(loading).toContain('data-detail="loading"');
+    expect(loading).toContain("讀取中");
+    expect(loading).not.toContain('role="alert"');
+    expect(loading).not.toContain("找不到");
+    const notFound = page(99999, { loading: false });
+    expect(notFound).toContain("找不到 #99999");
+    expect(notFound).toContain('role="alert"');
+    expect(page(99999)).toContain("找不到 #99999");
+  });
   it("找不到任務沒有兩欄也沒有跳轉", () => {
     for (const html of [page(99999), page(null, { raw: "abc" })]) {
       expect(html).not.toContain("data-column");

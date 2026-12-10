@@ -34,6 +34,7 @@ function TaskRoute(props: {
   tasks: Task[];
   now: string;
   relations: RelationsState;
+  loading: boolean;
 }): ReactNode {
   const glossary = useGlossary();
   return (
@@ -42,6 +43,7 @@ function TaskRoute(props: {
       raw={props.raw}
       tasks={props.tasks}
       now={props.now}
+      loading={props.loading}
       relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
       relations={props.relations}
       glossary={glossary}
@@ -56,6 +58,7 @@ function DecideRoute(props: {
   now: string;
   relations: RelationsState;
   repo: string;
+  loading: boolean;
 }): ReactNode {
   // 網址不帶編號而且有任務在等：用等最久那一筆（導覽列連的同一筆），並把網址換成帶編號的。
   const oldest = props.raw === "" ? oldestWaiting(props.tasks) : null;
@@ -77,6 +80,7 @@ function DecideRoute(props: {
       relation={number === null ? undefined : relationOf(props.relations, number)}
       relations={props.relations.phase === "loaded" && props.relations.status === "ok" ? props.relations.relations : undefined}
       spec={spec}
+      loading={props.loading}
     />
   );
 }
@@ -111,11 +115,18 @@ export function App(): ReactNode {
   const { ready, relations } = load;
   // 手機路由在電腦外殼上當首頁。
   const route: Route = rawRoute.page.startsWith("m-") ? { page: "home" } : rawRoute;
-  // 首頁才重讀、才自己算現在。詳細頁與規格頁不用（上面有輸入框，重讀會洗掉字）。
+  // 首頁、任務頁、決定頁共用同一個重讀，也自己算現在。其他頁不用。
+  // 兩頁重讀不會洗掉輸入框的字：頁面不重掛，只是 tasks 換成新陣列。
   const onHome = ready !== null && route.page === "home" && !isMobile;
-  const poll = usePoll({ active: onHome, info: ready?.info ?? null });
+  const polling = ready !== null && !isMobile && (route.page === "home" || route.page === "task" || route.page === "decide");
+  const needsPoll =
+    ready !== null && (route.page === "task" || route.page === "decide") && route.number !== null && !ready.tasks.some((t) => t.number === route.number);
+  const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll });
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
-  const clockNow = useClock(poll.lastOk, onHome, speed);
+  const clockNow = useClock(poll.lastOk, polling, speed);
+  const pageTasks = poll.tasks ?? ready?.tasks ?? [];
+  // 網址的編號不是正整數的，重讀也不會讓它出現，直接寫找不到。
+  const pageLoading = !poll.polled && poll.stale === null && (route.page === "task" || route.page === "decide") && route.number !== null;
   // 待決定的通知。首頁用 usePoll 的輸出；其他頁（含手機）自己讀，不換掉頁面的 tasks。
   const watch = useGateWatch({
     info: ready?.info ?? null,
@@ -210,15 +221,15 @@ export function App(): ReactNode {
   }
   if (route.page === "decide") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
-        <DecideRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} repo={state.info.repo} />
+      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+        <DecideRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} repo={state.info.repo} loading={pageLoading} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
-        <TaskRoute number={route.number} raw={route.raw} tasks={state.tasks} now={state.info.now} relations={relations} />
+      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+        <TaskRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} loading={pageLoading} />
       </Shell>
     );
   }

@@ -18,6 +18,8 @@ export interface PollView {
   stale: Stale | null;
   lastOk: PollStamp | null; // 最後一次成功讀到的 now（沒有重讀過就是打開那一次的）
   intervalMs: number;
+  // 這個 hook 的生命期內有過至少一次成功的重讀。
+  polled: boolean;
 }
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -36,8 +38,11 @@ function parseBody(raw: unknown): PollResponse {
 // 首頁每 30 秒重讀一次 /api/poll。只在首頁（active）而且已經 ready（info 不是 null）時跑。
 // 請求結束才排下一次；同時只有一個請求；離開首頁中止並取消排程；回首頁立刻發一次。
 // 失敗不動 tasks，只記 stale。seed 模式才讀網址的 seed-poll-ms 與 seed-poll-script，GitHub 模式連看都不看。
-export function usePoll(input: { active: boolean; info: Console | null; search?: string }): PollView {
+// readAtOnce 只在 effect 起頭用：為真就馬上讀，不等一個間隔。它不是 effect 的依賴，改它不會取消也不會重排排程。
+export function usePoll(input: { active: boolean; info: Console | null; search?: string; readAtOnce?: boolean }): PollView {
   const { active, info } = input;
+  const readAtOnce = useRef(false);
+  readAtOnce.current = input.readAtOnce ?? false;
   const search = input.search ?? globalThis.location?.search ?? "";
   const seed = info?.source === "seed";
   const intervalMs = seed ? parseSeedPollMs(search) : POLL_INTERVAL_MS;
@@ -99,7 +104,7 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
       }
     };
 
-    if (leftHome.current) {
+    if (leftHome.current || readAtOnce.current) {
       leftHome.current = false;
       void run();
     } else {
@@ -122,5 +127,6 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
     stale,
     lastOk: data?.now ?? openedNow,
     intervalMs,
+    polled: data !== null,
   };
 }

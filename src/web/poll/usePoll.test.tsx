@@ -47,16 +47,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function Probe(p: { active: boolean; info: Console | null; search: string }): ReactNode {
-  view = usePoll({ active: p.active, info: p.info, search: p.search });
+function Probe(p: { active: boolean; info: Console | null; search: string; readAtOnce: boolean }): ReactNode {
+  view = usePoll({ active: p.active, info: p.info, search: p.search, readAtOnce: p.readAtOnce });
   return null;
 }
 
-async function mount(p: { active?: boolean; info?: Console | null; search?: string } = {}): Promise<(next: Partial<{ active: boolean }>) => Promise<void>> {
+async function mount(
+  p: { active?: boolean; info?: Console | null; search?: string; readAtOnce?: boolean } = {},
+): Promise<(next: Partial<{ active: boolean; readAtOnce: boolean }>) => Promise<void>> {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  const cur = { active: p.active ?? true, info: p.info === undefined ? seedInfo : p.info, search: p.search ?? "" };
+  const cur = {
+    active: p.active ?? true,
+    info: p.info === undefined ? seedInfo : p.info,
+    search: p.search ?? "",
+    readAtOnce: p.readAtOnce ?? false,
+  };
   await act(async () => {
     root!.render(<Probe {...cur} />);
   });
@@ -207,6 +214,65 @@ describe("重讀狀態機", () => {
 
   it("沒有 info（還沒 ready）不發", async () => {
     await mount({ info: null });
+    await advance(120_000);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("readAtOnce 與 polled", () => {
+  it("readAtOnce 為真：第一次請求不等間隔；為假：要等", async () => {
+    answers.push(ok(okBody("2026-01-01T00:00:01Z")));
+    await mount({ info: ghInfo, readAtOnce: true });
+    await advance(0);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe("/api/poll");
+    document.body.innerHTML = "";
+    act(() => root?.unmount());
+    calls = [];
+    await mount({ info: ghInfo, readAtOnce: false });
+    await advance(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("polled：第一次成功前為假，成功後為真", async () => {
+    await mount({ info: ghInfo });
+    expect(view.polled).toBe(false);
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+    await advance(30_000);
+    expect(view.polled).toBe(true);
+  });
+
+  it("第一次就失敗：polled 仍為假，stale 有值", async () => {
+    answers.push(bad());
+    await mount({ info: ghInfo, readAtOnce: true });
+    await advance(0);
+    expect(view.polled).toBe(false);
+    expect(view.stale).not.toBeNull();
+  });
+
+  it("中途改 readAtOnce：不取消在路上的請求，也不重排排程", async () => {
+    const set = await mount({ info: ghInfo, readAtOnce: true });
+    answers.push(() => new Promise<Response>(() => {}));
+    await set({ readAtOnce: true });
+    await advance(0);
+    const before = calls.length;
+    await set({ readAtOnce: false });
+    expect(abortedSignals.every((s) => !s.aborted)).toBe(true);
+    await advance(0);
+    expect(calls).toHaveLength(before);
+  });
+
+  it("中途改 readAtOnce：已排的下一次不被取消重來", async () => {
+    const set = await mount({ info: ghInfo, readAtOnce: false });
+    await advance(20_000);
+    await set({ readAtOnce: true });
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+    await advance(10_000);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("info 是 null 時，readAtOnce 為真也不讀", async () => {
+    await mount({ info: null, readAtOnce: true });
     await advance(120_000);
     expect(calls).toHaveLength(0);
   });

@@ -126,7 +126,8 @@ describe("通知接線", () => {
   });
 
   it("非首頁：只打 /api/poll，讀到新的就更新標題，頁面的 tasks 不被換", async () => {
-    window.location.hash = "#/task/1";
+    // 任務頁與決定頁現在自己也重讀（task-page-refresh），所以用不重讀的頁面。
+    window.location.hash = "#/specs";
     stub([task(1, null)]);
     pollAnswers.push(good([task(1, "fac-evidence")]));
     await mount();
