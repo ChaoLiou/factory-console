@@ -15,6 +15,8 @@ import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/act
 import type { Console } from "../shared/model.ts";
 import { registerLoadRoutes } from "./routes/load.ts";
 import { registerPollRoutes } from "./routes/poll.ts";
+import { registerQuotaRoutes } from "./routes/quota.ts";
+import type { QuotaTracker } from "./source/quota.ts";
 import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerStandingRoutes } from "./routes/standing.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
@@ -53,6 +55,8 @@ export interface AppOptions {
   onOctokitCall?: () => void;
   // 日誌的 writer。由 main.ts 在 github 模式注入；沒給就不掛中介層，也不會有任何檔案。
   monitorLog?: MonitorLogWriter;
+  // 額度記錄。由 main.ts 在 github 模式注入；沒給 /api/quota 回 null。
+  quota?: QuotaTracker;
 }
 
 // design B1「路由」那張表裡全部的 POST。表外的路徑回 404。
@@ -103,7 +107,14 @@ export function createApp(opts: AppOptions): Hono {
   });
   app.get("/api/console", (c) => c.json(consoleInfo()));
 
-  registerReadRoutes(app, opts.reader, opts.line, opts.glossaryDir, opts.source);
+  // 額度：只讀記憶體，不依賴 reader。掛在 guard 之後。
+  registerQuotaRoutes(app, {
+    source: opts.source,
+    ...(opts.quota ? { tracker: opts.quota } : {}),
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+  });
+
+  registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source);
   registerRefreshRoutes(app, { reader: opts.reader, cache: opts.cache });
   registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo, source: opts.source });
   registerPollRoutes(app, {

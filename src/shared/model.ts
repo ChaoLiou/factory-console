@@ -160,6 +160,18 @@ export interface StandingRuns {
   typical: Partial<Record<Station, number>>;
 }
 
+// GitHub 額度。state 只有 low（剩 500 以下）與 out（剩 0）；夠或不知道就是沒有 Quota。
+export interface Quota {
+  state: "low" | "out";
+  remaining: number;
+  // 取自 x-ratelimit-reset（秒）轉出來的 ISO 字串，不由控制台推算。
+  reset_at: string;
+}
+
+export interface QuotaResponse {
+  quota: Quota | null;
+}
+
 export interface StationView {
   station: Station;
   visited: boolean;

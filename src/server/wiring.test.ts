@@ -7,6 +7,7 @@ import { loadDispatchTable } from "./line/table.ts";
 import { buildReader } from "./main.ts";
 import { createMonitorLogWriter } from "./monitor-log/writer.ts";
 import type { OctokitLike } from "./source/github.ts";
+import { createQuotaTracker } from "./source/quota.ts";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 
@@ -60,6 +61,29 @@ describe("main 接線：buildReader", () => {
     await built.reader!.listTasks();
     const headers = sent[1]?.headers as Record<string, string> | undefined;
     expect(headers?.["if-none-match"]).toBe('W/"1"');
+  });
+
+  it("額度記錄在請求層裡面：304 的錯誤標頭也記到，讀取照常成功", async () => {
+    const reset = String(Math.floor(Date.now() / 1000) + 600);
+    let n = 0;
+    const octokit: OctokitLike = {
+      async request() {
+        n++;
+        if (n === 1) {
+          return { data: [], headers: { etag: 'W/"1"', "x-ratelimit-remaining": "4000", "x-ratelimit-reset": reset } } as { data: unknown };
+        }
+        throw Object.assign(new Error("Not Modified"), {
+          status: 304,
+          response: { headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": reset } },
+        });
+      },
+    };
+    const quota = createQuotaTracker(() => Date.now());
+    const built = buildReader({ source: "github", seedDir: join(ROOT, "seed"), seedDelayMs: 0, octokit, owner: "a", repo: "b", now: () => 0, quota });
+    await built.reader!.listTasks();
+    expect(quota.current()).toBeNull();
+    await built.reader!.listTasks();
+    expect(quota.current()?.state).toBe("out");
   });
 
   it("seed 模式兩層都不包", () => {

@@ -41,8 +41,8 @@
   - _Requirements: 1.2, 2.5_
   - _Boundary: B 接進分類快取層_
 
-- [ ] 3. C 額度追蹤與路由
-- [ ] 3.1 額度記錄
+- [x] 3. C 額度追蹤與路由
+- [x] 3.1 額度記錄
   - 新增 `src/server/source/quota.ts` 與測試：`createQuotaTracker`、`createQuotaOctokit`。包在 Octokit 外面、請求層裡面
   - `src/shared/model.ts` 加 `Quota`、`QuotaResponse`
   - 成功回應讀 `res.headers`，丟出來的錯誤讀 `error.response.headers`；只認 `x-ratelimit-remaining` 與 `x-ratelimit-reset`
@@ -56,7 +56,7 @@
   - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.6, 4.7, 4.8_
   - _Boundary: C 額度追蹤與路由_
 
-- [ ] 3.2 `/api/quota` 路由、接線與預覽情境
+- [x] 3.2 `/api/quota` 路由、接線與預覽情境
   - 新增 `src/server/routes/quota.ts` 與測試；`app.ts` 註冊；`main.ts` 把額度記錄包進 octokit（在請求層裡面）並把記錄交給路由
   - seed 模式讀 `?seed-quota=low` 或 `?seed-quota=out`，回固定的假額度，`reset_at` 是現在加 38 分鐘；github 模式不讀這個參數
   - 改 `.factory/contract.json` 的 `preview.scenarios`，登記 `?seed-quota=low`、`?seed-quota=out`，`from` 寫 `specs/disk-read-cache/`
