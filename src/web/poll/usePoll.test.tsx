@@ -362,3 +362,103 @@ describe("預覽模擬參數", () => {
     expect(calls[0]!.url).not.toContain("seed-script");
   });
 });
+
+describe("背景分頁暫停", () => {
+  const setVisibility = (state: string | undefined): void => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  };
+  const flip = async (state: string): Promise<void> => {
+    setVisibility(state);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  };
+  afterEach(() => {
+    delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+  });
+
+  it("看不見時 60 秒 /api/poll 為 0 次；切回來馬上 1 次", async () => {
+    setVisibility("hidden");
+    await mount({ info: ghInfo });
+    await advance(60_000);
+    expect(calls).toHaveLength(0);
+    answers.push(ok(okBody("2026-01-01T00:01:00Z")));
+    await flip("visible");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("看得見時開著，切走之後排好的計時器被清掉", async () => {
+    await mount({ info: ghInfo });
+    await advance(20_000);
+    await flip("hidden");
+    await advance(60_000);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("切走時進行中的請求讀完且未被中止，之後不排下一次", async () => {
+    await mount({ info: ghInfo });
+    let release: (r: Response) => void = () => {};
+    answers.push(() => new Promise<Response>((r) => (release = r)));
+    await advance(30_000);
+    expect(calls).toHaveLength(1);
+    await flip("hidden");
+    expect(abortedSignals[0]!.aborted).toBe(false);
+    await act(async () => {
+      release(new Response(JSON.stringify(okBody("2026-01-01T00:00:30Z"))));
+    });
+    expect(view.tasks).toEqual(T1);
+    expect(abortedSignals[0]!.aborted).toBe(false);
+    await advance(120_000);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("切回時已有請求在進行，不重發", async () => {
+    await mount({ info: ghInfo });
+    let release: (r: Response) => void = () => {};
+    answers.push(() => new Promise<Response>((r) => (release = r)));
+    await advance(30_000);
+    await flip("hidden");
+    await flip("visible");
+    expect(calls).toHaveLength(1);
+    answers.push(ok(okBody("2026-01-01T00:01:00Z")));
+    await act(async () => {
+      release(new Response(JSON.stringify(okBody("2026-01-01T00:00:30Z"))));
+    });
+    await advance(29_000);
+    expect(calls).toHaveLength(1);
+    await advance(1_000);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("切回並讀成功後恢復 30 秒一次", async () => {
+    setVisibility("hidden");
+    await mount({ info: ghInfo });
+    answers.push(ok(okBody("2026-01-01T00:01:00Z")));
+    await flip("visible");
+    expect(calls).toHaveLength(1);
+    answers.push(ok(okBody("2026-01-01T00:01:30Z")));
+    await advance(29_999);
+    expect(calls).toHaveLength(1);
+    await advance(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("沒有 visibilityState 照舊 30 秒", async () => {
+    setVisibility(undefined);
+    await mount({ info: ghInfo });
+    await advance(29_999);
+    expect(calls).toHaveLength(0);
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+    await advance(1);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("看不見期間 stale 為 null、lastOk 不變", async () => {
+    await mount({ info: ghInfo });
+    const before = view.lastOk;
+    await flip("hidden");
+    await advance(120_000);
+    expect(view.stale).toBeNull();
+    expect(view.lastOk).toBe(before);
+  });
+});

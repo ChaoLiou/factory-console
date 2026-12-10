@@ -165,6 +165,48 @@ describe("首頁 60 秒的請求預算", () => {
   });
 });
 
+describe("分頁看不見的 60 秒", () => {
+  it("/api/poll 是 0 次，其他每支 API 都不重複", async () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      let counting = false;
+      const after: Record<string, number> = {};
+      vi.stubGlobal("fetch", async (input: unknown) => {
+        const path = pathOf(String(input));
+        if (counting) after[path] = (after[path] ?? 0) + 1;
+        return prepared(path, 0) ?? new Response("沒有預備回應", { status: 404 });
+      });
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = createTestRoot(host);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"] });
+      await act(async () => {
+        root.render(
+          <Providers forceColorScheme="light">
+            <App />
+          </Providers>,
+        );
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      // 打開時的讀取不算；從這裡起記次。
+      counting = true;
+      for (let s = 0; s < RUN_SECONDS; s++) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      const detail = `看不見的 60 秒內打了：${JSON.stringify(after)}`;
+      expect(after[POLL_PATH] ?? 0, detail).toBe(0);
+      // 其他路徑是首頁一次性的讀取，不是輪詢：照既有預算，不重複。
+      expect(overBudget(after), detail).toEqual([]);
+    } finally {
+      delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+});
+
 // 故意違規：以每秒變的時間值當依賴去發請求。
 function ProbePerSecond(): null {
   const now = useClock("2026-01-01T00:00:00Z", true, 1);

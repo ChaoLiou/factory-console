@@ -1,13 +1,13 @@
 # 實作任務 — github-budget
 
-- [ ] 1. 背景分頁暫停
-- [ ] 1.1 新增 `usePageVisible()`
+- [x] 1. 背景分頁暫停
+- [x] 1.1 新增 `usePageVisible()`
   - 新增 `src/web/poll/visibility.ts`：初值取 `document.visibilityState !== "hidden"`，監聽 `visibilitychange`
   - `document` 沒有 `visibilityState` 時回 `true`，不監聽
   - 可觀察完成狀態：單元測試看得到：初值正確；觸發 `visibilitychange` 後回傳值跟著變；沒有 `visibilityState` 的環境回 `true` 且沒有掛監聽
   - _Requirements: 1.8_
   - _Boundary: 背景分頁暫停_
-- [ ] 1.2 `usePoll` 依可見性暫停與恢復
+- [x] 1.2 `usePoll` 依可見性暫停與恢復
   - 用 `visibleRef` 與一個只依 `visible` 的小 effect 處理切換；主 effect 的依賴不變，切換時不中止進行中的請求
   - 變成看不見：清計時器。請求結束的 `finally` 看 `visibleRef`，看不見就不排下一次
   - 變成看得見：沒有請求在進行就馬上 `run()`，有就不發
@@ -15,9 +15,10 @@
   - 可觀察完成狀態：`usePoll.test.tsx` 看得到：看不見時 60 秒 `/api/poll` 為 0 次；切回來馬上 1 次；切走時進行中的請求讀完且未被中止、之後不排下一次；切回時已有請求不重發；切回並讀成功後恢復 30 秒一次；沒有 `visibilityState` 照舊 30 秒；看不見期間 `stale` 為 null、`lastOk` 不變
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
   - _Boundary: 背景分頁暫停_
-- [ ] 1.3 前端請求預算加一個案例
+- [x] 1.3 前端請求預算加一個案例
   - 在 `src/web/home-request-budget.test.tsx` 加：分頁看不見的 60 秒內每支 API 都是 0 次
   - 可觀察完成狀態：該案例在可見性暫停被拿掉時會紅
+  - _偏離原計畫：規格寫「每支 API 都是 0 次」，實際 `/api/standing/runs` 與 `/api/quota` 是首頁一次性的讀取（不是輪詢），60 秒內各打 1 次，不在需求 1.1 的範圍。改成 `/api/poll` 為 0 次，其他路徑照既有 `overBudget`（每支最多 1 次、不重複）。_
   - _Requirements: 1.1_
   - _Boundary: 背景分頁暫停_
 
