@@ -1,23 +1,11 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { PullInfo, RawRelations, TimelineEvent } from "./types.ts";
+import type { DiskSnapshot, DiskStore } from "./types.ts";
 
 // 磁碟存放。只認識一份可序列化的快取形狀與一個檔案路徑。
 // 不匯入日誌、不含權杖與標頭與 ETag。內容只來自 GitHub 的回應資料。
-export interface DiskSnapshot {
-  version: 1;
-  repo: string;
-  tasks: Record<string, { at: number; timeline: TimelineEvent[]; relations: RawRelations }>;
-  pulls: Record<string, { updated_at: string; at: number; value: PullInfo }>;
-  blobs: Record<string, string>;
-}
-
-export interface DiskStore {
-  // 檔案不存在、讀不了、格式不對、版本不認得、repo 不符、at 是未來：一律回 undefined，不丟例外，不刪檔。
-  load(): Promise<DiskSnapshot | undefined>;
-  // 寫失敗丟例外，由呼叫端吞掉。
-  save(snapshot: DiskSnapshot): Promise<void>;
-}
+// 型別在 types.ts，這裡轉出去，舊的匯入照舊。
+export type { DiskSnapshot, DiskStore };
 
 export function cachePath(home: string, owner: string, repo: string): string {
   return join(home, ".local", "share", "factory-console", "cache", `${owner}__${repo}.json`);
@@ -46,6 +34,7 @@ export function createDiskStore(opts: { file: string; repo: string; now?: () => 
   const { file, repo } = opts;
   const now = opts.now ?? Date.now;
   return {
+    repo,
     async load() {
       try {
         const raw: unknown = JSON.parse(await readFile(file, "utf8"));

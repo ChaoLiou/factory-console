@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TREE_TTL_MS, createCachedSource } from "./cached.ts";
-import type { IssueRef, PullInfo, PullMemo, ReadSource, SpecFile } from "./types.ts";
+import type { DiskSnapshot, DiskStore, IssueRef, PullInfo, PullMemo, ReadSource, SpecFile } from "./types.ts";
 
 const task = (number: number, state: "open" | "closed"): IssueRef => ({
   number,
@@ -265,6 +265,191 @@ describe("cached：失敗與 refresh", () => {
     c.refreshTask(1, []);
     await c.getTimeline(1);
     expect(c.cachedAt(1)).toBeUndefined();
+  });
+});
+
+// 記憶體裡的假磁碟存放。saves 記每次寫出的內容。
+function memStore(initial?: DiskSnapshot) {
+  const state = { snap: initial, saves: 0, failSave: false };
+  const store: DiskStore = {
+    repo: "a/b",
+    async load() {
+      return state.snap;
+    },
+    async save(s) {
+      if (state.failSave) throw new Error("EROFS");
+      state.saves++;
+      state.snap = JSON.parse(JSON.stringify(s)) as DiskSnapshot;
+    },
+  };
+  return { store, state };
+}
+
+describe("cached：磁碟存放", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const closedTasks = (n: number) => () => Array.from({ length: n }, (_, i) => task(i + 1, "closed"));
+  const closedPulls = (n: number) => () => Array.from({ length: n }, (_, i) => pull(i + 1, "merged", "u"));
+
+  async function readAll(c: ReturnType<typeof createCachedSource>, tasks: number) {
+    await c.ready;
+    await c.listTasks();
+    for (let i = 1; i <= tasks; i++) {
+      await c.getTimeline(i);
+      await c.getRelations(i);
+    }
+    await c.listPulls();
+    await c.listSpecFiles();
+  }
+
+  it("重啟之後：300 筆關掉的任務、280 個 PR、規格檔內容，對 inner 的呼叫是 0", async () => {
+    vi.useFakeTimers();
+    const specs: SpecFile[] = [{ path: "specs/a/design.md", content: "x", sha: "sha1" }];
+    const mem = memStore();
+    const f1 = fake({ tasks: closedTasks(300), pulls: closedPulls(280), specs });
+    const c1 = createCachedSource(f1.inner, () => Date.now(), mem.store);
+    await readAll(c1, 300);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mem.state.saves).toBe(1);
+
+    const f2 = fake({ tasks: closedTasks(300), pulls: closedPulls(280), specs });
+    const c2 = createCachedSource(f2.inner, () => Date.now(), mem.store);
+    await readAll(c2, 300);
+    const total = Object.entries(f2.calls)
+      .filter(([k]) => k === "getTimeline" || k === "getRelations" || k.startsWith("pullDetail") || k.startsWith("blob-"))
+      .reduce((s, [, v]) => s + v, 0);
+    expect(total).toBe(0);
+  });
+
+  it("第一輪讀到一半丟錯、重試：每一筆任務的 getTimeline 兩輪加起來最多 1 次", async () => {
+    vi.useFakeTimers();
+    const mem = memStore();
+    const f = fake({ tasks: closedTasks(10) });
+    const timelineCalls = new Map<number, number>();
+    const orig = f.inner.getTimeline.bind(f.inner);
+    f.inner.getTimeline = async (n) => {
+      timelineCalls.set(n, (timelineCalls.get(n) ?? 0) + 1);
+      if (n === 6) throw new Error("boom");
+      return orig(n);
+    };
+    const c = createCachedSource(f.inner, () => Date.now(), mem.store);
+    await c.ready;
+    await c.listTasks();
+    for (let i = 1; i <= 10; i++) {
+      await c.getTimeline(i).catch(() => undefined);
+      await c.getRelations(i);
+    }
+    await vi.advanceTimersByTimeAsync(2000);
+    // 重試：重啟後從磁碟讀回
+    const c2 = createCachedSource(f.inner, () => Date.now(), mem.store);
+    await c2.ready;
+    await c2.listTasks();
+    for (let i = 1; i <= 10; i++) {
+      await c2.getTimeline(i).catch(() => undefined);
+      await c2.getRelations(i);
+    }
+    for (const [n, k] of timelineCalls) expect(k, `task ${n}`).toBeLessThanOrEqual(n === 6 ? 2 : 1);
+    expect(timelineCalls.get(1)).toBe(1);
+  });
+
+  it("失敗的那一筆不在檔案裡；變開著之後那一筆被拿掉", async () => {
+    vi.useFakeTimers();
+    const mem = memStore();
+    let list = [task(1, "closed"), task(2, "closed")];
+    const f = fake({ tasks: () => list });
+    const c = createCachedSource(f.inner, () => Date.now(), mem.store);
+    await c.ready;
+    await c.listTasks();
+    await c.getTimeline(1);
+    await c.getRelations(1);
+    f.fail.value = new Error("boom");
+    await expect(c.getTimeline(2)).rejects.toThrow();
+    f.fail.value = undefined;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(Object.keys(mem.state.snap!.tasks)).toEqual(["1"]);
+
+    list = [task(1, "open"), task(2, "closed")];
+    await c.listTasks();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(Object.keys(mem.state.snap!.tasks)).toEqual([]);
+  });
+
+  it("寫失敗：載入照樣成功，下一次成功讀取再試", async () => {
+    vi.useFakeTimers();
+    const mem = memStore();
+    mem.state.failSave = true;
+    const f = fake({ tasks: closedTasks(2) });
+    const c = createCachedSource(f.inner, () => Date.now(), mem.store);
+    await c.ready;
+    await c.listTasks();
+    await expect(c.getTimeline(1)).resolves.toBeDefined();
+    await c.getRelations(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mem.state.snap).toBeUndefined();
+    mem.state.failSave = false;
+    await c.getTimeline(2);
+    await c.getRelations(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(Object.keys(mem.state.snap!.tasks).sort()).toEqual(["1", "2"]);
+  });
+
+  it("2 秒內多次成功讀取只寫一次", async () => {
+    vi.useFakeTimers();
+    const mem = memStore();
+    const f = fake({ tasks: closedTasks(5) });
+    const c = createCachedSource(f.inner, () => Date.now(), mem.store);
+    await c.ready;
+    await c.listTasks();
+    for (let i = 1; i <= 5; i++) {
+      await c.getTimeline(i);
+      await c.getRelations(i);
+    }
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mem.state.saves).toBe(1);
+  });
+
+  it("磁碟讀回的那一筆 cachedAt 回當初存的時間", async () => {
+    const hourAgo = Date.parse("2026-03-01T00:00:00Z");
+    const mem = memStore({
+      version: 1,
+      repo: "a/b",
+      tasks: { "1": { at: hourAgo, timeline: [{ type: "closed", at: "x", actor: "u" }], relations: { sub_issues: [], blocked_by: [], mentioned_by: [] } } },
+      pulls: {},
+      blobs: {},
+    });
+    const f = fake({ tasks: closedTasks(1) });
+    const c = createCachedSource(f.inner, () => hourAgo + 3_600_000, mem.store);
+    await c.ready;
+    await c.listTasks();
+    await c.getTimeline(1);
+    expect(f.calls.getTimeline).toBeUndefined();
+    expect(c.cachedAt(1)).toBe("2026-03-01T00:00:00.000Z");
+  });
+
+  it("磁碟上是關掉的，清單說它開著：不命中", async () => {
+    const mem = memStore({
+      version: 1,
+      repo: "a/b",
+      tasks: { "1": { at: 1, timeline: [], relations: { sub_issues: [], blocked_by: [], mentioned_by: [] } } },
+      pulls: {},
+      blobs: {},
+    });
+    const f = fake({ tasks: () => [task(1, "open")] });
+    const c = createCachedSource(f.inner, () => 5, mem.store);
+    await c.ready;
+    await c.listTasks();
+    await c.getTimeline(1);
+    expect(f.calls.getTimeline).toBe(1);
+  });
+
+  it("load 回 undefined（沒檔或壞檔）：與沒有存放相同", async () => {
+    const mem = memStore();
+    const f = fake({ tasks: closedTasks(1) });
+    const c = createCachedSource(f.inner, () => 0, mem.store);
+    await c.ready;
+    await c.listTasks();
+    expect(await c.getTimeline(1)).toEqual((await fake({ tasks: closedTasks(1) }).inner.getTimeline(1)).map((e) => ({ ...e, at: "t1-1" })));
+    expect(f.calls.getTimeline).toBe(1);
   });
 });
 

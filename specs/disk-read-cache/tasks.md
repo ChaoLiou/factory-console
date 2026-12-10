@@ -16,8 +16,8 @@
   - _Requirements: 1.2, 1.6, 1.7, 1.8, 2.1, 2.4, 3.2_
   - _Boundary: A 磁碟存放_
 
-- [ ] 2. B 接進分類快取層
-- [ ] 2.1 分類快取層啟動讀回、成功後排寫
+- [x] 2. B 接進分類快取層
+- [x] 2.1 分類快取層啟動讀回、成功後排寫
   - `src/server/source/types.ts` 加 `DiskStore` 與 `DiskSnapshot`
   - `createCachedSource` 加選填的第三個參數 `store`。啟動 `load`，填進四張表；每個公開方法先等 `ready`
   - 每一次成功寫進表就標 dirty 並排一次 2 秒的延遲寫；讀失敗不標；寫失敗吞掉、不寫日誌、下一次成功讀取再試
@@ -30,10 +30,11 @@
   - 可觀察完成狀態：磁碟讀回的那一筆，`cachedAt` 回當初存的時間（一小時前），不是現在
   - 可觀察完成狀態：同一份假資料，有快取檔與沒有快取檔，組出來的結果相同
   - 這一塊沒有畫面。驗證：沒有可操作的畫面，證據指向測試
+  - _偏離原計畫：`DiskStore` 多一個唯讀的 `repo` 欄位（快取層組快照要寫 `repo`，`createCachedSource` 的參數沒有它）。`DiskSnapshot`、`DiskStore` 從 `disk-store.ts` 搬到 `types.ts`，`disk-store.ts` 轉出同名型別。一筆任務要時間線與關係兩樣都讀成功才寫進檔案（檔案格式一筆任務一個 `at`）。磁碟存放的測試用記憶體假存放，不經真的檔案；目錄唯讀以「`save` 丟錯」代替_
   - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.7, 2.1, 2.2, 2.3, 2.4, 3.1_
   - _Boundary: B 接進分類快取層_
 
-- [ ] 2.2 `main.ts` 接線
+- [x] 2.2 `main.ts` 接線
   - `buildReader` 加選填的 `store`；`main` 在 github 模式用 A 的路徑函式與 `homedir()` 建 `createDiskStore` 後傳進去
   - seed 模式不建存放
   - 可觀察完成狀態：`main.test.ts` 證明 seed 模式的 `buildReader` 不建存放、檔案系統沒有任何新檔案；github 模式的路徑落在 `~/.local/share/factory-console/cache/` 底下，不在 release 目錄

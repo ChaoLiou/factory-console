@@ -1,5 +1,7 @@
 import type {
   CacheControl,
+  DiskSnapshot,
+  DiskStore,
   IssueRef,
   OnProgress,
   PullInfo,
@@ -16,13 +18,69 @@ export const TREE_TTL_MS = 5 * 60 * 1000;
 // 分類快取層。只在記憶體，沒有 fs。
 // 不快取：任務清單、PR 清單、開著的任務與 PR、getDiff、listEvidence、getPull、readEvidence。
 // 快取：關掉的任務的時間線與關係（編號）、關掉的 PR 的細節（編號與 updated_at）、規格檔內容（sha）、規格目錄樹（TTL）。
-export function createCachedSource(inner: ReadSource, now: () => number): ReadSource & CacheControl {
+// 磁碟存放給了才碰磁碟：啟動讀回、每次成功讀取排一次延遲寫。這個檔案自己不匯入 fs，由存放做。
+export const FLUSH_MS = 2000;
+
+export function createCachedSource(
+  inner: ReadSource,
+  now: () => number,
+  disk?: DiskStore,
+): ReadSource & CacheControl & { ready: Promise<void> } {
   const states = new Map<number, "open" | "closed">();
   const timelines = new Map<number, { at: number; value: TimelineEvent[] }>();
   const relations = new Map<number, { at: number; value: RawRelations }>();
-  const pullDetails = new Map<number, { updated_at: string; value: PullInfo }>();
+  const pullDetails = new Map<number, { updated_at: string; at: number; value: PullInfo }>();
   const blobs = new Map<string, string>(); // sha → 內容
   let tree: { at: number; value: SpecFile[] } | undefined;
+
+  // 寫磁碟：dirty 標記加一個延遲計時器，已經排著就不重排。寫失敗吞掉、標回 dirty。
+  let dirty = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let writing: Promise<void> = Promise.resolve();
+
+  function snapshot(store: DiskStore): DiskSnapshot {
+    const tasks: DiskSnapshot["tasks"] = {};
+    for (const [n, t] of timelines) {
+      const r = relations.get(n);
+      if (r) tasks[String(n)] = { at: t.at, timeline: t.value, relations: r.value };
+    }
+    const pulls: DiskSnapshot["pulls"] = {};
+    for (const [n, p] of pullDetails) pulls[String(n)] = { updated_at: p.updated_at, at: p.at, value: p.value };
+    return { version: 1, repo: store.repo, tasks, pulls, blobs: Object.fromEntries(blobs) };
+  }
+
+  function markDirty(): void {
+    if (!disk) return;
+    dirty = true;
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      if (!dirty) return;
+      dirty = false;
+      const snap = snapshot(disk);
+      writing = writing.then(() => disk.save(snap)).catch(() => {
+        dirty = true;
+      });
+    }, FLUSH_MS);
+    timer.unref?.();
+  }
+
+  const ready: Promise<void> = disk
+    ? disk.load().then(
+        (snap) => {
+          if (!snap) return;
+          for (const [n, t] of Object.entries(snap.tasks)) {
+            timelines.set(Number(n), { at: t.at, value: t.timeline });
+            relations.set(Number(n), { at: t.at, value: t.relations });
+          }
+          for (const [n, p] of Object.entries(snap.pulls)) {
+            pullDetails.set(Number(n), { updated_at: p.updated_at, at: p.at, value: p.value });
+          }
+          for (const [sha, content] of Object.entries(snap.blobs)) blobs.set(sha, content);
+        },
+        () => undefined,
+      )
+    : Promise.resolve();
 
   // refresh 的標記：下一次讀線上，成功才換掉。
   const forcedTimeline = new Set<number>();
@@ -51,6 +109,7 @@ export function createCachedSource(inner: ReadSource, now: () => number): ReadSo
     if (isClosed(n)) {
       store.set(n, { at, value });
       forced.delete(n);
+      markDirty();
     }
     return value;
   }
@@ -63,10 +122,11 @@ export function createCachedSource(inner: ReadSource, now: () => number): ReadSo
         if (cacheable && hit && hit.updated_at === updatedAt && !forcedPulls.has(number)) return hit.value;
         const value = await (next ? next.pull(number, updatedAt, state, read) : read());
         if (cacheable) {
-          pullDetails.set(number, { updated_at: updatedAt, value });
+          pullDetails.set(number, { updated_at: updatedAt, at: now(), value });
           forcedPulls.delete(number);
-        } else {
-          pullDetails.delete(number);
+          markDirty();
+        } else if (pullDetails.delete(number)) {
+          markDirty();
         }
         return value;
       },
@@ -77,31 +137,42 @@ export function createCachedSource(inner: ReadSource, now: () => number): ReadSo
     if (tree && !forcedTree && now() - tree.at < TREE_TTL_MS) return tree.value;
     const at = now();
     const value = await read();
-    for (const f of value) blobs.set(f.sha, f.content);
+    let added = false;
+    for (const f of value) {
+      if (blobs.get(f.sha) !== f.content) added = true;
+      blobs.set(f.sha, f.content);
+    }
+    if (added) markDirty();
     tree = { at, value };
     forcedTree = false;
     return value;
   }
 
-  const source: ReadSource & CacheControl = {
+  const source: ReadSource & CacheControl & { ready: Promise<void> } = {
+    ready,
+
     async listTasks(): Promise<IssueRef[]> {
+      await ready;
       const list = await inner.listTasks();
       states.clear();
       for (const t of list) {
         states.set(t.number, t.state);
         if (t.state === "open") {
-          timelines.delete(t.number);
-          relations.delete(t.number);
+          const a = timelines.delete(t.number);
+          const b = relations.delete(t.number);
+          if (a || b) markDirty();
         }
       }
       return list;
     },
 
-    getRelations(number: number): Promise<RawRelations> {
+    async getRelations(number: number): Promise<RawRelations> {
+      await ready;
       return readPerTask(number, relations, forcedRelations, () => inner.getRelations(number));
     },
 
     async getTimeline(number: number): Promise<TimelineEvent[]> {
+      await ready;
       cachedAtMap.set(number, undefined);
       return readPerTask(
         number,
@@ -113,28 +184,37 @@ export function createCachedSource(inner: ReadSource, now: () => number): ReadSo
     },
 
     async listPulls(onProgress?: OnProgress): Promise<PullInfo[]> {
+      await ready;
       if (!inner.listPullsLight) return inner.listPulls(onProgress);
       const out = await inner.listPullsLight(pullMemo());
       onProgress?.(out.length, out.length);
       return out;
     },
 
-    listPullsLight: inner.listPullsLight ? (memo: PullMemo) => inner.listPullsLight!(pullMemo(memo)) : undefined,
+    listPullsLight: inner.listPullsLight
+      ? async (memo: PullMemo) => {
+          await ready;
+          return inner.listPullsLight!(pullMemo(memo));
+        }
+      : undefined,
 
     getPull: (number) => inner.getPull(number),
     getDiff: (number) => inner.getDiff(number),
     listEvidence: (number) => inner.listEvidence(number),
     readEvidence: (number, path) => inner.readEvidence(number, path),
 
-    listSpecFiles(onProgress?: OnProgress): Promise<SpecFile[]> {
+    async listSpecFiles(onProgress?: OnProgress): Promise<SpecFile[]> {
+      await ready;
       return specTree(() =>
         inner.listSpecFilesLight ? inner.listSpecFilesLight(blobs) : inner.listSpecFiles(onProgress),
       );
     },
 
     listSpecFilesLight: inner.listSpecFilesLight
-      ? (known: ReadonlyMap<string, string>) =>
-          specTree(() => inner.listSpecFilesLight!(new Map([...known, ...blobs])))
+      ? async (known: ReadonlyMap<string, string>) => {
+          await ready;
+          return specTree(() => inner.listSpecFilesLight!(new Map([...known, ...blobs])));
+        }
       : undefined,
 
     refreshTask(number: number, pullNumbers: number[]): void {
@@ -142,6 +222,7 @@ export function createCachedSource(inner: ReadSource, now: () => number): ReadSo
       forcedRelations.add(number);
       for (const p of pullNumbers) forcedPulls.add(p);
       forcedTree = true;
+      markDirty(); // 讀成功才換掉；這裡標 dirty 讓磁碟上那一筆跟著被覆蓋
     },
 
     cachedAt(number: number): string | undefined {
