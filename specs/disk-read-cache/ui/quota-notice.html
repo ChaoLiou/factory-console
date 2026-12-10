@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>額度提示 方案</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; color: #212529; background: #f8f9fa; }
+  h2 { font-size: 14px; color: #495057; margin: 28px 0 8px; }
+  .tab { display: inline-block; padding: 4px 10px; border: 1px solid #ced4da; background: #fff; cursor: pointer; font-size: 13px; margin-right: 4px; }
+  .tab.on { background: #212529; color: #fff; }
+  .frame { border: 1px solid #ced4da; background: #fff; padding: 24px; max-width: 640px; }
+  .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; }
+  .progress { height: 6px; background: #e9ecef; margin: 12px 0; }
+  .progress i { display: block; height: 100%; background: #1971c2; }
+  .progress.wait i { background: #f08c00; }
+  .banner { border: 1px solid #f08c00; background: #fff4e6; padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+  .banner.out { border-color: #c92a2a; background: #fff5f5; }
+  .badge { font-size: 12px; padding: 1px 6px; border: 1px solid currentColor; }
+  .warn { color: #b35900; } .err { color: #c92a2a; }
+  .board { margin-top: 12px; border: 1px dashed #ced4da; padding: 16px; color: #868e96; font-size: 13px; }
+  .note { font-size: 12px; color: #868e96; margin-top: 8px; }
+  .scene { display: none; } .scene.on { display: block; }
+</style>
+</head>
+<body>
+<h1 style="font-size:16px">額度提示：寫死的假資料，點上面切換情境</h1>
+<div>
+  <span class="tab on" data-s="load-out">開啟時額度用完</span>
+  <span class="tab" data-s="home-low">首頁，額度剩不多</span>
+  <span class="tab" data-s="home-out">首頁，額度用完（有舊資料）</span>
+  <span class="tab" data-s="home-ok">額度夠（不顯示）</span>
+  <span class="tab" data-s="long">極端：很長的恢復說明</span>
+</div>
+
+<div class="scene on" id="load-out">
+  <h2>載入畫面。原本一直停在「正在讀取工廠」</h2>
+  <div class="frame">
+    <div style="font-size:12px;color:#868e96">factory-console</div>
+    <h1 style="font-size:20px;margin:8px 0">GitHub 額度用完</h1>
+    <div class="mono">acme/widget</div>
+    <div class="progress wait"><i style="width:38%"></i></div>
+    <div class="mono">38%　已讀 <b>115</b>／303 筆任務</div>
+    <div class="banner out" style="margin-top:12px"><span class="badge err">額度用完</span>
+      <span>GitHub 額度用完，<span class="mono">11:16</span> 恢復。恢復之後自動接著讀，不用重新整理。</span></div>
+  </div>
+</div>
+
+<div class="scene" id="home-low">
+  <h2>首頁頂端。剩下 500 次以下（每小時 5000 的一成）</h2>
+  <div class="frame">
+    <div class="banner"><span class="badge warn">額度不多</span>
+      <span>GitHub 額度剩 <span class="mono">412</span>／<span class="mono">5000</span>，<span class="mono">11:16</span> 重置。派工與工人用同一個帳號。</span></div>
+    <div class="board">（產線圖與看板照常）</div>
+  </div>
+</div>
+
+<div class="scene" id="home-out">
+  <h2>首頁頂端。額度用完但畫面上已經有資料</h2>
+  <div class="frame">
+    <div class="banner out"><span class="badge err">額度用完</span>
+      <span>GitHub 額度用完，<span class="mono">11:16</span> 恢復。畫面是 <span class="mono">10:49</span> 讀到的，不是最新。</span></div>
+    <div class="board">（產線圖與看板顯示上一次讀到的）</div>
+  </div>
+</div>
+
+<div class="scene" id="home-ok">
+  <h2>額度夠：什麼都不多顯示</h2>
+  <div class="frame"><div class="board">（產線圖與看板照常，沒有額度那一行）</div></div>
+</div>
+
+<div class="scene" id="long">
+  <h2>極端：GitHub 回的重置時間在很久以後</h2>
+  <div class="frame">
+    <div class="banner out" style="flex-wrap:wrap"><span class="badge err">額度用完</span>
+      <span style="min-width:0;overflow-wrap:anywhere">GitHub 額度用完，<span class="mono">2026-12-10 11:16</span> 恢復。
+      這一輪重新整理仍然讀不到，請等恢復之後再試。目前最後一次讀到的是 <span class="mono">2026-12-10 10:49</span>。</span></div>
+  </div>
+</div>
+
+<div class="note">畫面只多一行字。恢復時間寫絕對時間，來自 GitHub 回的重置時間，不是控制台算的。</div>
+<script>
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.onclick = function () {
+      document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('on'); });
+      document.querySelectorAll('.scene').forEach(function (x) { x.classList.remove('on'); });
+      t.classList.add('on');
+      document.getElementById(t.dataset.s).classList.add('on');
+    };
+  });
+</script>
+</body>
+</html>
