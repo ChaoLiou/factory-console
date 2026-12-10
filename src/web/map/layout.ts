@@ -62,10 +62,10 @@ export const toggleExpanded = (set: ReadonlySet<Box>, box: Box): ReadonlySet<Box
   return next;
 };
 
-export const BANDS: readonly { row: Row; name: string; sub: string }[] = [
-  { row: "top", name: "待核准", sub: "關卡：工人做完，停下來等你" },
-  { row: "mid", name: "產線", sub: "工人在做" },
-  { row: "bottom", name: "暫停", sub: "等你補話或決定" },
+export const BANDS: readonly { row: Row; name: string }[] = [
+  { row: "top", name: "待核准" },
+  { row: "mid", name: "產線" },
+  { row: "bottom", name: "暫停" },
 ];
 
 export const cellOf = (box: Cell["box"]): Cell => {

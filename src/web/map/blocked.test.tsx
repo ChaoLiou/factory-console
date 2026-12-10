@@ -10,7 +10,6 @@ import type { RelationsState } from "../relations/useRelations.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { MapCard } from "./MapCard.tsx";
 import { PipelineMap } from "./PipelineMap.tsx";
-import { StationNote, stoppedHere } from "./StationNote.tsx";
 
 const NOW = "2026-12-09T12:00:00Z";
 
@@ -160,51 +159,7 @@ describe("MapCard：待裁決的來源", () => {
   });
 });
 
-describe("stoppedHere 與 StationNote", () => {
-  const tasks = [
-    task(30, "待裁決", "waiting", { from: "上線" }),
-    task(31, "待裁決", "waiting", { from: "上線", title: "<i>斜</i>" }),
-    task(32, "待裁決", "waiting", { from: "分辨" }),
-    task(33, "待裁決", "waiting", { from: "來源不明" }),
-    task(34, "實作", "running", { from: null }),
-    task(35, "待裁決", "waiting", { from: "上線", closed: true }),
-  ];
-  it("依來源站分組：只算開著、在待裁決框、來源是站的；來源不明不屬於任何站", () => {
-    const m = stoppedHere(tasks);
-    expect(m.get("上線")?.map((x) => x.number)).toEqual([30, 31]);
-    expect(m.get("分辨")?.map((x) => x.number)).toEqual([32]);
-    expect(m.has("來源不明" as never)).toBe(false);
-    expect(m.size).toBe(2);
-  });
-  it("N 為 0 不顯示", () => {
-    expect(html(<StationNote tasks={[]} />).innerHTML).toBe("");
-  });
-  it("寫「N 筆停在這裡」，點開列出編號、純文字標題與連結", async () => {
-    const host = document.createElement("div");
-    document.body.append(host);
-    await act(async () => {
-      createTestRoot(host).render(
-        <Providers>
-          <StationNote tasks={stoppedHere(tasks).get("上線")!} />
-        </Providers>,
-      );
-    });
-    const btn = host.querySelector("button")!;
-    expect(btn.textContent).toBe("2 筆停在這裡");
-    expect(btn.getAttribute("aria-expanded")).toBe("false");
-    expect(host.querySelector("a")).toBeNull();
-    await act(async () => {
-      btn.click();
-    });
-    expect(btn.getAttribute("aria-expanded")).toBe("true");
-    const links = [...host.querySelectorAll("a")];
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/task/30", "#/task/31"]);
-    expect(links[1]!.textContent).toContain("<i>斜</i>");
-    expect(host.querySelector("i")).toBeNull();
-  });
-});
-
-describe("PipelineMap：框標題與停在這裡", () => {
+describe("PipelineMap：框標題與來源", () => {
   const base = [
     task(1, "實作", "queued"),
     task(2, "實作", "queued"),
@@ -261,20 +216,26 @@ describe("PipelineMap：框標題與停在這裡", () => {
     expect(box(host, "實作").querySelector(".box-count")?.textContent).toBe("5 筆");
     expect(box(host, "實作").textContent).toContain("關係還沒讀");
   });
-  it("來源上線：上線框寫「1 筆停在這裡」，待裁決框有它的卡片，其他框沒有重複的卡", async () => {
+  it("來源上線：待裁決框有它的卡片與來源，其他框沒有重複的卡，哪裡都找不到「停在這裡」", async () => {
     const ts = [task(40, "待裁決", "waiting", { from: "上線" }), task(41, "待裁決", "waiting", { from: "來源不明" })];
     const host = await mount(ts, loaded({}));
-    expect(box(host, "上線").textContent).toContain("1 筆停在這裡");
+    expect(host.textContent).not.toContain("停在這裡");
     expect(box(host, "待裁決").querySelector('a[href="#/task/40"]')).not.toBeNull();
     expect(host.querySelectorAll('.map-card[href="#/task/40"]').length).toBe(1);
     expect(box(host, "上線").querySelector(".map-card")).toBeNull();
+    expect(box(host, "待裁決").textContent).toContain("來源：上線站");
     expect(box(host, "待裁決").textContent).toContain("來源不明");
-    expect(box(host, "分辨").textContent).not.toContain("停在這裡");
   });
-  it("關係讀不到時，來源與「停在這裡」照樣顯示", async () => {
+  it("關係讀不到時，來源照樣顯示", async () => {
     const ts = [task(40, "待裁決", "waiting", { from: "上線" })];
     const host = await mount(ts, { phase: "failed", reason: "x" });
-    expect(box(host, "上線").textContent).toContain("1 筆停在這裡");
     expect(box(host, "待裁決").textContent).toContain("來源：上線站");
+  });
+  it("產線圖沒有標題、副標與問號按鈕，三條帶只有帶名", async () => {
+    const host = await mount(base, rels);
+    expect(host.querySelector(".heading-sub")).toBeNull();
+    expect(host.querySelector(".help-button")).toBeNull();
+    expect(host.querySelector(".band-sub")).toBeNull();
+    expect([...host.querySelectorAll(".band-head")].map((e) => e.textContent)).toEqual(["待核准", "產線", "暫停"]);
   });
 });
