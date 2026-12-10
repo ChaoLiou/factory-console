@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobile-nav 方案</title>
+<style>
+  :root { --bg:#fff; --fg:#161616; --dim:#6f6f6f; --line:#e0e0e0; --accent:#0f62fe; --card:#f4f4f4; --warn:#a2191f; }
+  body.dark { --bg:#161616; --fg:#f4f4f4; --dim:#a8a8a8; --line:#393939; --accent:#78a9ff; --card:#262626; --warn:#ff8389; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ddd; font:14px/1.5 system-ui,sans-serif; }
+  .ctl { padding:8px; font-size:12px; background:#fff; color:#161616; }
+  .ctl button { min-height:32px; margin:2px; }
+  .phone { position:relative; width:390px; height:844px; margin:8px auto; background:var(--bg); color:var(--fg); overflow:hidden; border:1px solid #888; }
+  header.top { position:absolute; top:0; left:0; right:0; height:48px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border-bottom:1px solid var(--line); background:var(--bg); z-index:2; }
+  header.top code { font-size:14px; font-weight:600; }
+  .bell { min-width:44px; min-height:44px; background:none; border:0; color:var(--fg); font-size:18px; position:relative; }
+  .bell i { position:absolute; top:6px; right:6px; background:var(--warn); color:#fff; font:700 10px/1 system-ui; border-radius:8px; padding:2px 4px; font-style:normal; }
+  main { position:absolute; top:48px; bottom:56px; left:0; right:0; overflow-y:auto; padding:12px; }
+  nav.tabs { position:absolute; bottom:0; left:0; right:0; height:56px; display:flex; border-top:1px solid var(--line); background:var(--bg); z-index:2; }
+  nav.tabs button { flex:1; min-height:44px; background:none; border:0; color:var(--dim); font-size:11px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; position:relative; }
+  nav.tabs button .ic { font-size:18px; line-height:1; }
+  nav.tabs button[aria-current="page"] { color:var(--accent); font-weight:700; box-shadow:inset 0 3px 0 var(--accent); }
+  nav.tabs .n { position:absolute; top:3px; left:55%; background:var(--warn); color:#fff; font:700 10px/1 system-ui; border-radius:8px; padding:2px 5px; font-variant-numeric:tabular-nums; }
+  .back { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); background:none; border:0; font-size:14px; padding:0; }
+  h2 { font-size:16px; margin:4px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); padding:10px 12px; margin:0 0 8px; }
+  .card .meta { color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; }
+  .card .t { font-weight:600; overflow-wrap:anywhere; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border:1px solid var(--accent); color:var(--accent); }
+  .tag.w { border-color:var(--warn); color:var(--warn); }
+  code.id { font:12px ui-monospace,monospace; color:var(--dim); }
+  .empty,.fail { padding:16px; text-align:center; color:var(--dim); border:1px dashed var(--line); }
+  .fail { color:var(--warn); border-color:var(--warn); }
+  .box { border:1px solid var(--line); margin:0 0 8px; }
+  .box h3 { margin:0; padding:6px 10px; font-size:13px; background:var(--card); display:flex; justify-content:space-between; }
+  .box .row { padding:6px 10px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  .list a, .list button.item { display:flex; align-items:center; justify-content:space-between; min-height:44px; width:100%; text-align:left; padding:6px 12px; background:var(--card); border:1px solid var(--line); margin:0 0 6px; color:var(--fg); font-size:14px; }
+  .doc { white-space:pre-wrap; background:var(--card); border:1px solid var(--line); padding:10px; font-size:13px; }
+  .hide { display:none; }
+  .pill { font-size:11px; color:var(--dim); }
+  .readonly { font-size:12px; color:var(--dim); margin:0 0 8px; }
+</style>
+</head>
+<body>
+<div class="ctl">
+  情境：
+  <button onclick="setCase('many')">待決定很多筆</button>
+  <button onclick="setCase('zero')">待決定 0 筆</button>
+  <button onclick="setCase('long')">標題很長</button>
+  <button onclick="setCase('fail')">讀取失敗</button>
+  <button onclick="document.body.classList.toggle('dark')">亮暗</button>
+</div>
+<div class="phone">
+  <header class="top"><code>factory-console</code><button class="bell" aria-label="通知">🔔<i id="bellN">3</i></button></header>
+  <main id="main"></main>
+  <nav class="tabs" aria-label="主要">
+    <button data-tab="line"><span class="ic">▤</span>產線</button>
+    <button data-tab="wait"><span class="ic">◔</span>待決定<span class="n" id="waitN">12</span></button>
+    <button data-tab="done"><span class="ic">✓</span>已完成</button>
+    <button data-tab="specs"><span class="ic">▥</span>規格書</button>
+    <button data-tab="more"><span class="ic">⋯</span>更多</button>
+  </nav>
+</div>
+<script>
+const LONG = "手機版自己的導覽：頂端一行、底部分頁列，產線、已完成、規格書加回手機，標題很長很長很長很長很長很長很長很長很長很長很長很長";
+let CASE = "many", tab = "wait", sub = null;
+const el = (id) => document.getElementById(id);
+function waitItems() {
+  if (CASE === "zero") return [];
+  const n = CASE === "many" ? 12 : 2;
+  return Array.from({length:n}, (_, i) => ({ n: 627 - i, t: i === 0 && CASE === "long" ? LONG : "任務標題 " + (i + 1), kind: i % 3 === 0 ? "規格關卡" : i % 3 === 1 ? "分辨站的提問" : "審查關卡", age: (i + 1) * 7 + " 分" }));
+}
+function setCase(c) { CASE = c; render(); }
+function go(t, s) { tab = t; sub = s || null; render(); }
+function back(label, t, s) { return `<button class="back" onclick="go('${t}',${s ? `'${s}'` : "null"})">‹ ${label}</button>`; }
+function view() {
+  if (tab === "wait") {
+    if (CASE === "fail") return `<h2>待決定</h2><div class="fail">讀取失敗：GitHub 回 403 rate limit exceeded</div>`;
+    if (sub && sub.startsWith("spec:")) return back("待決定", "wait") + `<h2>mobile-nav 需求</h2><div class="doc">（全文）… 核准與退回按鈕在全文下面</div><p><button style="min-height:44px">核准</button> <button style="min-height:44px">退回</button></p>`;
+    if (sub && sub.startsWith("ans:")) return back("待決定", "wait") + `<h2>回答分辨站</h2><div class="doc">分辨站的提問…</div>`;
+    const items = waitItems();
+    if (!items.length) return `<h2>待決定</h2><div class="empty">沒有待決定的</div>`;
+    return `<h2>待決定</h2>` + items.map((x) => `<a class="card" style="display:block" href="javascript:void 0" onclick="go('wait','${x.kind === "規格關卡" ? "spec:" : x.kind === "分辨站的提問" ? "ans:" : "pc:"}${x.n}')"><div class="meta"><span class="tag w">${x.kind}</span> 等 ${x.age}・<code class="id">#${x.n}</code></div><div class="t">${x.t}</div>${x.kind === "審查關卡" ? '<div class="meta">回電腦做</div>' : '<div class="meta">決定 ›</div>'}</a>`).join("");
+  }
+  if (tab === "line") {
+    if (CASE === "fail") return `<h2>產線</h2><div class="fail">讀取失敗：tasks 讀不到</div>`;
+    const boxes = ["入口","分辨","規格","實作","審查","驗證","上線","監控","待決定"];
+    return `<h2>產線</h2><p class="readonly">只看不操作</p>` + boxes.map((b, i) => `<div class="box"><h3><span>${b}</span><span class="pill">${i % 4 === 0 ? "" : (i % 4) + " 筆"}</span></h3>${i % 4 === 0 ? '<div class="row pill">沒有任務</div>' : `<div class="row"><code class="id">#${600 + i}</code> ${i === 3 && CASE === "long" ? LONG : "任務標題"}</div>`}</div>`).join("");
+  }
+  if (tab === "done") {
+    if (CASE === "fail") return `<h2>已完成</h2><div class="fail">讀取失敗</div>`;
+    if (CASE === "zero") return `<h2>已完成</h2><div class="empty">沒有已完成的任務</div>`;
+    return `<h2>已完成</h2><p class="readonly">只看不操作・23 筆，9 條任務串</p>` + Array.from({length:6}, (_, i) => `<div class="card"><div class="t">${i === 0 && CASE === "long" ? LONG : "任務串 " + (i + 1)}</div><div class="meta"><code class="id">#${590 - i}</code> ・已關掉</div></div>`).join("");
+  }
+  if (tab === "specs") {
+    if (CASE === "fail") return `<h2>規格書</h2><div class="fail">讀取失敗</div>`;
+    if (sub) return back("規格書", "specs") + `<h2>${sub}</h2><p class="readonly">只看不操作・需求 已核准／設計 待核准／拆單 還沒寫</p><div class="doc">requirements.md 全文…</div>`;
+    return `<h2>規格書</h2><div class="list">` + ["mobile-nav","mobile-layout","pipeline-standing"].map((s) => `<button class="item" onclick="go('specs','${s}')"><span>${s}</span><span class="pill">›</span></button>`).join("") + `</div>`;
+  }
+  return `<h2>更多</h2><div class="list"><button class="item">前情知識 <span class="pill">›</span></button><button class="item" onclick="document.body.classList.toggle('dark')">亮暗切換 <span class="pill">亮／暗</span></button><button class="item">電腦版 <span class="pill">›</span></button></div>`;
+}
+function render() {
+  el("main").innerHTML = view();
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.toggleAttribute("aria-current", b.dataset.tab === tab) || (b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  document.querySelectorAll("nav.tabs button").forEach((b) => { if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const n = waitItems().length;
+  el("waitN").style.display = CASE === "fail" || n === 0 ? "none" : "";
+  el("waitN").textContent = n;
+}
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+render();
+</script>
+</body>
+</html>
