@@ -881,6 +881,7 @@
   container-type: inline-size;
 }
 .status-card {
+  container-type: inline-size;
   --card-wait: var(--mantine-color-orange-6);
   --card-red: var(--mantine-color-red-6);
   --card-link: var(--mantine-color-blue-6);
@@ -1028,6 +1029,43 @@ button.status-pos {
   cursor: pointer;
   text-decoration: underline;
   color: var(--card-link);
+}
+.status-next {
+  display: none;
+}
+/* 卡片自己的寬度不到 279px：標題換第二行，頁碼藏起來；「減少動態效果」改用「›」。 */
+@container (max-width: 279px) {
+  .status-lower {
+    height: auto;
+    min-height: 28px;
+  }
+  .status-item {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 2px;
+  }
+  .status-title {
+    flex: 0 0 100%;
+    flex-basis: 100%;
+  }
+  .status-pos {
+    display: none;
+  }
+  .status-next {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 16px;
+    color: var(--card-link);
+    cursor: pointer;
+  }
+  .status-next:focus-visible {
+    outline: 2px solid var(--card-link);
+    outline-offset: 1px;
+  }
 }
 /* 容器窄到放不下兩張卡：一欄五張，每張壓矮，標題仍一行，沒有橫向捲動。 */
 @container (max-width: 319px) {

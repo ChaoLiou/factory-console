@@ -111,9 +111,14 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
           </a>
           {total >= 2 ? (
             reduced ? (
-              <UnstyledButton type="button" className="status-pos" aria-label="換下一筆" onClick={next}>
-                {index + 1}/{total}
-              </UnstyledButton>
+              <>
+                <UnstyledButton type="button" className="status-pos" aria-label="換下一筆" onClick={next}>
+                  {index + 1}/{total}
+                </UnstyledButton>
+                <UnstyledButton type="button" className="status-next" aria-label="換下一筆" onClick={next}>
+                  ›
+                </UnstyledButton>
+              </>
             ) : (
               <span className="status-pos">
                 {index + 1}/{total}
