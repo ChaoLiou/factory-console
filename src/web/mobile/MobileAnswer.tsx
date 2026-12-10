@@ -14,6 +14,13 @@ export function lastQuestion(task: Task): { body: string; at: string } | null {
   return last ? { body: last.body, at: last.at } : null;
 }
 
+// 每個畫面最上面一行的返回連結。
+const BACK = (
+  <a className="m-back" href="#/m">
+    ‹ 待決定
+  </a>
+);
+
 function Done({ result }: { result: EventResult | null }): ReactNode {
   if (result === null) return null;
   if (!result.ok) return <p role="alert">失敗：{result.error}</p>;
@@ -35,9 +42,21 @@ export function MobileAnswer({ task, failure, number }: { task: Task | null; fai
   const chosen = options.includes(to) ? to : (options[0] ?? "");
 
   if (failure !== null) {
-    return <p role="alert">讀取失敗：{failure}</p>;
+    return (
+      <section>
+        {BACK}
+        <p role="alert">讀取失敗：{failure}</p>
+      </section>
+    );
   }
-  if (task === null) return <p>{number === null ? "任務編號不合法" : `找不到任務 #${number}`}</p>;
+  if (task === null) {
+    return (
+      <section>
+        {BACK}
+        <p>{number === null ? "任務編號不合法" : `找不到任務 #${number}`}</p>
+      </section>
+    );
+  }
 
   const question = lastQuestion(task);
   const waiting = task.status_labels.length === 1 && current === "fac-needs-info";
@@ -57,6 +76,7 @@ export function MobileAnswer({ task, failure, number }: { task: Task | null; fai
 
   return (
     <section aria-label="回答">
+      {BACK}
       <div className="heading-row">
         <h2>
           #{task.number}　{task.title}

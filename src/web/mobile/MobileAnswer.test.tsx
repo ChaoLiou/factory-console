@@ -111,6 +111,15 @@ describe("MobileAnswer 畫面", () => {
     expect(host.querySelector(".m-ask-at")!.textContent).not.toBe("");
   });
 
+  it("第一個內容元素是連到 #/m 的「‹ 待決定」，讀取失敗與找不到時也是", async () => {
+    for (const host of [await mount(task()), await mount(null, "HTTP 500"), await mount(null)]) {
+      const first = host.querySelector("section")!.firstElementChild as HTMLAnchorElement;
+      expect(first.tagName).toBe("A");
+      expect(first.getAttribute("href")).toBe("#/m");
+      expect(first.textContent).toBe("‹ 待決定");
+    }
+  });
+
   it("沒有歷史與關係，有「在電腦版看」的提示", async () => {
     const host = await mount(task());
     expect(host.textContent).toContain("在電腦版看");
@@ -179,7 +188,7 @@ describe("MobileAnswer 送出", () => {
     expect(path).toBe("/api/tasks/7/answer");
     expect(JSON.parse(init.body as string)).toEqual({ body: "A 與 B 兩欄", seen: ["fac-needs-info"] });
     expect(host.textContent).toContain("成功");
-    expect(host.querySelector('a[href="#/m"]')).not.toBeNull();
+    expect(host.querySelector('a[href="#/m"]:not(.m-back)')).not.toBeNull();
   });
 
   it("失敗：畫面有原文，沒有成功字樣", async () => {
@@ -189,7 +198,7 @@ describe("MobileAnswer 送出", () => {
     await click(button(host, "送出回答")!);
     expect(host.textContent).toContain("GitHub 說：422 Unprocessable");
     expect(host.textContent).not.toContain("成功");
-    expect(host.querySelector('a[href="#/m"]')).toBeNull();
+    expect(host.querySelector('a[href="#/m"]:not(.m-back)')).toBeNull();
   });
 
   it("改判：打 /status，to 是選的那個、seen 是 status_labels", async () => {

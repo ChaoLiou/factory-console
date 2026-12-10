@@ -25,6 +25,11 @@ describe("navModel：current 四格", () => {
     [{ page: "learn", lesson: null }, "learn"],
     [{ page: "learn", lesson: "工廠" }, "learn"],
     [{ page: "m-learn", lesson: null }, "learn"],
+    [{ page: "m-line" }, "home"],
+    [{ page: "m-done" }, "done"],
+    [{ page: "m-specs" }, "specs"],
+    [{ page: "m-spec-view", name: "x" }, "specs"],
+    [{ page: "m-more" }, null],
   ];
   for (const [route, current] of cases) {
     it(`${route.page} → ${current ?? "無"}`, () => {

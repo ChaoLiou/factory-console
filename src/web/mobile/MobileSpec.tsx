@@ -6,9 +6,10 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { relationOf, type RelationsState } from "../relations/useRelations.ts";
 import { GATES, GATE_LABEL, approvableGate, gateRequest, gateStates, isDocStale, type Gate } from "../specs/ApprovalBar.tsx";
 
+// 每個畫面最上面一行的返回連結。
 const BACK = (
   <a className="m-back" href="#/m">
-    回待決定
+    ‹ 待決定
   </a>
 );
 
@@ -73,12 +74,19 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
   if (loadError !== null) {
     return (
       <section>
-        <p role="alert">讀不到：{loadError}</p>
         {BACK}
+        <p role="alert">讀不到：{loadError}</p>
       </section>
     );
   }
-  if (feature === null) return <p>讀取中</p>;
+  if (feature === null) {
+    return (
+      <section>
+        {BACK}
+        <p>讀取中</p>
+      </section>
+    );
+  }
 
   const task = feature.issue === null ? undefined : tasks?.find((t) => t.number === feature.issue);
   const states = gateStates(feature);
@@ -107,14 +115,21 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
     </header>
   );
 
-  if (states === null) return <section>{head}{BACK}</section>;
+  if (states === null) {
+    return (
+      <section>
+        {BACK}
+        {head}
+      </section>
+    );
+  }
 
   if (gate === null) {
     return (
       <section>
+        {BACK}
         {head}
         <p>這一筆現在沒有要核准的</p>
-        {BACK}
       </section>
     );
   }
@@ -122,9 +137,9 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
   if (!doc) {
     return (
       <section>
+        {BACK}
         {head}
         <p role="alert">{gate}.md 讀不到，所以不顯示核准與退回</p>
-        {BACK}
       </section>
     );
   }
@@ -150,6 +165,7 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
 
   return (
     <section>
+      {BACK}
       {head}
       <article className="m-doc" aria-label={`${gate}.md 全文`}>
         <p className="m-doc-meta">
@@ -161,10 +177,7 @@ export function MobileSpec({ name, tasks, relations }: { name: string; tasks: Ta
       </article>
       <section aria-label="你的決定" className="m-decide">
         {done ? (
-          <>
-            <p role="status">成功：已送出</p>
-            {BACK}
-          </>
+          <p role="status">成功：已送出</p>
         ) : (
           <>
             {canReturn && (

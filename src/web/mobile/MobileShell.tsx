@@ -1,40 +1,93 @@
 import type { ReactNode } from "react";
 import type { Console } from "../../shared/model.ts";
-import { RepoChip } from "../nav/RepoChip.tsx";
-import { ThemeMenu } from "../nav/ThemeMenu.tsx";
+import type { SkippedEntry } from "../../shared/skipped.ts";
+import { TabDone, TabLine, TabMore, TabSpecs, TabWaiting, type IconComponent } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
+import { NO_DATA } from "../nav/RepoChip.tsx";
+import { Bell } from "../notify/Bell.tsx";
 import type { Route } from "../route.ts";
-import { preferDesktop } from "../useIsMobile.ts";
 
-// 手機外殼：頂端（標題、repo 元件、亮暗下拉）、內容區、底部導覽（只有「等你決定」）、每一頁都有的「電腦版」連結。
-// info 與 route 選填：沒給 info 與 route 就不畫 repo 元件，亮暗下拉照畫。不給 poll，浮層走「HH:MM 更新」。
-// 內容區在等你決定清單（D 塊）合併之前先放一行建置中。
+export type Tab = "line" | "waiting" | "done" | "specs" | "more";
+
+const TABS: { key: Tab; label: string; href: string; icon: IconComponent }[] = [
+  { key: "line", label: "產線", href: "#/m/line", icon: TabLine },
+  { key: "waiting", label: "待決定", href: "#/m", icon: TabWaiting },
+  { key: "done", label: "已完成", href: "#/m/done", icon: TabDone },
+  { key: "specs", label: "規格書", href: "#/m/specs", icon: TabSpecs },
+  { key: "more", label: "更多", href: "#/m/more", icon: TabMore },
+];
+
+// 每條路由屬於哪一格。桌面路由不屬於任何一格。
+export function tabOf(route: Route): Tab | null {
+  switch (route.page) {
+    case "m-line":
+      return "line";
+    case "m-home":
+    case "m-spec":
+    case "m-answer":
+      return "waiting";
+    case "m-done":
+      return "done";
+    case "m-specs":
+    case "m-spec-view":
+      return "specs";
+    case "m-learn":
+    case "m-more":
+      return "more";
+    default:
+      return null;
+  }
+}
+
+// null（讀取中或失敗）與 0 都不畫；大於 99 畫 99+。
+function badgeText(pending: number | null): string | null {
+  if (pending === null || pending <= 0) return null;
+  return pending > 99 ? "99+" : String(pending);
+}
+
+// repo 的最後一段。沒有資料或空字串寫「還沒有資料」。
+function repoName(info: Console | null | undefined): string {
+  if (info === null || info === undefined || info.repo === "") return NO_DATA;
+  return info.repo.split("/").at(-1) || NO_DATA;
+}
+
+// 手機外殼：頂端一行（repo 名、鈴鐺）、內容區、底部固定五格分頁列。
+// pending 是待決定筆數，由 App 用 waitingCards(tasks).length 算；null 是還沒讀完或讀失敗。
 export function MobileShell({
   children,
   info,
   route,
+  skipped = [],
+  pending = null,
 }: {
   children?: ReactNode;
   info?: Console | null;
   route?: Route;
+  skipped?: readonly SkippedEntry[];
+  pending?: number | null;
 }): ReactNode {
+  const current = route === undefined ? null : tabOf(route);
+  const badge = badgeText(pending);
   return (
     <div className="m-shell">
       <header className="m-header">
-        <h1>工廠控制台</h1>
-        {info !== undefined && route !== undefined ? <RepoChip info={info} route={route} /> : null}
-        <ThemeMenu />
+        <span className="m-repo">{repoName(info)}</span>
+        <Bell skipped={skipped} />
       </header>
       <main className="m-main">{children ?? <p>手機版建置中</p>}</main>
-      <footer className="m-footer">
-        <a className="m-desktop" href="#/" onClick={() => preferDesktop()}>
-          電腦版
-        </a>
-        <nav aria-label="主要" className="m-nav">
-          <a href="#/m" aria-current="page">
-            待決定
+      <nav aria-label="主要" className="m-tabs">
+        {TABS.map((t) => (
+          <a key={t.key} href={t.href} {...(t.key === current ? { "aria-current": "page" as const } : {})}>
+            <Icon of={t.icon} size={20} />
+            <span className="m-tab-label">{t.label}</span>
+            {t.key === "waiting" && badge !== null ? (
+              <span className="m-badge" aria-label={`${badge} 筆`}>
+                {badge}
+              </span>
+            ) : null}
           </a>
-        </nav>
-      </footer>
+        ))}
+      </nav>
     </div>
   );
 }

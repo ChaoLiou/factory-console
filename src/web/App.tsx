@@ -25,7 +25,8 @@ import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
 import { MobileAnswer } from "./mobile/MobileAnswer.tsx";
-import { MobileHome, useSpecRefs } from "./mobile/MobileHome.tsx";
+import { MobileHome, useSpecRefs, waitingCards } from "./mobile/MobileHome.tsx";
+import { MobileMore } from "./mobile/MobileMore.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
 import { MobileSpec } from "./mobile/MobileSpec.tsx";
 import { useIsMobile } from "./useIsMobile.ts";
@@ -145,32 +146,32 @@ export function App(): ReactNode {
   // 手機外殼。回答畫面（F 塊）還沒有，先放建置中；現有外殼與行為不動。
   // hook 都在它前面，順序才不會變。
   if (isMobile) {
-    if (rawRoute.page === "m-spec") {
-      return (
-        <MobileShell info={ready?.info ?? null} route={route}>
-          <MobileSpec key={rawRoute.name} name={rawRoute.name} tasks={ready?.tasks ?? null} relations={relations} />
-        </MobileShell>
-      );
-    }
-    if (rawRoute.page === "m-learn") {
-      return (
-        <MobileShell info={ready?.info ?? null} route={route}>
-          <LearnPage lesson={rawRoute.lesson} />
-        </MobileShell>
-      );
-    }
-    if (rawRoute.page === "m-answer") {
-      return (
-        <MobileShell info={ready?.info ?? null} route={route}>
-          <MobileAnswerRoute load={load} number={rawRoute.number} />
-        </MobileShell>
-      );
-    }
-    return (
-      <MobileShell info={ready?.info ?? null} route={route}>
-        <MobileHomeRoute load={load} />
+    // 待決定筆數：與電腦版首頁同一個過濾。還沒讀完或 tasks 那一類失敗就傳 null，不當 0。
+    const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
+    const pending = ready === null || tasksFailed ? null : waitingCards(ready.tasks).length;
+    const shell = (page: ReactNode): ReactNode => (
+      <MobileShell info={ready?.info ?? null} route={rawRoute} skipped={watch.skipped} pending={pending}>
+        {page}
       </MobileShell>
     );
+    switch (rawRoute.page) {
+      case "m-spec":
+        return shell(<MobileSpec key={rawRoute.name} name={rawRoute.name} tasks={ready?.tasks ?? null} relations={relations} />);
+      case "m-learn":
+        return shell(<LearnPage lesson={rawRoute.lesson} />);
+      case "m-answer":
+        return shell(<MobileAnswerRoute load={load} number={rawRoute.number} />);
+      case "m-more":
+        return shell(<MobileMore />);
+      // 產線、已完成、規格書先放建置中，由後面兩塊取代。
+      case "m-line":
+      case "m-done":
+      case "m-specs":
+      case "m-spec-view":
+        return shell(<p>建置中</p>);
+      default:
+        return shell(<MobileHomeRoute load={load} />);
+    }
   }
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
