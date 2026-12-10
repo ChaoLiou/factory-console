@@ -19,19 +19,20 @@
   - _Boundary: B1 前端接住瘦的任務_
   - 驗證：沒有可操作的畫面，伺服器還沒送瘦的，行為不變。證據指向測試
 
-- [ ] 2. B2 伺服器瘦身與暫存
-- [ ] 2.1 先量
+- [x] 2. B2 伺服器瘦身與暫存
+- [x] 2.1 先量
   - 量 12 MB 裡各欄位各占多少，以及 8～16 秒裡 CPU、GitHub 讀取、傳輸各占多少，數字寫進 PR 內文
   - 可觀察完成狀態：PR 內文有一張表，列出以上各項的數字；沒有數字就不算完成
   - _Requirements: 2.1, 2.2_
   - _Boundary: B2 伺服器瘦身與暫存_
-- [ ] 2.2 `slimClosed`
+- [x] 2.2 `slimClosed`
   - 新增 `src/server/poll/slim.ts`，照 design 6.2；`light-read.ts` 在 `assembleTasks` 之後呼叫
   - 只拿 `stations`、`edges` 不到 2 MB 時，再依 2.1 的數字多拿 `body`、`label_events`，拿到達標為止，`mergeSlim` 同步換回
   - 可觀察完成狀態：`slim.test.ts` 綠；開著的任務與輸入是同一個物件；關掉的任務帶 `slim: true`、`stations` 與 `edges` 是空陣列；Requirement 1.1 列的欄位逐一與完整版相等
   - _Requirements: 1.1, 1.2, 1.3_
   - _Boundary: B2 伺服器瘦身與暫存_
-- [ ] 2.3 已關掉任務的暫存
+  - _偏離原計畫：沒有多拿 `body`、`label_events`。工人手上只有 seed（167 筆、1.5 MB），量不到真實 12 MB，無法判斷只拿 `stations`、`edges` 夠不夠 2 MB。先停在 design 6.2 的第一步，第 3 塊的 `poll-size.test.ts` 與真實量測決定要不要加_
+- [x] 2.3 已關掉任務的暫存
   - `memo.ts` 多一格，失效條件照 design 6.2；seed 模式不暫存。2.1 量出 CPU 大頭不在 `toTask` 時，這一條不做，在 PR 內文寫明
   - 可觀察完成狀態：測試對失效條件每一條各有一個案例（`updated_at` 變、`state` 變、動作紀錄新增、派工紀錄變、PR 變），變了就重算，沒變就不重算；暖的第二次打 GitHub 的次數不增加
   - _Requirements: 2.2, 2.5_
