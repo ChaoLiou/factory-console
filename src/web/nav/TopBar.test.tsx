@@ -269,12 +269,23 @@ describe("2.1 頂端一條", () => {
     expect(css).not.toContain("shell-side");
   });
 
+  it("寬視窗：主導覽對整條頂端置中（三欄 1fr auto 1fr），窄的時候不套，照原本換行", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    const media = /@media\s*\(min-width:\s*\d+px\)\s*\{\s*\.top-bar\s*\{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(media).toContain("display: grid");
+    expect(media).toContain("grid-template-columns: 1fr auto 1fr");
+    expect(css).toMatch(/@media\s*\(min-width:\s*\d+px\)\s*\{[\s\S]*?\.top-bar \.top-right\s*\{[^}]*justify-self:\s*end/);
+  });
+
   it("樣式規則存在：固定一列高度、橘色圓角筆數標、現在這一頁字重加底線、靠右從跑派工開始", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
     const rule = (sel: string): string => new RegExp(`${sel.replace(/[.[\]"=]/g, "\\$&")}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
-    expect(rule(".top-bar")).toMatch(/min-height:\s*56px/);
+    expect(rule(".top-bar")).toMatch(/min-height:\s*64px/);
+    expect(rule(".top-bar")).toMatch(/padding:\s*0\.25rem 1\.25rem/);
     expect(rule(".nav-count")).toMatch(/border-radius/);
     expect(rule(".nav-count")).toMatch(/--nav-pill/);
     expect(rule(".main-nav-item.current")).toMatch(/font-weight:\s*700/);
