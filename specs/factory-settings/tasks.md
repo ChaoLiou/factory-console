@@ -21,16 +21,19 @@
   - _Requirements: 10.1, 10.2, 10.4_
   - _Boundary: 設定的讀與解讀_
 
-- [ ] 2. 寫入設定
-- [ ] 2.1 只改兩個欄位的純函式
+- [x] 2. 寫入設定
+- [x] 2.1 只改兩個欄位的純函式
   - `src/server/events/factoryJson.ts` 的 `patch(text, cells, parallel)`
   - 可觀察完成狀態：用 seed 的三種檔，改前改後除 `dispatch.gates` 與 `dispatch.parallel` 之外深度相等；寫的是五格不是套餐名；原檔無法無損來回時回失敗與原因；`dispatch.autopilot` 原樣保留
+  - _偏離原計畫：設計寫「解析、改兩個欄位、再序列化」。實際是在原文上做文字層級替換，序列化會把行內物件與空行重排，違反「其餘逐字保留」。換完之後照設計重新解析、與「原檔只改兩欄」深度比對，不相等回失敗_
   - _Requirements: 4.2, 4.4_
   - _Boundary: 寫入設定_
-- [ ] 2.2 `commitFactoryJson` 事件與路由
+- [x] 2.2 `commitFactoryJson` 事件與路由
   - 驗值、重讀比 sha、PUT 預設分支；路徑與分支寫死；`writer.ts` 開頭事件數改成十個（含 3 塊的兩個）
   - 可觀察完成狀態：測試涵蓋值不合法不送、格名不在 `gates.json` 不送、工人數量 0 與 33 與小數不送、sha 變了回「別人先改了」不送、沒憑證回「沒有憑證」、失敗回 GitHub 原文；測試斷言呼叫的路徑只有 `.factory/factory.json`、分支是預設分支、沒有開 PR
   - 驗證：沒有可操作的畫面
+  - _偏離原計畫：規格寫 `writer.ts` 開頭事件數改成十個。第 3 塊的兩個事件還沒加，現在實際匯出八個；開頭寫「一共十個」並註明現在八個，匯出數的測試先斷言八個，第 3 塊加完再改成十個_
+  - _偏離原計畫：路由是 `POST /api/settings`，掛進既有的 `ACTION_ROUTES`，沒憑證時由既有的 `route()` 擋下並回「沒有憑證，按鈕不會送出」_
   - _Requirements: 2.1, 2.3, 4.1, 4.3, 4.6, 4.7, 4.9, 4.10_
   - _Boundary: 寫入設定_
 
