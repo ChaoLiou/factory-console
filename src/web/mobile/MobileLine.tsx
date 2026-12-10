@@ -1,0 +1,30 @@
+import { useState, type ReactNode } from "react";
+import type { Box, Task } from "../../shared/model.ts";
+import { PipelineMap, tasksInBox } from "../map/PipelineMap.tsx";
+import { StationList } from "../map/StationList.tsx";
+import type { RelationsState } from "../relations/useRelations.ts";
+import { GithubLinks } from "./GithubLinks.tsx";
+
+interface MobileLineProps {
+  tasks: Task[] | null;
+  now: string;
+  repo: string;
+  // tasks 那一類讀取失敗的原因。有值就寫失敗，不畫成空圖。
+  failure: string | null;
+  relations?: RelationsState;
+}
+
+// 手機產線頁：電腦版首頁同一個 PipelineMap、同一份 tasks。只讀，沒有派工與送出類按鈕。
+export function MobileLine({ tasks, now, repo, failure, relations }: MobileLineProps): ReactNode {
+  const [shown, setShown] = useState<Box | null>(null);
+  if (failure !== null) return <p role="alert">讀取失敗：{failure}</p>;
+  if (tasks === null) return <p>讀取中</p>;
+  if (tasks.length === 0) return <p>沒有什麼</p>;
+  const toggle = (what: Box): void => setShown((cur) => (cur === what ? null : what));
+  return (
+    <GithubLinks repo={repo}>
+      <PipelineMap tasks={tasks} now={now} onPick={toggle} {...(relations === undefined ? {} : { relations })} />
+      {shown === null ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
+    </GithubLinks>
+  );
+}

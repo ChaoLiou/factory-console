@@ -162,15 +162,6 @@ describe("手機外殼", () => {
     }
   });
 
-  it("兩個先放建置中的頁各寫一行「建置中」", async () => {
-    for (const hash of ["#/m/line", "#/m/done"]) {
-      document.body.innerHTML = "";
-      window.location.hash = hash;
-      const host = await mount(390);
-      expect(host.querySelector(".m-main")!.textContent, hash).toBe("建置中");
-    }
-  });
-
   it("寬度大於等於 640 不畫分頁列", async () => {
     window.location.hash = "#/m/line";
     const host = await mount(640);

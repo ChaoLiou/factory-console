@@ -25,7 +25,9 @@ import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
 import { MobileAnswer } from "./mobile/MobileAnswer.tsx";
-import { MobileHome, useSpecRefs, waitingCards } from "./mobile/MobileHome.tsx";
+import { MobileDone } from "./mobile/MobileDone.tsx";
+import { MobileLine } from "./mobile/MobileLine.tsx";
+import { MobileHome,useSpecRefs, waitingCards } from "./mobile/MobileHome.tsx";
 import { MobileMore } from "./mobile/MobileMore.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
 import { MobileSpec } from "./mobile/MobileSpec.tsx";
@@ -106,6 +108,12 @@ function MobileAnswerRoute({ load, number }: { load: LoadState; number: number |
   return <MobileAnswer task={task} failure={null} number={number} />;
 }
 
+// 手機產線頁與已完成頁：擋住進入的那一類失敗的原因；沒有失敗是 null。
+function mobileFailure(load: LoadState): string | null {
+  const failedLine = load.lines.find((l) => l.key === "tasks" && l.state === "fail") ?? (load.failed ? load.lines.find((l) => l.state === "fail") : undefined);
+  return failedLine ? (failedLine.reason ?? "沒有原因文字") : null;
+}
+
 export function App(): ReactNode {
   const load = useLoad();
   const isMobile = useIsMobile();
@@ -168,10 +176,10 @@ export function App(): ReactNode {
         return shell(<MobileSpecs />);
       case "m-spec-view":
         return shell(<MobileSpecView key={rawRoute.name} name={rawRoute.name} />);
-      // 產線、已完成先放建置中，由 B 塊取代。
       case "m-line":
+        return shell(<MobileLine tasks={ready?.tasks ?? null} now={ready?.info.now ?? ""} repo={ready?.info.repo ?? ""} failure={mobileFailure(load)} relations={relations} />);
       case "m-done":
-        return shell(<p>建置中</p>);
+        return shell(<MobileDone tasks={ready?.tasks ?? null} repo={ready?.info.repo ?? ""} failure={mobileFailure(load)} relations={relations} />);
       default:
         return shell(<MobileHomeRoute load={load} />);
     }

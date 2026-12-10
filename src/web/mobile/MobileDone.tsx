@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import type { Task } from "../../shared/model.ts";
+import { History } from "../history/History.tsx";
+import type { RelationsState } from "../relations/useRelations.ts";
+import { GithubLinks } from "./GithubLinks.tsx";
+
+interface MobileDoneProps {
+  tasks: Task[] | null;
+  repo: string;
+  // tasks 那一類讀取失敗的原因。有值就寫失敗，不畫成空清單。
+  failure: string | null;
+  relations: RelationsState;
+}
+
+// 手機已完成頁：電腦版同一個 History。只讀，沒有送出類按鈕。
+export function MobileDone({ tasks, repo, failure, relations }: MobileDoneProps): ReactNode {
+  if (failure !== null) return <p role="alert">讀取失敗：{failure}</p>;
+  if (tasks === null) return <p>讀取中</p>;
+  if (!tasks.some((t) => t.state === "closed")) return <p>沒有什麼</p>;
+  return (
+    <GithubLinks repo={repo}>
+      <History tasks={tasks} relations={relations} />
+    </GithubLinks>
+  );
+}
