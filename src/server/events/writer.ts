@@ -1,11 +1,15 @@
-// 送得出去的 GitHub 事件，全部在這裡，一共九個（第 2 塊的 commitFactoryJson 進來時改成十個）。表外的不送。
+// 送得出去的 GitHub 事件，全部在這裡，一共十個。表外的不送。
+// 原本七個，加 commitFactoryJson（控制台第一次寫預設分支），
+// 再加 setGateLabel 與 markReviewed（factory-settings 第 3 塊）。
 // 沒有一個收陣列。簽名裡沒有 repo，repo 綁在 EventContext 裡。
 import type { EventResult } from "../../shared/model.ts";
 import { matchPulls, toPullRequest } from "../line/pull.ts";
 import type { EventContext } from "./context.ts";
 import { locateSpecBranch } from "../source/spec-branch.ts";
+import { parseGatesFile } from "../settings/gates.ts";
 import { readSettings } from "../settings/read.ts";
 import { failure,HALF_DONE, KIND_LABELS, STALE, STATUS_LABELS, swapLabel, type SwapArgs } from "./labels.ts";
+import { patch } from "./factoryJson.ts";
 
 type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -209,6 +213,66 @@ export async function mergePull(ctx: EventContext, a: { pull: number; headSha: s
     });
     const done = urlOf(data, () => undefined);
     return pull.ci === "none" && done.ok ? { ...done, note: NO_CI } : done;
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+// 8. commit factory.json 到預設分支：只改 dispatch.gates 與 dispatch.parallel。
+// 路徑與分支寫死。呼叫端帶什麼路徑或分支都不看。不開 PR。
+const FACTORY_JSON = ".factory/factory.json";
+const GATES_JSON = ".factory/gates.json";
+export const FACTORY_STALE = "別人先改了 factory.json，請重新整理後再存";
+
+export async function commitFactoryJson(
+  ctx: EventContext,
+  a: { cells: Record<string, string>; parallel: number; sha: string },
+): Promise<EventResult> {
+  // 1. 驗值。格名只認 gates.json 的 id，不信前端。
+  if (!ctx.reader.readDefaultBranchFile) return { ok: false, error: "這個讀取來源讀不了 gates.json，不送" };
+  let ids: string[];
+  try {
+    const g = await ctx.reader.readDefaultBranchFile(GATES_JSON);
+    ids = parseGatesFile(g.content).gates.map((x) => x.id);
+  } catch (e) {
+    return { ok: false, error: `讀不到或讀不懂 gates.json，不送：${e instanceof Error ? e.message : String(e)}` };
+  }
+  const cells = a.cells as unknown;
+  if (typeof cells !== "object" || cells === null || Array.isArray(cells)) return { ok: false, error: "五格要是一個物件，不送" };
+  const keys = Object.keys(cells);
+  if (keys.length !== ids.length || !ids.every((id) => keys.includes(id))) {
+    return { ok: false, error: `五格的名字要恰好等於 gates.json 的 ${ids.join("、")}，不送` };
+  }
+  if (!ids.every((id) => (cells as Record<string, unknown>)[id] === "stop" || (cells as Record<string, unknown>)[id] === "auto")) {
+    return { ok: false, error: "每一格的值只能是 stop 或 auto，不送" };
+  }
+  if (typeof a.parallel !== "number" || !Number.isInteger(a.parallel) || a.parallel < 1 || a.parallel > 32) {
+    return { ok: false, error: "最大工人數量要是 1 到 32 的整數，不送" };
+  }
+  if (typeof a.sha !== "string" || a.sha === "") return { ok: false, error: "缺少打開時 factory.json 的 sha，不送" };
+
+  try {
+    // 2. 重讀預設分支上的檔，sha 變了就不送。
+    const repo = (await ctx.request("GET /repos/{owner}/{repo}")).data as Data;
+    const branch = repo.default_branch;
+    if (typeof branch !== "string" || branch === "") return { ok: false, error: "讀不到預設分支，不送" };
+    const now = (await ctx.request("GET /repos/{owner}/{repo}/contents/{path}", { path: FACTORY_JSON, ref: branch })).data as Data;
+    if (now.type !== "file" || typeof now.content !== "string" || typeof now.sha !== "string") {
+      return { ok: false, error: `${FACTORY_JSON} 不是一個檔案，不送` };
+    }
+    if (now.sha !== a.sha) return { ok: false, error: FACTORY_STALE };
+    // 3. 只換兩個欄位。
+    const patched = patch(Buffer.from(now.content, "base64").toString("utf8"), a.cells, a.parallel);
+    if (!patched.ok) return { ok: false, error: patched.error };
+    // 4. 寫預設分支，帶舊 sha。
+    const { data } = await ctx.request("PUT /repos/{owner}/{repo}/contents/{path}", {
+      path: FACTORY_JSON,
+      message: "chore(factory): 控制台更新 dispatch.gates 與 dispatch.parallel",
+      content: Buffer.from(patched.text, "utf8").toString("base64"),
+      sha: now.sha,
+      branch,
+    });
+    return urlOf(data, (d) => d.commit?.html_url);
   } catch (e) {
     return failure(e);
   }

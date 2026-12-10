@@ -31,6 +31,7 @@ export const ACTION_ROUTES = [
   "/api/tasks/:number/step-back",
   "/api/pulls/:number/review",
   "/api/pulls/:number/merge",
+  "/api/settings",
 ];
 
 export interface ActionDeps {
@@ -198,6 +199,16 @@ export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
     if (!isNumber(raw)) return fail("PR 編號不合法");
     if (!headSha) return fail("缺少畫面上的 head sha");
     return writer.mergePull(events, { pull: Number(raw), headSha });
+  });
+
+  // 8. 存設定：只改 factory.json 的兩個欄位，commit 到預設分支。路徑與分支由 writer 寫死。
+  route("/api/settings", async (_c, body, events) => {
+    const cells = body.cells;
+    if (typeof cells !== "object" || cells === null || Array.isArray(cells)) return fail("缺少五格");
+    if (typeof body.parallel !== "number") return fail("缺少最大工人數量");
+    const sha = str(body.sha);
+    if (!sha) return fail("缺少打開時 factory.json 的 sha");
+    return writer.commitFactoryJson(events, { cells: cells as Record<string, string>, parallel: body.parallel, sha });
   });
 
   // 規格的三條（B6）。每一條的路徑上只有一個目標；請求內容不收 repo。

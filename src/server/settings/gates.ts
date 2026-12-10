@@ -26,7 +26,7 @@ function parseJson(content: string): unknown {
   }
 }
 
-function parseGatesFile(content: string): GatesFile {
+export function parseGatesFile(content: string): GatesFile {
   const doc = parseJson(content);
   if (!isObject(doc)) throw new Error("不是物件");
   const rawGates = doc.gates;

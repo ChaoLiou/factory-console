@@ -56,9 +56,12 @@ const issueLabels = (names: string[]) => () => ({ labels: names.map((name) => ({
 const STALE = "畫面上的狀態已經舊了，請重新整理";
 
 describe("writer 的介面", () => {
-  it("匯出正好九個函式", () => {
-    expect(Object.keys(writer).sort()).toEqual(
+  it("匯出十個事件函式加一個 STALE 文字", () => {
+    const { FACTORY_STALE, ...fns } = writer;
+    expect(typeof FACTORY_STALE).toBe("string");
+    expect(Object.keys(fns).sort()).toEqual(
       [
+        "commitFactoryJson",
         "commitFile",
         "createTask",
         "markReviewed",
@@ -70,7 +73,7 @@ describe("writer 的介面", () => {
         "swapStatusLabel",
       ].sort(),
     );
-    for (const fn of Object.values(writer)) expect(typeof fn).toBe("function");
+    for (const fn of Object.values(fns)) expect(typeof fn).toBe("function");
   });
 
   it("writer.ts 與 labels.ts 的原始碼沒有 repo 參數、沒有匯入憑證", () => {
