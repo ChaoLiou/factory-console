@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import type { RelationsInput } from "../../shared/waiting-on.ts";
-import { Heading } from "../heading/Heading.tsx";
 import type { LoadGap } from "../load/gaps.ts";
 import type { PollStamp } from "../poll/stamps.ts";
 import { computeCards } from "./cells.ts";
@@ -28,7 +27,6 @@ export function StatusRow({
   const lessSpecs = gaps.some((g) => g.key === "specs");
   return (
     <section id="waiting" aria-label="待決定" className="map-stats">
-      <Heading title="狀態" sub="進行中、待決定、待派工各幾筆" help="狀態" />
       <div className="map-stats-row">
         {cards.map((c) => (
           <StatusCard key={c.key} card={c} lessSpecs={lessSpecs} />

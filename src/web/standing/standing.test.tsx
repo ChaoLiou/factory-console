@@ -320,10 +320,21 @@ describe("StatusRow", () => {
     expect(cell(host, "anomaly").querySelector(".status-icon svg.tabler-icon")!.getAttribute("class")).toContain("tabler-icon-alert-circle");
   });
 
-  it("待決定區段的 aria-label 是「待決定」，id 不變，標題是「狀態」", async () => {
+  it("待決定區段的 aria-label 是「待決定」，id 不變，沒有標題列", async () => {
     const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
     expect(host.querySelector("section#waiting")?.getAttribute("aria-label")).toBe("待決定");
-    expect(host.querySelector(".heading-title")?.textContent).toBe("狀態");
+    expect(host.querySelector(".heading-title")).toBeNull();
+    expect(host.textContent).not.toContain("狀態");
+  });
+
+  it("五張卡各有一個問號，區塊名依序是待決定卡、重大卡、進行中卡、待派工卡、異常卡", async () => {
+    const host = await mount(<StatusRow tasks={sample} now={NOW} gaps={[]} />);
+    const names = KEYS.map((k) => {
+      const btns = cell(host, k).querySelectorAll(".help-button");
+      expect(btns, k).toHaveLength(1);
+      return btns[0]!.getAttribute("aria-label");
+    });
+    expect(names).toEqual(["待決定卡", "重大卡", "進行中卡", "待派工卡", "異常卡"].map((n) => `說明：${n}`));
   });
 
   it("下段一行：膠囊、號碼、標題、k/N；排序第一筆先出現", async () => {
@@ -555,7 +566,7 @@ describe("StatusRow", () => {
     expect(host.querySelector("button.status-pos")).toBeNull();
   });
 
-  it("「可能少算」只在待決定卡；問號只在異常卡，而且仍開「狀態」說明（讀自 CONTEXT.md）", async () => {
+  it("「可能少算」只在待決定卡；每張卡一個問號，異常卡的開「異常卡」說明（讀自 CONTEXT.md）", async () => {
     const a = await mount(<StatusRow tasks={sample} now={NOW} gaps={[gap("specs")]} />);
     expect(cell(a, "waiting").textContent).toContain("可能少算");
     for (const k of KEYS.slice(1)) expect(cell(a, k).textContent, k).not.toContain("可能少算");
@@ -576,9 +587,9 @@ describe("StatusRow", () => {
     await act(async () => {
       createTestRoot(host).render(<Providers><StatusRow tasks={sample} now={NOW} gaps={[]} /></Providers>);
     });
-    const btn = cell(host, "anomaly").querySelector<HTMLButtonElement>('.status-head button[aria-label="說明：狀態"]');
+    const btn = cell(host, "anomaly").querySelector<HTMLButtonElement>('.status-head button[aria-label="說明：異常卡"]');
     expect(btn).not.toBeNull();
-    for (const k of KEYS.slice(0, 4)) expect(cell(host, k).querySelector("button"), k).toBeNull();
+    for (const k of KEYS.slice(0, 4)) expect(cell(host, k).querySelectorAll(".status-head button"), k).toHaveLength(1);
     await act(async () => {
       btn!.click();
     });

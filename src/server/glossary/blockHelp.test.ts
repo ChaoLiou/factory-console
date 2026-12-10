@@ -68,7 +68,7 @@ describe("真實的 CONTEXT.md", () => {
 
   it("解析出的區塊名單與換字之前相同", () => {
     expect(parseBlockHelp(text).blocks.map((b) => b.name)).toEqual([
-      "狀態", "待決定", "產線圖", "各站的框", "重讀", "摘要", "目前", "經過", "各站紀錄", "標籤紀錄",
+      "待決定卡", "重大卡", "進行中卡", "待派工卡", "異常卡", "待決定", "產線圖", "各站的框", "重讀", "摘要", "目前", "經過", "各站紀錄", "標籤紀錄",
       "描述", "PR", "container", "相關", "專有名詞", "任務串（依賴圖）", "決定頁頭", "風險說明", "變更",
       "這一輪派了", "關卡的 container 警示", "規格功能頁", "三份文件", "spec.json", "核准列", "時間線",
       "手機首頁", "手機規格", "手機答覆",
@@ -90,8 +90,23 @@ describe("真實的 CONTEXT.md", () => {
     expect(terms).not.toContain("框內放不下的寫");
   });
 
-  it("「狀態」說明：待派工不含在等與不知道在不在等；五格沒有「在等」那一格", () => {
-    const b = parseBlockHelp(text).blocks.find((x) => x.name === "狀態")!;
+  it("五條卡說明取代「狀態」，各條不含別張卡獨有的名詞", () => {
+    const blocks = parseBlockHelp(text).blocks;
+    expect(blocks.find((x) => x.name === "狀態")).toBeUndefined();
+    const body = (n: string) => {
+      const b = blocks.find((x) => x.name === n)!;
+      return `${b.what}\n${b.terms}`;
+    };
+    expect(body("待決定卡")).not.toContain("站內時間");
+    expect(body("重大卡")).not.toContain("站內時間");
+    expect(body("待派工卡")).not.toContain("站內時間");
+    expect(body("異常卡")).not.toContain("站內時間");
+    expect(body("待決定卡")).not.toContain("讀取失敗");
+    expect(body("進行中卡")).not.toContain("可能少算");
+  });
+
+  it("「待派工卡」說明：待派工不含在等與不知道在不在等；五格沒有「在等」那一格", () => {
+    const b = parseBlockHelp(text).blocks.find((x) => x.name === "待派工卡")!;
     expect(b.terms).toContain("待派工不含在等");
     expect(b.terms).toContain("不知道在不在等");
     expect(b.what).not.toContain("在等");

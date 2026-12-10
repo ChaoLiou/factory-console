@@ -12,6 +12,23 @@ import { useCarousel } from "./useCarousel.ts";
 // 上段與卡的空白處不是連結；只有下段那一行是 <a href>，點了只改 hash，不送請求。
 // 換筆只改這裡的 React state，不呼叫任何 API。
 
+// 問號讀的區塊名，與 CONTEXT.md 區塊說明的條目一一對上。
+// block 要寫成字面字串，覆蓋測試靠掃字面值。
+function help(key: CellKey): ReactNode {
+  switch (key) {
+    case "waiting":
+      return <HelpButton block="待決定卡" />;
+    case "major":
+      return <HelpButton block="重大卡" />;
+    case "running":
+      return <HelpButton block="進行中卡" />;
+    case "queued":
+      return <HelpButton block="待派工卡" />;
+    case "anomaly":
+      return <HelpButton block="異常卡" />;
+  }
+}
+
 function glyph(key: CellKey): ReactNode {
   switch (key) {
     case "waiting":
@@ -72,7 +89,7 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
               {card.label}
             </Text>
             {card.key === "waiting" && lessSpecs ? <span className="count-warn">可能少算</span> : null}
-            {card.key === "anomaly" ? <HelpButton block="狀態" /> : null}
+            {help(card.key)}
           </div>
           <Group gap={4} align="baseline" wrap="nowrap">
             <Text fz={24} fw={700} className="num-tabular" c={alert ? "red.6" : undefined} data-count="">
