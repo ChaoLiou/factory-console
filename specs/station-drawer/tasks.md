@@ -1,0 +1,34 @@
+# 實作任務 — station-drawer
+
+- [ ] 1. 懸浮視窗
+- [ ] 1.1 視窗外殼與接線
+  - 把 `StationList` 換成 `StationDrawer`：固定在右側、頂端那一條下面，寬 `min(420px, 100vw)`，沒有遮罩，清單區自己捲動
+  - `Home` 接線：點同一站收起，點別站換內容；視窗開著才掛 Esc 監聽；Esc 收起後焦點回到剛才點的站
+  - 標題旁只寫「N 筆」，加「關閉」鈕；空站寫「這一站現在沒有任務」；`aria-label="這一站"`
+  - 滑入用 CSS transition，`prefers-reduced-motion: reduce` 時沒有 transition
+  - 拿掉 `.station-list-grid` 等舊樣式；改 `App.poll.test.tsx` 與 `severity.test.tsx` 讓它們對得上新結構
+  - 可觀察完成狀態：渲染 `Home` 點一站，頁面出現 `aria-label="這一站"` 的區域，`position: fixed`，頁面最底下沒有 `.station-list`；再點同一站、按「關閉」、按 Esc 各自讓它消失，Esc 後 `document.activeElement` 是剛才那一站；點另一站時同一個視窗換成那一站的筆數；空站有「這一站現在沒有任務」；全文找不到「點一筆打開整頁」；視窗裡只有「關閉」一個 `button`
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 3.1, 3.2, 4.1, 4.2, 4.3, 5.1, 5.2, 5.3_
+  - _Boundary: 懸浮視窗_
+- [ ] 1.2 任務卡片
+  - 新增 `StationCard`，取代視窗裡的 `TaskLink`：第一行編號、等級、等多久，第二行完整標題，整張是連到 `#/task/<編號>` 的 `<a>`
+  - 待決定才畫 `AgeBadge`；已關掉寫「已關掉」；沒分級寫「還沒分級」；時間算不出寫「不知道等多久」
+  - 長標題換行，不撐寬視窗；標題一律當文字節點
+  - 可觀察完成狀態：用 `seed/issues.json` 挑出待決定、已關掉、沒分級各一筆，渲染後待決定那張第一行有編號、等級、等多久，已關掉那張有「已關掉」且沒有等多久，沒分級那張有「還沒分級」；很長的標題完整出現在 DOM 裡；卡片裡沒有 `button`；CSS 有 `overflow-wrap: anywhere`
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
+  - _Boundary: 懸浮視窗_
+- [ ] 1.3 請求預算與保證測試
+  - 加一條測試：渲染 `Home`，開關視窗與換站十次，數 `fetch` 與讀檔次數，新增量上限寫死為 0
+  - 加讀 CSS 字串的測試：`position: fixed`、有 `prefers-reduced-motion` 規則、視窗沒有遮罩層
+  - 可觀察完成狀態：`npm test` 內有這兩條測試而且是綠的；把視窗改成每次開關多打一次 `fetch` 時，預算那條會紅；`npm run build`、`npm run check:secrets`、`npm run seed:verify` 照樣過
+  - _Requirements: 5.4, 5.5, 1.2, 1.13_
+  - _Boundary: 懸浮視窗_
+  - 驗證站證據：預覽用既有初始資料，錄「點一個有任務的站，視窗從右滑出、卡片兩行」與「點已關掉，同樣的視窗」，涵蓋 6.1、6.2、6.3
+- [ ] 2. 說明文字
+- [ ] 2.1 更新「各站的框」說明
+  - 改 `CONTEXT.md` 的「各站的框」那一區（需求寫的是 `SPEC.md`，實際在 `CONTEXT.md`，見 design 第 11 節）：講的是「點產線圖一站，從右邊滑出的視窗」，每張卡片是編號、等級、等多久與標題；不再寫狀態圖示
+  - 不動 `SPEC.md` 的不變量，不動這一區以外的名詞定義
+  - 可觀察完成狀態：「各站的框」那一區的文字找不到「圖下面」、「狀態圖示」與「點一筆打開整頁」，有「右邊」與「視窗」；`blockHelp.test.ts` 通過；`npm test` 綠
+  - _Requirements: 3.1_
+  - _Boundary: 說明文字_
+  - 驗證：沒有可操作的畫面，證據指向測試
