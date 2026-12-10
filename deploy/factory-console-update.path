@@ -1,0 +1,10 @@
+[Unit]
+Description=factory-console auto-update, run once when the trigger file changes
+
+[Path]
+# 觸發檔一變動就叫起同名的 factory-console-update.service。內容不讀，只當成「現在跑一次」。
+# 單元不能讀環境變數。下面的路徑是佔位，安裝時換成自己的工廠目錄（絕對路徑）。
+PathChanged=/path/to/your-factory/.factory/deploy/request
+
+[Install]
+WantedBy=default.target
