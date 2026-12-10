@@ -84,6 +84,18 @@ describe("產線圖的寬度與展開", () => {
     expect(block(".map-box[data-resting]")).toMatch(/var\(--col\)/);
     expect(block(".map-box[data-resting]")).toMatch(/span var\(--span\)/);
   });
+
+  it("519px 以下的空帶是兩欄，框 grid-column: auto 且框名可斷；八欄規則不在 media 區塊裡", () => {
+    const m = /@media\s*\(max-width:\s*519px\)\s*\{([\s\S]*?\n\})/.exec(css);
+    expect(m, "沒有 519px 以下的規則").not.toBeNull();
+    expect(m![1]).toMatch(/\.map-grid\[data-band-empty\]\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    const box = /\.map-grid\[data-band-empty\] \.map-box\[data-resting\]\s*\{([^}]*)\}/.exec(m![1]);
+    expect(box, "media 裡的空帶框規則").not.toBeNull();
+    expect(box![1]).toMatch(/grid-column:\s*auto;/);
+    expect(box![1]).toMatch(/overflow-wrap:\s*anywhere;/);
+    expect(m![1]).not.toContain("repeat(8");
+    expect(m![1]).not.toContain("var(--col)");
+  });
 });
 
 describe("換框的卡片閃", () => {
