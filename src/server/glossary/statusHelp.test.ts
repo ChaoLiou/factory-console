@@ -66,6 +66,27 @@ describe("CONTEXT.md「區塊說明 › 狀態」", () => {
     expect(body).toContain(`${HIGH_MIN_ROUNDS} 輪`);
   });
 
+  it("「狀態」說明：輪播、停下來、減少動態效果；沒有副標與第二行", () => {
+    const body = text.slice(text.indexOf("#### 狀態"), text.indexOf("#### 待決定"));
+    expect(body).toContain("輪播");
+    expect(body).toContain("減少動態效果");
+    expect(body).toContain("停");
+    expect(body).not.toContain("副標");
+    expect(body).not.toContain("第二行");
+    expect(body).not.toContain("有底線");
+  });
+
+  it("「這個產品」那一節沒有指畫面框的「格」，四格表的「格」條目仍在", () => {
+    const product = text.slice(text.indexOf("## 這個產品"));
+    const kept = product
+      .split("\n")
+      .filter((l) => !/矩陣|落在(哪一|難撤銷的)格|想了解更多：格|^\d+\. 格$/.test(l))
+      .join("\n");
+    expect(kept).not.toMatch(/(?<![規表])格/);
+    expect(parseContext(text).map((e) => e.term)).toContain("格");
+    expect(text).toContain("格是一筆任務落在四格表的哪一格");
+  });
+
   it("前端原始碼只有縮寫字串，沒有縮寫的意思說明", () => {
     const meanings = ["兩個以上", "不在派工表"];
     for (const f of sourceFiles(join(ROOT, "src/web"))) {

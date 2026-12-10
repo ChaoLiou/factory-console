@@ -38,8 +38,8 @@
   - _偏離原計畫：design 6.2 的「空」表把 `count` 為 0 排在 `failed` 之前讀，兩者同時成立（讀不到時間、任務也是 0 筆）時沒有寫。照 design-system「讀取失敗不畫成空狀態」，`failed` 先判：寫「讀取失敗」，卡仍照 0 筆變淡。_
   - _偏離原計畫：design 6.4 寫外框顏色走主題色階；新增的 `.status-card` 內用 `--card-wait`、`--card-red`、`--card-link` 三個變數指向 Mantine 色階（淺色 `orange-6`／`red-6`／`blue-6`，深色 `orange-4`／`red-4`／`blue-3`），不用既有的 `--map-waiting-border`、`--sev-*`（它們是色碼）。`mapLayoutStyles.test.ts` 與其他引用舊 `stat-*` 的測試（`LoadGapBanner.test.tsx`、`severity.test.tsx`、`useStationRuns.test.tsx`）一併改成新結構。_
 
-- [ ] 4. 說明
-- [ ] 4.1 `CONTEXT.md`
+- [x] 4. 說明
+- [x] 4.1 `CONTEXT.md`
   - 改「區塊說明 › 狀態」：每張卡上段是標籤與筆數，下段一次一筆輪播，各卡膠囊與排序依 design 6.1；寫明停在卡上與鍵盤焦點在卡裡會停下輪播、減少動態效果時不輪播；站內時間與警示的說明保留，數字仍由 `HIGH_FACTOR`、`HIGH_MIN_ROUNDS` 組出。拿掉「副標」「第二行」「有底線的副標可以點」。「這個產品」那一節指畫面上那個框的「格」改成「卡」，第 269 行「在狀態那一格的副標依序列出」依新樣子改寫；`格`（四格表）的條目不動
   - 可觀察完成狀態：`statusHelp.test.ts` 顯示：「狀態」那一段含「輪播」「減少動態效果」，不含「副標」「第二行」；說明裡的倍數與最少輪數等於 `HIGH_FACTOR`、`HIGH_MIN_ROUNDS`；「這個產品」那一節找不到指畫面框的「格」，四格表的「格」條目仍在；既有的區塊說明與涵蓋測試仍通過；前端與 server 原始碼沒有新增的說明文字
   - 驗證：沒有可操作的畫面，證據指向測試
