@@ -13,7 +13,8 @@
     "seed:verify": "node scripts/seed-verify.mjs",
     "check:secrets": "node scripts/check-secrets.mjs dist",
     "check:node": "node scripts/check-node.mjs",
-    "check:lockfile": "node scripts/check-lockfile.mjs"
+    "check:lockfile": "node scripts/check-lockfile.mjs",
+    "check:fs-reads": "node scripts/check-fs-reads.mjs src/server"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
