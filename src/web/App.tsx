@@ -29,6 +29,7 @@ import { MobileHome, useSpecRefs, waitingCards } from "./mobile/MobileHome.tsx";
 import { MobileMore } from "./mobile/MobileMore.tsx";
 import { MobileShell } from "./mobile/MobileShell.tsx";
 import { MobileSpec } from "./mobile/MobileSpec.tsx";
+import { MobileSpecs, MobileSpecView } from "./mobile/MobileSpecs.tsx";
 import { useIsMobile } from "./useIsMobile.ts";
 
 function TaskRoute(props: {
@@ -163,11 +164,13 @@ export function App(): ReactNode {
         return shell(<MobileAnswerRoute load={load} number={rawRoute.number} />);
       case "m-more":
         return shell(<MobileMore />);
-      // 產線、已完成、規格書先放建置中，由後面兩塊取代。
+      case "m-specs":
+        return shell(<MobileSpecs />);
+      case "m-spec-view":
+        return shell(<MobileSpecView key={rawRoute.name} name={rawRoute.name} />);
+      // 產線、已完成先放建置中，由 B 塊取代。
       case "m-line":
       case "m-done":
-      case "m-specs":
-      case "m-spec-view":
         return shell(<p>建置中</p>);
       default:
         return shell(<MobileHomeRoute load={load} />);
