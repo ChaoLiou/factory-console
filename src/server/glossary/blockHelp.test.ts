@@ -80,7 +80,19 @@ describe("真實的 CONTEXT.md", () => {
     expect(b.terms).toContain("框上的數字是那一框的筆數");
     expect(b.terms).toContain("零筆的框不顯示數字，只顯示 icon 與框名");
     expect(b.terms).toContain("「已完成 N 筆」");
-    expect(b.terms).toContain("點框名只會切換下面的清單");
+    expect(b.terms).toContain("點框名只會開關右邊的視窗");
+    expect(b.terms).not.toContain("切換下面的清單");
+  });
+
+  it("「各站的框」說明：電腦上是右邊滑出的視窗，手機上是圖下面的清單", () => {
+    const b = parseBlockHelp(text).blocks.find((x) => x.name === "各站的框")!;
+    const body = `${b.what}\n${b.terms}`;
+    expect(body).toContain("右邊");
+    expect(body).toContain("視窗");
+    expect(body).toContain("手機");
+    expect(body).toContain("編號");
+    expect(body).toContain("等多久");
+    expect(body).not.toContain("圖下面出現的那一框的任務清單。");
   });
 
   it("產線圖的筆數說明：寫放滿兩排之後寫＋N 筆，不再寫放不下", () => {
