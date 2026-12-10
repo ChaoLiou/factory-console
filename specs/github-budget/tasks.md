@@ -1,0 +1,68 @@
+# 實作任務 — github-budget
+
+- [ ] 1. 背景分頁暫停
+- [ ] 1.1 新增 `usePageVisible()`
+  - 新增 `src/web/poll/visibility.ts`：初值取 `document.visibilityState !== "hidden"`，監聽 `visibilitychange`
+  - `document` 沒有 `visibilityState` 時回 `true`，不監聽
+  - 可觀察完成狀態：單元測試看得到：初值正確；觸發 `visibilitychange` 後回傳值跟著變；沒有 `visibilityState` 的環境回 `true` 且沒有掛監聽
+  - _Requirements: 1.8_
+  - _Boundary: 背景分頁暫停_
+- [ ] 1.2 `usePoll` 依可見性暫停與恢復
+  - 用 `visibleRef` 與一個只依 `visible` 的小 effect 處理切換；主 effect 的依賴不變，切換時不中止進行中的請求
+  - 變成看不見：清計時器。請求結束的 `finally` 看 `visibleRef`，看不見就不排下一次
+  - 變成看得見：沒有請求在進行就馬上 `run()`，有就不發
+  - 看不見期間不動 `stale` 與 `lastOk`
+  - 可觀察完成狀態：`usePoll.test.tsx` 看得到：看不見時 60 秒 `/api/poll` 為 0 次；切回來馬上 1 次；切走時進行中的請求讀完且未被中止、之後不排下一次；切回時已有請求不重發；切回並讀成功後恢復 30 秒一次；沒有 `visibilityState` 照舊 30 秒；看不見期間 `stale` 為 null、`lastOk` 不變
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
+  - _Boundary: 背景分頁暫停_
+- [ ] 1.3 前端請求預算加一個案例
+  - 在 `src/web/home-request-budget.test.tsx` 加：分頁看不見的 60 秒內每支 API 都是 0 次
+  - 可觀察完成狀態：該案例在可見性暫停被拿掉時會紅
+  - _Requirements: 1.1_
+  - _Boundary: 背景分頁暫停_
+
+- [ ] 2. 額度資訊上行
+- [ ] 2.1 型別與記錄
+  - 新增 `src/shared/rate.ts` 的 `RateInfo`；`PollResponse` 加選填 `rate`；`ReadSource` 加選填 `rateLimit()`；`OctokitLike.request` 回傳加選填 `headers`
+  - `createGithubSource` 的 `get()` 每次回來記 `x-ratelimit-remaining` 與 `x-ratelimit-reset`（epoch 秒轉 ISO）；缺任一個或整數解析失敗，這一次不更新
+  - 可觀察完成狀態：`github.test.ts` 看得到：標頭正確解析成 `RateInfo`；缺標頭不更新；壞值不更新；沒給 `headers` 的假 `OctokitLike` 照常通過
+  - _Requirements: 2.1, 2.2_
+  - _Boundary: 額度資訊上行_
+- [ ] 2.2 路由帶額度
+  - `src/server/routes/poll.ts`：成功時若 `rateLimit()` 有值就放 `rate`，沒有就不放這個欄位
+  - `get()` 在 catch 裡也記一次額度再重丟；路由失敗時若有重置時間，在 502 加標頭 `X-GitHub-Reset`（ISO 字串），內文維持純文字
+  - 只複製那兩個標頭的值，不轉任何其他標頭
+  - 可觀察完成狀態：`poll.route.test.ts` 看得到：有額度時回應帶 `rate`；沒有時回應物件沒有 `rate` 這個鍵；403 或 429 的失敗帶 `X-GitHub-Reset`；回應標頭與內文都不含 `authorization`；seed 模式不帶 `rate`
+  - _Requirements: 2.1, 2.2, 2.3, 2.4_
+  - _Boundary: 額度資訊上行_
+- [ ] 2.3 前端收下額度
+  - `usePoll` 的 `parseBody` 放行選填 `rate`，`remaining` 不是有限數或 `reset` 無法解析就丟掉這個欄位而不是整個回應；`!res.ok` 時讀 `X-GitHub-Reset`
+  - `PollView` 加 `rate: RateInfo | null`，成功時取最後一次回應的，失敗時是 `X-GitHub-Reset` 的重置時間
+  - 可觀察完成狀態：`usePoll.test.tsx` 看得到：帶合法 `rate` 時 `PollView.rate` 有值；`rate` 壞值時資料照收、`rate` 為 null；502 帶標頭時 `rate.reset` 等於標頭值且 `stale` 照舊標記
+  - _Requirements: 2.1, 2.3_
+  - _Boundary: 額度資訊上行_
+
+- [ ] 3. 請求預算測試
+- [ ] 3.1 預算定義處
+  - 新增 `src/server/poll/budget.ts`：`WARM_POLL_BUDGET = 6`、`coldPollBudget(fixture)`、`overPollBudget(calls, budget)`
+  - 冷的公式先照 `getPaged` 與 `toPull` 現況推，再用下一條的實測校正；對不上就修公式，不放寬到測試能過為止
+  - 可觀察完成狀態：`budget.ts` 是 6 這個數字唯一出現的地方；`overPollBudget` 在沒超標時回 null，超標時回 `{ count, budget, paths }`
+  - _Requirements: 3.7_
+  - _Boundary: 請求預算測試_
+- [ ] 3.2 暖、冷、違規對照
+  - 新增 `src/server/poll/poll-budget.test.ts`：假 `OctokitLike` 每次 `request(route)` 記一筆；測試資料大小寫在檔案頂端一個物件
+  - 暖：先讀一次暖 `memo`，之後每次都在預算內；預備資料的 `updated_at` 要比 `now` 早超過 `SETTLE_MS`；資料不放開著的 PR。放開著的 PR 另寫一個案例，上限 `4 + 4 × 開著的 PR 數`
+  - 冷：新的 `createMemo()` 第一次讀，上限用 `coldPollBudget`
+  - 違規對照：包一層每個方法多打一次的假 `ReadSource`，同一個 `overPollBudget` 必須回非 null
+  - 失敗訊息列出打了幾次、預算幾次、每條 route 各打幾次
+  - 可觀察完成狀態：`npm test` 跑得到這支測試且綠；把違規對照拿來當被測物時判超標；測試檔裡沒有出現 `6` 這個預算字面值，也沒有任何網路呼叫
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
+  - _Boundary: 請求預算測試_
+
+- [ ] 4. 額度交給橫幅
+- [ ] 4.1 把 `PollView.rate` 交給 #580 的橫幅
+  - 開工前先讀 #580 合併後的橫幅元件實際輸入；`PollView.rate` 的形狀必要時跟著調
+  - `src/web/App.tsx` 把 `rate` 傳給橫幅元件，不另外畫第二條
+  - 可觀察完成狀態：首頁輪詢收到新的 `rate` 時，#580 的橫幅顯示跟著更新（元件測試看得到）；畫面上只有一條額度橫幅
+  - _Requirements: 2.5_
+  - _Boundary: 額度交給橫幅_
