@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { SEVERITY, type SeverityLevel } from "../../shared/severity.ts";
+import { type BlockView, type RelationsInput, sourceText } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityImportant, SeverityMajor, SeverityUnrated, type IconComponent } from "../icons/index.ts";
 import { ageOf, ageShort } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
+import { unknownNote } from "./classify.ts";
 
 // 色條的 class。圖例用同一份。
 export const BAR: Record<SeverityLevel | "unrated", string> = {
@@ -24,22 +26,69 @@ const MARK: Record<SeverityLevel | "unrated", IconComponent | null> = {
   unrated: SeverityUnrated,
 };
 
+// 卡片上最多列幾個擋住者，其餘收成「＋N」。
+export const BLOCKERS_SHOWN = 3;
+
+function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): ReactNode {
+  const shown = view.blockers.slice(0, BLOCKERS_SHOWN);
+  const rest = view.blockers.slice(BLOCKERS_SHOWN);
+  return (
+    <span className="mc-block" data-block="waiting">
+      <StateIcon state="holding" compact />
+      <span className="mc-block-text">
+        在等{" "}
+        {shown.map((b, i) => (
+          <span key={b.number}>
+            {i > 0 ? " " : null}
+            <a
+              className="mc-blocker"
+              href={`#/task/${b.number}`}
+              title={b.via === "parent" ? `#${b.number}（主任務掛的）` : `#${b.number}`}
+            >
+              #{b.number}
+            </a>
+          </span>
+        ))}
+        {rest.length > 0 ? (
+          <span className="mc-more" data-more="" title={rest.map((b) => `#${b.number}`).join(" ")}>
+            {" "}
+            ＋{rest.length}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
 // 產線圖框裡的任務卡。整張是連到詳細頁的連結。
 // 左邊 4px 色條是等級；第一行：狀態圖示、#編號、等級圖示、等待時間；之後是標題（CSS 兩行截斷）。
-export function MapCard({ task, now, flash = false }: { task: Task; now: string; flash?: boolean }): ReactNode {
+// view 是這一筆排隊任務的分類（classifyQueued）：在等的多一行「在等 #N」，擋住者的編號是連結，
+// 所以在等的卡片外層不是 <a>（連結不能套連結），主體仍是連到這一筆的連結。
+// 待裁決的卡片多一行來源，只用固定站名。
+export function MapCard({
+  task,
+  now,
+  flash = false,
+  view,
+  relations = { phase: "loading" },
+}: {
+  task: Task;
+  now: string;
+  flash?: boolean;
+  view?: BlockView | undefined;
+  relations?: RelationsInput;
+}): ReactNode {
   const place = task.place;
   const level = task.severity.level ?? "unrated";
   const mark = MARK[level];
   const levelName = task.severity.level === null ? "還沒分級" : SEVERITY[task.severity.level].name;
   const full = `#${task.number} ${task.title}`;
-  return (
-    <a
-      className={`map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`}
-      {...(flash ? { "data-flash": "" } : {})}
-      href={`#/task/${task.number}`}
-      title={full}
-      aria-label={`${full}，${levelName}`}
-    >
+  const source = place?.box === "待裁決" ? sourceText(place.stopped_from) : null;
+  const className = `map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`;
+  const flashAttr = flash ? { "data-flash": "" } : {};
+
+  const body = (
+    <>
       <span className="mc-head">
         {place === null ? null : <StateIcon state={place.state} compact />}
         <span className="mc-no">#{task.number}</span>
@@ -53,6 +102,33 @@ export function MapCard({ task, now, flash = false }: { task: Task; now: string;
         ) : null}
       </span>
       <span className="mc-title">{task.title}</span>
+    </>
+  );
+  const sourceLine = source === null ? null : (
+    <span className="mc-source" data-source="">
+      {source}
+    </span>
+  );
+
+  if (view?.kind === "waiting") {
+    return (
+      <div className={`${className} holding`} {...flashAttr}>
+        <a className="mc-main" href={`#/task/${task.number}`} title={full} aria-label={`${full}，${levelName}`}>
+          {body}
+        </a>
+        <Waiting view={view} />
+      </div>
+    );
+  }
+  return (
+    <a className={className} {...flashAttr} href={`#/task/${task.number}`} title={full} aria-label={`${full}，${levelName}`}>
+      {body}
+      {view?.kind === "unknown" || view?.kind === "pending" ? (
+        <span className="mc-block" data-block={view.kind}>
+          {unknownNote(view, relations)}
+        </span>
+      ) : null}
+      {sourceLine}
     </a>
   );
 }

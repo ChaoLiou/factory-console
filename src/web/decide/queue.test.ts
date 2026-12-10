@@ -47,6 +47,23 @@ describe("decisionQueue", () => {
   });
 });
 
+describe("decisionQueue 與異常框的任務（status-fix #502）", () => {
+  const list: Task[] = [
+    task(10, "異常", "waiting", null),
+    task(11, "審查關卡", "waiting", "2026-01-10T09:00:00Z"),
+    task(12, "異常", "waiting", null, "major"),
+    task(13, "審查關卡", "waiting", "2026-01-11T09:00:00Z"),
+  ];
+  it("異常框的任務在待決定裡，沒有等待時間的排在同級有等待時間的之後，最後才比編號", () => {
+    expect(decisionQueue(list).map((t) => t.number)).toEqual([12, 11, 13, 10]);
+  });
+  it("上一筆、下一筆走得到異常任務", () => {
+    const q = decisionQueue(list);
+    expect(neighbours(q, 10)).toMatchObject({ index: 3, prev: q[2], next: null });
+    expect(neighbours(q, 13).next?.number).toBe(10);
+  });
+});
+
 describe("neighbours", () => {
   const q = decisionQueue(sample);
   it("第一筆沒有上一筆", () => {

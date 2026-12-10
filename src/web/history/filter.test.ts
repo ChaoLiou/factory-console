@@ -17,7 +17,7 @@ function build(tasks: SourceTask[], parents: Record<number, number> = {}): Threa
   const relations: Record<number, Relations> = Object.fromEntries(
     tasks.map((t) => [
       t.number,
-      { status: "ok", parent: parents[t.number] ?? null, children: [], blocked_by: [], blocks: [], mentioned_by: [] },
+      { status: "ok", parent: parents[t.number] ?? null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [] },
     ]),
   );
   const v = buildThreads(tasks, { phase: "loaded", status: "ok", relations });

@@ -35,6 +35,10 @@ export interface Place {
   state: TaskState;
   // 開始在這個狀態的時間。找不到就是 null。
   since: string | null;
+  // 這一站派工會因擋住者而不派（實作；規格看 spec.json 的 phase，同 dispatch.py 的 spec_reads_code）。
+  blocker_station: boolean;
+  // 待裁決的來源：固定站名或「來源不明」。只有 box 是待裁決才不是 null。
+  stopped_from: Station | "來源不明" | null;
 }
 
 export interface GlossaryEntry {
@@ -254,6 +258,8 @@ export interface Relations {
   parent: number | null;
   children: number[];
   blocked_by: number[];
+  // 同 repo 的擋住者，但不在已載入的任務清單裡。status 不是 ok 時是空陣列。
+  blocked_by_unlisted: number[];
   blocks: number[];
   mentioned_by: number[];
   // 失敗時的原文

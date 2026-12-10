@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readJsonCached } from "../local/fs-cache.ts";
 import { join } from "node:path";
 import type { ReadSource, TimelineEvent } from "../source/types.ts";
 
@@ -7,7 +7,8 @@ import type { ReadSource, TimelineEvent } from "../source/types.ts";
 
 export interface Change {
   // close_spec_gates：true 時，spec.json 的 issue 是這一筆的規格，generated 的那幾道都當作已核准。只有 seed 來源會照做。
-  issues: { number: number; labels?: string[]; timeline_add?: TimelineEvent[]; close_spec_gates?: boolean }[];
+  // reveal：true 時，seed 裡帶 hidden_until 的這一筆任務加回清單。只有 seed 來源有 listHiddenTasks。
+  issues: { number: number; labels?: string[]; timeline_add?: TimelineEvent[]; close_spec_gates?: boolean; reveal?: boolean }[];
 }
 
 type Item = { kind: "ok" } | { kind: "fail" } | { kind: "change"; name: string };
@@ -31,13 +32,14 @@ function parseItems(raw: string): Item[] | undefined {
 // 讀 seed/poll/<名稱>.json。不存在、壞掉、形狀不對都回 undefined。
 function loadChange(seedDir: string, name: string): Change | undefined {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(join(seedDir, "poll", `${name}.json`), "utf8"));
+    const parsed: unknown = readJsonCached(join(seedDir, "poll", `${name}.json`));
     const issues = (parsed as { issues?: unknown } | null)?.issues;
     if (!Array.isArray(issues)) return undefined;
     for (const i of issues) {
       if (typeof i !== "object" || i === null || !Number.isInteger((i as { number?: unknown }).number)) return undefined;
-      const { labels, timeline_add, close_spec_gates } = i as { labels?: unknown; timeline_add?: unknown; close_spec_gates?: unknown };
+      const { labels, timeline_add, close_spec_gates, reveal } = i as { labels?: unknown; timeline_add?: unknown; close_spec_gates?: unknown; reveal?: unknown };
       if (close_spec_gates !== undefined && typeof close_spec_gates !== "boolean") return undefined;
+      if (reveal !== undefined && typeof reveal !== "boolean") return undefined;
       if (labels !== undefined && !(Array.isArray(labels) && labels.every((l) => typeof l === "string"))) return undefined;
       if (timeline_add !== undefined && !Array.isArray(timeline_add)) return undefined;
     }
@@ -75,13 +77,17 @@ export function gatesToClose(change: Change): Set<number> {
   return new Set(change.issues.filter((i) => i.close_spec_gates).map((i) => i.number));
 }
 
-// 照 seed 讀，再套變化：labels 取代標籤，timeline_add 接在時間線最後。沒列到的任務不動。
+// 照 seed 讀，再套變化：labels 取代標籤，timeline_add 接在時間線最後，reveal 把 hidden_until 的任務加回清單尾端。沒列到的任務不動。
 export function applyChange(reader: ReadSource, change: Change): ReadSource {
   const byNumber = new Map(change.issues.map((i) => [i.number, i]));
   return {
     ...reader,
     async listTasks() {
-      return (await reader.listTasks()).map((t) => {
+      const base = await reader.listTasks();
+      const hidden = change.issues.some((i) => i.reveal) ? ((await reader.listHiddenTasks?.()) ?? []) : [];
+      const have = new Set(base.map((t) => t.number));
+      const revealed = hidden.filter((t) => byNumber.get(t.number)?.reveal === true && !have.has(t.number));
+      return [...base, ...revealed].map((t) => {
         const c = byNumber.get(t.number);
         return c?.labels ? { ...t, labels: [...c.labels] } : t;
       });

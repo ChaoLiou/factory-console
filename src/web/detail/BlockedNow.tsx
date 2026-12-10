@@ -1,0 +1,53 @@
+import { Text as MText } from "@mantine/core";
+import type { ReactNode } from "react";
+import type { Task } from "../../shared/model.ts";
+import { waitingOn } from "../../shared/waiting-on.ts";
+import { Heading } from "../heading/Heading.tsx";
+import type { RelationsState } from "../relations/useRelations.ts";
+import { STATE_TEXT } from "./Now.tsx";
+import { sourceText } from "./sourceText.ts";
+
+// 詳細頁「目前」區的唯讀一段：在等誰、待裁決的來源。沒有就整段不畫。不加按鈕、不發請求。
+export function BlockedNow({
+  task,
+  tasks,
+  relations,
+}: {
+  task: Task;
+  tasks: Task[];
+  relations: RelationsState | undefined;
+}): ReactNode {
+  const place = task.place;
+  if (place === null || task.state !== "open") return null;
+  const view = waitingOn(task, relations ?? { phase: "loading" }, tasks);
+  const from = place.stopped_from;
+  if (view.kind === "free" && from === null) return null;
+
+  const sub = `${place.box} · ${view.kind === "waiting" ? "在等" : STATE_TEXT[place.state]}`;
+  return (
+    <section data-block="blocked" aria-label="卡住">
+      <Heading title="目前" sub={sub} help="目前" />
+      {view.kind === "waiting" ? (
+        <dl className="kv blocked-by">
+          <dt>在等</dt>
+          <dd>
+            {view.blockers.map((b) => (
+              <div key={b.number} className="blocker">
+                <a href={`#/task/${b.number}`}>#{b.number}</a>（{b.box ?? "所在站讀不到"}）
+                {b.via === "parent" ? <span className="via-parent">　主任務掛的</span> : null}
+              </div>
+            ))}
+          </dd>
+        </dl>
+      ) : null}
+      {view.kind === "unknown" ? <MText role="alert">⚠ 讀不到擋住者，不知道在不在等</MText> : null}
+      {view.kind === "pending" ? <MText>關係還沒讀</MText> : null}
+      {from === null ? null : (
+        <dl className="kv stopped-from">
+          <dt>來源</dt>
+          <dd className="src">{sourceText(from)}</dd>
+        </dl>
+      )}
+    </section>
+  );
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readJsonCached } from "../local/fs-cache.ts";
 import { join } from "node:path";
 import type { ContainerLog, ContainersResult, ContainerView } from "../../shared/model.ts";
 import { maskSecrets } from "./mask.ts";
@@ -54,7 +54,7 @@ function toView(raw: unknown, nowMs: number): ContainerView | undefined {
 export function readSeedContainers(seedDir: string, task: number, now: () => Date = () => new Date()): ContainersResult {
   let data: unknown;
   try {
-    data = JSON.parse(readFileSync(join(seedDir, "containers.json"), "utf8"));
+    data = readJsonCached(join(seedDir, "containers.json"));
   } catch {
     return UNREADABLE;
   }

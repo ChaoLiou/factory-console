@@ -56,7 +56,7 @@ flowchart LR
 | `src/web/map/layout.ts` | 改。`Cell.cap` 改名 `rows`（2；不處理 0）；加 `cardsPerRow`、`CARD_MIN`、`CARD_GAP`、`ROWS` | 2 |
 | `src/web/map/useCardsPerRow.ts` | 新 | 2 |
 | `src/web/map/PipelineMap.tsx` | 改。`BoxView` 加 `box-cards` 容器，算 `shown` 與 `more` | 2 |
-| `src/web/styles.css` | 改。`.box-cards` 格線；`.mc-title` 一行截斷 | 2 |
+| `src/web/styles.css` | 改。只留 `.box-cards` 格線（Mantine 沒有 `auto-fill` 加 `min()` 的 prop）與等寬數字共用 class；標題一行截斷改用 `truncate`，不再手寫 `.mc-title` | 2 |
 | `src/web/map/layout.test.ts`、`mapLayoutStyles.test.ts`、`Home.test.tsx` | 改。只動會因 cap 3 變成兩排而紅的斷言 | 2 |
 | `CONTEXT.md` | 改。「產線圖」→「名詞與筆數」第二條 | 3 |
 
@@ -79,10 +79,11 @@ flowchart LR
 
 | 欄位 | 從哪來 |
 |---|---|
-| 狀態圖示、`#編號`、等級符號、等待時間 | `MapCard` 既有，`Task.place`、`Task.number`、`Task.severity`（既有型別，不改） |
-| 標題 | `Task.title`（既有）。第二行，CSS 一行截斷 |
-| 完整標題 | `MapCard` 既有的 `title` 屬性，`#編號 標題` |
-| 「＋N 筆」的 N | `more`，由 `tasks.length`（`tasksInBox`）減 `shown.length` |
+| 狀態圖示、`#編號`、等級符號、等待時間 | `MapCard` 既有，`Task.place`、`Task.number`、`Task.severity`（既有型別，不改）。`#編號` 用 Mantine `Code`，`fz="xs"`；`MapCard` 的結構不動，只換元件 |
+| 標題 | `Task.title`（既有）。第二行，一行截斷（`truncate`） |
+| 完整標題 | 標題外面包 Mantine `Tooltip`，內容是 `#編號 標題`，來自 `Task.number`、`Task.title`（既有型別）。取代原本的 `title` 屬性，不再用 `title` 屬性 |
+| 等待時間 | 用共用的等寬數字 class（`font-variant-numeric: tabular-nums`，即 `tabular-nums`） |
+| 「＋N 筆」的 N | `more`，由 `tasks.length`（`tasksInBox`）減 `shown.length`。N 同樣用 `tabular-nums` class |
 | 每排張數 | `useCardsPerRow` 量 `box-cards` 的內寬，新增，不來自資料 |
 
 邊界條件：
@@ -99,7 +100,11 @@ flowchart LR
 
 ### 6.2 卡片 CSS（Summary Only，Boundary 2）
 
-`.box-cards` 是 `display: grid`，`grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr))`，間距 5px。`.mc-title` 改成單行 `white-space: nowrap`、`text-overflow: ellipsis`，取代兩行 `line-clamp`。卡片的色條、顏色、`.mc-head` 不動。
+`.box-cards` 是 `display: grid`，`grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr))`，間距 5px。`.box-cards` 格線仍在樣式檔，因為 Mantine 沒有 `auto-fill` 加 `min()` 的 prop；其餘一律用 Mantine 元件的 props，顏色走色階，不寫死色碼。
+
+標題改成一行截斷：用 `truncate`，不再手寫 `.mc-title` 的 `white-space: nowrap`、`text-overflow: ellipsis`，也取代原本兩行的 `line-clamp`。卡片是 Flex 子項目的地方，子項目要 `miw={0}`，否則 `truncate` 不會生效。卡片的色條、顏色、`.mc-head` 不動。
+
+**不照規範：標題用 Secondary Text（`fz={13}`），不用 Primary Title。** 理由：requirements R2.4 要求卡片在最小 130px 寬時標題至少放得下 8 個中文字；Primary Title 的 16px 放不下，13px 放得下。這一條對到 R2.4。
 
 ### 6.3 初始資料守衛（Summary Only，Boundary 1）
 
@@ -131,7 +136,8 @@ flowchart LR
 | 框寬改變後張數與 N 重算 | 元件測試：stub 觸發第二次 observer 回報 |
 | 卡片順序不變 | 沿用既有的順序斷言 |
 | 展開的框走同一套 | 元件測試 |
-| CSS：`.box-cards` 含 `auto-fill` 與 `min(130px, 100%)`；`.mc-title` 含 `nowrap`、`ellipsis`，不再含 `line-clamp: 2`；既有寬度規則斷言不變 | `mapLayoutStyles.test.ts` |
+| CSS：`.box-cards` 含 `auto-fill` 與 `min(130px, 100%)`；等寬數字 class 含 `tabular-nums`；樣式檔不再含 `.mc-title` 與 `line-clamp: 2`；既有寬度規則斷言不變 | `mapLayoutStyles.test.ts` |
+| 卡片用 `Code` 顯示 `#編號`；標題外面有 Tooltip，內容是 `#編號 標題`；卡片沒有 `title` 屬性；Flex 子項目帶 `miw={0}` | `Home.test.tsx` 元件測試 |
 | 區塊說明含「放滿兩排」 | 元件測試開問號說明，或讀 `CONTEXT.md` |
 | 守衛過得了 | `npm run seed:verify` |
 | 實際長相：橫排、一排幾張隨寬度變、截斷、「＋N 筆」，1440、1280、1024 無水平捲動 | **驗證站證據**：jsdom 沒有排版 |
@@ -150,6 +156,8 @@ flowchart LR
 | 量出來的張數與 CSS 格線算出來的不一致，多畫或少畫一張 | 兩邊共用 `CARD_MIN`、`CARD_GAP`，`mapLayoutStyles.test.ts` 斷言 CSS 的 130px 與 5px 與常數相同 |
 | 現有初始資料沒有超過 30 字的標題或沒有 1 到 2 筆的框 | 第 1 塊補 `seed/issues.json`；`seed-verify` 先守，紅了才補 |
 | 現有測試寫死 cap 3、「＋N 筆」是 `length - 3` | 第 2 塊只改這幾條，其餘不放寬 |
+| 標題用 Secondary Text（`fz={13}`）而不是規範的 Primary Title，是不照規範的地方 | 理由是 R2.4：130px 放得下 8 個中文字，16px 放不下。審查站看這一條；若規範日後改了字級，要回頭對 R2.4 |
+| Tooltip 取代 `title` 屬性後，觸控裝置沒有滑過 | R2.3 只要求滑過看全文，手機版不在範圍；不加任何替代 |
 | 跨三個桌面寬度 `seed-verify` 的 12 筆算法是估的 | 驗證站證據會顯示實際有沒有「＋N 筆」，沒有就是這個數字太低 |
 
 ## 12. Requirements Traceability

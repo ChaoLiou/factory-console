@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Box, StandingRuns, Station, Task, TaskState } from "../../shared/model.ts";
+import type { Box, Relations, StandingRuns, Station, Task, TaskState } from "../../shared/model.ts";
 import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
+import type { RelationsInput } from "../../shared/waiting-on.ts";
+import { classifyQueued } from "../map/classify.ts";
 import { tasksInBox } from "../map/PipelineMap.tsx";
 import { computeCells } from "./cells.ts";
 
@@ -181,6 +183,26 @@ describe("待派工", () => {
   });
 });
 
+describe("異常框的任務算待決定（status-fix #502）", () => {
+  const tasks = [
+    task(1, "異常", "waiting", null),
+    task(2, "入口", "waiting", ago(30)),
+    task(3, "實作", "running", ago(5)),
+    task(4, "實作", "queued", ago(10)),
+  ];
+  it("待決定筆數含異常框，進行中與待派工不含", () => {
+    expect(cell(tasks, "waiting").title).toBe("待決定 2 筆");
+    expect(cell(tasks, "running").title).toBe("進行中 1 筆");
+    expect(cell(tasks, "queued").title).toBe("待派工 1 筆");
+  });
+  it("異常那一格仍算它", () => {
+    expect(cell(tasks, "anomaly").title).toBe("異常 1 筆");
+  });
+  it("待決定副標：異常沒有等待時間，不參與最久", () => {
+    expect(cell(tasks, "waiting").sub).toEqual([{ text: "最久已等 30 分鐘", href: "#/decide/2" }]);
+  });
+});
+
 describe("重大", () => {
   it("副標是 k 筆待決定且不可點；沒標等級與已關掉的不算", () => {
     const tasks = [
@@ -242,5 +264,62 @@ describe("異常", () => {
   it("已關掉的不算", () => {
     const c = cell([task(1, "異常", "waiting", null, { labels: ["a", "b"], closed: true })], "anomaly");
     expect(c.title).toBe("異常 0 筆");
+  });
+});
+
+describe("待派工不含在等（blocked-by-who 4.1）", () => {
+  function queued(number: number, minutesAgo: number | null, station = true): Task {
+    const t = task(number, "實作", "queued", minutesAgo === null ? null : ago(minutesAgo));
+    (t.place as { blocker_station: boolean }).blocker_station = station;
+    return t;
+  }
+  const rel = (blocked_by: number[]): Relations => ({
+    status: "ok",
+    parent: null,
+    children: [],
+    blocked_by,
+    blocked_by_unlisted: [],
+    blocks: [],
+    mentioned_by: [],
+  });
+  const loaded = (relations: Record<number, Relations>): RelationsInput => ({ phase: "loaded", status: "ok", relations });
+  const queuedCell = (tasks: Task[], relations: RelationsInput) => {
+    const c = computeCells(tasks, NOW, NONE, relations).find((x) => x.key === "queued");
+    if (!c) throw new Error("沒有 queued");
+    return c;
+  };
+
+  it("在等的不算：5 筆排隊、2 筆在等，待派工 3 筆", () => {
+    const tasks = [queued(1, 10), queued(2, 20), queued(3, 30), queued(4, 90), queued(5, 80), task(8, "實作", "running", ago(1))];
+    const rels = loaded({ 1: rel([]), 2: rel([]), 3: rel([]), 4: rel([8]), 5: rel([8]) });
+    expect(queuedCell(tasks, rels).title).toBe("待派工 3 筆");
+  });
+  it("副標只在待派工的任務裡取等最久：在等的那一筆更久也不取", () => {
+    const tasks = [queued(1, 10), queued(2, 20), queued(4, 600)];
+    const c = queuedCell(tasks, loaded({ 1: rel([]), 2: rel([]), 4: rel([8]) }));
+    expect(c.sub).toEqual([{ text: "最久已等 20 分鐘", href: "#/task/2" }]);
+  });
+  it("沒有待派工、有在等：0 筆，副標留空", () => {
+    const c = queuedCell([queued(4, 600)], loaded({ 4: rel([8]) }));
+    expect(c.title).toBe("待派工 0 筆");
+    expect(c.sub).toEqual([]);
+  });
+  it("關係還沒讀：要等的站不算待派工，也不算在等；站不因擋住者而停的照算", () => {
+    const tasks = [queued(1, 10), queued(2, 20, false)];
+    expect(queuedCell(tasks, { phase: "loading" }).title).toBe("待派工 1 筆");
+  });
+  it("讀不到與沒有憑證：不知道在不在等的不算待派工", () => {
+    const tasks = [queued(1, 10), queued(2, 20)];
+    expect(queuedCell(tasks, { phase: "failed", reason: "x" }).title).toBe("待派工 0 筆");
+    expect(queuedCell(tasks, { phase: "loaded", status: "no-credential", relations: {} }).title).toBe("待派工 0 筆");
+  });
+  it("沒給關係時與還沒讀相同", () => {
+    expect(computeCells([queued(1, 10)], NOW, NONE).find((x) => x.key === "queued")?.title).toBe("待派工 0 筆");
+  });
+  it("跟產線圖是同一份分類：待派工等於 classifyQueued 的 free 筆數", () => {
+    const tasks = [queued(1, 10), queued(2, 20), queued(4, 600), queued(5, 5, false)];
+    const rels = loaded({ 1: rel([]), 2: rel([]), 4: rel([2]), 5: rel([2]) });
+    const free = [...classifyQueued(tasks, rels).values()].filter((v) => v.kind === "free").length;
+    expect(queuedCell(tasks, rels).title).toBe(`待派工 ${free} 筆`);
   });
 });

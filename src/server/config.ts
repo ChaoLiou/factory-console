@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { readJsonCached } from "./local/fs-cache.ts";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 export type Source = "github" | "seed";
 
@@ -60,6 +61,15 @@ function repoFromOrigin(localPath: string): string | undefined {
   return m ? `${m[1]}/${m[2]}` : undefined;
 }
 
+function resolveSource(raw: RawConfig, env: Record<string, string | undefined>): Source {
+  let source: Source;
+  if (raw.source === undefined) source = "github";
+  else if (raw.source === "github" || raw.source === "seed") source = raw.source;
+  else throw new Error(`設定的 source 只能是 github 或 seed，拿到 ${String(raw.source)}`);
+  if (env.CONSOLE_SOURCE === "seed") source = "seed";
+  return source;
+}
+
 export function loadConfig(opts: {
   root: string;
   env: Record<string, string | undefined>;
@@ -67,13 +77,8 @@ export function loadConfig(opts: {
 }): Config {
   const { root, env, raw } = opts;
 
-  let source: Source;
-  if (raw.source === undefined) source = "github";
-  else if (raw.source === "github" || raw.source === "seed") source = raw.source;
-  else throw new Error(`設定的 source 只能是 github 或 seed，拿到 ${String(raw.source)}`);
-  if (env.CONSOLE_SOURCE === "seed") source = "seed";
-
-  const localPath = raw.local_path ?? findFactoryRoot(root) ?? root;
+  const source = resolveSource(raw, env);
+  const localPath = resolveLocalPath({ root, env, raw });
 
   const repo = raw.repo ?? repoFromOrigin(localPath);
   if (!repo) {
@@ -96,8 +101,65 @@ export function loadConfig(opts: {
   };
 }
 
-export function readConfigFile(root: string): RawConfig {
-  const path = join(root, "console.config.json");
-  if (!existsSync(path)) return {};
-  return JSON.parse(readFileSync(path, "utf8")) as RawConfig;
+// 順序：CONSOLE_CONFIG、<root>、<root> 上一層、上一層叫 releases 時再上一層。
+// CONSOLE_CONFIG 有設而檔案不存在就丟錯，不往下找。空字串當沒設。
+export function resolveConfigPath(root: string, env: Record<string, string | undefined>): string | undefined {
+  const explicit = env.CONSOLE_CONFIG;
+  if (explicit !== undefined && explicit !== "") {
+    if (!existsSync(explicit)) throw new Error(`CONSOLE_CONFIG 指到的設定檔不存在：${explicit}`);
+    return explicit;
+  }
+  const r = resolve(root);
+  const parent = dirname(r);
+  const candidates = [r, parent];
+  if (basename(parent) === "releases") candidates.push(dirname(parent));
+  for (const dir of candidates) {
+    const p = join(dir, "console.config.json");
+    if (existsSync(p)) return p;
+  }
+  return undefined;
+}
+
+export function readConfigFile(root: string, env: Record<string, string | undefined> = {}): RawConfig {
+  const path = resolveConfigPath(root, env);
+  if (!path) return {};
+  return structuredClone(readJsonCached<RawConfig>(path)) as RawConfig;
+}
+
+// 路徑含 releases 這一段，或等於同層 current 連結的目標。
+export function isReleaseDir(dir: string): boolean {
+  const d = resolve(dir);
+  if (d.split(sep).includes("releases")) return true;
+  const real = safeRealpath(d);
+  for (const base of [dirname(d), dirname(dirname(d))]) {
+    const link = join(base, "current");
+    if (existsSync(link) && safeRealpath(link) === real) return true;
+  }
+  return false;
+}
+
+function safeRealpath(p: string): string {
+  try {
+    return realpathSync(p);
+  } catch {
+    return p;
+  }
+}
+
+// 兩個進入點共用。有 local_path 照用；沒有就往上找 manifest，github 模式下找到 release 目錄就失敗。
+export function resolveLocalPath(opts: {
+  root: string;
+  env: Record<string, string | undefined>;
+  raw: RawConfig;
+}): string {
+  const { root, env, raw } = opts;
+  if (raw.local_path !== undefined) return raw.local_path;
+  const found = findFactoryRoot(root);
+  const candidate = found ?? root;
+  if (resolveSource(raw, env) === "github" && isReleaseDir(candidate)) {
+    throw new Error(
+      `找到的目錄 ${candidate} 是 release 目錄，不是工廠的本機路徑。請在 console.config.json 設 local_path，或用 CONSOLE_CONFIG 指到設定檔。`,
+    );
+  }
+  return candidate;
 }

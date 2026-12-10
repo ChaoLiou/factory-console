@@ -48,7 +48,8 @@ describe("seed-verify", () => {
     const dir = copySeed();
     try {
       edit(dir, "issues.json", (d) => {
-        d.issues = d.issues.filter((i) => i.number !== 115);
+        // #308、#310 是 blocked-by-who 的「來源是上線」與「讀不出來源」：驗證之後、入口之後直接停在待裁決，也是表外的路，一起拿掉。
+        d.issues = d.issues.filter((i) => i.number !== 115 && i.number !== 308 && i.number !== 310);
         return d;
       });
       const r = run(dir);
@@ -193,22 +194,35 @@ describe("seed-verify", () => {
   });
 
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
-  const STATUS = /^fac-(?!kind-)/;
+  const STATUS = /^fac-(?!kind-|sev-)/;
   // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
-  const ADDED_QUEUED = [163]; // 實作框，重讀後變跑中
+  const ADDED_QUEUED = [163]; // 實作框
   const ADDED_REVIEW = [166, 167, 168, 169]; // 審查關卡
   const ADDED_UI = [170, 171, 172]; // 畫面分支
   const ADDED_INFO = [173, 174, 175, 176]; // 補資訊
   // #204–#210 是 task-severity 補的等級初始資料：207 在待決定框，其餘在實作框。
   const ADDED_SEV_QUEUED = [204, 205, 206, 208, 209, 210];
-  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207]; // 待決定
+  // #259 是 status-fix 補的：只帶 fac-needs-decision，在待決定框。
+  // #301–#326 是 blocked-by-who 補的初始資料：301–307、312–314 在實作框，308–310 在待決定框，311 與 321–326 在分辨框。
+  const ADDED_BBW_QUEUED = [301, 302, 303, 304, 305, 306, 307, 312, 313, 314];
+  const ADDED_BBW_DECIDE = [308, 309, 310];
+  const ADDED_BBW_OTHER = [311, 321, 322, 323, 324, 325, 326];
+  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 259, ...ADDED_BBW_DECIDE]; // 待決定
   // #211–#219 是 gate-related-tasks 補的關聯任務：帶 fac-ready 的在實作框。
   const ADDED_RELATED_QUEUED = [211, 213, 214, 215, 216, 217, 219];
   // #251–#257 是 layout-overflow-fix 補的極端資料：全在實作框，讓同一站超過 30 筆。
   const ADDED_EXTREME_QUEUED = [251, 252, 253, 254, 255, 256, 257];
-  const ADDED_ALL = [...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+  const ADDED_ALL = [...ADDED_BBW_QUEUED, ...ADDED_BBW_DECIDE, ...ADDED_BBW_OTHER, ...ADDED_QUEUED,...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
   const dropIssues = (numbers) => (d) => {
     d.issues = d.issues.filter((i) => !numbers.includes(i.number));
+    return d;
+  };
+  // 實作框的任務：開著、只帶 fac-ready 一個狀態標籤、不是畫面分支。只留前 n 筆。
+  const isImplementBox = (i) =>
+    i.state === "open" && !i.labels.includes("ui-branch") && i.labels.filter((l) => STATUS.test(l)).length === 1 && i.labels.includes("fac-ready");
+  const keepImplement = (n) => (d) => {
+    let seen = 0;
+    d.issues = d.issues.filter((i) => !isImplementBox(i) || ++seen <= n);
     return d;
   };
   const failsWith = (mutate, expected, file = "issues.json") => {
@@ -231,7 +245,7 @@ describe("seed-verify", () => {
       return d;
     }],
     ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
-    ["實作框的任務不到 7 筆", dropIssues([120, 121, 122, ...ADDED_QUEUED, ...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED])],
+    ["實作框的任務不到 13 筆", keepImplement(12)],
     ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
@@ -269,8 +283,8 @@ describe("seed-verify", () => {
   });
 
   it("沒有含長字串的標題就失敗", () => {
-    // #126、#190、#210、#219 是別的任務補的長標題，標題也沒有空格，五筆要一起拿掉。
-    failsWith(dropIssues([126, 164, 190, 210, 219]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
+    // #126、#190、#210、#219、#312 是別的任務補的長標題，標題也沒有空格，六筆要一起拿掉。
+    failsWith(dropIssues([126, 164, 190, 210, 219, 312]), "沒有標題含 40 字元以上沒有空格的長字串的任務");
   });
 
   // layout-overflow-fix：三種極端資料。拿掉一種，要失敗並指出缺哪一種。
@@ -289,8 +303,48 @@ describe("seed-verify", () => {
     }, "沒有標題 60 字以上的開著的任務");
   });
 
+  // pipeline-map-card-row：初始資料守衛（requirements 6.1 到 6.3）。
+  it("實作框剛好 12 筆就失敗，訊息寫出現在幾筆", () => {
+    failsWith(keepImplement(12), "實作框的任務不到 13 筆（現在 12 筆）");
+  });
+
+  it("實作框 13 筆不因這一條失敗", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", keepImplement(13));
+      const r = run(dir);
+      expect(r.stderr).not.toContain("實作框的任務不到");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("開著的任務標題都不超過 30 字就失敗並指出", () => {
+    failsWith((d) => {
+      for (const i of d.issues) i.title = Array.from(i.title).slice(0, 30).join("");
+      return d;
+    }, "沒有標題超過 30 字的開著的任務");
+  });
+
+  it("沒有任何一框開著 1 到 2 筆就失敗，並列出各框筆數", () => {
+    // 只留實作框的任務：只剩一框，而且遠多於 2 筆。
+    const r = failsWith((d) => {
+      d.issues = d.issues.filter(isImplementBox);
+      return d;
+    }, "沒有任何一框（不含不處理）開著 1 到 2 筆的任務");
+    expect(r.stderr).toContain("實作 ");
+  });
+
+  it("只有不處理框有 1 到 2 筆不算", () => {
+    failsWith((d) => {
+      const wont = d.issues.filter((i) => i.state === "open" && i.labels.includes("fac-wont-do"));
+      d.issues = [...d.issues.filter(isImplementBox), ...wont.slice(0, 2)];
+      return d;
+    }, "沒有任何一框（不含不處理）開著 1 到 2 筆的任務");
+  });
+
   it("沒有一站開著 30 筆以上就失敗，並指出現在最多的一站有幾筆", () => {
-    failsWith(dropIssues(ADDED_EXTREME_QUEUED), "沒有任何一站開著 30 筆以上");
+    failsWith(dropIssues([...ADDED_EXTREME_QUEUED, ...ADDED_BBW_QUEUED]), "沒有任何一站開著 30 筆以上");
   });
 
   // task-severity B2：等級的初始資料。拿掉一種，要失敗並指出缺哪一種。
@@ -374,32 +428,101 @@ describe("seed-verify", () => {
     });
   }
 
-  it("沒有跑中的任務就失敗", () => {
-    failsWith(() => ({}), "沒有跑中的任務", "dispatch-state.json");
+  // task-page-refresh：seed/poll/task-refresh.json。五種情況各自失敗並說明原因。
+  describe("task-refresh 變化檔", () => {
+    const FILE = "poll/task-refresh.json";
+    const NAME = "seed/poll/task-refresh.json";
+    const hiddenNumber = () =>
+      JSON.parse(readFileSync(join(ROOT, "seed", "issues.json"), "utf8")).issues.find((i) => i.hidden_until === "task-refresh").number;
+
+    it("缺檔就失敗並指出", () => {
+      const dir = copySeed();
+      try {
+        rmSync(join(dir, FILE));
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`${NAME} 不存在`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+
+    it("不合法（JSON 壞掉、形狀不對、reveal 不是布林）就失敗並指出", () => {
+      const dir = copySeed();
+      try {
+        writeFileSync(join(dir, FILE), "{壞掉");
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(`${NAME} 不是合法的 JSON`);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+      failsWith(() => ({ rows: [] }), `${NAME} 的形狀不合法`, FILE);
+      failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, reveal: "yes" } : e)) }), `${NAME} 的形狀不合法`, FILE);
+    });
+
+    it("reveal 的編號不在 issues.json 就失敗並指出", () => {
+      failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, number: 99999 } : e)) }), `${NAME} 的 reveal #99999 不在 seed/issues.json 裡`, FILE);
+    });
+
+    it("reveal 的任務套用前就在清單（沒有 hidden_until）就失敗並指出", () => {
+      const n = hiddenNumber();
+      failsWith((d) => {
+        for (const i of d.issues) if (i.number === n) delete i.hidden_until;
+        return d;
+      }, `${NAME} 的 reveal #${n} 套用前就在清單`);
+    });
+
+    it("套用後那一筆不在清單（沒有 reveal 指到它）就失敗並指出", () => {
+      const n = hiddenNumber();
+      failsWith((d) => ({ issues: d.issues.map((e) => (e.number === n ? { number: n } : e)) }), `${NAME} 套用後 #${n} 不在清單`, FILE);
+    });
+
+    it("沒有換任何一筆既有任務的標籤就失敗並指出", () => {
+      failsWith((d) => ({ issues: d.issues.filter((e) => e.reveal) }), `${NAME} 沒有換任何一筆既有任務的標籤`, FILE);
+    });
   });
 
-  it("沒有排隊的任務就失敗", () => {
-    // 每一筆只有一個狀態標籤的任務都當成跑中（規格站的簽名比較長，那兩筆本來就在等廠主）。
+  // 進行中只看 dispatch-running.json（status-fix #502）：派工紀錄對得上、結果簽名不同都不算數。
+  it("dispatch-running.json 是空的就沒有跑中的任務，派工紀錄對得上也一樣", () => {
+    failsWith(() => ({}), "沒有跑中的任務", "dispatch-running.json");
+  });
+
+  it("dispatch-running.json 只有異常框的任務：異常先判待決定，不算跑中", () => {
     const dir = copySeed();
     try {
       const issues = JSON.parse(readFileSync(join(dir, "issues.json"), "utf8")).issues;
-      const state = {};
+      const anomaly = issues.filter((i) => i.state === "open" && i.labels.filter((l) => STATUS.test(l)).length >= 2);
+      expect(anomaly.length).toBeGreaterThan(0);
+      const running = {};
+      for (const i of anomaly) running[i.number] = { skill: "fac-implement", signature: "fac-ready", started: "2026-12-04T11:59:50Z" };
+      writeFileSync(join(dir, "dispatch-running.json"), JSON.stringify(running));
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("沒有跑中的任務");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  it("沒有排隊的任務就失敗", () => {
+    // 每一筆開著的、不是異常框的任務都當成跑中。
+    const dir = copySeed();
+    try {
+      const issues = JSON.parse(readFileSync(join(dir, "issues.json"), "utf8")).issues;
+      const running = {};
       for (const i of issues) {
-        const s = i.labels.filter((l) => STATUS.test(l));
-        if (s.length === 1 && s[0] !== "fac-needs-spec") state[i.number] = s[0];
-        if (s.length === 0 && i.state === "open") state[i.number] = "（沒有）";
+        if (i.state !== "open") continue;
+        if (i.labels.filter((l) => STATUS.test(l)).length >= 2) continue;
+        running[i.number] = { skill: "fac-implement", signature: "fac-ready", started: "2026-12-04T11:59:50Z" };
       }
-      writeFileSync(join(dir, "dispatch-state.json"), JSON.stringify(state));
+      writeFileSync(join(dir, "dispatch-running.json"), JSON.stringify(running));
       const r = run(dir);
       expect(r.status).toBe(1);
       expect(r.stderr).toContain("沒有排隊的任務");
     } finally {
       rmSync(dir, { recursive: true });
     }
-  });
-
-  it("派工結果讓跑中的任務變成沒在跑：結果的簽名等於現在的簽名就不算跑中", () => {
-    failsWith((d) => ({ ...d, 102: { signature: "fac-ready", result: "advanced" }, 123: { signature: "fac-ready", result: "advanced" }, 121: { signature: "fac-ready", result: "advanced" }, 122: { signature: "fac-ready", result: "advanced" } }), "沒有跑中的任務", "dispatch-outcome.json");
   });
 
   it("拿掉有 30 個子任務的父任務就失敗並指出", () => {
@@ -498,6 +621,40 @@ describe("seed-verify", () => {
     const r = run();
     expect(r.status).toBe(0);
     for (const [name] of relCases) expect(r.stdout).toContain(`✓ ${name}`);
+  });
+
+  // blocked-by-who：把那一種的資料拿掉，要失敗並指出缺哪一種。
+  const bbwCases = [
+    ["在等：自己有還開著的擋住者", (d) => void d.issues.forEach((i) => i.relations && delete i.relations.blocked_by)],
+    ["在等：主任務掛的擋住者（自己沒有）", (d) => void delete byNum(d, 311).relations.blocked_by],
+    ["在等：多個擋住者", (d) => void [303, 304, 314].forEach((n) => (byNum(d, n).relations.blocked_by = [321]))],
+    ["在等：很多個擋住者（至少六個）", (d) => void (byNum(d, 304).relations.blocked_by = [321, 322])],
+    ["在等：擋住者不在任務清單裡", (d) => void (byNum(d, 305).relations.blocked_by = [321])],
+    ["在等：標題含沒有空格的長字串", (d) => void (byNum(d, 312).title = "範例：在等（標題短）")],
+    ["待派工：擋住者全部已關掉", (d) => void (byNum(d, 306).relations.blocked_by = [321])],
+    ["待裁決：來源是上線", (d) => void d.pulls.forEach((p) => (p.state = "open")), "pulls.json"],
+    [
+      "待裁決：來源是分辨",
+      (d) =>
+        void d.issues
+          .filter((i) => i.labels.includes("fac-needs-decision"))
+          .forEach((i) => i.timeline.forEach((e) => e.label === "fac-triage" && (e.label = "fac-needs-info"))),
+    ],
+    ["待裁決：讀不出來源", (d) => void (byNum(d, 310).timeline = [{ type: "labeled", label: "fac-triage", at: "2026-12-03T09:30:00Z", actor: "seed-owner" }, ...byNum(d, 310).timeline])],
+  ];
+  for (const [name, mutate, file] of bbwCases) {
+    it(`缺 blocked-by-who 的「${name}」就失敗並指出`, () => {
+      failsWith((d) => {
+        mutate(d);
+        return d;
+      }, `blocked-by-who 的初始資料沒有「${name}」這一種`, file);
+    });
+  }
+
+  it("通過時輸出列出 blocked-by-who 的各種情況", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    for (const [name] of bbwCases) expect(r.stdout).toContain(`✓ ${name}`);
   });
 
   it("relations_fail 放在不是關卡上的任務就失敗", () => {
@@ -647,6 +804,34 @@ describe("seed-verify", () => {
     } finally {
       rmSync(dir, { recursive: true });
     }
+  });
+
+  // status-fix 1.1：兩筆初始資料。拿掉哪一筆，就要說出缺的是哪一筆。
+  it("拿掉停在 fac-needs-decision 的那一筆就失敗並指出", () => {
+    failsWith(dropIssues([259]), "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務");
+  });
+
+  it("停在 fac-needs-decision 的那一筆，結果簽名等於現在的簽名就失敗並指出", () => {
+    failsWith((d) => ({ ...d, 259: { signature: "fac-needs-decision", result: "advanced" } }), "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務", "dispatch-outcome.json");
+  });
+
+  it("停在 fac-needs-decision 的那一筆，派工紀錄沒有它就失敗並指出", () => {
+    failsWith((d) => {
+      delete d[259];
+      return d;
+    }, "沒有停在 fac-needs-decision、派工紀錄對得上而結果簽名不同的任務", "dispatch-state.json");
+  });
+
+  // #111 本來就同時帶兩個標籤，所以檢查要兩筆；拿掉 #260 要紅，並寫出現在幾筆。
+  it("拿掉同時帶 fac-ready 與 fac-in-pr 的那一筆就失敗並指出", () => {
+    failsWith(dropIssues([260]), "同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 2 筆（現在 1 筆）");
+  });
+
+  it("同時帶 fac-ready 與 fac-in-pr 的那一筆多帶 fac-evidence 就失敗並指出", () => {
+    failsWith((d) => {
+      d.issues.find((i) => i.number === 260).labels.push("fac-evidence");
+      return d;
+    }, "同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 2 筆（現在 1 筆）");
   });
 
   it("只有一種派工簽名格式就失敗", () => {

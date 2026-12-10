@@ -17,6 +17,24 @@ describe("relate", () => {
     expect(out[1]).toMatchObject({ status: "ok", parent: null, children: [2], blocked_by: [], mentioned_by: [] });
   });
 
+  it("擋住者不在清單：進 blocked_by_unlisted，不進 blocked_by", () => {
+    const out = relate(tasks(1, 2), { 1: raw({ blocked_by: [2, 97, 97, 1] }), 2: raw() });
+    expect(out[1]?.blocked_by).toEqual([2]);
+    expect(out[1]?.blocked_by_unlisted).toEqual([97]);
+    expect(out[2]?.blocked_by_unlisted).toEqual([]);
+  });
+
+  it("blocked_by_unlisted 由小到大", () => {
+    const out = relate(tasks(1), { 1: raw({ blocked_by: [99, 50] }) });
+    expect(out[1]?.blocked_by_unlisted).toEqual([50, 99]);
+  });
+
+  it("status 不是 ok 時 blocked_by_unlisted 是空陣列", () => {
+    const out = relate(tasks(1, 2), { 1: { ok: false, reason: "x" } });
+    expect(out[1]).toMatchObject({ status: "unreadable", blocked_by_unlisted: [] });
+    expect(out[2]).toMatchObject({ status: "unreadable", blocked_by_unlisted: [] });
+  });
+
   it("blocks 由 blocked_by 反推", () => {
     const out = relate(tasks(1, 2, 3), { 1: raw(), 2: raw({ blocked_by: [1] }), 3: raw({ blocked_by: [1] }) });
     expect(out[1]?.blocks).toEqual([2, 3]);
@@ -56,6 +74,7 @@ describe("relate", () => {
       parent: null,
       children: [],
       blocked_by: [],
+      blocked_by_unlisted: [],
       blocks: [],
       mentioned_by: [],
       reason: "GitHub 說不行",

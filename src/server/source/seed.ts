@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { listDirCached, readBytesCached, readJsonCached, readTextCached } from "../local/fs-cache.ts";
 import type {
   EvidenceBlob,
   EvidenceFile,
@@ -17,13 +18,16 @@ interface SeedIssue extends IssueRef {
   relations?: Partial<RawRelations>;
   // 預覽用：getRelations 對這一筆丟例外，別筆不受影響。
   relations_fail?: boolean;
+  // 預覽用：listTasks 略過它，直到變化檔 reveal（見 poll/overlay.ts）。值是變化檔的名稱。
+  hidden_until?: string;
 }
 interface SeedPull extends PullInfo {
   diff: string;
 }
 
 function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, "utf8")) as T;
+  // 呼叫端拿到的物件可能被改，所以每次複製一份。省的是讀檔與解析。
+  return structuredClone(readJsonCached<T>(path)) as T;
 }
 
 function sha1(text: string): string {
@@ -33,7 +37,7 @@ function sha1(text: string): string {
 function walk(dir: string, rel = ""): string[] {
   if (!existsSync(dir)) return [];
   const out: string[] = [];
-  for (const name of readdirSync(dir).sort()) {
+  for (const name of listDirCached(dir).names) {
     const r = rel ? `${rel}/${name}` : name;
     if (statSync(join(dir, name)).isDirectory()) out.push(...walk(join(dir, name), r));
     else out.push(r);
@@ -79,14 +83,18 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
   const pause = (): Promise<void> => (delayMs > 0 ? new Promise((r) => setTimeout(r, delayMs)) : Promise.resolve());
   const issues = () => readJson<{ issues: SeedIssue[] }>(join(seedDir, "issues.json")).issues;
   const pulls = () => readJson<{ pulls: SeedPull[] }>(join(seedDir, "pulls.json")).pulls;
+  const toRef = ({ timeline: _t, relations: _r, relations_fail: _f, hidden_until: _h, ...issue }: SeedIssue): IssueRef => ({
+    ...issue,
+    updated_at: issue.updated_at ?? issue.created_at,
+  });
   const strip = ({ diff: _diff, ...pull }: SeedPull): PullInfo => pull;
 
   const source: ReadSource = {
     async listTasks() {
-      return issues().map(({ timeline: _t, relations: _r, relations_fail: _f, ...issue }) => ({
-        ...issue,
-        updated_at: issue.updated_at ?? issue.created_at,
-      }));
+      return issues().filter((i) => i.hidden_until === undefined).map(toRef);
+    },
+    async listHiddenTasks() {
+      return issues().filter((i) => i.hidden_until !== undefined).map(toRef);
     },
     async getRelations(number): Promise<RawRelations> {
       await pause();
@@ -129,7 +137,7 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
       const out: SpecFile[] = [];
       for (const rel of rels) {
         await pause();
-        const content = readFileSync(join(root, rel), "utf8");
+        const content = readTextCached(join(root, rel));
         out.push({ path: `specs/${rel}`, content, sha: sha1(content) });
         onProgress?.(out.length, rels.length);
       }
@@ -148,7 +156,7 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
       if (segments.some((s) => s === "" || s === "." || s === ".." || s.includes("\\"))) return undefined;
       const dir = join(seedDir, "evidence", `pr-${number}`);
       if (!walk(dir).includes(path)) return undefined;
-      return { name: segments[segments.length - 1] as string, data: new Uint8Array(readFileSync(join(dir, path))) };
+      return { name: segments[segments.length - 1] as string, data: new Uint8Array(readBytesCached(join(dir, path))) };
     },
   };
   return source;

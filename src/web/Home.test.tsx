@@ -125,16 +125,20 @@ const clickNav = async (el: Element, text: string): Promise<void> => {
 };
 
 describe("首頁是一張產線圖（seed 模式）", () => {
-  it("每一個格子都畫出來，份數寫在 --w，沒單的有 data-empty 且文字含 0", async () => {
+  it("每一個格子都畫出來，份數寫在 --w，沒單的有 data-empty、有 icon、沒有 0", async () => {
     const host = await mount();
     for (const c of CELLS) {
       const el = boxEl(host, c.box);
       const n = open.filter((t) => t.place!.box === c.box).length;
-      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(n, false)));
-      expect(el.hasAttribute("data-empty"), c.box).toBe(n === 0);
-      if (n === 0) {
-        expect(el.textContent, c.box).toContain("0");
-        expect(el.querySelector("svg"), c.box).toBeNull();
+      // 有待裁決的任務以這一站為來源，框就要畫出「N 筆停在這裡」，不縮成直欄。
+      const stays = open.filter((t) => t.place!.box === "待裁決" && t.place!.stopped_from === c.box).length;
+      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(Math.max(n, stays > 0 ? 1 : 0), false)));
+      expect(el.hasAttribute("data-empty"), c.box).toBe(n === 0 && stays === 0);
+      if (n === 0 && stays === 0) {
+        expect(el.textContent, c.box).not.toContain("0");
+        expect(el.querySelectorAll(".box-icon[aria-hidden='true'] svg.tabler-icon"), c.box).toHaveLength(1);
+        expect(el.querySelector(".box-count"), c.box).toBeNull();
+        expect(el.querySelector("button.box-head")!.getAttribute("aria-label"), c.box).toBe(`${c.box}：0 筆`);
         expect(el.querySelector(".box-note"), c.box).toBeNull();
       }
     }
@@ -298,11 +302,27 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     expect(css).toMatch(/\.age-badge\s*\{[^}]*white-space:\s*nowrap/);
   });
 
-  it("上線與監控是空的，縮成直欄、下面寫 0、不畫說明", async () => {
+  it("監控是空的，縮成直欄、只有 icon 與框名、沒有 0、不畫說明", async () => {
     const host = await mount();
-    for (const b of ["上線", "監控"]) {
-      expect(boxEl(host, b).hasAttribute("data-empty")).toBe(true);
-      expect(boxEl(host, b).textContent).toBe(`${b}0`);
+    expect(boxEl(host, "監控").hasAttribute("data-empty")).toBe(true);
+    expect(boxEl(host, "監控").textContent).toBe("監控");
+    expect(boxEl(host, "監控").querySelector(".box-icon svg")).not.toBeNull();
+  });
+
+  it("上線沒有任務，但有待裁決的任務以它為來源：不縮成直欄，寫「N 筆停在這裡」，不重複畫卡", async () => {
+    const host = await mount();
+    const stays = open.filter((t) => t.place!.box === "待裁決" && t.place!.stopped_from === "上線");
+    expect(stays.length).toBeGreaterThan(0);
+    const el = boxEl(host, "上線");
+    expect(open.some((t) => t.place!.box === "上線")).toBe(false);
+    expect(el.hasAttribute("data-empty")).toBe(false);
+    expect(el.textContent).toContain(`${stays.length} 筆停在這裡`);
+    expect(el.querySelector(".map-card")).toBeNull();
+    // 待裁決框一次最多畫 cap 張，其餘在「＋N 筆」裡；不論畫了幾張，都只會在待裁決框、最多一張。
+    for (const t of stays) {
+      const cards = [...host.querySelectorAll(`.map-card[href="#/task/${t.number}"]`)];
+      expect(cards.length, `#${t.number}`).toBeLessThanOrEqual(1);
+      for (const c of cards) expect(c.closest("[data-box]")!.getAttribute("data-box"), `#${t.number}`).toBe("待裁決");
     }
   });
 });
@@ -369,16 +389,46 @@ describe("產線圖的展開鈕", () => {
     expect(after.textContent).toBe("");
   });
 
-  it("十六個框各自：有單的框 .box-icon 裡有一個 svg.tabler-icon，沒單的框不畫圖示", async () => {
+  it("十六個框各自：有單的框 .box-icon 裡有一個 svg.tabler-icon，零筆時（有任務的帶、空帶）是同一個 icon、沒有 .box-count", async () => {
     const all = CELLS.map((c) => c.box);
     const ts: Task[] = all.map((box, i) => ({ ...open[0]!, number: 9000 + i, place: { ...open[0]!.place!, box } }));
     const full = await mountMap(ts);
+    const iconOf = (el: HTMLElement): string => el.querySelector(".box-icon")!.innerHTML;
     for (const box of all) {
       const el = boxEl(full.host, box);
       expect(el.querySelectorAll(".box-icon svg.tabler-icon"), box).toHaveLength(1);
     }
+    // 空帶：每一框 data-resting
     const empty = await mountMap([]);
-    for (const box of all) expect(boxEl(empty.host, box).querySelector("svg"), box).toBeNull();
+    for (const box of all) {
+      const el = boxEl(empty.host, box);
+      expect(el.hasAttribute("data-resting"), box).toBe(true);
+      expect(el.querySelectorAll(".box-icon[aria-hidden='true'] svg.tabler-icon"), box).toHaveLength(1);
+      expect(iconOf(el), box).toBe(iconOf(boxEl(full.host, box)));
+      expect(el.querySelector(".box-count"), box).toBeNull();
+      expect(el.textContent, box).toBe(box);
+    }
+    // 有任務的帶裡的零筆框：只有「實作」一框有任務
+    const one = await mountMap([{ ...open[0]!, number: 9500, place: { ...open[0]!.place!, box: "實作" } }]);
+    for (const box of all.filter((b) => b !== "實作" && CELLS.find((c) => c.box === b)!.row === CELLS.find((c) => c.box === "實作")!.row)) {
+      const el = boxEl(one.host, box);
+      expect(el.hasAttribute("data-empty"), box).toBe(true);
+      expect(iconOf(el), box).toBe(iconOf(boxEl(full.host, box)));
+      expect(el.querySelector(".box-count"), box).toBeNull();
+      expect(el.textContent, box).not.toContain("0");
+      expect(el.querySelector("button.box-head")!.getAttribute("aria-label"), box).toBe(`${box}：0 筆`);
+    }
+  });
+
+  it("按零筆的框（有任務的帶、空帶）仍呼叫 onPick", async () => {
+    const one = await mountMap([{ ...open[0]!, number: 9500, place: { ...open[0]!.place!, box: "實作" } }]);
+    const sameRow = CELLS.find((c) => c.box === "實作")!.row;
+    const emptyInBand = CELLS.find((c) => c.box !== "實作" && c.row === sameRow)!.box;
+    await act(async () => boxEl(one.host, emptyInBand).querySelector<HTMLButtonElement>("button.box-head")!.click());
+    expect(one.onPick).toHaveBeenCalledWith(emptyInBand);
+    const empty = await mountMap([]);
+    await act(async () => boxEl(empty.host, "實作").querySelector<HTMLButtonElement>("button.box-head")!.click());
+    expect(empty.onPick).toHaveBeenCalledWith("實作");
   });
 
   it("按展開鈕不呼叫 onPick、不送請求；按框名才呼叫", async () => {
@@ -401,7 +451,7 @@ describe("產線圖的展開鈕", () => {
     expect(boxEl(host, b).hasAttribute("data-expanded")).toBe(true);
   });
 
-  it("三條帶都沒任務時，每一框是 data-resting，沒有 data-empty、沒有展開鈕、文字含 0", async () => {
+  it("三條帶都沒任務時，每一框是 data-resting，沒有 data-empty、沒有展開鈕、有 icon、沒有 0", async () => {
     const { host } = await mountMap([]);
     for (const c of CELLS) {
       const el = boxEl(host, c.box);
@@ -409,8 +459,10 @@ describe("產線圖的展開鈕", () => {
       expect(el.hasAttribute("data-empty"), c.box).toBe(false);
       expect(el.style.getPropertyValue("--col"), c.box).toBe(String(c.col));
       expect(el.style.getPropertyValue("--span"), c.box).toBe(String(c.span));
-      expect(el.textContent, c.box).toContain("0");
-      expect(el.querySelector("svg"), c.box).toBeNull();
+      expect(el.textContent, c.box).not.toContain("0");
+      expect(el.querySelectorAll(".box-icon svg.tabler-icon"), c.box).toHaveLength(1);
+      expect(el.querySelector(".box-count"), c.box).toBeNull();
+      expect(el.querySelector("button.box-head")!.getAttribute("aria-label"), c.box).toBe(`${c.box}：0 筆`);
       expect(el.querySelector(".box-note"), c.box).toBeNull();
     }
     expect(host.querySelector('button[aria-label^="展開"]')).toBeNull();

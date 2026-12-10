@@ -13,7 +13,7 @@ export type RelationView = { status: "loading" } | Relations;
 
 // 失敗時其他欄位一律是空的，與 server 的 Relations 一致。
 function empty(status: "unreadable" | "no-credential", reason?: string): Relations {
-  return { status, parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...(reason === undefined ? {} : { reason }) };
+  return { status, parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...(reason === undefined ? {} : { reason }) };
 }
 
 function isResponse(x: unknown): x is RelationsResponse {

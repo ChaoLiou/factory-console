@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Box, Task, TaskState, WaitingItem } from "../../shared/model.ts";
 import { sortInBox } from "../map/PipelineMap.tsx";
+import { stoppedFromText } from "../stoppedFrom.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { MobileHome, waitingCards, type SpecRef } from "./MobileHome.tsx";
 
@@ -89,6 +92,48 @@ describe("手機首頁的前情知識入口", () => {
   });
 });
 
+describe("手機首頁：待裁決卡片的來源", () => {
+  const decided = (n: number, from: Task["place"] extends infer P ? (P extends { stopped_from: infer S } ? S : never) : never, title?: string): Task => {
+    const t = task(n, "待裁決", "waiting", "2026-01-10T09:00:00Z", [other], title);
+    return { ...t, place: { ...t.place!, blocker_station: false, stopped_from: from } } as Task;
+  };
+  const sourceOf = (c: HTMLElement): string | null => c.querySelector(".m-card-source")?.textContent ?? null;
+
+  it("來源上線、來源分辨、來源不明各一張，字與電腦版同一份對照", async () => {
+    const list = [decided(11, "上線"), decided(12, "分辨"), decided(13, "來源不明"), decided(14, null)];
+    const host = await mount({ tasks: list });
+    const by = (n: number): HTMLElement => cards(host).find((x) => x.textContent!.includes(`#${n}　`))!;
+    expect(sourceOf(by(11))).toBe(stoppedFromText("上線"));
+    expect(sourceOf(by(11))).toBe("來源：上線站");
+    expect(sourceOf(by(12))).toBe("來源：分辨站");
+    expect(sourceOf(by(13))).toBe("來源不明");
+    expect(sourceOf(by(14))).toBe("來源不明");
+  });
+
+  it("不是待裁決的卡片沒有來源那一行", async () => {
+    const host = await mount();
+    expect(host.querySelector(".m-card-source")).toBeNull();
+  });
+
+  it("卡片種類、順序、按鈕不動，也沒有「在等」的區塊", async () => {
+    const list = [decided(11, "上線"), ...tasks];
+    const host = await mount({ tasks: list });
+    expect(waitingCards(list).map((t) => t.number)).toEqual(
+      list.filter((t) => t.line.waiting.length > 0).sort(sortInBox).map((t) => t.number),
+    );
+    expect(cards(host).find((x) => x.textContent!.includes("#11　"))!.textContent).toContain("回電腦做");
+    expect(host.querySelectorAll("section")).toHaveLength(1);
+    expect(host.textContent).not.toContain("在等");
+  });
+
+  it("很長的標題與來源會換行：卡片用 overflow-wrap: anywhere", async () => {
+    const css = readFileSync(join(import.meta.dirname, "mobile.css"), "utf8");
+    expect(css).toMatch(/\.m-card\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    const host = await mount({ tasks: [decided(11, "上線", LONG)] });
+    expect(host.textContent).toContain(LONG);
+  });
+});
+
 describe("手機首頁", () => {
   it("卡片數量等於電腦版 line.waiting.length > 0 的任務數，順序與 sortInBox 相同", async () => {
     const host = await mount();
@@ -138,6 +183,18 @@ describe("手機首頁", () => {
     expect(c.textContent).toContain("回電腦做");
     expect(c.querySelector("a")).toBeNull();
     expect(c.querySelector("button")).toBeNull();
+  });
+
+  it("異常任務：列在待決定、寫出原因與「回電腦做」，沒有「決定」連結", async () => {
+    const reason: WaitingItem = { kind: "other", text: "異常：多狀態（同時帶兩個以上狀態標籤）" };
+    const anomaly = task(9, "異常", "waiting", null, [reason]);
+    const host = await mount({ tasks: [anomaly] });
+    expect(cards(host)).toHaveLength(1);
+    const c = cards(host)[0]!;
+    expect(c.querySelector(".m-card-kind")!.textContent).toBe(reason.text);
+    expect(c.textContent).toContain("回電腦做");
+    expect(c.querySelector("a")).toBeNull();
+    expect(c.textContent).not.toContain("決定");
   });
 
   it("長標題完整出現在畫面上", async () => {

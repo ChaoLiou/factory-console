@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -7,6 +7,7 @@ const contract = JSON.parse(readFileSync(join(ROOT, ".factory", "contract.json")
   preview: { up_command: string };
   allowance: { kind: string; value: string; why: string }[];
   allowance_why: string;
+  design?: { system?: string };
 };
 
 describe(".factory/contract.json：讀取畫面", () => {
@@ -23,9 +24,18 @@ describe(".factory/contract.json：讀取畫面", () => {
       why: "讀取畫面的秒數與百分比每次都不同",
     });
     // 第四項 .age-badge 是 pipeline-standing 3.4 加的，第五項 .bell-time 是 bell-skipped 3.3 加的。
-    expect(contract.allowance).toHaveLength(5);
+    // 第六項 .box-count 是 blocked-by-who 3.2 加的（產線圖框標題的筆數）。
+    expect(contract.allowance).toHaveLength(6);
     expect(contract.allowance.map((a) => a.value)).toContain(".bell-time");
+    expect(contract.allowance.map((a) => a.value)).toContain(".box-count");
     for (const a of contract.allowance) expect(a.why).not.toBe("");
-    expect(contract.allowance_why).toContain("五項");
+    expect(contract.allowance_why).toContain("六項");
+  });
+});
+
+describe(".factory/contract.json：設計規範路徑", () => {
+  it("design.system 指向 docs/design-system.md，而且那個檔案存在", () => {
+    expect(contract.design?.system).toBe("docs/design-system.md");
+    expect(existsSync(join(ROOT, contract.design?.system ?? "__missing__"))).toBe(true);
   });
 });

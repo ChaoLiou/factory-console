@@ -42,6 +42,18 @@ describe("writer", () => {
     expect(rows(file).map((r) => r.path)).toEqual(["/fresh", "/new"]);
   });
 
+  it("寫完再讀：清理讀到的是上一次附加之後的內容，不是快取的舊內容", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mlog-"));
+    const file = join(dir, "console.jsonl");
+    writeFileSync(file, `${JSON.stringify(line(T0 - DAY, "/a"))}\n`);
+    let now = T0;
+    const w = createMonitorLogWriter({ file, retentionDays: 30, now: () => now });
+    w.write(line(T0, "/b")); // 清理讀了 /a（進快取），再附加 /b
+    now = T0 + 2 * DAY;
+    w.write(line(now, "/c")); // 清理要讀到 /a 與 /b，才不會把 /b 弄丟
+    expect(rows(file).map((r) => r.path)).toEqual(["/a", "/b", "/c"]);
+  });
+
   it("不合格的行清理時保留", () => {
     const dir = mkdtempSync(join(tmpdir(), "mlog-"));
     const file = join(dir, "console.jsonl");

@@ -7,7 +7,6 @@
 這一份由腳手架維護。不要改 —— 改了升級會停下來回報。
 要改走外迴圈：產出一個對腳手架的 PR。
 
-
 它預設只印出「會派什麼」，不真的起工人。要真的派工用 run。
 起工人的指令讀 .factory/factory.json 的 worker.command。
 FAC_WORKER_CMD 有給的話蓋過它，沒給不用給。
@@ -73,11 +72,20 @@ FACTORY_FILE = ".factory/factory.json"
 LEDGER = "docs/factory-log.md"
 
 # 要在隔離的 worktree 裡跑的站。
-NEEDS_WORKTREE = {"fac-implement"}
+# 規格站從腳手架 #172 起也是：規格寫在 spec/<任務編號> 分支，三道核准完開一個 PR，派工合併。
+# 不再直推預設分支 —— 每推一次 merge queue 裡的 PR 就被踢一次，CI 每次補跑整套。
+NEEDS_WORKTREE = {"fac-implement", "fac-spec"}
+# 規格分支。push-spec.sh 與 approve-spec.sh 推到這裡，派工從這裡讀還沒合併的規格。
+SPEC_BRANCH_RE = re.compile(r"^spec/(\d+)$")
+# 規格 PR 停下來的理由與重排的次數，記在 dispatch-outcome.json 的這一格。
+SPEC_PR_KEY = "spec_pr"
 
 # 退回的一輪：派工把廠主的留言抄進 worktree 的這個檔案（腳手架 #100）。
 # 寫在 skill 裡叫工人自己讀兩邊的留言，工人照樣只讀一邊。
 REWORK_FILE = ".factory/tmp/rework.md"
+# autopilot 對這一筆生效時，派工在實作站的 worktree 放這個檔案（腳手架 #167）。
+# 有它，實作站遇到規格跟 code 對不上、而它有建議的選項，就照建議做、事後寫明，不停下來。
+AUTOPILOT_FILE = ".factory/tmp/autopilot.md"
 # 這兩種留言之後的，就是廠主這一輪要修的。fac-review 第 5 節與 fac-verify 第 7 節的開頭。
 REWORK_MARKERS = ("## 風險說明 —", "## 證據 —")
 
@@ -86,8 +94,10 @@ REWORK_MARKERS = ("## 風險說明 —", "## 證據 —")
 VERIFY_TREE = {"fac-verify"}
 EVIDENCE_DIR = ".factory/evidence"
 
-# 有 blocked-by 還開著就不派的站。分辨、規格不用等，實作要等。
-WAIT_FOR_BLOCKERS = {"fac-implement"}
+# 有 blocked-by 還開著就不派的站。分辨不用等，實作要等。
+# 規格站從 design 那一道起要等：design 照當下的程式寫，讀不到還沒做出來的東西（腳手架 #152）。
+# requirements 那一道不讀程式，照樣派。見 spec_reads_code。
+WAIT_FOR_BLOCKERS = {"fac-implement", "fac-spec"}
 
 # 要讀合約宣告與指令宣告的站。宣告還有佔位字串就不派（#10）。
 NEEDS_DECLARATIONS = {"fac-implement", "fac-verify"}
@@ -104,7 +114,7 @@ LIMIT_COOLDOWN_MINUTES = 15
 # 可以並行的站。實作站各在自己的 worktree，審查站只讀，
 # 驗證站有自己的 verify-<n> worktree 與自己的 container，只把證據搬回工廠（腳手架 #128）。
 # 數量看 factory.json 的 dispatch.parallel。其他站跑在主 checkout，一次一個。
-PARALLEL_OK = {"fac-implement", "fac-review", "fac-verify"}
+PARALLEL_OK = {"fac-implement", "fac-review", "fac-verify", "fac-spec"}
 
 # 接力（腳手架 #128）：一個工人結束就重排，空出的位子馬上補，不等同一批其他工人。
 # 沒有工人結束時，最多隔這麼久也重排一次，看得到廠主在 GitHub 換的標籤。跟 cron 一分鐘一次同一個量。
@@ -139,15 +149,33 @@ QUADRANT_RE = re.compile(r"落在哪一格：\s*(好撤銷|難撤銷)\s*[×xX]\s
 RISK_HEAD = "## 風險說明 —"
 EVIDENCE_HEAD = "## 證據 —"
 CI_OK = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+# CI 紅成這幾種才是 code 的問題，退回實作站（腳手架 #166）。被取消、要人按的照舊停。
+CI_RED = {"FAILURE", "TIMED_OUT", "STARTUP_FAILURE"}
+# 退回時抄進任務的失敗行數上限。整份 log 抄進去，實作站讀不完，任務也看不下去。
+CI_LOG_LINES = 30
+# merge queue 裡的 CI 被取消、PR 被踢出來，autopilot 對同一個 head 最多自己重排幾次（腳手架 #168）。
+# 取消多半是規格站或監控站直接推了預設分支，不是 code 的問題，所以不算退回。上限擋繞圈。
+REQUEUE_MAX = 3
+RUN_URL_RE = re.compile(r"/actions/runs/(\d+)")
+LOG_TIME_RE = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ?|\x1b\[[0-9;]*m")
+ERROR_LINE_RE = re.compile(r"error|fail|✗|×|expected|assert", re.I)
 # head 落後 base 時 autopilot 自己 update-branch（腳手架 #125）。一次只更新一筆：
 # 一起更新的話，合併第一筆之後其他的又落後，CI 白跑。另一筆卡住超過這麼久就不等它。
 UPDATING_KEY = "_updating"
 UPDATING_MAX_MINUTES = 60
 # 從 head 往回找審過的 commit，最多走幾步。每一步都是 autopilot 自己 update-branch 出來的合併。
 UPDATE_CHAIN_MAX = 5
+# 預設分支開了 merge queue 的話，autopilot 把 PR 送進隊列，不自己 update-branch（腳手架 #157）。
+# 一次 run 只問一次：分支規則不會在一輪裡變。
+_QUEUE_CACHE = {}
+IN_QUEUE_QUERY = ("query($owner:String!,$repo:String!,$n:Int!)"
+                  "{repository(owner:$owner,name:$repo){pullRequest(number:$n){isInMergeQueue}}}")
+# 不用 gh pr merge：有 queue 的 repo 它一律走 enablePullRequestAutoMerge，
+# 而 repo 沒開 auto-merge 就被拒，送不進去（factory-console #533 實測）。
+ENQUEUE_MUTATION = "mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id}){mergeQueueEntry{position}}}"
 
 # 跑在工廠主 checkout 的站以外的那幾站。它們各有自己的 worktree，不受主 checkout 分岔影響（腳手架 #119）。
-OWN_TREE = {"fac-implement", "fac-verify"}
+OWN_TREE = {"fac-implement", "fac-verify", "fac-spec"}
 
 # 工人停下來時，派工把任務換到這個標籤（腳手架 #116）。廠主回答完換回原本的標籤，簽名就不一樣，會再派。
 STOPPED_LABEL = "fac-needs-decision"
@@ -381,7 +409,8 @@ def sync(factory: Path, pull: bool):
 
     工作目錄有改動就不 pull，印出來。那些改動是廠主的，不替他處理。
     回 False 表示主 checkout 跟 GitHub 分岔了：跑在主 checkout 的站這一輪不派（腳手架 #119）。"""
-    if git(["fetch", "-q", "origin"], factory, check=False).returncode != 0:
+    # --prune：合併後刪掉的 spec/<n> 不留下來，不然派工會讀到舊的規格（腳手架 #172）。
+    if git(["fetch", "-q", "--prune", "origin"], factory, check=False).returncode != 0:
         print("同步   fetch 失敗。讀到的 spec.json 可能是舊的")
         return True
     behind = git(["rev-list", "--count", "HEAD..@{upstream}"], factory, check=False)
@@ -547,8 +576,27 @@ def dirty(tree: Path) -> bool:
     return bool(out.strip())
 
 
-def make_worktree(factory: Path, conf, number: int) -> Path:
-    """實作站跑在隔離的 worktree。派工建，跑完移除。
+def make_spec_worktree(factory: Path, base: Path, number: int) -> Path:
+    """規格站的 worktree，停在 spec/<n>（腳手架 #172）。
+
+    起點：還沒合併的 origin/spec/<n>，不然是預設分支。每一次都從 GitHub 上那一版開 ——
+    廠主的核准由 approve-spec.sh 推到同一條分支，舊的 worktree 接著寫會在推的時候衝突。
+    上一輪留下、有沒 commit 改動的照舊接著用，成果不丟（腳手架 #21）。"""
+    tree = base / f"spec-{number}"
+    branch = f"spec/{number}"
+    if tree.exists():
+        if dirty(tree):
+            print("       接著用上一輪留下的 worktree（有沒 commit 的改動）")
+            return tree
+        git(["worktree", "remove", "--force", str(tree)], factory, check=False)
+    start = spec_branch_ref(factory, number) or f"origin/{default_branch(factory)}"
+    print(f"       規格分支 {branch}，從 {start} 開")
+    git(["worktree", "add", "-q", "-B", branch, str(tree), start], factory)
+    return tree
+
+
+def make_worktree(factory: Path, conf, number: int, skill: str = "fac-implement") -> Path:
+    """實作站與規格站跑在隔離的 worktree。派工建，跑完移除。
 
     三種起點，照順序看：
 
@@ -562,6 +610,8 @@ def make_worktree(factory: Path, conf, number: int) -> Path:
             "實作站要隔離的 worktree，不然它污染工作目錄。")
     base = (factory / root).resolve()
     base.mkdir(parents=True, exist_ok=True)
+    if skill == "fac-spec":
+        return make_spec_worktree(factory, base, number)
     tree = base / f"task-{number}"
     branch = f"task/{number}"
 
@@ -721,6 +771,22 @@ def write_rework(factory: Path, tree: Path, number: int):
     return pr["number"]
 
 
+def write_autopilot_note(tree: Path, ap):
+    """autopilot 對這一筆生效就放 AUTOPILOT_FILE，不生效就拿掉 —— worktree 會留到下一輪（腳手架 #167）。"""
+    path = tree / AUTOPILOT_FILE
+    if ap is None:
+        path.unlink(missing_ok=True)
+        return
+    quote, source = autopilot_source(ap)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "# autopilot 對這一筆生效\n\n"
+        "派工寫的。規格三道是預先核准的，廠主沒有逐道看過。"
+        "規格跟 code 對不上、而你有一個建議的選項時，照 fac-implement 3.1.3 做，不停下來。\n\n"
+        f"廠主原話：{quote}\n\n出處：{source}\n", encoding="utf-8")
+    print(f"       autopilot 生效，寫了 {AUTOPILOT_FILE}")
+
+
 def send_back(factory: Path, number: int, pr: int, head: str):
     """實作站沒有新 commit 就換回 fac-in-pr：派工把任務送到待決定（腳手架 #100）。
 
@@ -759,20 +825,69 @@ def repo_name(factory: Path) -> str:
     return gh(["repo", "view", "--json", "nameWithOwner"], factory)["nameWithOwner"]
 
 
-def waiting_on(factory: Path, repo: str, number: int):
-    """這筆任務在等哪幾筆還開著的任務。看 GitHub 的 blocked-by，不看內文（#1）。
+def open_blockers(factory: Path, repo: str, number):
+    """一筆任務還在擋人的 blocked-by。讀不到回 None。
 
-    規格站拆出的幾塊有先後。一起貼 fac-ready 的話，派工會並行開工，
-    後面那一塊在前面那一塊還沒合併時就開始寫，只能猜介面。"""
+    還開著、而且它的 PR 還沒合併的才算（腳手架 #155）。後面那一塊要的是前面的 code 在預設分支上，
+    不是上線站把任務關掉。上線站停下來的話，等的那一串原本全部跟著停，而它們要的東西早就合併了。
+    沒有自己的 PR 的任務（拆成子任務的功能）照舊等它關掉：規格站收尾才關它，那時每一塊都做完了。"""
     done = subprocess.run(
         ["gh", "api", f"repos/{repo}/issues/{number}/dependencies/blocked_by",
          "--jq", '[.[] | select(.state == "open") | .number]'],
         cwd=factory, capture_output=True, text=True,
     )
     if done.returncode != 0:
-        # 讀不到就當作不知道。印出來讓人看見，不要當成沒有在等。
         return None
-    return json.loads(done.stdout or "[]")
+    return [n for n in json.loads(done.stdout or "[]") if pr_state(factory, n) != "MERGED"]
+
+
+def waiting_on(factory: Path, repo: str, number: int):
+    """這筆任務在等哪幾筆還開著的任務，每一筆印成「#N」。看 GitHub 的 blocked-by，不看內文（#1）。
+
+    規格站拆出的幾塊有先後。一起貼 fac-ready 的話，派工會並行開工，
+    後面那一塊在前面那一塊還沒合併時就開始寫，只能猜介面。
+
+    母任務掛的也算（腳手架 #152）。廠主把 blocked-by 掛在他開的那一筆上，
+    而實作派的是規格站拆出的子任務。不往上看一層，子任務照樣並行開工，擋住的只有不會被實作派到的母任務。
+    規格站不用把母任務的抄到每一塊：抄了之後廠主改母任務的，子任務不會跟著改。
+
+    讀不到就回 None：不知道就當作在等。"""
+    mine = open_blockers(factory, repo, number)
+    if mine is None:
+        return None
+    done = subprocess.run(
+        ["gh", "issue", "view", str(number), "--json", "parent", "--jq", ".parent.number // empty"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return None
+    ids = [f"#{n}" for n in mine]
+    parent = done.stdout.strip()
+    if parent:
+        theirs = open_blockers(factory, repo, parent)
+        if theirs is None:
+            return None
+        ids += [f"#{n}（母任務 #{parent} 掛的）" for n in theirs if n != number and f"#{n}" not in ids]
+        # 母任務的規格還在 spec/<母任務> 上、沒合併進預設分支：子任務從預設分支開，讀不到它（腳手架 #172）。
+        if spec_branch_ref(factory, parent):
+            ids.append(f"母任務 #{parent} 的規格 PR（spec/{parent} 還沒合併）")
+    return ids
+
+
+def spec_reads_code(spec):
+    """規格站這一次會不會寫到 design。會就要等 blocked-by（腳手架 #152）。
+
+    requirements 只問廠主要什麼，不讀程式，先寫不吃虧。design 照當下的程式寫，
+    要等的東西還沒合併就只能猜。預先核准的話一次寫完三道，從 requirements 起就要等。
+    implementing 之後子任務自己等，收尾也不讀程式，不用等。"""
+    if not spec:
+        return False
+    phase = spec.get("phase", "")
+    if phase in ("implementing", "done"):
+        return False
+    if phase in ("", "initialized"):
+        return bool(spec.get("preapproved"))
+    return True
 
 
 SPEC_STAGES = ("requirements", "design", "tasks")
@@ -798,11 +913,10 @@ def open_children(factory: Path, number: int):
 
 def spec_blocks(factory: Path, number: int):
     """tasks.md 有幾塊。一塊一筆子任務（fac-spec 5.3）。讀不到回 None。"""
-    path = spec_path_for(factory, number)
-    tasks = path.parent / "tasks.md" if path else None
-    if not tasks or not tasks.is_file():
+    text = spec_text(factory, spec_locate(factory, number), "tasks.md")
+    if text is None:
         return None
-    return len(set(BLOCK_RE.findall(tasks.read_text(encoding="utf-8"))))
+    return len(set(BLOCK_RE.findall(text)))
 
 
 def children_mark(factory: Path, number: int):
@@ -823,21 +937,75 @@ def children_mark(factory: Path, number: int):
     return mark, got, blocks
 
 
-def spec_path_for(factory: Path, number: int):
-    """這筆任務的 spec.json 在哪。用 spec.json 裡的 issue 欄位對，不從目錄名猜。"""
+_DEFAULT_BRANCH = {}
+
+
+def default_branch(factory: Path) -> str:
+    key = str(factory)
+    if key not in _DEFAULT_BRANCH:
+        out = git(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], factory, check=False).stdout.strip()
+        if not out:
+            out = subprocess.run(["gh", "repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name"],
+                                 cwd=factory, capture_output=True, text=True).stdout.strip()
+            out = out or "main"
+        _DEFAULT_BRANCH[key] = out.removeprefix("origin/")
+    return _DEFAULT_BRANCH[key]
+
+
+def spec_branch_ref(factory: Path, number) -> str | None:
+    """origin/spec/<n> 在、而且還沒合併進預設分支，回它。不然 None —— 規格在預設分支上（腳手架 #172）。"""
+    ref = f"origin/spec/{number}"
+    if git(["rev-parse", "--verify", "--quiet", f"refs/remotes/{ref}"], factory, check=False).returncode != 0:
+        return None
+    if git(["merge-base", "--is-ancestor", ref, f"origin/{default_branch(factory)}"],
+           factory, check=False).returncode == 0:
+        return None
+    return ref
+
+
+def spec_locate(factory: Path, number: int):
+    """這筆任務的規格在哪。回 (ref, feature)，ref 是 None 表示讀主 checkout。找不到回 None。
+
+    還沒合併的 spec/<n> 優先：寫到一半、核准到一半的規格只在那裡。
+    用 spec.json 裡的 issue 欄位對，不從目錄名猜。"""
+    ref = spec_branch_ref(factory, number)
+    if ref:
+        names = git(["ls-tree", "--name-only", ref, "specs/"], factory, check=False).stdout.split()
+        for name in names:
+            text = git(["show", f"{ref}:{name}/spec.json"], factory, check=False)
+            try:
+                if text.returncode == 0 and json.loads(text.stdout).get("issue") == number:
+                    return ref, name.removeprefix("specs/")
+            except ValueError:
+                continue
     for path in sorted((factory / "specs").glob("*/spec.json")):
         try:
             d = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if d.get("issue") == number:
-            return path
+            return None, path.parent.name
     return None
 
 
+def spec_text(factory: Path, loc, name: str):
+    """規格目錄裡一個檔案的內容。讀不到回 None。"""
+    if not loc:
+        return None
+    ref, feature = loc
+    if ref is None:
+        path = factory / "specs" / feature / name
+        return path.read_text(encoding="utf-8") if path.is_file() else None
+    done = git(["show", f"{ref}:specs/{feature}/{name}"], factory, check=False)
+    return done.stdout if done.returncode == 0 else None
+
+
 def spec_for(factory: Path, number: int):
-    path = spec_path_for(factory, number)
-    return json.loads(path.read_text(encoding="utf-8")) if path else None
+    text = spec_text(factory, spec_locate(factory, number), "spec.json")
+    try:
+        return json.loads(text) if text else None
+    except ValueError:
+        return None
 
 
 def spec_waiting(spec):
@@ -969,35 +1137,17 @@ def conflict_files(factory: Path, base: str, number: int):
     return list(dict.fromkeys(l for l in done.stdout.splitlines()[1:] if l.strip()))
 
 
-def autopilot_conflict(factory: Path, outcomes, held, number: int, d):
-    """PR 跟 base 衝突。規格拆出的兄弟塊，派工自己走回頭的箭頭（腳手架 #130）。回 (結果, 理由)：reworked 或 stop。
-
-    同一個功能的幾塊並行做、碰同一批檔案，先合併一塊，後面的幾乎一定衝突。
-    解衝突是實作站的事，不是要廠主判斷的事。所以派工在任務上寫明哪幾個檔案衝突、換回 fac-ready，
-    下一輪實作站在同一個 PR 上解，審查與驗證照常對新的 head 重跑。關卡不少一個。
-
-    不是兄弟塊的照樣停：衝突的對象不是同一個功能，兩邊誰該讓是廠主的事。
-    同一個 head 退回過一次還衝突，也停 —— 實作站沒解掉，再退回只是繞圈。"""
-    head = d.get("headRefOid") or ""
-    pr = str(d["number"])
-    base = d.get("baseRefName") or ""
-    files = conflict_files(factory, base, number)
-    reason = "PR 有衝突" + (f"：{'、'.join(files[:4])}" + ("……" if len(files) > 4 else "") if files else "")
-    parent = parent_of(factory, number)
-    if not parent:
-        return "stop", f"{reason}。它不是規格拆出的子任務，autopilot 不退回"
+def reworked_on(held, number: int):
+    """這一筆上一次被 autopilot 退回實作時的 head。衝突與 CI 紅共用（腳手架 #166）。"""
     mine = held.get(str(number)) or {}
-    if head and mine.get("conflict") == head:
-        return "stop", f"{reason}。對 {head[:7]} 退回過一次了，還是衝突"
-    listed = "\n".join(f"- `{f}`" for f in files[:20]) if files else \
-        f"- 派工算不出來。自己把 `{base}` 合進來看"
-    body = (f"## autopilot 退回實作：PR #{pr} 跟 `{base}` 衝突\n\n"
-            f"這一筆是母任務 #{parent} 拆出的一塊。並行的幾塊碰同一批檔案時，先合併的會讓後面的衝突。"
-            "autopilot 開著，所以派工自己走回頭的箭頭，不停下來等廠主（腳手架 #130）。\n\n"
-            f"衝突的檔案：\n\n{listed}\n\n"
-            f"實作站：在同一個 PR 分支上把 `{base}` 合進來，解掉衝突，推上去，換回 `fac-in-pr`。"
-            f"**範圍只有解衝突**：讓這一塊在新的 `{base}` 上照原本的樣子動，同時不弄壞先合併的那一塊。不加別的。\n\n"
-            f"審查站與驗證站會對新的 head 重跑。autopilot 等新的風險說明與證據才合併。\n")
+    return mine.get("reworked") or mine.get("conflict") or ""
+
+
+def send_to_implement(factory: Path, outcomes, held, number: int, head: str, reason: str, body: str):
+    """autopilot 走回頭的箭頭：留言寫明為什麼、換回 fac-ready。回 (結果, 理由)。
+
+    留言開頭是「## autopilot 退回實作」，不是「派工：」—— write_rework 只略過後者，
+    所以下一輪它會進 rework.md，就是實作站這一輪的範圍。"""
     tmp = factory / ".factory" / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
     path = tmp / f"autopilot-{number}.md"
@@ -1009,11 +1159,88 @@ def autopilot_conflict(factory: Path, outcomes, held, number: int, d):
     subprocess.run(["gh", "issue", "comment", str(number), "--body-file", str(path)],
                    cwd=factory, capture_output=True, text=True)
     held.setdefault(str(number), {}).update(
-        {"conflict": head, "reason": None, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        {"reworked": head, "reason": None, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
     if (held.get(UPDATING_KEY) or {}).get("number") == number:
         held.pop(UPDATING_KEY)
     save_json(factory, OUTCOME_FILE, outcomes)
     return "reworked", reason
+
+
+def autopilot_conflict(factory: Path, outcomes, held, number: int, d):
+    """PR 跟 base 衝突。規格拆出的兄弟塊，派工自己走回頭的箭頭（腳手架 #130）。回 (結果, 理由)：reworked 或 stop。
+
+    同一個功能的幾塊並行做、碰同一批檔案，先合併一塊，後面的幾乎一定衝突。
+    解衝突是實作站的事，不是要廠主判斷的事。所以派工在任務上寫明哪幾個檔案衝突、換回 fac-ready，
+    下一輪實作站在同一個 PR 上解，審查與驗證照常對新的 head 重跑。關卡不少一個。
+
+    不是兄弟塊的照樣停：衝突的對象不是同一個功能，兩邊誰該讓是廠主的事。
+    同一個 head 退回過一次還衝突，也停 —— 實作站沒解掉，再退回只是繞圈。計數跟 CI 紅共用。"""
+    head = d.get("headRefOid") or ""
+    pr = str(d["number"])
+    base = d.get("baseRefName") or ""
+    files = conflict_files(factory, base, number)
+    reason = "PR 有衝突" + (f"：{'、'.join(files[:4])}" + ("……" if len(files) > 4 else "") if files else "")
+    parent = parent_of(factory, number)
+    if not parent:
+        return "stop", f"{reason}。它不是規格拆出的子任務，autopilot 不退回"
+    if head and reworked_on(held, number) == head:
+        return "stop", f"{reason}。對 {head[:7]} 退回過一次了，還是不行"
+    listed = "\n".join(f"- `{f}`" for f in files[:20]) if files else \
+        f"- 派工算不出來。自己把 `{base}` 合進來看"
+    body = (f"## autopilot 退回實作：PR #{pr} 跟 `{base}` 衝突\n\n"
+            f"這一筆是母任務 #{parent} 拆出的一塊。並行的幾塊碰同一批檔案時，先合併的會讓後面的衝突。"
+            "autopilot 開著，所以派工自己走回頭的箭頭，不停下來等廠主（腳手架 #130）。\n\n"
+            f"衝突的檔案：\n\n{listed}\n\n"
+            f"實作站：在同一個 PR 分支上把 `{base}` 合進來，解掉衝突，推上去，換回 `fac-in-pr`。"
+            f"**範圍只有解衝突**：讓這一塊在新的 `{base}` 上照原本的樣子動，同時不弄壞先合併的那一塊。不加別的。\n\n"
+            f"審查站與驗證站會對新的 head 重跑。autopilot 等新的風險說明與證據才合併。\n")
+    return send_to_implement(factory, outcomes, held, number, head, reason, body)
+
+
+def failed_lines(factory: Path, checks):
+    """紅掉的 CI 印了什麼。從 detailsUrl 認出 run，讀 --log-failed，挑 error 那幾行。讀不到回空清單。"""
+    runs = []
+    for c in checks:
+        m = RUN_URL_RE.search(c.get("detailsUrl") or "")
+        if m and (c.get("conclusion") or "").upper() in CI_RED and m.group(1) not in runs:
+            runs.append(m.group(1))
+    lines = []
+    for run in runs[:2]:
+        done = subprocess.run(["gh", "run", "view", run, "--log-failed"],
+                              cwd=factory, capture_output=True, text=True)
+        if done.returncode != 0:
+            continue
+        # 每一行是「job<TAB>step<TAB>時間 內容」。只留內容。
+        got = [LOG_TIME_RE.sub("", l.split("\t")[-1]).rstrip() for l in done.stdout.splitlines()]
+        got = [l for l in got if l.strip()]
+        # 同一個錯誤常印好幾次（重試、多個 step）。一樣的只留一行。
+        hit = list(dict.fromkeys(l for l in got if ERROR_LINE_RE.search(l)))
+        lines += (hit or got)[-CI_LOG_LINES:]
+    return [l[:300] for l in lines[-CI_LOG_LINES:]]
+
+
+def autopilot_ci_red(factory: Path, outcomes, held, number: int, d, bad):
+    """PR 的 CI 紅了。那是實作站的事，不是要廠主判斷的事：比照衝突退回（腳手架 #166）。
+
+    跟衝突不同，不限規格拆出的子任務 —— CI 紅沒有「兩邊誰該讓」的問題。
+    同一個 head 退回過一次還紅就停，計數跟衝突共用。flaky 不另外分辨：紅兩次就停，已經擋住重跑。"""
+    head = d.get("headRefOid") or ""
+    pr = str(d["number"])
+    reason = f"CI 沒有全綠：{'、'.join(bad[:4])}"
+    if head and reworked_on(held, number) == head:
+        return "stop", f"{reason}。對 {head[:7]} 退回過一次了，還是不行"
+    lines = failed_lines(factory, d.get("statusCheckRollup") or [])
+    log = ("```\n" + "\n".join(lines) + "\n```") if lines else \
+        f"派工讀不到失敗的那幾行。自己跑 `gh pr checks {pr}`，找紅的那一個看 log。"
+    body = (f"## autopilot 退回實作：PR #{pr} 的 CI 紅了\n\n"
+            f"紅的：{'、'.join(bad)}。head 是 `{head[:7]}`。"
+            "autopilot 開著，所以派工自己走回頭的箭頭，不停下來等廠主（腳手架 #166）。\n\n"
+            f"失敗的那幾行：\n\n{log}\n\n"
+            "實作站：在同一個 PR 分支上修到 CI 綠，推上去，換回 `fac-in-pr`。"
+            "**範圍只有讓 CI 綠**：多半是 base 上別的改動讓這一塊的型別或測試資料過時。不加別的。"
+            "**不要刪測試或放寬檢查讓它綠** —— 審查站會列出來，autopilot 也就不會替你合併。\n\n"
+            "審查站與驗證站會對新的 head 重跑。同一個 head 再紅一次，autopilot 就停下來等廠主。\n")
+    return send_to_implement(factory, outcomes, held, number, head, reason, body)
 
 
 def autopilot_source(ap):
@@ -1024,12 +1251,12 @@ def autopilot_source(ap):
 def autopilot_preapprove(factory: Path, ap, number: int):
     """規格的三道由 autopilot 預先核准。走 approve-spec.sh，跟廠主自己預先核准同一條路，
     所以 spec.json 的 preapproved 與任務上的留言一樣都有，只是出處寫 autopilot。"""
-    path = spec_path_for(factory, number)
-    if path is None:
+    loc = spec_locate(factory, number)
+    if loc is None:
         return False
     quote, source = autopilot_source(ap)
     done = subprocess.run(
-        [str(factory / ".factory" / "approve-spec.sh"), path.parent.name, "all",
+        [str(factory / ".factory" / "approve-spec.sh"), loc[1], "all",
          "--quote", quote, "--source", source],
         cwd=factory, capture_output=True, text=True,
     )
@@ -1070,6 +1297,98 @@ def reviewed_head(factory: Path, head: str, risk: str, evidence: str, updated):
     return None
 
 
+def merge_queue_on(factory: Path, base: str):
+    """base 分支的 ruleset 有沒有 merge queue。讀不到當成沒有，照舊一筆一筆 update-branch。"""
+    key = (str(factory), base)
+    if key not in _QUEUE_CACHE:
+        done = subprocess.run(
+            ["gh", "api", f"repos/{{owner}}/{{repo}}/rules/branches/{base}", "--jq", '[.[].type] | index("merge_queue") != null'],
+            cwd=factory, capture_output=True, text=True,
+        )
+        if done.returncode != 0:
+            # 讀失敗不記下來，下一筆再問。記成「沒開」會讓這一輪全部改走一筆一筆跟上。
+            return False
+        _QUEUE_CACHE[key] = done.stdout.strip() == "true"
+    return _QUEUE_CACHE[key]
+
+
+def in_merge_queue(factory: Path, pr: str):
+    """PR 在不在 merge queue 裡。讀不到回 None。"""
+    done = subprocess.run(
+        ["gh", "api", "graphql", "-f", f"query={IN_QUEUE_QUERY}",
+         "-F", "owner={owner}", "-F", "repo={repo}", "-F", f"n={pr}",
+         "--jq", ".data.repository.pullRequest.isInMergeQueue"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return None
+    return done.stdout.strip() == "true"
+
+
+def enqueue(factory: Path, pr: str):
+    """把 PR 送進 merge queue。回 None 是成功，不然回錯誤訊息。"""
+    done = subprocess.run(["gh", "pr", "view", pr, "--json", "id", "--jq", ".id"],
+                          cwd=factory, capture_output=True, text=True)
+    if done.returncode != 0 or not done.stdout.strip():
+        return f"讀不到 PR 的 id：{done.stderr.strip()[-200:]}"
+    done = subprocess.run(
+        ["gh", "api", "graphql", "-f", f"query={ENQUEUE_MUTATION}", "-f", f"id={done.stdout.strip()}"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return done.stderr.strip()[-300:]
+    return None
+
+
+def merge_group_runs(factory: Path, pr: str, since: str):
+    """這個 PR 在 merge queue 裡跑過的 CI，since 之後的。merge group 的分支名是 gh-readonly-queue/<base>/pr-<N>-<sha>。
+    讀不到回 None。"""
+    done = subprocess.run(
+        ["gh", "run", "list", "--event", "merge_group", "--limit", "100",
+         "--json", "databaseId,status,conclusion,headBranch,createdAt"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        return None
+    mark = f"/pr-{pr}-"
+    return [r for r in json.loads(done.stdout or "[]")
+            if mark in (r.get("headBranch") or "") and (r.get("createdAt") or "") >= since]
+
+
+def queue_kick(factory: Path, outcomes, held, number: int, pr: str, head: str):
+    """排進去的 head 不在隊列裡、也沒合併：被踢出來了。回 (結果, 理由)。
+
+    merge group 上的 CI 是被取消的，不是紅的，就自己再排一次（腳手架 #168）。
+    取消多半是有人直接推了預設分支：規格站的 push-spec.sh、監控站的 push-log.sh、控制台的核准。
+    base 一變，隊列裡的 merge group 全部重建，跑到一半的 CI 被取消，GitHub 當成 failed_checks 踢人。
+    那不是 code 的問題，也不是要廠主判斷的事。同一個 head 重排 REQUEUE_MAX 次還被踢才停。
+    merge group 上真的紅了照樣停：PR 自己綠、跟 base 合起來紅，是兩邊誰該讓的事。"""
+    mine = held.setdefault(str(number), {})
+    runs = merge_group_runs(factory, pr, mine.get("queued_at", ""))
+    if runs is None:
+        return "stop", f"merge queue 把 {head} 退回來了，讀不到 merge group 上的 CI。推新的 commit，或自己再排一次"
+    if any((r.get("status") or "").lower() != "completed" for r in runs):
+        return "wait", f"{head} 被移出 merge queue，merge group 上的 CI 還沒停"
+    ends = {(r.get("conclusion") or "").lower() for r in runs}
+    if not runs or ends - {"cancelled", "skipped", "success"}:
+        why = "merge group 上的 CI 紅了" if runs else "找不到 merge group 上的 CI，可能是有人把它移出隊列"
+        return "stop", f"merge queue 把 {head} 退回來了：{why}。推新的 commit，或自己再排一次"
+    again = mine.get("requeued") or {}
+    times = again.get("n", 0) if again.get("head") == head else 0
+    if times >= REQUEUE_MAX:
+        return "stop", (f"merge queue 把 {head} 退回來了，merge group 上的 CI 被取消。"
+                        f"自己重排了 {times} 次還是被踢，停下來")
+    asked = datetime.now(timezone.utc)
+    err = enqueue(factory, pr)
+    if err:
+        return "stop", f"merge group 上的 CI 被取消，要重排，但送不進 merge queue：{err}"
+    mine.update({"requeued": {"head": head, "n": times + 1},
+                 "queued_at": asked.strftime("%Y-%m-%dT%H:%M:%SZ")})
+    save_json(factory, OUTCOME_FILE, outcomes)
+    print(f"       #{number} merge group 上的 CI 被取消、被踢出隊列。重排 {head}（第 {times + 1} 次）")
+    return "wait", f"merge group 上的 CI 被取消，重排了 {head}（第 {times + 1} 次）"
+
+
 def autopilot_update_branch(factory: Path, outcomes, held, number: int, pr: str, head: str):
     """head 落後 base：跟上它，下一輪等 CI 對新的 head 跑完再合併。回 (結果, 理由)。
 
@@ -1101,7 +1420,10 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
     風險說明讀不出落在哪一格，當成右下角 —— 跟審查站「判不出來就當難撤銷」同一條。
 
     head 落後 base 不是要廠主判斷的事。autopilot 自己 update-branch，一次一筆（腳手架 #125）。
-    跟兄弟塊衝突也不是。派工退回實作站，見 autopilot_conflict（腳手架 #130）。"""
+    base 開了 merge queue 就不自己跟上，送進隊列，由隊列一次排好幾筆（腳手架 #157）。
+    跟兄弟塊衝突也不是。派工退回實作站，見 autopilot_conflict（腳手架 #130）。
+    CI 紅也不是。派工退回實作站，見 autopilot_ci_red（腳手架 #166）。
+    隊列裡的 CI 被取消也不是。派工自己重排，見 queue_kick（腳手架 #168）。"""
     outcomes = outcomes if outcomes is not None else {}
     held = outcomes.setdefault(AUTOPILOT_KEY, {})
     done = subprocess.run(
@@ -1128,6 +1450,9 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
     bad = [c.get("name") or c.get("context") or "?" for c in checks
            if (c.get("conclusion") or c.get("state") or "").upper() not in CI_OK]
     if bad:
+        red = [c for c in checks if (c.get("conclusion") or "").upper() in CI_RED]
+        if red:
+            return autopilot_ci_red(factory, outcomes, held, number, d, bad)
         return "stop", f"CI 沒有全綠：{'、'.join(bad[:4])}"
     if d.get("mergeable") == "CONFLICTING":
         return autopilot_conflict(factory, outcomes, held, number, d)
@@ -1150,16 +1475,36 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
     if method not in ("merge", "squash", "rebase"):
         return "stop", f"dispatch.autopilot.merge_method 是 {method}，只認 merge、squash、rebase"
     pr = str(d["number"])
-    if (held.get(str(number)) or {}).get("queued") == head:
-        return "wait", f"{head} 已經排進 merge queue"
-    if d.get("mergeStateStatus") == "BEHIND":
-        return autopilot_update_branch(factory, outcomes, held, number, pr, head_full)
-    done = subprocess.run(["gh", "pr", "merge", pr, f"--{method}"],
-                          cwd=factory, capture_output=True, text=True)
-    if done.returncode != 0:
-        if "not up to date" in done.stderr:
+    queue = merge_queue_on(factory, d.get("baseRefName") or "main")
+    if queue:
+        # 送進隊列的就是現在這個 head，風險說明與證據上面剛對它確認過。
+        # 隊列在 merge group 上合出來的 commit 不是 PR 的 head，不拿它比（腳手架 #157）。
+        inside = in_merge_queue(factory, pr)
+        if inside:
+            return "wait", f"{head} 在 merge queue 裡"
+        if (held.get(str(number)) or {}).get("queued") == head:
+            if inside is None:
+                return "wait", f"{head} 排進過 merge queue，讀不到它還在不在"
+            if pr_state(factory, number) == "MERGED":
+                return "merged", f"{m.group(1)} × {m.group(2)}"
+            return queue_kick(factory, outcomes, held, number, pr, head)
+        # 時間在送之前記：merge group 的 CI 可能比這裡的下一行先建出來。queue_kick 只看這之後的。
+        asked = datetime.now(timezone.utc)
+        err = enqueue(factory, pr)
+        if err:
+            return "stop", f"送不進 merge queue：{err}"
+    else:
+        if (held.get(str(number)) or {}).get("queued") == head:
+            return "wait", f"{head} 已經排進 merge queue"
+        asked = datetime.now(timezone.utc)
+        if d.get("mergeStateStatus") == "BEHIND":
             return autopilot_update_branch(factory, outcomes, held, number, pr, head_full)
-        return "stop", f"gh pr merge 失敗：{done.stderr.strip()[-300:]}"
+        done = subprocess.run(["gh", "pr", "merge", pr, f"--{method}"],
+                              cwd=factory, capture_output=True, text=True)
+        if done.returncode != 0:
+            if "not up to date" in done.stderr:
+                return autopilot_update_branch(factory, outcomes, held, number, pr, head_full)
+            return "stop", f"gh pr merge 失敗：{done.stderr.strip()[-300:]}"
     queued = pr_state(factory, number) != "MERGED"
     if (held.get(UPDATING_KEY) or {}).get("number") == number:
         held.pop(UPDATING_KEY)
@@ -1167,7 +1512,7 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
         # 開了 merge queue 的話，gh pr merge 是排進隊列，還沒合併（腳手架 #118）。
         # 記下來，下一輪不再排一次；合併了 pr_state 會是 MERGED，照常派上線站。
         held.setdefault(str(number), {}).update(
-            {"queued": head, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+            {"queued": head, "queued_at": asked.strftime("%Y-%m-%dT%H:%M:%SZ")})
     save_json(factory, OUTCOME_FILE, outcomes)
     quote, source = autopilot_source(ap)
     cell = f"{m.group(1)} × {m.group(2)}"
@@ -1187,6 +1532,111 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
     if queued:
         return "wait", f"排進 merge queue 了（{cell}）"
     return "merged", cell
+
+
+def spec_pr_verdict(factory: Path, held, d):
+    """一個規格 PR 能不能合併。回 (結果, 理由)：merged、wait 或 stop。
+
+    這不是關卡：規格的關卡是 spec.json 的三道 approved，廠主或 autopilot 已經過了。
+    合併只是把核准完的規格放進預設分支，讓子任務讀得到（腳手架 #172）。
+    要廠主再按一次合併，等於核准要兩個動作 —— 那是 2026-12-02 不開 PR 的理由。
+    所以不分 autopilot 開沒開，派工都合併。照樣查的：只碰 specs/、三道都核准、CI 綠、沒有衝突。"""
+    pr = str(d["number"])
+    number = int(SPEC_BRANCH_RE.match(d["headRefName"]).group(1))
+    head = d.get("headRefOid") or ""
+    if d.get("isDraft"):
+        return "stop", "PR 是草稿"
+    files = subprocess.run(["gh", "pr", "view", pr, "--json", "files", "--jq", "[.files[].path]"],
+                           cwd=factory, capture_output=True, text=True)
+    if files.returncode != 0:
+        return "wait", "讀不到 PR 改了哪些檔案"
+    outside = [f for f in json.loads(files.stdout or "[]") if not f.startswith("specs/")]
+    if outside:
+        return "stop", f"碰到 specs/ 以外：{'、'.join(outside[:4])}。規格 PR 只該改規格"
+    if git(["rev-parse", f"refs/remotes/origin/spec/{number}"], factory, check=False).stdout.strip() != head:
+        git(["fetch", "-q", "origin", f"spec/{number}"], factory, check=False)
+    spec = spec_for(factory, number)
+    if not spec:
+        return "stop", f"spec/{number} 上找不到 issue 是 {number} 的 spec.json"
+    missing = [st for st in SPEC_STAGES if not ((spec.get("approvals") or {}).get(st) or {}).get("approved")]
+    if missing:
+        return "wait", f"還沒核准：{'、'.join(missing)}"
+    checks = d.get("statusCheckRollup") or []
+    if not checks:
+        return "wait", "還沒有 CI"
+    if any((c.get("status") or "COMPLETED").upper() != "COMPLETED" or
+           (c.get("state") or "").upper() in ("PENDING", "EXPECTED") for c in checks):
+        return "wait", "CI 還在跑"
+    bad = [c.get("name") or c.get("context") or "?" for c in checks
+           if (c.get("conclusion") or c.get("state") or "").upper() not in CI_OK]
+    if bad:
+        return "stop", f"CI 沒有全綠：{'、'.join(bad[:4])}"
+    if d.get("mergeable") == "CONFLICTING":
+        return "stop", "PR 有衝突。規格分支跟預設分支改到同一個規格檔"
+    if d.get("mergeable") != "MERGEABLE":
+        return "wait", "GitHub 還在算能不能合併"
+    mine = held.setdefault(str(number), {})
+    if merge_queue_on(factory, d.get("baseRefName") or default_branch(factory)):
+        inside = in_merge_queue(factory, pr)
+        if inside or inside is None:
+            return "wait", "在 merge queue 裡" if inside else "讀不到它在不在 merge queue 裡"
+        # 不在隊列裡：第一次送，或被踢出來了。規格 PR 被踢多半是 merge group 的 CI 被取消，自己重排，上限同 queue_kick。
+        times = mine.get("requeued", 0) if mine.get("head") == head else 0
+        if times >= REQUEUE_MAX + 1:
+            return "stop", f"送進 merge queue {times} 次都沒合併"
+        err = enqueue(factory, pr)
+        if err:
+            return "stop", f"送不進 merge queue：{err}"
+        mine.update({"head": head, "requeued": times + 1})
+        return "wait", "送進 merge queue 了" + (f"（第 {times + 1} 次）" if times else "")
+    if d.get("mergeStateStatus") == "BEHIND":
+        done = subprocess.run(["gh", "pr", "update-branch", pr], cwd=factory, capture_output=True, text=True)
+        if done.returncode != 0:
+            return "stop", f"head 落後 base，gh pr update-branch 失敗：{done.stderr.strip()[-200:]}"
+        return "wait", "head 落後 base。跟上了，等 CI"
+    done = subprocess.run(["gh", "pr", "merge", pr, "--merge", "--delete-branch"],
+                          cwd=factory, capture_output=True, text=True)
+    if done.returncode != 0:
+        return "stop", f"gh pr merge 失敗：{done.stderr.strip()[-300:]}"
+    return "merged", "三道都核准了"
+
+
+def merge_spec_prs(factory: Path, outcomes):
+    """規格 PR 核准完就合併（腳手架 #172）。停下來的在任務上說一次為什麼。"""
+    done = subprocess.run(
+        ["gh", "pr", "list", "--state", "open", "--limit", "100", "--json",
+         "number,headRefName,headRefOid,baseRefName,isDraft,mergeable,mergeStateStatus,statusCheckRollup"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        print("規格PR 讀不到開著的 PR")
+        return
+    held = outcomes.setdefault(SPEC_PR_KEY, {})
+    changed = False
+    for d in json.loads(done.stdout or "[]"):
+        m = SPEC_BRANCH_RE.match(d.get("headRefName") or "")
+        if not m:
+            continue
+        number = m.group(1)
+        verdict, why = spec_pr_verdict(factory, held, d)
+        print(f"規格PR #{d['number']:<5} #{number} 的規格。{'合併了' if verdict == 'merged' else why}")
+        changed = True
+        mine = held.setdefault(number, {})
+        if verdict != "stop":
+            mine.pop("reason", None)
+            continue
+        if mine.get("reason") == why:
+            continue
+        mine["reason"] = why
+        tmp = factory / ".factory" / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        path = tmp / f"spec-pr-{number}.md"
+        path.write_text(f"派工：規格 PR #{d['number']} 沒有合併，等你。\n\n理由：{why}\n\n"
+                        "子任務要等它合併才開工 —— 它們從預設分支讀規格（腳手架 #172）。\n", encoding="utf-8")
+        subprocess.run(["gh", "issue", "comment", number, "--body-file", str(path)],
+                       cwd=factory, capture_output=True, text=True)
+    if changed:
+        save_json(factory, OUTCOME_FILE, outcomes)
 
 
 def autopilot_hold(factory: Path, outcomes, number: int, reason: str):
@@ -1325,6 +1775,9 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
             save_state(factory, state)
         print(f"{prefix}       撞到用量上限。撤掉簽名，冷卻之後重派")
     else:
+        if skill == "fac-spec":
+            # 規格站推到 spec/<n>。先跟上，簽名才讀得到它剛推的那一版（腳手架 #172）。
+            git(["fetch", "-q", "--prune", "origin"], factory, check=False)
         now = current_signature(factory, number)
         if rework and code == 0 and now == "fac-in-pr" and remote_head(factory, number) == rework[1]:
             print(f"{prefix}       退回的一輪沒有新 commit 就換回 fac-in-pr。送到待決定")
@@ -1387,6 +1840,18 @@ def wakeup_gap(factory: Path, conf):
     if not any(str(factory) in l for l in lines):
         return f"dispatch.poll 是 cron，但 crontab 裡跑 dispatch.py run 的那幾行都不在 {factory}"
     return None
+
+
+def outside_container(conf):
+    """跑在廠主機器上、而且沒寫理由的站。回站名的清單（腳手架 #146）。
+
+    每一站預設都該進 container。留在本機要在 worker.container.local 寫理由，
+    不然漏掉的那一站跟刻意留下的分不出來。監控站讀陌生人寫的字，留在本機看得到廠主的家目錄。"""
+    c = (conf.get("worker") or {}).get("container") or {}
+    inside = set(c.get("skills") or [])
+    local = {k for k, v in (c.get("local") or {}).items() if str(v).strip()}
+    every = sorted({v[0] for v in DISPATCH.values() if v[0]} | {"fac-ship", "fac-monitor"})
+    return [s for s in every if s not in inside and s not in local]
 
 
 def limit_cooldown(conf, outcomes):
@@ -1459,6 +1924,9 @@ def main(argv):
             # 主 checkout 上有工人在寫（分辨、規格、上線）就不 pull，不要從它腳下換檔（腳手架 #117）。
             main_busy = any(job[1] not in PARALLEL_OK for job in running.values())
             synced = sync(factory, pull=(action == "run" and not main_busy))
+            if action == "run" and only is None:
+                with WRITE_LOCK:
+                    merge_spec_prs(factory, outcomes)
             jobs = plan(factory)
             if only is not None:
                 jobs = [j for j in jobs if j[0] == only]
@@ -1511,6 +1979,12 @@ def main(argv):
                   "並把 dispatch.poll 改成 cron。")
         else:
             print(f"\n提醒：{gap}。要自己跑就照 docs/factory.md 5.5.5.1 裝 cron，並把 dispatch.poll 改成 cron。")
+
+    bare = outside_container(conf)
+    if bare:
+        print(f"\n提醒：{'、'.join(bare)} 跑在你的機器上，而且沒寫理由。"
+              "要進 container 就把站名加進 factory.json 的 worker.container.skills；"
+              "要留在本機就在 worker.container.local 寫理由（docs/factory.md 5.5.5.6）。")
 
     if action != "run":
         print("\n這是 plan。要真的派工加 run。")
@@ -1590,27 +2064,29 @@ def one_round(factory: Path, conf, action, jobs, state, outcomes, worker, ap=Non
         if spec and spec.get("phase") == "implementing":
             # 拆完了，子任務在跑。全部關了才叫規格站回來收尾（fac-spec 6.2）。
             kids, got, blocks = children_mark(factory, number)
-            total = got[1] if got else 0
+            if got is None:
+                # 先看讀不讀得到。讀失敗當成 0 筆的話，gh 一時失敗就白起一個規格站去補開（腳手架 #163）。
+                print(f"#{number:<5} {label:22} 不派工。implementing，但讀不到掛在它底下的子任務")
+                continue
+            total = got[1]
             if blocks and total < blocks:
                 # 開子任務開到一半斷了。只等開出來的那幾筆，少的塊要到全部上線後才發現（腳手架 #122）。
                 # 叫規格站回來補開。它照標題認得開過的那幾塊，不會重開（fac-spec 6）。
                 note = f"子任務只開了 {total} 筆，tasks.md 有 {blocks} 塊。叫規格站補開"
-            elif got is None:
-                print(f"#{number:<5} {label:22} 不派工。implementing，但讀不到掛在它底下的子任務")
-                continue
             elif got[0]:
                 ids = "、".join(f"#{n}" for n in got[0])
                 print(f"#{number:<5} {label:22} 不派工。在等子任務 {ids}")
                 continue
-        if skill in WAIT_FOR_BLOCKERS:
+        if skill in WAIT_FOR_BLOCKERS and (skill != "fac-spec" or spec_reads_code(spec)):
             repo = repo or repo_name(factory)
             blockers = waiting_on(factory, repo, number)
             if blockers is None:
                 print(f"#{number:<5} {label:22} 不派工。讀不到 blocked-by，不知道它在不在等")
                 continue
             if blockers:
-                ids = "、".join(f"#{n}" for n in blockers)
-                print(f"#{number:<5} {label:22} 不派工。在等 {ids}")
+                ids = "、".join(blockers)
+                why = "。design 要照它們做完的樣子寫" if skill == "fac-spec" else ""
+                print(f"#{number:<5} {label:22} 不派工。在等 {ids}{why}")
                 continue
         if skill in NEEDS_DECLARATIONS:
             gaps = placeholders(factory) if gaps is None else gaps
@@ -1653,16 +2129,18 @@ def one_round(factory: Path, conf, action, jobs, state, outcomes, worker, ap=Non
         tree = None
         rework = None
         if skill in NEEDS_WORKTREE:
-            tree = make_worktree(factory, conf, number)
+            tree = make_worktree(factory, conf, number, skill)
             cwd = tree
             print(f"       worktree {tree}")
-            if not install(factory, tree, conf, skill):
-                drop_worktree(factory, tree)
-                mark_done(factory, key)
-                continue
-            pr = write_rework(factory, tree, number)
-            if pr:
-                rework = (pr, remote_head(factory, number))
+            if skill == "fac-implement":
+                if not install(factory, tree, conf, skill):
+                    drop_worktree(factory, tree)
+                    mark_done(factory, key)
+                    continue
+                pr = write_rework(factory, tree, number)
+                if pr:
+                    rework = (pr, remote_head(factory, number))
+                write_autopilot_note(tree, ap if autopilot_covers(factory, ap, number, labels) else None)
         elif skill in VERIFY_TREE:
             tree = make_verify_tree(factory, conf, number)
             if tree is None:

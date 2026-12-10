@@ -1,6 +1,41 @@
 import { describe, expect, it } from "vitest";
 import type { SpecFile } from "../source/types.ts";
-import { computeWaiting, computeWaitingItems } from "./waiting.ts";
+import { anomalyWaitingItems, computeWaiting, computeWaitingItems } from "./waiting.ts";
+
+describe("異常的在等什麼", () => {
+  it("多狀態", () => {
+    expect(anomalyWaitingItems(["fac-ready", "fac-in-pr"], 0, [])).toEqual([
+      { kind: "other", text: "異常：多狀態（同時帶兩個以上狀態標籤）" },
+    ]);
+  });
+
+  it("多PR", () => {
+    expect(anomalyWaitingItems(["fac-in-pr"], 2, [])).toEqual([
+      { kind: "other", text: "異常：多PR（對到兩個以上的 PR）" },
+    ]);
+  });
+
+  it("例外", () => {
+    expect(anomalyWaitingItems(["fac-brand-new"], 0, ["fac-brand-new"])).toEqual([
+      { kind: "other", text: "異常：例外（狀態標籤不在派工表裡）" },
+    ]);
+  });
+
+  it("兩種原因就兩條，順序是多狀態、多PR", () => {
+    const items = anomalyWaitingItems(["fac-ready", "fac-in-pr"], 2, []);
+    expect(items.map((i) => i.text)).toEqual([
+      "異常：多狀態（同時帶兩個以上狀態標籤）",
+      "異常：多PR（對到兩個以上的 PR）",
+    ]);
+  });
+
+  it("前兩者都不成立才是例外，成立就不再加例外", () => {
+    expect(anomalyWaitingItems(["fac-ready", "fac-x"], 0, ["fac-x"])).toHaveLength(1);
+    expect(anomalyWaitingItems(["fac-ready"], 1, [])).toEqual([
+      { kind: "other", text: "異常：例外（狀態標籤不在派工表裡）" },
+    ]);
+  });
+});
 
 function specJson(feature: string, issue: number | undefined, gates: Record<string, [boolean, boolean]>): SpecFile {
   const approvals = Object.fromEntries(

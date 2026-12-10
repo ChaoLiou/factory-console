@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
+import type { RelationsInput } from "../../shared/waiting-on.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import type { LoadGap } from "../load/gaps.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
+import type { PollStamp } from "../poll/stamps.ts";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { type CellKey, computeCells, type SubPart } from "./cells.ts";
 import { useStationRuns } from "./useStationRuns.ts";
@@ -51,9 +53,21 @@ function Sub({ part }: { part: SubPart }): ReactNode {
   );
 }
 
-export function StatusRow({ tasks, now, gaps }: { tasks: Task[]; now: string; gaps: LoadGap[] }): ReactNode {
-  const runs = useStationRuns(now);
-  const cells = computeCells(tasks, now, runs);
+export function StatusRow({
+  tasks,
+  now,
+  pollAt = null,
+  gaps,
+  relations = { phase: "loading" },
+}: {
+  tasks: Task[];
+  now: string;
+  pollAt?: PollStamp | null;
+  gaps: LoadGap[];
+  relations?: RelationsInput;
+}): ReactNode {
+  const runs = useStationRuns(pollAt);
+  const cells = computeCells(tasks, now, runs, relations);
   const lessSpecs = gaps.some((g) => g.key === "specs");
   return (
     <section id="waiting" aria-label="待決定" className="map-stats">

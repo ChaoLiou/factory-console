@@ -34,6 +34,12 @@
       "command": "npm run check:node",
       "red_blocks_merge": true,
       "why": "docs/tech-spec.md 寫 CI 擋過期版本"
+    },
+    {
+      "blocks": "`src/server/` 直接讀檔，繞過快取",
+      "command": "npm run check:fs-reads",
+      "red_blocks_merge": true,
+      "why": "廠主：根本不需要 e2e 測試才知道"
     }
   ],
   "ci_when_personal_data": [

@@ -1,7 +1,7 @@
 # 實作任務 — pipeline-map-zero-icon
 
-- [ ] 1. 零筆框的 icon
-- [ ] 1.1 兩個零筆分支畫 icon、不畫 0
+- [x] 1. 零筆框的 icon
+- [x] 1.1 兩個零筆分支畫 icon、不畫 0
   - `src/web/map/PipelineMap.tsx` 的 `BoxView`：`resting` 與 `tasks.length === 0` 兩個分支，框頭按鈕裡先放 `span.box-icon`（`aria-hidden="true"`，內容是 `<Icon of={BoxIcon[cell.box]} />`，與有任務的框同一段寫法），再放 `span.box-name`，拿掉 `span.box-count`。`aria-label`、`onPick`、`data-empty`、`data-resting`、不畫展開鈕都不動
   - `src/web/styles.css`：`.map-box[data-empty] .box-head` 直排置中、不換行；`.map-box[data-resting] .box-head` 橫排、icon 與框名不拆開。`.map-box[data-empty]` 的 `width: 40px` 與 `.map-grid[data-band-empty]` 的 `repeat(8, minmax(0, 1fr))` 不動
   - 更新 `Home.test.tsx` 與 `mapLayoutStyles.test.ts`：只動會因為零筆框少了 `0` 而紅的斷言，並加 icon 的斷言。有任務的框的既有斷言不放寬
@@ -10,8 +10,8 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 5.1, 5.2_
   - _Boundary: 零筆框的 icon_
 
-- [ ] 2. 區塊說明
-- [ ] 2.1 「產線圖」說明與畫面一致
+- [x] 2. 區塊說明
+- [x] 2.1 「產線圖」說明與畫面一致
   - `CONTEXT.md`「這個產品」→「產線圖」→「名詞與筆數」的第二條，改成：有任務的框，框上的數字是那一框的筆數，框內放不下的寫「＋N 筆」；零筆的框不顯示數字，只顯示 icon 與框名。「工廠運作」那一節不動，不新增名詞
   - 可觀察完成狀態：`CONTEXT.md` 該節含「框上的數字是那一框的筆數」與「零筆的框不顯示」；「已完成 N 筆」與「點框名只會切換下面的清單」兩條原樣還在；`npm test` 通過（讀 `CONTEXT.md` 的既有測試與 `Heading` 的問號說明沒有因此變紅）
   - 驗證：沒有可操作的畫面。證據指向測試

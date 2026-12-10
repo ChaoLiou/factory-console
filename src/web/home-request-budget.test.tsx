@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+import { act, useEffect, type ReactNode } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Console, LoadEvent, PollResponse, StandingRuns, Task } from "../shared/model.ts";
+import { App } from "./App.tsx";
+import { useClock } from "./poll/clock.ts";
+import { Providers } from "./Providers.tsx";
+import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
+
+// 首頁在假時間下跑 60 秒，每支 API 被打幾次，對預算。
+// 預算：每支路徑不超過同一段時間 /api/poll 的次數加 1。/api/poll 自己也套。
+
+const POLL_PATH = "/api/poll";
+const RUN_SECONDS = 60;
+
+export interface Over {
+  path: string;
+  count: number;
+  budget: number;
+}
+
+export function overBudget(counts: Record<string, number>): Over[] {
+  const budget = (counts[POLL_PATH] ?? 0) + 1;
+  return Object.entries(counts)
+    .filter(([, count]) => count > budget)
+    .map(([path, count]) => ({ path, count, budget }));
+}
+
+const describeOver = (over: Over[]): string =>
+  over.map((o) => `${o.path}：打了 ${o.count} 次，預算 ${o.budget} 次`).join("\n");
+
+beforeAll(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+});
+
+beforeEach(() => {
+  window.location.hash = "";
+  window.history.replaceState(null, "", "/");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+  document.head.innerHTML = "";
+  window.history.replaceState(null, "", "/");
+});
+
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z" };
+const task = (n: number): Task =>
+  ({
+    number: n,
+    title: `任務${n}`,
+    body: "",
+    state: "open",
+    status_labels: [],
+    kind_labels: [],
+    line: { waiting: [], unknown_labels: [] },
+    label_events: [],
+    place: { box: "審查關卡", state: "waiting", since: "2026-01-01T00:00:00Z" },
+    pulls: [],
+    severity: { level: null, labels: [], conflict: false },
+  }) as unknown as Task;
+
+const tasks = [task(7), task(8)];
+const runs: StandingRuns = { ok: true, runs: [], typical: {} };
+
+const loadEvents: LoadEvent[] = [
+  { type: "ready", info, tasks },
+  { type: "done", key: "specs", total: null },
+  { type: "done", key: "traces", total: null },
+  { type: "relations", body: { status: "ok", relations: {} } },
+];
+
+// 網址去掉查詢字串與 hash，只留路徑。
+const pathOf = (url: string): string => url.split("#")[0]!.split("?")[0]!;
+
+// 預備回應：沒列在這裡的路徑回 404，照樣計次。
+function prepared(path: string, pollNo: number): Response | null {
+  if (path === "/api/load") return new Response(loadEvents.map((e) => `${JSON.stringify(e)}\n`).join(""));
+  if (path === POLL_PATH) {
+    const body: PollResponse = { now: new Date(Date.parse(info.now) + pollNo * 30_000).toISOString(), tasks, gaps: [] };
+    return new Response(JSON.stringify(body));
+  }
+  if (path === "/api/standing/runs") return new Response(JSON.stringify(runs));
+  return null;
+}
+
+// 掛 App（可再並排一個額外元件），一秒一步推進 60 秒，回傳每支路徑的次數。不連網路：fetch 全被取代。
+async function runSixtySeconds(extra?: ReactNode): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  vi.stubGlobal("fetch", async (input: unknown) => {
+    const path = pathOf(String(input));
+    counts[path] = (counts[path] ?? 0) + 1;
+    return prepared(path, counts[POLL_PATH] ?? 0) ?? new Response("沒有預備回應", { status: 404 });
+  });
+  const host = document.createElement("div");
+  document.body.append(host);
+  // 先掛上計時器記錄，再換假計時器；結束時兩邊各自還原。
+  const root = createTestRoot(host);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"] });
+  await act(async () => {
+    root.render(
+      <Providers forceColorScheme="light">
+        <App />
+        {extra}
+      </Providers>,
+    );
+  });
+  // 讀取畫面走完。不算進 60 秒。
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  for (let s = 0; s < RUN_SECONDS; s++) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+  }
+  return counts;
+}
+
+describe("overBudget", () => {
+  it("預算是 /api/poll 次數加 1，超過的列出路徑、次數、預算", () => {
+    expect(overBudget({ "/api/poll": 2, "/api/a": 3, "/api/b": 4 })).toEqual([{ path: "/api/b", count: 4, budget: 3 }]);
+  });
+  it("/api/poll 自己也套", () => {
+    expect(overBudget({ "/api/poll": 1 })).toEqual([]);
+  });
+  it("沒有 /api/poll 時預算是 1", () => {
+    expect(overBudget({ "/api/a": 2 })).toEqual([{ path: "/api/a", count: 2, budget: 1 }]);
+  });
+});
+
+describe("首頁 60 秒的請求預算", () => {
+  it("每支 API 的次數都在預算內", async () => {
+    const counts = await runSixtySeconds();
+    expect(counts[POLL_PATH] ?? 0, "60 秒內 /api/poll 一次都沒打，計次環境沒有跑起來").toBeGreaterThan(0);
+    const over = overBudget(counts);
+    expect(over, `超過預算的路徑：\n${describeOver(over)}\n全部次數：${JSON.stringify(counts)}`).toEqual([]);
+  });
+
+  it("預算被人為壓低時，失敗訊息含路徑與實際次數", async () => {
+    const counts = await runSixtySeconds();
+    const tight = overBudget({ ...counts, [POLL_PATH]: 0 });
+    const path = "/api/standing/runs";
+    expect(counts[path] ?? 0, `首頁沒有打 ${path}，這條測試沒有東西可壓。全部次數：${JSON.stringify(counts)}`).toBeGreaterThan(1);
+    expect(tight.map((o) => o.path)).toContain(path);
+    expect(describeOver(tight)).toContain(`${path}：打了 ${counts[path]} 次，預算 1 次`);
+  });
+});
+
+// 故意違規：以每秒變的時間值當依賴去發請求。
+function ProbePerSecond(): null {
+  const now = useClock("2026-01-01T00:00:00Z", true, 1);
+  useEffect(() => {
+    void fetch("/api/probe");
+  }, [now]);
+  return null;
+}
+
+describe("故意違規的對照", () => {
+  it("每秒發一次請求的元件，同一套計次與預算判斷結果是超標", async () => {
+    const counts = await runSixtySeconds(<ProbePerSecond />);
+    const over = overBudget(counts);
+    expect(over.map((o) => o.path)).toContain("/api/probe");
+  });
+});

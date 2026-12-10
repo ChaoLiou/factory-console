@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readTextCached } from "../local/fs-cache.ts";
 import { checkLine, type MonitorLogLine } from "./record.ts";
 
 export interface Summary {
@@ -18,7 +18,7 @@ export interface Window {
 export function summarize(file: string, w: Window): Summary {
   let text: string;
   try {
-    text = readFileSync(file, "utf8");
+    text = readTextCached(file);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return { log: "missing", skipped: 0, lines: [] };
     throw e;

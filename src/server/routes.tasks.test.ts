@@ -12,8 +12,8 @@ const ROOT = resolve(import.meta.dirname, "..", "..");
 const PORT = 4870;
 const HOST = `127.0.0.1:${PORT}`;
 const table = loadDispatchTable(ROOT);
-// 等廠主的任務：原本的 103–106、110、114，加上補的 126、127（決定）、135–138（補資訊）、139–148（決定）。
-const WAITING_NUMBERS = [103, 104, 105, 106, 110, 114, 160, 161, 162, 164, 165, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+// 等廠主的任務：原本的 103–106、110、114，加上補的 126、127（決定）、135–138（補資訊）、139–148（決定）、111／258／260（異常框）、259（status-fix）、308–310（blocked-by-who 的待裁決來源）。
+const WAITING_NUMBERS = [103, 104, 105, 106, 110, 111, 114, 160, 161, 162, 164, 165, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 258, 259, 260, 308, 309, 310];
 const seedDir = join(ROOT, "seed");
 
 function make(over: { reader?: ReadSource; withLine?: boolean } = {}) {
@@ -44,7 +44,7 @@ describe("GET /api/tasks", () => {
     const res = await get(make(), "/api/tasks");
     expect(res.status).toBe(200);
     const { tasks } = (await res.json()) as { tasks: Task[] };
-    const seeded = (JSON.parse(readFileSync(join(seedDir, "issues.json"), "utf8")) as { issues: { number: number }[] }).issues;
+    const seeded = (JSON.parse(readFileSync(join(seedDir, "issues.json"), "utf8")) as { issues: { number: number; hidden_until?: string }[] }).issues.filter((i) => !i.hidden_until);
     expect(tasks.map((t) => t.number)).toEqual(seeded.map((i) => i.number));
     for (const t of tasks) expect(t.line.stations).toHaveLength(8);
   });
@@ -64,7 +64,22 @@ describe("GET /api/tasks", () => {
     const t = tasks.find((x) => x.number === 111) as Task;
     expect(t.line.anomaly).toBe(true);
     expect(t.line.current).toBeNull();
-    expect(tasks.filter((x) => x.line.anomaly).map((x) => x.number)).toEqual([111, 258]); // 258 是對到兩個 PR 的那一筆
+    expect(tasks.filter((x) => x.line.anomaly).map((x) => x.number)).toEqual([111, 258, 260]); // 258 是對到兩個 PR 的那一筆
+  });
+
+  it("異常框的任務：沒有要廠主做的標籤就補原因，waiting 與 waiting_items 同長同序", async () => {
+    const { tasks } = (await (await get(make(), "/api/tasks")).json()) as { tasks: Task[] };
+    for (const t of tasks.filter((x) => x.place?.box === "異常")) {
+      expect(t.line.waiting.length, `#${t.number}`).toBeGreaterThan(0);
+      expect(t.line.waiting_items.map((i) => i.text)).toEqual(t.line.waiting);
+      if (t.status_labels.some((l) => ["fac-needs-info", "fac-needs-decision", "fac-evidence", "fac-wont-do"].includes(l))) {
+        expect(t.line.waiting.every((w) => !w.startsWith("異常：")), `#${t.number}`).toBe(true);
+      } else {
+        expect(t.line.waiting[0], `#${t.number}`).toMatch(/^異常：/);
+      }
+    }
+    const multiPr = tasks.find((x) => x.number === 258) as Task;
+    expect(multiPr.line.waiting.some((w) => w.includes("多PR"))).toBe(true);
   });
 
   it("走過回頭二兩次的那筆，路上寫 2", async () => {

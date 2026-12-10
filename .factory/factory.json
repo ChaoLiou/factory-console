@@ -31,7 +31,7 @@
     "monitor_every_rounds": 1,
     "improve_every_days": 7,
     "note": "排程不是一個服務。派工看工廠帳本的最後一列，自己算該不該跑監控與外迴圈。parallel 是一輪最多同時起幾個實作站或審查站的工人，其他站一次一個。limit_cooldown_minutes 是撞到用量上限之後幾分鐘內不起任何工人。poll 宣告叫醒派工的是什麼：cron 或 manual。cron 時派工每一輪看 crontab 裡有沒有它，manual 時每一輪結尾提醒 —— 撞到用量上限的那一筆不會自己重派",
-    "parallel": 3,
+    "parallel": 4,
     "limit_cooldown_minutes": 15,
     "autopilot": {
       "enabled": true,
@@ -63,6 +63,8 @@
       }
     ],
     "note": "每一條都必須輸出 JSON。監控站只取結構化欄位 —— 它不讀原始日誌，因為裡面有終端使用者寫的字。",
+    "report_every_days": 7,
+    "report_note": "監控站每幾天出一份報告，放 docs/reports/<UTC 日期>.md。最新一份超過這麼多天沒出，就是監控壞了（腳手架 #149）",
     "outliers": {
       "failed_runs": 2,
       "ratio_to_median": 2,

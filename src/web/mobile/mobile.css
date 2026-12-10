@@ -130,6 +130,10 @@
   text-decoration: none;
 }
 
+.m-card-source {
+  font-size: 13px;
+}
+
 .m-card-desktop {
   font-size: 13px;
 }

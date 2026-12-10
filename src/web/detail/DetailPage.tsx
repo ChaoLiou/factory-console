@@ -13,7 +13,8 @@ import { Children } from "../relations/Children.tsx";
 import { MentionedBy } from "../relations/MentionedBy.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
-import type { RelationView } from "../relations/useRelations.ts";
+import type { RelationsState, RelationView } from "../relations/useRelations.ts";
+import { BlockedNow } from "./BlockedNow.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { CacheNote } from "./CacheNote.tsx";
@@ -120,9 +121,13 @@ export function DetailPage({
   tasks,
   now,
   relation,
+  relations,
   initialStation,
   glossary = { phase: "idle" },
+  loading = false,
 }: {
+  // 重讀還沒回來。只在編號不在清單裡時有意義：寫讀取中，不寫找不到。
+  loading?: boolean;
   glossary?: GlossaryState;
   // 路由給的編號。不是正整數就是 null。
   number: number | null;
@@ -130,6 +135,8 @@ export function DetailPage({
   tasks: Task[];
   now: string;
   relation?: RelationView;
+  // 全部任務的關係。「目前」段用它判在不在等。
+  relations?: RelationsState;
   initialStation?: Station;
 }): ReactNode {
   // 重新讀取換回來的那一筆。只在編號對得上時蓋過清單裡的。
@@ -137,6 +144,13 @@ export function DetailPage({
   const listed = number === null ? undefined : tasks.find((t) => t.number === number);
   const task = listed !== undefined && fresh?.number === number ? fresh : listed;
   if (task === undefined) {
+    if (loading) {
+      return (
+        <article className="detail" data-detail="loading">
+          <MText>讀取中</MText>
+        </article>
+      );
+    }
     return (
       <article className="detail" data-detail="not-found">
         <MText role="alert">找不到 #{number ?? raw ?? ""}</MText>
@@ -147,6 +161,7 @@ export function DetailPage({
     <article className="detail" data-detail={task.number}>
       <Top task={task} now={now} onReloaded={setFresh} />
       <JumpBar items={JUMPS} />
+      <BlockedNow task={task} tasks={tasks} relations={relations} />
       <div className="detail-columns">
         <div className="detail-main" data-column="main">
           <div id="detail-walked">

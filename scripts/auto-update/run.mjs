@@ -4,6 +4,7 @@
 // 紀錄一行：<ISO 時間> <步驟> <錯誤種類>。只有這三樣，子程序輸出與例外訊息一律丟掉。
 
 import { execFile, spawn } from "node:child_process";
+import { realpathSync } from "node:fs";
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -254,7 +255,17 @@ export function realDeps(config) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// node 會把 import.meta.url 的符號連結解開，argv[1] 不會。經過 current 啟動時兩邊要解開再比。
+function isDirectRun() {
+  if (!process.argv[1]) return false;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectRun()) {
   const { config, usedDefaults } = loadConfig(process.env, os.homedir());
   const deps = realDeps(config);
   if (usedDefaults.length > 0) deps.log(`${deps.now().toISOString()} config defaults-used`);

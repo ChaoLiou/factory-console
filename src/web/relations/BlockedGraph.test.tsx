@@ -61,7 +61,7 @@ afterEach(() => {
 const line = { stations: [], edges: [], current: null, previous_state: null, anomaly: false, anomaly_reasons: [], unknown_labels: [], waiting: [] };
 const task = (number: number, state: "open" | "closed" = "open"): Task =>
   ({ number, title: `範例：${number}`, body: "", state, status_labels: [], kind_labels: [], line, label_events: [], pulls: [] }) as unknown as Task;
-const rel = (o: Partial<Relations>): RelationView => ({ status: "ok", parent: null, children: [], blocked_by: [], blocks: [], mentioned_by: [], ...o });
+const rel = (o: Partial<Relations>): RelationView => ({ status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o });
 
 const tasks = [task(4, "closed"), task(6), task(9)];
 const relations: Record<number, RelationView> = { 4: rel({}), 6: rel({ blocked_by: [4, 9] }), 9: rel({}) };

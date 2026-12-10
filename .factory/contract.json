@@ -1,6 +1,7 @@
 {
   "contract_version": 1,
   "product_form": "web",
+  "design": { "system": "docs/design-system.md" },
   "preview": {
     "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
     "address": "http://127.0.0.1:4870",
@@ -21,7 +22,8 @@
       {"name": "整張產線圖沒有任務", "how": "seed 模式，網址加 ?seed-board=empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "只有下帶沒有任務", "how": "seed 模式，網址加 ?seed-board=bottom-empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "任務是從快取讀的", "how": "seed 模式，網址加 ?seed-cache=<任務編號>，那一筆的 cached_at 是固定的過去時間", "from": "specs/github-read-cache/"},
-      {"name": "鈴鐺：紀錄有幾筆", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,change:arrivals。等提示出現後先不按，等下一批取代它，再按鈴鐺：列出「被新的取代」。另外在提示出現時按「知道了」，再按鈴鐺：列出「按了知道了」。紀錄是空的就直接開預覽，不加參數", "from": "specs/bell-skipped/"}
+      {"name": "鈴鐺：紀錄有幾筆", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,change:arrivals。等提示出現後先不按，等下一批取代它，再按鈴鐺：列出「被新的取代」。另外在提示出現時按「知道了」，再按鈴鐺：列出「按了知道了」。紀錄是空的就直接開預覽，不加參數", "from": "specs/bell-skipped/"},
+      {"name": "重讀之後出現新任務、換了狀態", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:task-refresh", "from": "specs/task-page-refresh/"}
     ]
   },
   "seed": {
@@ -58,7 +60,12 @@
       "kind": "selector",
       "value": ".bell-time",
       "why": "鈴鐺紀錄的時間由前端時鐘算，預覽的秒數隨驗證站操作的快慢而不同"
+    },
+    {
+      "kind": "selector",
+      "value": ".box-count",
+      "why": "產線圖框標題的筆數（待派工 N ・在等 M）。關係是分批讀回來的，驗證站截圖的時間點不同，在等與待派工的筆數會跟著搬動"
     }
   ],
-  "allowance_why": "五項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比、等了多久的標籤（每秒會變）、鈴鐺紀錄的時間。頂端的更新時間在 seed 模式是固定的 seed/now.txt，不用列。沒有動畫與隨機排序"
+  "allowance_why": "六項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比、等了多久的標籤（每秒會變）、鈴鐺紀錄的時間、產線圖框標題的筆數（關係讀回來之前與之後會變）。頂端的更新時間在 seed 模式是固定的 seed/now.txt，不用列。沒有動畫與隨機排序"
 }

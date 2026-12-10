@@ -49,7 +49,7 @@ const pick = (box: Box): Task => {
 // 合成一筆放在某一框、某個狀態的任務。
 const placed = (base: Task, box: Box, state: TaskState, extra: Partial<Task> = {}): Task => ({
   ...base,
-  place: { box, state, since: base.place?.since ?? null },
+  place: { box, state, since: base.place?.since ?? null, blocker_station: false, stopped_from: null },
   ...extra,
 });
 // seed 裡有就用 seed 的；沒有（規格關卡、有開著 PR 的審查關卡）就用有開著 PR 的那一筆合成。
@@ -347,6 +347,22 @@ describe("邊界情況（3.4）", () => {
   it("找不到：寫「找不到 #<網址裡的字>」", () => {
     expect(page(null, { raw: "abc" })).toContain("找不到 #abc");
     expect(page(99999, { raw: "99999" })).toContain("找不到 #99999");
+  });
+
+  it("loading 三種分支：編號在清單裡照畫；不在且 loading 為真寫讀取中；不在且 loading 為假寫找不到", () => {
+    const t = pick("驗證關卡");
+    const inList = page(t.number, { loading: true });
+    expect(inList).toContain(`data-decide="${t.number}"`);
+    expect(inList).not.toContain('data-decide="loading"');
+    const loading = page(99999, { loading: true });
+    expect(loading).toContain('data-decide="loading"');
+    expect(loading).toContain("讀取中");
+    expect(loading).not.toContain('role="alert"');
+    expect(loading).not.toContain("找不到");
+    const notFound = page(99999, { loading: false });
+    expect(notFound).toContain("找不到 #99999");
+    expect(notFound).toContain('role="alert"');
+    expect(page(99999)).toContain("找不到 #99999");
   });
 
   it("任務不在等廠主的框：寫「#N 現在不在等你決定」並連到詳細頁，沒有 Pager", () => {

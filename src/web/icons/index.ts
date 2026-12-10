@@ -26,6 +26,7 @@ import {
   IconFlag,
   IconGitFork,
   IconHelpCircle,
+  IconHourglass,
   IconInbox,
   IconLayoutDashboard,
   IconLoader2,
@@ -53,6 +54,8 @@ export const ThemeAuto = IconDeviceDesktop;
 export const StateRunning = IconPlayerPlayFilled;
 export const StateWaiting = IconUser;
 export const StateQueued = IconClock;
+// 在等別的任務（blocked-by）。不是 TaskState，是排隊的任務裡「動不了」的那一種。
+export const StateHolding = IconHourglass;
 
 export const Done = IconCheck;
 export const Failed = IconX;

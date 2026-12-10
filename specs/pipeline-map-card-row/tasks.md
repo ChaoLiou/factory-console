@@ -1,7 +1,7 @@
 # 實作任務 — pipeline-map-card-row
 
-- [ ] 1. 初始資料守衛
-- [ ] 1.1 `seed-verify.mjs` 守住三種情況，現有初始資料不夠就補
+- [x] 1. 初始資料守衛
+- [x] 1.1 `seed-verify.mjs` 守住三種情況，現有初始資料不夠就補
   - 把 `IMPLEMENT_LIMIT` 從 6 提高到 12
   - 加一條：至少一筆開著、有所在框的任務，標題超過 30 字
   - 加一條：至少一框（不含不處理）開著的任務是 1 到 2 筆
@@ -22,13 +22,16 @@
   - 卡片放進 `box-cards` 容器；`shown` 是前 `perRow × rows` 張，`more` 是差額
   - 順序沿用 `tasksInBox`
   - 展開的框走同一段
-  - 可觀察完成狀態：測試 stub 內寬 265 時，一框 7 筆畫 4 張與「＋3 筆」；3 筆畫 3 張、沒有「＋N 筆」；內寬改成 400 後重算；不處理不畫卡片；按「＋N 筆」仍呼叫 `onPick`；順序斷言沿用既有的通過
+  - `#編號` 用 Mantine `Code`；標題一行截斷，外面包 Tooltip，內容是 `#編號 標題`，不再用 `title` 屬性
+  - 等待時間與「＋N 筆」的 N 用等寬數字 class
+  - 可觀察完成狀態：測試 stub 內寬 265 時，一框 7 筆畫 4 張與「＋3 筆」；3 筆畫 3 張、沒有「＋N 筆」；內寬改成 400 後重算；不處理不畫卡片；按「＋N 筆」仍呼叫 `onPick`；順序斷言沿用既有的通過；`#編號` 是 `Code`；標題外面的 Tooltip 內容是 `#編號 標題`，卡片上沒有 `title` 屬性；等待時間與「＋N 筆」的 N 帶等寬數字 class
   - _Requirements: 1.1, 1.2, 1.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3_
   - _Boundary: 卡片橫排_
 - [ ] 2.3 卡片 CSS：格線與標題一行
-  - `.box-cards` 用 `auto-fill` 與 `minmax(min(130px, 100%), 1fr)`，間距 5px
-  - `.mc-title` 改單行 `nowrap` 加 `ellipsis`，拿掉兩行 `line-clamp`
-  - 可觀察完成狀態：`mapLayoutStyles.test.ts` 斷言 `.box-cards` 含 `auto-fill`、`min(130px, 100%)`，間距與 `CARD_GAP` 相同、`130px` 與 `CARD_MIN` 相同；`.mc-title` 含 `nowrap`、`ellipsis`，不含 `line-clamp: 2`；既有寬度規則斷言不變
+  - `.box-cards` 仍在樣式檔，用 `auto-fill` 與 `minmax(min(130px, 100%), 1fr)`，間距 5px（Mantine 沒有這個 prop）
+  - 標題一行截斷用 `truncate`，不再手寫 `.mc-title`，拿掉兩行 `line-clamp`；卡片是 Flex 子項目的地方，子項目 `miw={0}`
+  - 其餘用 Mantine props，顏色走色階；樣式檔只留 `.box-cards` 與等寬數字共用 class（`font-variant-numeric: tabular-nums`）
+  - 可觀察完成狀態：`mapLayoutStyles.test.ts` 斷言 `.box-cards` 在樣式檔裡，含 `auto-fill`、`min(130px, 100%)`，間距與 `CARD_GAP` 相同、`130px` 與 `CARD_MIN` 相同；等寬數字 class 含 `tabular-nums`；樣式檔不含 `.mc-title`、不含 `line-clamp: 2`；卡片的 Flex 子項目帶 `miw={0}`；既有寬度規則斷言不變
   - 驗證站證據：不加參數開預覽，1440、1280、1024 各一張截圖與一段縮放視窗的錄影，錄到卡片橫排、每排張數隨寬度變、標題被截成「…」、實作框出現「＋N 筆」、一框在兩排以內沒有「＋N 筆」、沒有水平捲動，並錄到展開與縮回一框
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 6.4_
   - _Boundary: 卡片橫排_
