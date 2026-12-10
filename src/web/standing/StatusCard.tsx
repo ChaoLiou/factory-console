@@ -1,0 +1,127 @@
+import { Code, Group, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { useReducedMotion } from "@mantine/hooks";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { HelpButton } from "../help/HelpButton.tsx";
+import { Icon } from "../icons/Icon.tsx";
+import { SeverityMajor, Warn } from "../icons/index.ts";
+import { StateIcon } from "../state/StateIcon.tsx";
+import type { Card, CellKey } from "./cells.ts";
+import { useCarousel } from "./useCarousel.ts";
+
+// 一張卡：上段（標籤、數字、圖示）、分隔線、下段（一次一筆）。
+// 上段與卡的空白處不是連結；只有下段那一行是 <a href>，點了只改 hash，不送請求。
+// 換筆只改這裡的 React state，不呼叫任何 API。
+
+function glyph(key: CellKey): ReactNode {
+  switch (key) {
+    case "waiting":
+    case "running":
+    case "queued":
+      return <StateIcon state={key} compact />;
+    case "major":
+      return <Icon of={SeverityMajor} label="重大" />;
+    case "anomaly":
+      return <Icon of={Warn} label="異常" />;
+  }
+}
+
+function Empty({ card }: { card: Card }): ReactNode {
+  // 讀取失敗不畫成空狀態：failed 先判，即使讀得到的筆數是 0。
+  if (card.failed) return <Text fz={13} c="red.6">讀取失敗</Text>;
+  if (card.count === 0) return <Text fz={13} c="dimmed">沒有</Text>;
+  return <Text fz={13} c="dimmed">沒有可顯示的時間</Text>;
+}
+
+export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?: boolean }): ReactNode {
+  const reduced = useReducedMotion();
+  const numbers = card.items.map((i) => i.number);
+  const { index, pause, resume, next } = useCarousel(numbers, reduced);
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  useEffect(() => {
+    if (hover || focus) pause();
+    else resume();
+  }, [hover, focus, pause, resume]);
+
+  // 第一次畫出來不滑，換筆才滑。
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+
+  const item = card.items[index];
+  const total = card.items.length;
+  const alert = card.items.some((i) => i.alert);
+  const cls = ["status-card", `is-${card.key}`, card.count === 0 ? "is-zero" : ""].filter(Boolean).join(" ");
+
+  return (
+    <div
+      data-cell={card.key}
+      className={cls}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onFocus={() => setFocus(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(false);
+      }}
+    >
+      <div className="status-top">
+        <div>
+          <div className="status-head">
+            <Text fz="xs" fw={500} c="dimmed">
+              {card.label}
+            </Text>
+            {card.key === "waiting" && lessSpecs ? <span className="count-warn">可能少算</span> : null}
+            {card.key === "anomaly" ? <HelpButton block="狀態" /> : null}
+          </div>
+          <Group gap={4} align="baseline" wrap="nowrap">
+            <Text fz={24} fw={700} className="num-tabular" c={alert ? "red.6" : undefined} data-count="">
+              {card.count}
+            </Text>
+            <Text fz="xs" c="dimmed">
+              筆
+            </Text>
+          </Group>
+        </div>
+        <span className="status-icon">{glyph(card.key)}</span>
+      </div>
+      <hr className="status-divider" />
+      {item === undefined ? (
+        <div className="status-lower" data-empty="">
+          <Empty card={card} />
+        </div>
+      ) : (
+        <div className="status-lower" role="group" aria-label={`第 ${index + 1} 筆，共 ${total} 筆`}>
+          <a
+            key={item.number}
+            className={mounted.current ? "status-item is-enter" : "status-item"}
+            href={item.href}
+          >
+            <span className={item.alert ? "status-pill is-alert" : "status-pill"}>{item.pill}</span>
+            <Code fz="xs" className="status-no">
+              #{item.number}
+            </Code>
+            {item.title === null ? null : (
+              <Tooltip label={item.title} multiline maw={360}>
+                <Text span truncate="end" fz={13} className="status-title">
+                  {item.title}
+                </Text>
+              </Tooltip>
+            )}
+          </a>
+          {total >= 2 ? (
+            reduced ? (
+              <UnstyledButton type="button" className="status-pos" aria-label="換下一筆" onClick={next}>
+                {index + 1}/{total}
+              </UnstyledButton>
+            ) : (
+              <span className="status-pos">
+                {index + 1}/{total}
+              </span>
+            )
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}

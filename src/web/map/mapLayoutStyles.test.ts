@@ -19,19 +19,15 @@ function block(selector: string): string {
   return out;
 }
 
-describe("現況五格（3.1）", () => {
-  it("格子可換行、不撐開，標題有最小寬度不直排", () => {
-    const cell = block(".stat-cell");
-    expect(cell).toMatch(/flex-wrap:\s*wrap;/);
-    expect(cell).toMatch(/min-width:\s*0;/);
-    expect(block(".stat-title")).toMatch(/min-width:\s*[1-9][^;]*em;/);
+describe("現況五張卡（3.1）", () => {
+  it("卡不被內容撐開：min-width 0；下段的標題可縮、號碼與膠囊不縮", () => {
+    expect(block(".status-card")).toMatch(/min-width:\s*0;/);
+    expect(block(".status-title")).toMatch(/min-width:\s*0;/);
+    expect(block(".status-pill")).toMatch(/flex:\s*none;/);
+    expect(block(".status-no")).toMatch(/flex:\s*none;/);
   });
 
-  it("標籤不比所在格寬", () => {
-    expect(block(".stat-cell .age-badge")).toMatch(/max-width:\s*100%;/);
-  });
-
-  it("1024 寬五格同排：五格的下限加間距放得進 1024 扣掉邊距", () => {
+  it("1024 寬五張卡同排：五張的下限加間距放得進 1024 扣掉邊距", () => {
     const m = /minmax\(\s*min\(100%,\s*(\d+)px\)\s*,\s*1fr\)/.exec(block(".map-stats-row"));
     expect(m, ".map-stats-row 的 minmax 下限").not.toBeNull();
     const gap = Number(/gap:\s*(\d+)px/.exec(block(".map-stats-row"))![1]);

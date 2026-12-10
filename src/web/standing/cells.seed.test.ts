@@ -10,7 +10,7 @@ import { readRuns } from "../../server/local/runs.ts";
 import { standingDirs } from "../../server/main.ts";
 import { createSeedSource } from "../../server/source/seed.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
-import { computeCards, computeCells } from "./cells.ts";
+import { computeCards } from "./cells.ts";
 
 // 預覽要錄的情境，seed 都要有。筆數不寫死，只確認每一種都大於 0。
 const ROOT = resolve(import.meta.dirname, "..", "..", "..");
@@ -47,33 +47,34 @@ describe("seed 涵蓋第 2 塊要錄的情境", () => {
   // 所以 seed 造不出 unknown_labels 非空的任務。見 PR 說明。
   it("多狀態與多PR的筆數都大於 0，各自點得到一筆任務", async () => {
     const { tasks, runs, now } = await seedData();
-    const anomaly = computeCells(tasks, now, runs).find((c) => c.key === "anomaly")!;
-    const text = anomaly.sub.map((p) => p.text).join(" ");
+    const anomaly = computeCards(tasks, now, runs).find((c) => c.key === "anomaly")!;
+    const text = anomaly.items.map((i) => i.pill).join(" ");
     for (const name of ["多狀態", "多PR"]) expect(text, name).toContain(name);
-    expect(anomaly.sub.every((p) => p.href !== null)).toBe(true);
+    expect(anomaly.items.every((i) => /^#\/task\/\d+$/.test(i.href))).toBe(true);
     expect(tasksInBox(tasks, "異常").length).toBeGreaterThan(0);
   });
 
   // 進行中只看 dispatch-running.json（status-fix #502），所以進行中的任務都有 run；
   // 筆數含沒有 log 的情形只剩 run 的站與所在框對不上時。
-  it("進行中：副標是有 log 的那一筆的站內時間，而且是可點的連結", async () => {
+  it("進行中：有 log 的每一筆都在下段，站內時間長的在前，連到任務頁", async () => {
     const { tasks, runs, now } = await seedData();
     const running = tasks.filter((t) => t.place?.state === "running" && t.state === "open");
     const withLog = running.filter((t) => runs.runs.some((r) => r.task === t.number && r.station === t.place!.box));
     expect(withLog.length).toBeGreaterThan(0);
-    const cell = computeCells(tasks, now, runs).find((c) => c.key === "running")!;
-    expect(cell.title).toBe(`進行中 ${running.length} 筆`);
-    expect(cell.sub).toHaveLength(1);
-    expect(cell.sub[0]!.text).toMatch(/已進行 .+（站內/);
-    expect(cell.sub[0]!.href).toMatch(/^#\/task\/\d+$/);
+    const card = computeCards(tasks, now, runs).find((c) => c.key === "running")!;
+    expect(card.count).toBe(running.length);
+    expect(card.items.length).toBeLessThanOrEqual(withLog.length);
+    expect(card.items.length).toBeGreaterThan(0);
+    for (const i of card.items) expect(i.href).toMatch(/^#\/task\/\d+$/);
   });
 
-  it("進行中全沒有 log：副標沒有字、筆數照算", async () => {
+  it("進行中全沒有 log：下段沒有項目、筆數照算、不算讀取失敗", async () => {
     const { tasks, now } = await seedData();
     const running = tasks.filter((t) => t.place?.state === "running" && t.state === "open");
-    const cell = computeCells(tasks, now, { ok: true, runs: [], typical: {} }).find((c) => c.key === "running")!;
-    expect(cell.title).toBe(`進行中 ${running.length} 筆`);
-    expect(cell.sub).toEqual([]);
+    const card = computeCards(tasks, now, { ok: true, runs: [], typical: {} }).find((c) => c.key === "running")!;
+    expect(card.count).toBe(running.length);
+    expect(card.items).toEqual([]);
+    expect(card.failed).toBe(false);
   });
 
   it("每張卡 items 筆數與現有函式算出的預期相同，不寫死數字", async () => {

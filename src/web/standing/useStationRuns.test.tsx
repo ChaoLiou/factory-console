@@ -129,16 +129,16 @@ describe("狀態那一格的站內時間仍每秒走", () => {
     });
     return { host, root };
   }
-  const subText = (host: HTMLElement): string => host.querySelector('[data-cell="running"] .stat-subline')!.textContent ?? "";
+  const subText = (host: HTMLElement): string => host.querySelector('[data-cell="running"] .status-lower')!.textContent ?? "";
 
   it("now 前進：站內時間變大，請求次數不增加", async () => {
     const f = stubFetch(() => new Response(JSON.stringify(okRuns("2026-01-10T11:59:00Z"))));
     const { host, root } = await mountRow([t4], "2026-01-10T12:00:00Z", "p1");
-    expect(subText(host)).toContain("1 分鐘");
+    expect(subText(host)).toContain("1分");
     await act(async () => {
       root.render(<Providers><StatusRow tasks={[t4]} now="2026-01-10T12:02:00Z" pollAt={asPollStamp("p1")} gaps={[]} /></Providers>);
     });
-    expect(subText(host)).toContain("3 分鐘");
+    expect(subText(host)).toContain("3分");
     expect(runCalls(f)).toBe(1);
   });
 
@@ -146,19 +146,19 @@ describe("狀態那一格的站內時間仍每秒走", () => {
     let started = "2026-01-10T11:59:00Z";
     stubFetch(() => new Response(JSON.stringify(okRuns(started))));
     const { host, root } = await mountRow([t4], "2026-01-10T12:00:00Z", "p1");
-    expect(subText(host)).toContain("1 分鐘");
+    expect(subText(host)).toContain("1分");
     started = "2026-01-10T11:00:00Z";
     await act(async () => {
       root.render(<Providers><StatusRow tasks={[t4]} now="2026-01-10T12:00:00Z" pollAt={asPollStamp("p2")} gaps={[]} /></Providers>);
     });
-    expect(subText(host)).toContain("1 小時");
+    expect(subText(host)).toContain("1時");
   });
 
-  it("沒有進行中任務：照現有寫法，空狀態", async () => {
+  it("沒有進行中任務：空狀態寫「沒有」，筆數是 0", async () => {
     stubFetch(() => new Response(JSON.stringify({ ok: true, runs: [], typical: {} })));
     const { host } = await mountRow([], T0, "p1");
-    expect(subText(host)).toBe("");
-    expect(host.querySelector('[data-cell="running"] .stat-num')!.textContent).toBe("進行中 0 筆");
+    expect(subText(host)).toBe("沒有");
+    expect(host.querySelector('[data-cell="running"] [data-count]')!.textContent).toBe("0");
   });
 });
 
