@@ -198,6 +198,9 @@ export function createCachedSource(
         }
       : undefined,
 
+    // 設定的兩個檔不在這一層存：檔有沒有變由請求層的條件式請求判，沒變時不耗額度。
+    readDefaultBranchFile: inner.readDefaultBranchFile ? (path, variant) => inner.readDefaultBranchFile!(path, variant) : undefined,
+
     getPull: (number) => inner.getPull(number),
     getDiff: (number) => inner.getDiff(number),
     listEvidence: (number) => inner.listEvidence(number),
@@ -231,6 +234,7 @@ export function createCachedSource(
   };
   // 沒有 Light 的來源，不要多露出一個 undefined 的方法。
   if (inner.rateLimit) source.rateLimit = () => inner.rateLimit!();
+  if (!source.readDefaultBranchFile) delete source.readDefaultBranchFile;
   if (!source.listPullsLight) delete source.listPullsLight;
   if (!source.listSpecFilesLight) delete source.listSpecFilesLight;
   return source;

@@ -2,18 +2,19 @@
 
 順序：1 → 2、3 → 4 → 5 → 6。第 4 塊另外等 #665 合併（設定的入口）。
 
-- [ ] 1. 設定的讀與解讀
-- [ ] 1.1 型別與解讀函式
+- [x] 1. 設定的讀與解讀
+- [x] 1.1 型別與解讀函式
   - `src/shared/model.ts` 加 `GateSettings`、`EffectiveGates`；`src/server/settings/gates.ts` 解讀 `gates.json` 與 `factory.json`，含舊 `dispatch.autopilot` 對照、套餐比對、`always_stop`
   - 可觀察完成狀態：單元測試涵蓋有 gates 等於套餐、有 gates 不等於、缺格、不認得的值、舊 autopilot（`all`、標籤清單、`enabled` 假）、都沒有、`parallel` 缺或非整數、兩個檔任一讀失敗；程式碼裡找不到五格 id 或套餐 id 的字面值
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9_
   - _Boundary: 設定的讀與解讀_
-- [ ] 1.2 讀取來源與路由
+- [x] 1.2 讀取來源與路由
   - `ReadSource` 加讀預設分支的兩個檔（含 sha），掛進既有讀取快取；`GET /api/settings`
   - 可觀察完成狀態：請求預算測試在檔沒變時兩個檔各 0 次完整讀取，超過寫死的上限就紅；`seed` 模式回得出 `GateSettings`
+  - _偏離原計畫：規格寫「掛進既有讀取快取」。實際是 `ReadSource.readDefaultBranchFile(path, variant?)` 一個可省略的方法，路徑只收兩個固定值；分類快取層原樣轉給底下，檔沒變時 0 次完整讀取靠請求層的條件式請求（304）。seed 模式的 `variant` 取自網址參數 `?seed-factory=`，預設 `legacy`_
   - _Requirements: 1.1, 1.2_
   - _Boundary: 設定的讀與解讀_
-- [ ] 1.3 初始資料與預覽情境
+- [x] 1.3 初始資料與預覽情境
   - `seed/factory/` 放 `gates.json` 與三種 `factory.json`（舊 autopilot、等於某套餐、不等於任何套餐）；`seed/issues.json` 加審查那一格是「停」的任務、帶套餐標籤的主任務與沿用它的子任務；`seed-verify` 檢查涵蓋；`.factory/contract.json` 的 `preview.scenarios` 登記三種情境與切換方式（網址參數選檔）
   - 可觀察完成狀態：`npm run seed:verify` 通過且在缺任何一種時變紅；`contract.json` 的 `preview.scenarios` 有三種 `factory.json` 的 `name`、`how`、`from`
   - 驗證：沒有可操作的畫面

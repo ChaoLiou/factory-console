@@ -949,6 +949,73 @@ const blockedByWhoCases = [];
   }
 }
 
+// factory-settings（specs/factory-settings requirements 10.1、10.2）：設定的初始資料。
+// seed/factory/ 放 gates.json 與三種 factory.json；任務裡要有審查那一格是「停」的、帶套餐標籤的主任務與沿用它的子任務。
+// 解讀的規則照 src/server/settings/gates.ts 的簡化版：只分類，不產出設定。
+{
+  const NEED = (name) => `factory-settings 的初始資料沒有「${name}」這一種`;
+  const factoryDir = join(seed, "factory");
+  let gatesDoc;
+  try {
+    gatesDoc = JSON.parse(readFileSync(join(factoryDir, "gates.json"), "utf8"));
+    if (!Array.isArray(gatesDoc.gates) || !Array.isArray(gatesDoc.presets)) throw new Error("形狀不對");
+  } catch {
+    need(false, "seed/factory/gates.json 讀不到或不是合法的 JSON");
+  }
+  if (gatesDoc) {
+    const gateIds = gatesDoc.gates.map((g) => g.id);
+    const sameCells = (a, b) => gateIds.every((id) => a?.[id] === b?.[id]);
+    const allOf = (v) => Object.fromEntries(gateIds.map((id) => [id, v]));
+    const files = existsSync(factoryDir) ? readdirSync(factoryDir).filter((n) => /^factory-[a-z0-9-]+\.json$/.test(n)).sort() : [];
+    const kinds = []; // { kind, cells }
+    for (const f of files) {
+      let d;
+      try {
+        d = JSON.parse(readFileSync(join(factoryDir, f), "utf8"));
+      } catch {
+        need(false, `seed/factory/${f} 不是合法的 JSON`);
+        continue;
+      }
+      const dispatch = d?.dispatch ?? {};
+      if (dispatch.gates !== undefined) {
+        const equal = gatesDoc.presets.some((p) => sameCells(p.gates, dispatch.gates));
+        kinds.push({ kind: equal ? "preset" : "custom", cells: dispatch.gates });
+      } else if (dispatch.autopilot !== undefined) {
+        const auto = dispatch.autopilot.enabled === true && dispatch.autopilot.when === "all";
+        kinds.push({ kind: "legacy", cells: allOf(auto ? "auto" : "stop") });
+      }
+    }
+    need(kinds.some((k) => k.kind === "legacy"), NEED("沒有 dispatch.gates 而有舊的 dispatch.autopilot 的 factory.json"));
+    need(kinds.some((k) => k.kind === "preset"), NEED("dispatch.gates 等於某個套餐的 factory.json"));
+    need(kinds.some((k) => k.kind === "custom"), NEED("dispatch.gates 不等於任何套餐的 factory.json"));
+
+    const REVIEWED = gatesDoc.reviewed_label ?? "fac-gate-reviewed";
+    const REVIEW_GATE = "review";
+    const reviewStopsSomewhere = kinds.some((k) => k.cells?.[REVIEW_GATE] === "stop");
+    need(
+      reviewStopsSomewhere &&
+        issues.some(
+          (i) => i.state === "open" && (i.labels.includes("fac-review-clean") || i.labels.includes("fac-review-flagged")) && !i.labels.includes(REVIEWED),
+        ),
+      NEED(`審查那一格是「停」的任務（開著、帶 fac-review-clean 或 fac-review-flagged、沒有 ${REVIEWED}）`),
+    );
+
+    const presetLabels = gatesDoc.presets.map((p) => p.label);
+    const presetOf = (i) => i.labels.filter((l) => presetLabels.includes(l));
+    need(
+      issues.some((i) => i.state === "open" && presetOf(i).length === 1 && list(rel(i).sub_issues).length > 0),
+      NEED("自己帶套餐標籤、有子任務的主任務"),
+    );
+    need(
+      issues.some((i) => {
+        const parent = rel(i).parent === undefined ? undefined : byNumber.get(rel(i).parent);
+        return i.state === "open" && presetOf(i).length === 0 && parent !== undefined && parent.state === "open" && presetOf(parent).length === 1;
+      }),
+      NEED("沿用主任務套餐的子任務（自己沒有套餐標籤）"),
+    );
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...allIssues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);

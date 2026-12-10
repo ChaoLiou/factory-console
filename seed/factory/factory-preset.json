@@ -1,0 +1,15 @@
+{
+  "declaration_version": 1,
+  "dispatch": {
+    "poll": "cron",
+    "parallel": 2,
+    "limit_cooldown_minutes": 15,
+    "gates": { "requirements": "stop", "design": "auto", "tasks": "auto", "review": "auto", "verify": "stop" },
+    "autopilot": {
+      "enabled": true,
+      "when": "all",
+      "merge_method": "merge"
+    }
+  },
+  "deploy": { "wait_minutes": 15 }
+}

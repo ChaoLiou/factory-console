@@ -3,6 +3,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { listDirCached, readBytesCached, readJsonCached, readTextCached } from "../local/fs-cache.ts";
 import type {
+  DefaultBranchFile,
   EvidenceBlob,
   EvidenceFile,
   IssueRef,
@@ -90,6 +91,17 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
   const strip = ({ diff: _diff, ...pull }: SeedPull): PullInfo => pull;
 
   const source: ReadSource = {
+    // 預覽：seed/factory/gates.json 與 seed/factory/factory-<variant>.json。variant 只認小寫字母、數字與連字號。
+    async readDefaultBranchFile(path, variant = "legacy"): Promise<DefaultBranchFile> {
+      let file: string;
+      if (path === ".factory/gates.json") file = "gates.json";
+      else if (/^[a-z0-9-]+$/.test(variant)) file = `factory-${variant}.json`;
+      else throw new Error(`預覽沒有這一種 factory.json：${variant}`);
+      const full = join(seedDir, "factory", file);
+      if (!existsSync(full)) throw new Error(`預覽沒有這一種 factory.json：${variant}`);
+      const content = readTextCached(full);
+      return { content, sha: sha1(content) };
+    },
     async listTasks() {
       return issues().filter((i) => i.hidden_until === undefined).map(toRef);
     },
