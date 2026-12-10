@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "7164231",
-    "commit": "71642310439158eccd7f48e46f52163ea5f9e814"
+    "version": "2c3c4ac",
+    "commit": "2c3c4ac02c266f1d739688fb0918cea96c351b6a"
   },
   "tier": "L3",
   "console": {
@@ -77,7 +77,7 @@
     },
     ".factory/dispatch.py": {
       "mode": "file",
-      "sha256": "b506d0d58b65c4d4b11280feab68269f44b421c23dd5ecf00267a9979b86ed74"
+      "sha256": "6e459e57ee414025fe266d16983afadea3d7a9170d1a4475402b7db585007e73"
     },
     ".factory/gh-events.py": {
       "mode": "file",
@@ -113,7 +113,7 @@
     },
     ".factory/trace.py": {
       "mode": "file",
-      "sha256": "7c1d593d20e57bd80a7a1c73d7e88e07f5f21a452f4239d685f2bfb9bd5fd78f"
+      "sha256": "6da100a62ee2ba61e83a0286bb9c164362d106125f42874c31c7928672038c52"
     },
     ".github/workflows/factory-checks.yml": {
       "mode": "file",
