@@ -205,7 +205,7 @@ describe("手機外殼", () => {
     window.location.hash = "#/m/spec/x";
     const host = await mount(1024);
     expect(isDesktopShell(host)).toBe(true);
-    expect(host.textContent).toContain("產線圖");
+    expect(host.querySelector('section[aria-label="產線圖"]')).not.toBeNull();
   });
 
   it("執行時不插 <style>", async () => {

@@ -84,7 +84,7 @@ describe("App 接上 useLoad", () => {
     stubLoad([{ type: "ready", info, tasks: [] }, { type: "relations", body: { status: "ok", relations: {} } }]);
     const host = await mount();
     expect(host.querySelector(".loading-screen")).toBeNull();
-    expect(host.textContent).toContain("產線圖");
+    expect(host.querySelector('section[aria-label="產線圖"]')).not.toBeNull();
   });
 
   const doneLate = (["specs", "traces", "relations"] as const).map((key) => ({ type: "done", key, total: null }) as LoadEvent);
@@ -106,7 +106,7 @@ describe("App 接上 useLoad", () => {
     stubLoad([{ type: "ready", info, tasks: [] }, { type: "run", key: "specs" }]);
     const host = await mount();
     expect(host.querySelector(".loading-screen")).toBeNull();
-    expect(host.textContent).toContain("產線圖");
+    expect(host.querySelector('section[aria-label="產線圖"]')).not.toBeNull();
   });
 
   it("非首頁、不擋類 fail：留在讀取畫面，原因原文", async () => {
@@ -162,7 +162,7 @@ describe("App 接上 useLoad", () => {
       stubOpenLoad([...ready, { type: "run", key: "specs" }, { type: "run", key: "traces" }, { type: "run", key: "relations" }]);
       const host = await mount();
       expect(host.querySelector(".loading-screen")).toBeNull();
-      expect(host.textContent).toContain("產線圖");
+      expect(host.querySelector('section[aria-label="產線圖"]')).not.toBeNull();
     });
 
     it("五，規格頁、traces 還在讀但 specs 已 done：直接畫規格頁", async () => {
@@ -216,7 +216,7 @@ describe("App 接上 useLoad", () => {
       stubLoad([...ready, { type: "fail", key: "specs", reason: "壞了" }]);
       const host = await mount();
       expect(host.querySelector(".loading-screen")).toBeNull();
-      expect(host.textContent).toContain("產線圖");
+      expect(host.querySelector('section[aria-label="產線圖"]')).not.toBeNull();
     });
   });
 
@@ -272,7 +272,7 @@ describe("App 接上 useLoad", () => {
     const host = await mount();
     expect(host.querySelector(".loading-screen")).not.toBeNull();
     expect(host.textContent).toContain("找不到讀取來源");
-    expect(host.textContent).not.toContain("產線圖");
+    expect(host.querySelector('section[aria-label="產線圖"]')).toBeNull();
   });
 
   describe("首頁標示「有資料沒讀到」", () => {

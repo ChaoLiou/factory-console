@@ -30,12 +30,15 @@ export function usedBlocks(files: string[]): Set<string> {
 }
 
 // 回傳每一個問題，一條一句，指出是哪一個區塊、哪一課。
+// 容許有說明、但前端沒有入口的區塊。說明留在 CONTEXT.md 給人讀。
+export const NO_ENTRY_OK: ReadonlySet<string> = new Set(["產線圖"]);
+
 export function coverageProblems(used: Set<string>, contextText: string): string[] {
   const { blocks, lessons } = parseBlockHelp(contextText);
   const problems: string[] = [];
   const names = new Set(blocks.map((b) => b.name));
   for (const u of used) if (!names.has(u)) problems.push(`區塊「${u}」前端有問號，CONTEXT.md 沒有條目`);
-  for (const b of blocks) if (!used.has(b.name)) problems.push(`區塊「${b.name}」CONTEXT.md 有條目，前端沒用到`);
+  for (const b of blocks) if (!used.has(b.name) && !NO_ENTRY_OK.has(b.name)) problems.push(`區塊「${b.name}」CONTEXT.md 有條目，前端沒用到`);
   const lessonNames = new Set(lessons.map((l) => l.name));
   for (const b of blocks) {
     if (b.learn !== undefined && !lessonNames.has(b.learn)) {
@@ -69,6 +72,19 @@ describe("區塊說明覆蓋", () => {
   it("CONTEXT.md 多一條前端沒用的就失敗", () => {
     const extra = context.replace("### 學習順序", "#### 沒人用\n\n##### 這一區是什麼\n\n x\n\n##### 名詞與筆數\n\n y\n\n### 學習順序");
     expect(coverageProblems(used, extra).some((p) => p.includes("沒人用") && p.includes("沒用到"))).toBe(true);
+  });
+
+  it("「產線圖」有說明、前端沒入口也通過；首頁原始碼沒有它的問號", () => {
+    expect(used.has("產線圖")).toBe(false);
+    expect(parseBlockHelp(context).blocks.some((b) => b.name === "產線圖")).toBe(true);
+    const text = readFileSync(join(WEB, "Home.tsx"), "utf8");
+    expect(text).not.toContain('block="產線圖"');
+    expect(text).not.toContain('help="產線圖"');
+  });
+
+  it("「產線圖」條目不含描述標題的那一行", () => {
+    const b = parseBlockHelp(context).blocks.find((x) => x.name === "產線圖")!;
+    expect(JSON.stringify(b)).not.toContain("標題的");
   });
 
   it("想了解更多的課名不在學習順序就失敗", () => {

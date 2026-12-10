@@ -1,16 +1,14 @@
 import { UnstyledButton } from "@mantine/core";
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
-import type { Box, Station, Task } from "../../shared/model.ts";
+import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import type { BlockView, RelationsInput } from "../../shared/waiting-on.ts";
-import { Heading } from "../heading/Heading.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { BoxCollapse, BoxExpand, BoxIcon, GoBack, GoTo } from "../icons/index.ts";
 import { classifyQueued, countsOf } from "./classify.ts";
 import { BANDS, CELLS, type Cell, type Row, toggleExpanded, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
-import { StationNote, stoppedHere } from "./StationNote.tsx";
 import { useCardsPerRow } from "./useCardsPerRow.ts";
 import { useMoveFlash } from "./useMoveFlash.ts";
 
@@ -111,7 +109,6 @@ function BoxView({
   flashing,
   kinds,
   relations,
-  stays,
   onPick,
   onToggle,
 }: {
@@ -123,12 +120,9 @@ function BoxView({
   flashing: ReadonlySet<number>;
   kinds: ReadonlyMap<number, BlockView>;
   relations: RelationsInput;
-  // 以這一站為來源、停在待裁決的任務。
-  stays: Task[];
   onPick: (box: Box) => void;
   onToggle: () => void;
 }): ReactNode {
-  const hasNote = stays.length > 0;
   if (resting) {
     return (
       <div
@@ -147,7 +141,7 @@ function BoxView({
       </div>
     );
   }
-  if (tasks.length === 0 && !hasNote) {
+  if (tasks.length === 0) {
     return (
       <div
         data-box={cell.box}
@@ -178,7 +172,7 @@ function BoxView({
       {...(expanded ? { "data-expanded": "" } : {})}
       {...(anomaly ? { "data-anomaly": "" } : {})}
       className={`map-box ${tone}${cell.owner ? " owner" : ""}${anomaly ? " anomaly" : ""}`}
-      style={{ "--w": weightOf(Math.max(tasks.length, hasNote ? 1 : 0), expanded) } as CSSProperties}
+      style={{ "--w": weightOf(tasks.length, expanded) } as CSSProperties}
     >
       <div className="box-top">
         <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
@@ -202,7 +196,6 @@ function BoxView({
         )}
       </div>
       <BoxCards cell={cell} tasks={tasks} now={now} flashing={flashing} kinds={kinds} relations={relations} onPick={onPick} />
-      <StationNote tasks={stays} />
       {cell.note === undefined ? null : (
         <span className="box-note">
           {cell.noteIcon === "back" ? <Icon of={GoBack} size={12} /> : null}
@@ -233,22 +226,16 @@ export function PipelineMap({
   // 與狀態五格同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const flashing = useMoveFlash(tasks, kinds);
-  const stays = stoppedHere(tasks);
-  const open = tasks.filter((t) => t.state === "open" && t.place !== null);
-  const waiting = waitingTasks(tasks).length;
   const closed = tasks.filter((t) => t.state === "closed").length;
   return (
     <section id="open" aria-label="產線圖" className="pipeline-map">
-      <Heading title="產線圖" sub={`${open.length} 筆開著 · ${waiting} 筆等你`} help="產線圖" />
       <div className="map-frame">
         {BANDS.map((b) => {
-          // 有「N 筆停在這裡」的框要畫出來，那一條帶就不是空的。
-          const bandEmpty = bandIsEmpty(tasks, b.row) && !CELLS.some((c) => c.row === b.row && stays.has(c.box as Station));
+          const bandEmpty = bandIsEmpty(tasks, b.row);
           return (
             <section key={b.row} data-band={b.row} aria-label={b.name} className={`map-band ${b.row}`}>
               <div className="band-head">
                 <h3 className="band-name">{b.name}</h3>
-                <span className="band-sub">{b.sub}</span>
               </div>
               <div
                 className="map-grid"
@@ -270,7 +257,6 @@ export function PipelineMap({
                       flashing={flashing}
                       kinds={kinds}
                       relations={relations}
-                      stays={stays.get(c.box as Station) ?? []}
                       onPick={onPick}
                       onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
                     />

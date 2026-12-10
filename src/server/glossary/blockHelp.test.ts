@@ -112,21 +112,22 @@ describe("真實的 CONTEXT.md", () => {
     expect(b.what).not.toContain("在等");
   });
 
-  it("「產線圖」說明：框標題兩個數字、在等的卡片、來源、N 筆停在這裡", () => {
+  it("「產線圖」說明：框標題兩個數字、在等的卡片、來源", () => {
     const b = parseBlockHelp(text).blocks.find((x) => x.name === "產線圖")!;
     expect(b.terms).toContain("待派工 N ・在等 M");
     expect(b.terms).toContain("在等 #N");
-    expect(b.terms).toContain("N 筆停在這裡");
     expect(b.terms).toContain("來源不明");
+    expect(b.terms).not.toContain("停在這裡");
   });
 
-  it("名詞「在等」「來源」「停在這裡」在「這個產品」那一節，各有定義", () => {
+  it("名詞「在等」「來源」在「這個產品」那一節，各有定義；「停在這裡」已拿掉", () => {
     const mine = text.slice(text.indexOf("## 這個產品"));
-    for (const term of ["在等", "來源", "停在這裡"]) {
+    for (const term of ["在等", "來源"]) {
       expect(mine, term).toMatch(new RegExp(`^### ${term} \\(`, "m"));
     }
+    expect(text).not.toMatch(/^### 停在這裡/m);
     const shared = text.slice(0, text.indexOf("## 這個產品"));
-    expect(shared).not.toMatch(/^### (在等|來源|停在這裡)/m);
+    expect(shared).not.toMatch(/^### (在等|來源)/m);
   });
 
   it("「這個產品」那一節沒有把「等廠主」當狀態名用", () => {
