@@ -31,6 +31,8 @@ afterEach(() => {
   expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
   document.head.innerHTML = "";
+  testRoot = null;
+  localStorage.clear();
 });
 
 const entry = (n: number, over: Partial<SkippedEntry> = {}): SkippedEntry => ({
@@ -42,18 +44,26 @@ const entry = (n: number, over: Partial<SkippedEntry> = {}): SkippedEntry => ({
   ...over,
 });
 
-async function render(skipped: readonly SkippedEntry[]): Promise<void> {
-  const host = document.createElement("div");
-  document.body.append(host);
+let testRoot: ReturnType<typeof createTestRoot> | null = null;
+
+async function render(skipped: readonly SkippedEntry[], badge?: boolean): Promise<void> {
+  if (testRoot === null) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    testRoot = createTestRoot(host);
+  }
+  const root = testRoot;
   await act(async () => {
-    createTestRoot(host).render(
+    root.render(
       <Providers>
-        <Bell skipped={skipped} />
+        <Bell skipped={skipped} {...(badge === undefined ? {} : { badge })} />
         <p id="outside">外面</p>
       </Providers>,
     );
   });
 }
+
+const dot = (): HTMLElement | null => document.querySelector<HTMLElement>(".bell-dot");
 
 const trigger = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('button[aria-label="跳過的通知"]')!;
 const dropdown = (): HTMLElement | null => document.querySelector<HTMLElement>(".bell-list");
@@ -157,6 +167,48 @@ describe("Bell", () => {
     await render(Array.from({ length: 50 }, (_, i) => entry(i + 1)));
     await open();
     expect(dropdown()!.querySelectorAll("a")).toHaveLength(50);
+  });
+
+  it("沒給 badge：有未讀也沒有紅點，也不寫已讀時間", async () => {
+    await render([entry(1)]);
+    expect(dot()).toBeNull();
+    expect(document.body.textContent).not.toContain("有未讀");
+    await open();
+    expect(localStorage.getItem("console-bell-seen")).toBeNull();
+  });
+
+  it("badge：有未讀才有紅點與隱藏文字，aria-label 不變", async () => {
+    await render([entry(1)], true);
+    expect(dot()).not.toBeNull();
+    expect(trigger().textContent).toContain("有未讀");
+    expect(trigger().getAttribute("aria-label")).toBe("跳過的通知");
+  });
+
+  it("badge：清單空沒有紅點", async () => {
+    await render([], true);
+    expect(dot()).toBeNull();
+  });
+
+  it("badge：打開後紅點消失，localStorage 寫最新的 at", async () => {
+    await render([entry(1, { at: "2026-12-09T01:00:00.000Z" }), entry(2, { at: "2026-12-09T05:00:00.000Z" })], true);
+    await open();
+    expect(dot()).toBeNull();
+    expect(localStorage.getItem("console-bell-seen")).toBe("2026-12-09T05:00:00.000Z");
+  });
+
+  it("badge：已讀過的重新載入沒有紅點", async () => {
+    localStorage.setItem("console-bell-seen", "2026-12-09T03:07:45.000Z");
+    await render([entry(1)], true);
+    expect(dot()).toBeNull();
+  });
+
+  it("badge：開著時進來新的，紅點再亮；清單內容不變", async () => {
+    await render([entry(1)], true);
+    await open();
+    expect(dot()).toBeNull();
+    await render([entry(2, { at: "2026-12-10T00:00:00.000Z" }), entry(1)], true);
+    expect(dot()).not.toBeNull();
+    expect(dropdown()!.querySelectorAll("a")).toHaveLength(2);
   });
 
   it("原始碼沒有 fetch、localStorage、sessionStorage、document.cookie", () => {

@@ -51,13 +51,13 @@
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.10_
   - _Boundary: 設定浮層_
 
-- [ ] 4. 鈴鐺紅點
-- [ ] 4.1 未讀判斷與已讀紀錄
+- [x] 4. 鈴鐺紅點
+- [x] 4.1 未讀判斷與已讀紀錄
   - `src/shared/skipped.ts` 加純函式 `hasUnread`；`skipStore.ts` 加 `readSeen`、`writeSeen`，key 是 `console-bell-seen`
   - 可觀察完成狀態：測試覆蓋 `seenAt` 為 `null` 且清單有東西、清單空、剛好相等不算未讀、較新算未讀、`localStorage` 壞掉回 `null`；全部通過
   - _Requirements: 3.2, 3.3, 3.6_
   - _Boundary: 鈴鐺紅點_
-- [ ] 4.2 `Bell` 的紅點
+- [x] 4.2 `Bell` 的紅點
   - `Bell` 加選填 `badge`，桌面頂端傳 `true`；有未讀畫紅點與隱藏文字「有未讀」，`aria-label` 仍是「跳過的通知」
   - 開鈴鐺時把已讀時間寫成最新的 `at`，紅點消失；開著時進來新的，紅點再亮
   - 沒給 `badge` 時與現在一致（手機走這條）

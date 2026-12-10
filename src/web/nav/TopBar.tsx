@@ -67,7 +67,7 @@ export function TopBar({
             <ThemeMenu />
           </span>
           <span data-top="bell">
-            <Bell skipped={skipped} />
+            <Bell skipped={skipped} badge />
           </span>
         </div>
       </header>
