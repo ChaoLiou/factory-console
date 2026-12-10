@@ -102,27 +102,27 @@ describe("通知接線", () => {
   it("電腦版：第一次打開沒有提示、標題帶筆數；新到一筆後提示出現、筆數加一", async () => {
     stub([task(1, "fac-evidence")]);
     const host = await mount();
-    expect(document.title).toBe("(1) 控制台");
+    expect(document.title).toBe("(1) Fac Console");
     expect(host.querySelector(".gate-tip")).toBeNull();
     pollAnswers.push(good([task(1, "fac-evidence"), task(2, "fac-needs-spec")]));
     await wait(700);
-    expect(document.title).toBe("(2) 控制台");
+    expect(document.title).toBe("(2) Fac Console");
     const tip = host.querySelector(".gate-tip")!;
     expect(tip.textContent).toContain("#2");
     expect(tip.textContent).toContain("規格關卡");
   });
 
-  it("0 筆：標題只有「控制台」", async () => {
+  it("0 筆：標題只有「Fac Console」", async () => {
     stub([task(1, null)]);
     await mount();
-    expect(document.title).toBe("控制台");
+    expect(document.title).toBe("Fac Console");
   });
 
   it("手機版：標題照樣跟著筆數，hook 順序沒壞", async () => {
     mobile = true;
     stub([task(1, "fac-evidence"), task(2, "fac-needs-info")]);
     await mount();
-    expect(document.title).toBe("(2) 控制台");
+    expect(document.title).toBe("(2) Fac Console");
   });
 
   it("非首頁：只打 /api/poll，讀到新的就更新標題，頁面的 tasks 不被換", async () => {
@@ -131,11 +131,11 @@ describe("通知接線", () => {
     stub([task(1, null)]);
     pollAnswers.push(good([task(1, "fac-evidence")]));
     await mount();
-    expect(document.title).toBe("控制台");
+    expect(document.title).toBe("Fac Console");
     await wait(700);
     expect(polls.length).toBeGreaterThanOrEqual(1);
     expect(polls.every((u) => u.startsWith("/api/poll"))).toBe(true);
-    expect(document.title).toBe("(1) 控制台");
+    expect(document.title).toBe("(1) Fac Console");
   });
 
   it("首頁讀到新筆數、切到別頁：標題仍是新筆數，不退回打開時的舊值", async () => {
@@ -143,17 +143,17 @@ describe("通知接線", () => {
     pollAnswers.push(good([task(1, "fac-evidence"), task(2, "fac-needs-spec")]));
     await mount();
     await wait(700);
-    expect(document.title).toBe("(2) 控制台");
+    expect(document.title).toBe("(2) Fac Console");
     await act(async () => {
       window.location.hash = "#/specs";
       await new Promise((r) => setTimeout(r, 50));
     });
-    expect(document.title).toBe("(2) 控制台");
+    expect(document.title).toBe("(2) Fac Console");
     await act(async () => {
       window.location.hash = "#/done";
       await new Promise((r) => setTimeout(r, 50));
     });
-    expect(document.title).toBe("(2) 控制台");
+    expect(document.title).toBe("(2) Fac Console");
   });
 
   it("背景讀取只有一份：非首頁切頁不重複起", async () => {
