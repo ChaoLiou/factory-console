@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readJsonCached } from "./fs-cache.ts";
 import type { StandingRuns, Station } from "../../shared/model.ts";
 import { STATION_SKILL } from "../line/table.ts";
 
@@ -14,7 +14,7 @@ const STATION_OF_SKILL = new Map<string, Station>(
 export function readRuns(path: string): Pick<StandingRuns, "ok" | "runs"> {
   let data: unknown;
   try {
-    data = JSON.parse(readFileSync(path, "utf8"));
+    data = readJsonCached(path);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return { ok: true, runs: [] };
     return { ok: false, runs: [] };

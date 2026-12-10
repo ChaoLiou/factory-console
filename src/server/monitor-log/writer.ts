@@ -1,5 +1,6 @@
-import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { readTextCached } from "../local/fs-cache.ts";
 import type { MonitorLogLine } from "./record.ts";
 
 export interface MonitorLogWriter {
@@ -28,7 +29,7 @@ export function createMonitorLogWriter(o: {
     const cutoff = now - o.retentionDays * DAY_MS;
     let text: string;
     try {
-      text = readFileSync(o.file, "utf8");
+      text = readTextCached(o.file);
     } catch {
       return;
     }

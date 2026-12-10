@@ -39,18 +39,20 @@
   - _Boundary: 請求預算測試_
 - 驗證：沒有可操作的畫面，證據指向測試。
 
-- [ ] 3. 快取讀取模組
-- [ ] 3.1 新增 `fs-cache`
+- [x] 3. 快取讀取模組
+- [x] 3.1 新增 `fs-cache`
   - 新增 `src/server/local/fs-cache.ts`：`readTextCached`、`readBytesCached`、`readJsonCached`（回 `DeepReadonly<T>`）、`listDirCached`、`clearFsCache`
   - 檔案簽名用 `statSync(path, { bigint: true })` 的大小、`mtimeNs`、`ctimeNs`、`ino`；目錄簽名是依序串起的檔名、大小、`mtimeNs`，簽名不變回同一個物件
   - 錯誤原樣丟出且不快取；`readJsonCached` 解析失敗丟 `SyntaxError`；總量上限 128 MB 寫成模組內常數，超過丟最久沒讀的；單一檔案大於上限不放進快取；模組不寫任何檔案
   - 可觀察完成狀態：`fs-cache.test.ts` 通過，涵蓋：讀兩次第二次不碰底層、改內容或大小後內容變、目錄加檔或改檔大小簽名變而沒變回同一個物件、不存在的路徑丟 `ENOENT` 且檔案之後出現下一次讀得到、讀完目錄內容與修改時間不變、調小上限後最舊的被丟且再讀會重讀
+  _偏離原計畫：`listDirCached` 多收選用的 `{ suffix }`，回的 `names` 與 `signature` 只含那種檔，因為 `typical-cache` 既有測試要求非 .json 的檔不影響簽名；回的 `names` 是 `readonly string[]` 且已排序。總量上限另以 `createFsCache({ limitBytes, fs })` 工廠讓測試調小與注入底層，模組級的五個函式用預設的那一個。_
   - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 快取讀取模組_
-- [ ] 3.2 既有 13 處改走快取
+- [x] 3.2 既有 13 處改走快取
   - 照 design 6.3 替換表：`config.ts`、`dispatch/run.ts`、`docker/seed.ts`、`local/dispatch-outcome.ts`、`local/dispatch-state.ts`、`local/now.ts`、`local/runs.ts`、`local/traces.ts`、`local/typical-cache.ts`、`monitor-log/summarize.ts`、`monitor-log/writer.ts`、`poll/overlay.ts`、`source/seed.ts`；`typical-cache.ts` 改用 `listDirCached` 的簽名，不重寫一份
   - 呼叫端原本會改解析結果的，先複製再改
   - 可觀察完成狀態：`src/server/` 除了 `fs-cache.ts` 與測試檔之外 grep 不到 `readdirSync`、`readFileSync`；既有路由與 seed 測試不改斷言全過；`monitor-log/writer.ts` 有「寫完再讀」得到新內容的測試
+  _偏離原計畫：`config.ts` 與 `source/seed.ts` 的 JSON 讀取在 `readJsonCached` 之後再 `structuredClone`，因為呼叫端拿到的物件（例如 `labels`）是否會被改沒有逐一確認，複製才能讓回應內容與改之前保證相同；省的是讀檔與解析。其他處只讀、不改，直接用唯讀的結果。_
   - _Requirements: 3.1, 3.8_
   - _Boundary: 快取讀取模組_
 - 驗證：沒有可操作的畫面，證據指向測試。

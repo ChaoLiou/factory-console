@@ -1,4 +1,5 @@
-import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, realpathSync, statSync } from "node:fs";
+import { listDirCached, readJsonCached } from "./fs-cache.ts";
 import { join, sep } from "node:path";
 import type { Station, TraceRound, TraceToolCall } from "../../shared/model.ts";
 import { STATION_SKILL } from "../line/table.ts";
@@ -195,12 +196,12 @@ const EMPTY: StationTraceIndex = { get: () => [], rounds: () => [] };
 
 // 每一次呼叫重掃目錄，不快取。目錄讀不到、檔案壞掉都不丟錯。
 export function readTraceIndex(dir: string): StationTraceIndex {
-  let names: string[];
+  let names: readonly string[];
   let realDir: string;
   try {
     realDir = realpathSync(dir);
     if (!statSync(realDir).isDirectory()) return EMPTY;
-    names = readdirSync(realDir).filter((n) => n.endsWith(".json")).sort();
+    names = listDirCached(realDir, { suffix: ".json" }).names;
   } catch {
     return EMPTY;
   }
@@ -213,7 +214,7 @@ export function readTraceIndex(dir: string): StationTraceIndex {
     try {
       const file = readableFile(realDir, realDir, name);
       if (file === null) continue;
-      spans = spansOf(JSON.parse(readFileSync(file, "utf8")));
+      spans = spansOf(readJsonCached(file));
     } catch {
       continue;
     }

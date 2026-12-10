@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
+import { readTextCached } from "../local/fs-cache.ts";
 import { join } from "node:path";
 import type { DispatchRun } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
@@ -60,7 +61,7 @@ export function createDispatchRunner(opts: { source: Source; localPath: string }
   const lockHeld = (): boolean => {
     let text: string;
     try {
-      text = readFileSync(lockPath, "utf8");
+      text = readTextCached(lockPath);
     } catch {
       return false;
     }

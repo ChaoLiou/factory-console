@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readJsonCached } from "./fs-cache.ts";
 import { join } from "node:path";
 
 // 對到 design 第 7 節的 DispatchRecord。
@@ -46,7 +47,7 @@ export function readDispatchState(path: string): Record<number, DispatchRecord> 
   if (!existsSync(path)) return {};
   let data: unknown;
   try {
-    data = JSON.parse(readFileSync(path, "utf8"));
+    data = readJsonCached(path);
   } catch {
     return {};
   }
