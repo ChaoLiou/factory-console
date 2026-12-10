@@ -907,7 +907,7 @@
   box-shadow: 0 6px 14px color-mix(in srgb, var(--card-wait) 30%, transparent);
 }
 .status-card.is-major {
-  border-bottom: 4px solid var(--card-red);
+  border-bottom: 4px solid var(--sev-s3);
 }
 .status-card.is-anomaly {
   border: 2px dashed var(--card-red);
@@ -942,7 +942,9 @@
 .status-card.is-waiting .status-icon {
   color: var(--card-wait);
 }
-.status-card.is-major .status-icon,
+.status-card.is-major .status-icon {
+  color: var(--sev-s3);
+}
 .status-card.is-anomaly .status-icon {
   color: var(--card-red);
 }

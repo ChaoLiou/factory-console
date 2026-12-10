@@ -683,9 +683,10 @@ describe("StatusRow", () => {
       expect(bare).toMatch(/data-mantine-color-scheme="dark"\]\s*\.status-card\s*\{[^}]*--card-wait/);
     });
 
-    it("外框：待決定底部橘色條加陰影、重大底部紅色條、異常虛線框；下段固定一行、標題不撐高", () => {
+    it("外框：待決定底部橘色條加陰影、重大底部紫色條（跟重大等級同一個顏色）、異常虛線框；下段固定一行、標題不撐高", () => {
       expect(bare).toMatch(/\.status-card\.is-waiting\s*\{[^}]*border-bottom:\s*4px solid var\(--card-wait\)[^}]*box-shadow:/);
-      expect(bare).toMatch(/\.status-card\.is-major\s*\{[^}]*border-bottom:\s*4px solid var\(--card-red\)/);
+      expect(bare).toMatch(/\.status-card\.is-major\s*\{[^}]*border-bottom:\s*4px solid var\(--sev-s3\)/);
+      expect(bare).toMatch(/\.status-card\.is-major \.status-icon\s*\{[^}]*color:\s*var\(--sev-s3\)/);
       expect(bare).toMatch(/\.status-card\.is-anomaly\s*\{[^}]*border:\s*2px dashed/);
       expect(bare).toMatch(/\.status-lower\s*\{[^}]*height:\s*28px[^}]*overflow:\s*hidden/);
       expect(bare).toMatch(/\.status-card\s*\{[^}]*min-width:\s*0/);
