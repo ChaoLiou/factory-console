@@ -454,12 +454,12 @@
   --line-edge-walked: #343a40;
   --line-edge-unwalked: #ced4da;
   /* 等待標籤。深色是一天以上，淺橘是 4 小時以上，灰是其他。 */
-  --age-dark-bg: #212529;
+  --age-dark-bg: #5f3dc4;
   --age-dark-fg: #ffffff;
-  --age-orange-bg: #ffc078;
-  --age-orange-fg: #5c2b00;
-  --age-gray-bg: #e9ecef;
-  --age-gray-fg: #495057;
+  --age-orange-bg: #b197fc;
+  --age-orange-fg: #24125f;
+  --age-gray-bg: #e5dbff;
+  --age-gray-fg: #5f3dc4;
   /* 首頁「有資料沒讀到」標示的警告色。不用紅色，紅色留給整個畫面停住的失敗。 */
   --warn: #b35900;
   /* 換框的卡片閃的顏色：底色與外圈。 */
@@ -476,12 +476,12 @@
   --line-anomaly: #ff8787;
   --line-edge-walked: #dee2e6;
   --line-edge-unwalked: #373a40;
-  --age-dark-bg: #000000;
-  --age-dark-fg: #f1f3f5;
-  --age-orange-bg: #7f3b00;
-  --age-orange-fg: #ffe8cc;
-  --age-gray-bg: #373a40;
-  --age-gray-fg: #ced4da;
+  --age-dark-bg: #d0bfff;
+  --age-dark-fg: #24125f;
+  --age-orange-bg: #6741d9;
+  --age-orange-fg: #ffffff;
+  --age-gray-bg: #34294f;
+  --age-gray-fg: #d0bfff;
 }
 
 /* 站的框。外框的形狀不靠顏色：現在加粗，異常虛線。 */
@@ -722,7 +722,7 @@
   background: var(--line-current);
 }
 .state-icon.waiting .state-glyph {
-  background: #d9480f;
+  background: #7048e8;
 }
 .state-icon.queued .state-glyph,
 .state-icon.holding .state-glyph {
@@ -743,7 +743,7 @@
   color: #101113;
 }
 :root[data-mantine-color-scheme="dark"] .state-icon.waiting .state-glyph {
-  background: #ff922b;
+  background: #b197fc;
 }
 :root[data-mantine-color-scheme="dark"] .state-icon.queued .state-glyph,
 :root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
@@ -1031,16 +1031,18 @@
 /* B6：產線圖首頁。框的位置與大小是 inline style，來自 map/layout.ts。 */
 :root {
   --map-line: #868e96;
-  --map-waiting-bg: #fff4e6;
-  --map-waiting-border: #ffa94d;
+  --wait-accent: #7048e8;
+  --map-waiting-bg: #f3f0ff;
+  --map-waiting-border: #9775fa;
   --map-running-border: #74c0fc;
   --map-idle-border: #ced4da;
   --map-band-owner: #fffaf3;
 }
 :root[data-mantine-color-scheme="dark"] {
   --map-line: #909296;
-  --map-waiting-bg: #3b2410;
-  --map-waiting-border: #e8590c;
+  --wait-accent: #b197fc;
+  --map-waiting-bg: #251d3d;
+  --map-waiting-border: #7950f2;
   --map-running-border: #1971c2;
   --map-idle-border: #373a40;
   --map-band-owner: #25262b;
@@ -1058,7 +1060,7 @@
 }
 .status-card {
   container-type: inline-size;
-  --card-wait: var(--mantine-color-orange-6);
+  --card-wait: var(--wait-accent);
   --card-red: var(--mantine-color-red-6);
   --card-link: var(--mantine-color-blue-6);
   position: relative;
@@ -1074,7 +1076,7 @@
   border-radius: 12px;
 }
 :root[data-mantine-color-scheme="dark"] .status-card {
-  --card-wait: var(--mantine-color-orange-4);
+  --card-wait: var(--wait-accent);
   --card-red: var(--mantine-color-red-4);
   --card-link: var(--mantine-color-blue-3);
 }
@@ -1709,18 +1711,20 @@ button.status-pos {
 }
 /* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
 :root {
-  --sev-s3: #f5a800;
-  --sev-s2: #7048e8;
-  --sev-s1: #1971c2;
+  --sev-s3: #e03131;
+  --sev-s2: #f76707;
+  --sev-s1: #fab005;
   --sev-sub: #59636e;
   --sev-on: #fff;
+  --sev-s3-on: #ffffff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --sev-s3: #ffd43b;
-  --sev-s2: #b197fc;
-  --sev-s1: #74c0fc;
+  --sev-s3: #ff6b6b;
+  --sev-s2: #ff922b;
+  --sev-s1: #ffd43b;
   --sev-sub: #a5adb5;
   --sev-on: #141517;
+  --sev-s3-on: #141517;
 }
 .sev {
   flex: none;
@@ -1732,15 +1736,15 @@ button.status-pos {
 }
 .sev.s3 {
   background: var(--sev-s3);
-  color: #2b1d00;
+  color: var(--sev-s3-on);
 }
 .sev.s2 {
   background: var(--sev-s2);
-  color: var(--sev-on);
+  color: #2b1400;
 }
 .sev.s1 {
-  color: var(--sev-s1);
-  border: 1px solid var(--sev-s1);
+  background: var(--sev-s1);
+  color: #2b1d00;
 }
 .sev.s0 {
   color: var(--sev-sub);
