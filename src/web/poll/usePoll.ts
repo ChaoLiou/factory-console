@@ -3,6 +3,7 @@ import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import type { RateInfo } from "../../shared/rate.ts";
 import { asPollStamp, type PollStamp } from "./stamps.ts";
+import { usePageVisible } from "./visibility.ts";
 
 export type PollStatus = "fresh" | "reading" | "stale" | "off";
 
@@ -71,6 +72,10 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
   const lastOk = useRef<PollStamp | null>(null);
   const leftHome = useRef(false);
   const step = useRef(0);
+  const visible = usePageVisible();
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const controls = useRef<{ pause: () => void; resume: () => void } | null>(null);
 
   useEffect(() => {
     if (!active || !ready) return;
@@ -79,6 +84,7 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
     let ctl: AbortController | null = null;
 
     const schedule = (): void => {
+      if (!visibleRef.current) return;
       timer = window.setTimeout(() => void run(), intervalMs);
     };
     const run = async (): Promise<void> => {
@@ -125,13 +131,26 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
       }
     };
 
-    if (leftHome.current || readAtOnce.current) {
+    // 分頁看不見：不暫停到的東西只有計時器，進行中的請求照讀完（不中止）。
+    controls.current = {
+      pause: () => window.clearTimeout(timer),
+      resume: () => {
+        if (stopped || ctl !== null) return;
+        window.clearTimeout(timer);
+        void run();
+      },
+    };
+
+    if (!visibleRef.current) {
+      leftHome.current = false; // 看得見的時候 resume 會馬上讀
+    } else if (leftHome.current || readAtOnce.current) {
       leftHome.current = false;
       void run();
     } else {
       schedule();
     }
     return () => {
+      controls.current = null;
       stopped = true;
       leftHome.current = true;
       window.clearTimeout(timer);
@@ -139,6 +158,15 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
       setReading(false);
     };
   }, [active, ready, seed, script, intervalMs, openedNow]);
+
+  // 切換只動計時器，不重建上面的 effect（重建會中止進行中的請求）。
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (wasVisible.current === visible) return;
+    wasVisible.current = visible;
+    if (visible) controls.current?.resume();
+    else controls.current?.pause();
+  }, [visible]);
 
   const status: PollStatus = !active ? "off" : reading ? "reading" : stale !== null ? "stale" : "fresh";
   return {
