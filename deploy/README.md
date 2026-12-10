@@ -11,7 +11,7 @@
 遷移之前，舊的 `console-update` 照常用。
 
 1. 建根目錄：`mkdir -p <根目錄>/releases <根目錄>/state`。`run.mjs` 預設在 `<根目錄>/repo` 取 main，所以也在那裡放一份 clone。
-2. 把現在跑的目錄放成第一個 `releases/<commit>`：`<commit>` 是它目前的 commit。
+2. 從 `<根目錄>/repo` 開 worktree 到第一個 `releases/<commit>`：`git -C <根目錄>/repo worktree add --detach <根目錄>/releases/<commit> <commit>`，`<commit>` 是現在跑的那一版。進去 `npm ci`、`npm run build`。不要搬工廠的主 checkout，搬了工廠會壞。
 3. `current` 指過去：`ln -sfn <根目錄>/releases/<commit> <根目錄>/current`。
 4. 把設定檔放到根目錄：`cp <現在跑的目錄>/console.config.json <根目錄>/console.config.json`。控制台換 release 之後，從這裡讀到同一份設定，`local_path` 不會因為換目錄而丟掉。服務檔也可以明講位置，在 `[Service]` 加 `Environment=CONSOLE_CONFIG=<根目錄>/console.config.json`（可選）。不要把設定檔內容貼進文件或 commit。
 5. 把 `factory-console` 服務的 `WorkingDirectory` 改成 `<根目錄>/current`，再 `systemctl --user daemon-reload`、`systemctl --user restart factory-console`。
