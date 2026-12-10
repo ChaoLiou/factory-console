@@ -33,6 +33,8 @@ console.config.json
 .factory/traces/
 # 驗證站的證據（錄影、截圖）。這台機器上的事，PR 留言連到它。錄影進版本控制會把 repo 撐大。
 .factory/evidence/
+# 拉式部署的觸發檔與狀態檔。上線站寫前者、生產那一邊寫後者（腳手架 #177）。這台機器上的事。
+.factory/deploy/
 # 控制台自己的請求日誌。這台機器上的事，不進版本控制。
 .factory/monitor/
 
