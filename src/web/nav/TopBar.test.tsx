@@ -122,11 +122,16 @@ describe("2.1 頂端一條", () => {
     }
   });
 
-  it("頂端那一條的順序：標題、主導覽、repo 元件（憑證與更新時間在浮層，平常不畫）、動作、亮暗、鈴鐺", async () => {
+  it("頂端右側的順序：鈴鐺、動作、設定、repo 元件（憑證與更新時間在浮層，平常不畫）；讀取中相同", async () => {
     stubFetch();
     const host = await render();
     const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys).toEqual(["title", "nav", "repo-slot", "repo", "action", "bell", "settings"]);
+    expect(keys).toEqual(["title", "nav", "bell", "action", "settings", "repo-slot", "repo"]);
+    const right = (h: HTMLElement): (string | null)[] =>
+      [...bar(h).querySelectorAll<HTMLElement>(".top-right > [data-top]")].map((e) => e.getAttribute("data-top"));
+    expect(right(host)).toEqual(["bell", "action", "settings", "repo-slot"]);
+    document.body.innerHTML = "";
+    expect(right(await render({ info: null }))).toEqual(["bell", "action", "settings", "repo-slot"]);
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
     expect(part(host, "settings").querySelector('button[aria-label="設定"]')).not.toBeNull();
     expect(bar(host).querySelector(".theme-menu")).toBeNull();
@@ -292,13 +297,14 @@ describe("2.1 頂端一條", () => {
 });
 
 describe("2.2 亮暗切換", () => {
-  it("設定是一顆 icon 按鈕，在鈴鐺後面，展開後三個值", async () => {
+  it("設定是一顆 icon 按鈕，在動作後面、repo 元件前面，展開後三個值", async () => {
     stubFetch();
     const host = await render();
     const controls = [...bar(host).querySelectorAll<HTMLElement>("a, button, input")];
-    const last = controls.at(-1)!;
-    expect(controls.at(-2)!.getAttribute("aria-label")).toBe("跳過的通知");
-    expect(last.getAttribute("aria-label")).toBe("設定");
+    const last = controls.find((c) => c.getAttribute("aria-label") === "設定")!;
+    const i = controls.indexOf(last);
+    expect(controls[i - 1]!.closest("[data-top='action']")).not.toBeNull();
+    expect(controls[i + 1]!.closest("[data-top='repo-slot']")).not.toBeNull();
     expect(last.closest("[data-top='settings']")).not.toBeNull();
     expect(part(host, "settings").querySelector("input, select")).toBeNull();
     await act(async () => last.click());
@@ -323,8 +329,6 @@ describe("鈴鐺（bell-skipped 3.2）", () => {
   it("沒給 skipped 也畫鈴鐺，在設定之前；下拉寫「沒有跳過的通知」", async () => {
     stubFetch();
     const host = await render();
-    const keys = [...bar(host).querySelectorAll<HTMLElement>("[data-top]")].map((e) => e.getAttribute("data-top"));
-    expect(keys.at(-1)).toBe("settings");
     expect(part(host, "bell").compareDocumentPosition(part(host, "settings")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await act(async () => part(host, "bell").querySelector<HTMLElement>('button[aria-label="跳過的通知"]')!.click());
     expect(part(host, "bell").textContent).toContain("沒有跳過的通知");

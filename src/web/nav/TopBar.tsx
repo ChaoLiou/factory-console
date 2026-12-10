@@ -18,8 +18,8 @@ export interface PollView {
   stale: Stale | null;
 }
 
-// 頂端一條，每一頁同一條（包括讀取中）。依序：標題、主導覽、repo 元件（RepoChip）、
-// 靠右的動作按鈕（跑派工、新任務兩個置中視窗）、亮暗、鈴鐺。
+// 頂端一條，每一頁同一條（包括讀取中）。依序：標題、主導覽，靠右由左到右是鈴鐺、
+// 動作按鈕（跑派工、新任務兩個置中視窗）、設定（亮暗）、repo 元件（RepoChip）。
 // 憑證狀態與更新時間在 RepoChip 的浮層裡，平常不畫。poll 只有首頁給，交給 RepoChip。
 export function TopBar({
   info,
@@ -59,16 +59,16 @@ export function TopBar({
           <MainNav current={v.current} tasks={tasks} />
         </div>
         <div className="top-right">
-          <RepoChip info={info} route={route} poll={poll} />
-          <span data-top="action">
-            <ActionMenu dispatch={dispatch} />
-          </span>
           <span data-top="bell">
             <Bell skipped={skipped} badge />
+          </span>
+          <span data-top="action">
+            <ActionMenu dispatch={dispatch} />
           </span>
           <span data-top="settings">
             <SettingsMenu />
           </span>
+          <RepoChip info={info} route={route} poll={poll} />
         </div>
       </header>
     </div>
