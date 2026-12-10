@@ -2,8 +2,8 @@
 
 四塊依序：A → B，C 不依賴 A、B，D 依賴 C。每一塊合併之後 `npm test`、`npm run build`、`npm run check:fs-reads` 都要過。
 
-- [ ] 1. A 磁碟存放
-- [ ] 1.1 寫磁碟存放模組
+- [x] 1. A 磁碟存放
+- [x] 1.1 寫磁碟存放模組
   - 新增 `src/server/source/disk-store.ts` 與 `disk-store.test.ts`。`createDiskStore({ file, repo })` 回 `load`、`save`
   - 檔案內容、原子寫入（暫存檔加 `rename`）、目錄 `0700`、檔案 `0600`，照 design 第 6 節 A
   - 只用非同步的 `readFile`、`writeFile`、`rename`，不用 `readFileSync`、`readdirSync`（`check:fs-reads` 會擋）
@@ -12,6 +12,7 @@
   - 可觀察完成狀態：測試證明 `save` 之後 `load` 回同樣的內容；寫完的檔案內容不含 `Authorization`、`etag`、假權杖字串；兩個 repo 的路徑不同
   - 可觀察完成狀態：空的 `tasks`、`pulls`、`blobs` 存了讀回來還是空的，不是 `undefined`
   - 這一塊沒有畫面。驗證：沒有可操作的畫面，證據指向測試
+  - _偏離原計畫：design 寫 `DiskSnapshot` 放 `types.ts`（B 塊），這一塊的任務只列新增兩個檔案，所以型別先 export 在 `disk-store.ts`，B 塊再決定要不要搬。design 寫 `at` 是未來「當成讀不到那一筆」，這裡照本任務的完成狀態：整份 `load` 回 `undefined`。`createDiskStore` 多一個選填的 `now`（預設 `Date.now`），只為了測試能固定時間_
   - _Requirements: 1.2, 1.6, 1.7, 1.8, 2.1, 2.4, 3.2_
   - _Boundary: A 磁碟存放_
 
