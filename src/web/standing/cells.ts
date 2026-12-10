@@ -118,7 +118,7 @@ export function computeCards(
   const open = tasks.filter((x) => x.state === "open" && x.place !== null);
   const waiting = waitingTasks(tasks);
   const running = open.filter((x) => x.place?.state === "running");
-  // 待派工只算 free：在等、不知道在不在等、關係還沒讀的都不算。與產線圖同一份分類。
+  // 待派工只算 free：在等、關聯未知、關係還沒讀的都不算。與產線圖同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const queued = open.filter((x) => kinds.get(x.number)?.kind === "free");
   const major = tasks.filter((x) => x.state === "open" && x.severity.level === "major");

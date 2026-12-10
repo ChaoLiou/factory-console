@@ -75,14 +75,14 @@ describe("unknownNote：四種各有字，原因不抄關係讀取回來的字",
   it("還沒讀", () => expect(unknownNote({ kind: "pending" }, { phase: "loading" })).toBe("關係還沒讀"));
   it("失敗", () => {
     const t = unknownNote({ kind: "unknown", reason: "<b>500 內部錯誤</b>" }, { phase: "failed", reason: "<b>500 內部錯誤</b>" });
-    expect(t).toBe("不知道在不在等（關係讀不到）");
+    expect(t).toBe("關聯未知");
   });
   it("沒有憑證", () => {
     const t = unknownNote({ kind: "unknown", reason: "x" }, { phase: "loaded", status: "no-credential", relations: {} });
-    expect(t).toBe("不知道在不在等（沒有憑證，讀不到關係）");
+    expect(t).toBe("關聯未知・沒有憑證");
   });
   it("只有這一筆讀不到", () => {
     const t = unknownNote({ kind: "unknown", reason: "x" }, loaded({}));
-    expect(t).toBe("不知道在不在等（關係讀不到）");
+    expect(t).toBe("關聯未知");
   });
 });

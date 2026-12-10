@@ -84,10 +84,10 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
     expect(out).toContain("來源不明");
   });
 
-  it("不知道在不在等", () => {
+  it("關聯未知", () => {
     const me = task(1);
     const out = html(me, [me], { phase: "failed", reason: "x" });
-    expect(out).toContain("讀不到擋住者，不知道在不在等");
+    expect(out).toContain("讀不到擋住者，關聯未知");
   });
 
   it("什麼都沒有：整段不畫", () => {
