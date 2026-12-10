@@ -216,6 +216,27 @@ describe("TaskLink 與產線圖", () => {
     expect(css).toMatch(/\.sev\s*\{[^}]*flex:\s*none/);
     expect(css).toMatch(/\.task-title\s*\{[^}]*min-width:\s*0/);
   });
+
+  it("styles.css：亮暗兩組各有四個 --sev-*，重大是黃、重要是紫", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const light = css.match(/:root\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
+    const dark = css.match(/:root\[data-mantine-color-scheme="dark"\]\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
+    expect(light).toMatch(/--sev-s3:\s*#f5a800/);
+    expect(light).toMatch(/--sev-s2:\s*#7048e8/);
+    expect(light).toMatch(/--sev-s1:\s*#1971c2/);
+    expect(light).toMatch(/--sev-sub:\s*#59636e/);
+    expect(dark).toMatch(/--sev-s3:\s*#ffd43b/);
+    expect(dark).toMatch(/--sev-s2:\s*#b197fc/);
+    expect(dark).toMatch(/--sev-s1:\s*#74c0fc/);
+    expect(dark).toMatch(/--sev-sub:\s*#a5adb5/);
+  });
+
+  it("styles.css：.sev.s3 字色是固定深色，.sev.s2 讀 --sev-on", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).toMatch(/\.sev\.s3\s*\{[^}]*color:\s*#2b1d00/);
+    expect(css).not.toMatch(/\.sev\.s3\s*\{[^}]*var\(--sev-on\)/);
+    expect(css).toMatch(/\.sev\.s2\s*\{[^}]*color:\s*var\(--sev-on\)/);
+  });
 });
 
 describe("詳細頁", () => {

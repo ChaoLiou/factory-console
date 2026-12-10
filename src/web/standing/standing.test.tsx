@@ -687,7 +687,9 @@ describe("StatusRow", () => {
       expect(bare).toMatch(/\.status-card\.is-waiting\s*\{[^}]*border-bottom:\s*4px solid var\(--card-wait\)[^}]*box-shadow:/);
       expect(bare).toMatch(/\.status-card\.is-major\s*\{[^}]*border-bottom:\s*4px solid var\(--sev-s3\)/);
       expect(bare).toMatch(/\.status-card\.is-major \.status-icon\s*\{[^}]*color:\s*var\(--sev-s3\)/);
-      expect(bare).toMatch(/\.status-card\.is-anomaly\s*\{[^}]*border:\s*2px dashed/);
+      expect(bare).toMatch(/\.status-card\.is-anomaly\s*\{[^}]*border:\s*2px dashed var\(--card-red\)/);
+      expect(bare).toMatch(/\.status-card\.is-anomaly \.status-icon\s*\{[^}]*color:\s*var\(--card-red\)/);
+      expect(bare).toMatch(/--card-wait:/);
       expect(bare).toMatch(/\.status-lower\s*\{[^}]*height:\s*28px[^}]*overflow:\s*hidden/);
       expect(bare).toMatch(/\.status-card\s*\{[^}]*min-width:\s*0/);
     });
