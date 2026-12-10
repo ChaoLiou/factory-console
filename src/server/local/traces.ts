@@ -27,16 +27,16 @@ export interface StationTraceIndex extends TraceIndex {
   rounds(station: Station): RoundRead[];
 }
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
-function isObj(v: unknown): v is Json {
+export function isObj(v: unknown): v is Json {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-type AttrValue = string | number | boolean;
+export type AttrValue = string | number | boolean;
 
 // OTLP 的 attributes 是 [{key, value: {stringValue|intValue|doubleValue|boolValue}}]。
-function readAttrs(span: Json): Map<string, AttrValue> {
+export function readAttrs(span: Json): Map<string, AttrValue> {
   const out = new Map<string, AttrValue>();
   if (!Array.isArray(span.attributes)) return out;
   for (const a of span.attributes) {
@@ -57,7 +57,7 @@ function str(m: Map<string, AttrValue>, key: string): string | null {
   return typeof v === "string" && v !== "" ? v : null;
 }
 
-function num(m: Map<string, AttrValue>, key: string): number | null {
+export function num(m: Map<string, AttrValue>, key: string): number | null {
   const v = m.get(key);
   return typeof v === "number" ? v : null;
 }
@@ -74,7 +74,7 @@ function taskOf(m: Map<string, AttrValue>): number | null {
 }
 
 // startTimeUnixNano → ISO 8601（UTC）。缺或不是數字回 null。
-function isoOf(span: Json): string | null {
+export function isoOf(span: Json): string | null {
   const raw = span.startTimeUnixNano;
   let ms: number;
   if (typeof raw === "string" && /^\d+$/.test(raw)) {
@@ -165,7 +165,7 @@ function roundOf(root: Json, children: Json[]): { task: number; station: Station
   };
 }
 
-function spansOf(doc: unknown): Json[] | null {
+export function spansOf(doc: unknown): Json[] | null {
   if (!isObj(doc) || !Array.isArray(doc.resourceSpans)) return null;
   const out: Json[] = [];
   for (const rs of doc.resourceSpans) {
@@ -179,7 +179,7 @@ function spansOf(doc: unknown): Json[] | null {
 }
 
 // 只收一般檔案。符號連結要解到目錄裡面才算，指到外面的不跟。
-function readableFile(dir: string, realDir: string, name: string): string | null {
+export function readableFile(dir: string, realDir: string, name: string): string | null {
   const path = join(dir, name);
   const l = lstatSync(path);
   let target = path;

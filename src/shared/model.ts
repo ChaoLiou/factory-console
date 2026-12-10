@@ -171,6 +171,12 @@ export interface Quota {
   reset_at: string;
 }
 
+// 用量頁的額度一條線。none 是還沒有資料或重置時間已過；failed 追蹤器自己不產生。
+export type QuotaLine =
+  | { state: "none" }
+  | { state: "ok"; remaining: number; limit: number; reset_at: string }
+  | { state: "failed" };
+
 export interface QuotaResponse {
   quota: Quota | null;
 }

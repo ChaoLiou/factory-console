@@ -2,22 +2,22 @@
 
 順序：1 → 2 → 3 → 4。每一塊合併之後 `npm test` 與 `check:fs-reads` 都要是綠的。
 
-- [ ] 1. 讀取來源
-- [ ] 1.1 額度追蹤器多記上限與資源，新增 `snapshot()`
+- [x] 1. 讀取來源
+- [x] 1.1 額度追蹤器多記上限與資源，新增 `snapshot()`
   - `observe` 多記 `x-ratelimit-limit` 與 `x-ratelimit-resource`；`current()` 與 `createQuotaOctokit` 不改
   - `snapshot()` 回 `{ rest, graphql }`，各是 `none`、`ok`（帶 `remaining`、`limit`、`reset_at`）或 `failed`
   - `src/shared/model.ts` 新增 `QuotaLine`
   - 可觀察完成狀態：單元測試證明 (a) `core` 與沒有資源標頭的回應只進 `rest`，`graphql` 的只進 `graphql`，`search` 的兩邊都不進；(b) 缺 `remaining`、`reset` 或 `limit` 的回應不改 `snapshot()`；(c) 重置時間已過回 `none`；(d) `current()` 既有的測試一條都沒改而且全過；(e) `snapshot()` 的程式路徑沒有呼叫 octokit
   - _Requirements: 4.1, 4.2, 4.5, 4.8, 4.9, 4.10_
   - _Boundary: 讀取來源_
-- [ ] 1.2 冷卻讀取
+- [x] 1.2 冷卻讀取
   - 新增 `src/server/local/limit-hits.ts`：掃 `dispatch-outcome.json` 所有物件值，取 `result === "limit"` 的最大 `at`，算還要幾分鐘（進位、最小 0）
   - `limit_cooldown_minutes` 沒寫時用 15
   - 走 `fs-cache`，不直接讀檔
   - 可觀察完成狀態：單元測試證明 (a) 非數字鍵上的 `limit` 也算；(b) `at` 格式不對當沒有；(c) 剩 12 分 1 秒回 13；(d) 檔案不在回 `ok: true`、0，檔案壞掉回 `ok: false`；(e) `npm run check:fs-reads` 通過
   - _Requirements: 2.2, 2.7, 2.9_
   - _Boundary: 讀取來源_
-- [ ] 1.3 動作紀錄的用量讀取與快取
+- [x] 1.3 動作紀錄的用量讀取與快取
   - 新增 `src/server/local/usage-rounds.ts`：`readUsageRounds(dir)` 與 `usageOf(rounds, nowMs)`
   - 從 `traces.ts` 匯出 `readAttrs`、`isoOf` 等要重用的小函式，不複製
   - 以 `listDirCached(...).signature` 為鍵快取整理好的清單
