@@ -43,6 +43,7 @@ function TaskRoute(props: {
       tasks={props.tasks}
       now={props.now}
       relation={props.number === null ? undefined : relationOf(props.relations, props.number)}
+      relations={props.relations}
       glossary={glossary}
     />
   );
