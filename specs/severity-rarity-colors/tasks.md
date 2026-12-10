@@ -10,8 +10,8 @@
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: 四色與重大卡_
 
-- [ ] 2. 任務卡
-- [ ] 2.1 任務卡拿掉三角、hover 寫出等級名
+- [x] 2. 任務卡
+- [x] 2.1 任務卡拿掉三角、hover 寫出等級名
   - `MapCard.tsx` 的 `MARK` 只留 `unrated`，刪掉用不到的 import
   - Tooltip 的 `label` 改成 `` `${full}，${levelName}` ``
   - 改 `MapCard.test.tsx`
