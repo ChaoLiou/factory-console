@@ -1,0 +1,59 @@
+# 實作任務 — mobile-nav
+
+- [ ] 1. 手機外殼與路由
+- [ ] 1.1 路由
+  - `Route` 加 `m-line`、`m-done`、`m-specs`、`m-spec-view`、`m-more`，`parseRoute` 解對應網址
+  - `pageNeeds.ts`、`navModel.ts` 補新 case
+  - 可觀察完成狀態：測試顯示 `#/m/line`、`#/m/done`、`#/m/specs`、`#/m/specs/x`、`#/m/more` 各解成對的 Route；`#/m/specs/x` 不會被解成 `m-spec`，`#/m/spec/x` 不會被解成 `m-spec-view`；壞百分比編碼回 `m-home`
+  - _Requirements: 4.4_
+  - _Boundary: A. 手機外殼與路由_
+- [ ] 1.2 頂端一行
+  - `MobileShell` 頂端只畫 repo 名（`Console.repo` 最後一段）與 `Bell`；拿掉標題、`ThemeMenu`、每頁的「電腦版」連結
+  - `App.tsx` 手機分支把 `useGateWatch` 的 `skipped` 傳給外殼
+  - 可觀察完成狀態：元件測試顯示手機頂端文字不含「工廠控制台」、不含組織名、不含派工、新任務、亮暗切換；有 repo 名與鈴鐺；頂端 CSS `min-height` 為 48px；寬度大於等於 640 時 `App` 仍畫電腦版 `Shell`，現有桌面測試全數通過
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 6.3_
+  - _Boundary: A. 手機外殼與路由_
+- [ ] 1.3 底部分頁列與筆數
+  - 五格依序：產線、待決定、已完成、規格書、更多，圖示加文字；缺的「更多」圖示補進 `icons/index.ts`
+  - 目前所在的格用 `aria-current="page"`、粗體與上緣底線；對照表：`m-spec`、`m-answer`、`m-home` 屬待決定，`m-spec-view`、`m-specs` 屬規格書，`m-learn`、`m-more` 屬更多
+  - 待決定筆數用 `waitingCards(tasks).length`；0 與 `null`（讀取中或失敗）不畫，大於 99 畫「99+」
+  - `position: fixed` 約 56px，每格 `min-height: 44px`；內容區上下留出兩者高度並加 `env(safe-area-inset-bottom)`
+  - 可觀察完成狀態：元件測試顯示五格順序與文字；`aria-current` 在每一條路由對到的格；筆數 0、`null` 不畫數字，100 筆畫「99+」；同一份 tasks 下分頁列筆數等於電腦版首頁等廠主清單筆數；CSS 含 `position: fixed`、`min-height: 56px`；進決定頁、答覆頁、規格書內頁時分頁列仍在
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 6.4_
+  - _Boundary: A. 手機外殼與路由_
+- [ ] 1.4 更多頁與返回連結
+  - 新增 `MobileMore`：前情知識（連 `#/m/learn`）、亮暗切換（沿用 `ThemeMenu`）、電腦版（呼叫 `preferDesktop()` 並連 `#/`）
+  - `m-line`、`m-done`、`m-specs`、`m-spec-view` 先各放一行「建置中」，由 B、C 取代
+  - `MobileSpec`、`MobileAnswer` 最上面一行放「‹ 待決定」連 `#/m`
+  - 可觀察完成狀態：元件測試顯示更多頁剛好三項；按電腦版後 `sessionStorage` 的 `console.want-desktop` 為 `1`；切換亮暗時 `fetch` 零次呼叫；決定頁與答覆頁的第一個內容元素是連到 `#/m` 的返回連結；五格都連到有內容的頁（B、C 之前是「建置中」）
+  - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.1, 6.2_
+  - _Boundary: A. 手機外殼與路由_
+- 驗證站證據（A）：390×844 錄五格切換、更多頁、決定頁返回連結；量頂端約 48px、分頁列約 56px
+
+- [ ] 2. 產線頁與已完成頁
+- [ ] 2.1 產線頁
+  - 新增 `MobileLine`，把 `PipelineMap` 放進手機頁，吃 `useLoad` 的 `tasks`；取代 `m-line` 的「建置中」
+  - 在 `mobile.css` 以 `.m-main` 為範圍處理橫向溢出；不改 `PipelineMap` 等桌面元件的檔案
+  - 可觀察完成狀態：元件測試顯示產線頁渲染出與電腦版首頁同一份產線圖的框；頁內沒有派工、新任務按鈕；讀取失敗時寫「讀取失敗」與原因而不是空圖；沒有任務時寫「沒有什麼」；PR 內文的「給其他任務」那一節寫明任務連結在手機上落到待決定
+  - _Requirements: 3.1, 3.3, 3.4, 3.5, 3.6_
+  - _Boundary: B. 產線頁與已完成頁_
+- [ ] 2.2 已完成頁
+  - 新增 `MobileDone`，把 `History` 放進手機頁；取代 `m-done` 的「建置中」
+  - 可觀察完成狀態：元件測試顯示已完成頁渲染出任務串時間線；頁內沒有任何送出類按鈕；讀取失敗寫原因；沒有已完成的任務寫「沒有什麼」
+  - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6_
+  - _Boundary: B. 產線頁與已完成頁_
+- 驗證站證據（B）：390×844 錄產線頁與已完成頁，不出現橫向捲軸、長標題折行
+
+- [ ] 3. 規格書頁與內頁
+- [ ] 3.1 規格書清單
+  - 新增 `MobileSpecs` 的清單：打 `GET /api/specs`，每一筆連 `#/m/specs/<name>`；取代 `m-specs` 的「建置中」
+  - 可觀察完成狀態：元件測試顯示清單筆數等於 `/api/specs` 回的筆數；每一筆連到 `#/m/specs/<name>` 而不是 `#/m/spec/<name>`；讀取失敗寫「讀不到：<原因>」；空清單寫「沒有什麼」；進頁一次 `fetch` 恰好 1 次，過了一段時間仍是 1 次
+  - _Requirements: 4.1, 4.4, 4.5, 4.6_
+  - _Boundary: C. 規格書頁與內頁_
+- [ ] 3.2 規格書內頁
+  - 新增 `MobileSpecs` 的內頁：打 `GET /api/specs/:feature`，畫三道狀態（`gateStates`、`GATES`、`GATE_LABEL`）與三份文件（`Text` 排版）；最上面一行「‹ 規格書」連 `#/m/specs`；取代 `m-spec-view` 的「建置中」
+  - 不引入 `ApprovalBar`、`SpecEditor`，不畫 `spec.json`
+  - 可觀察完成狀態：元件測試顯示三道狀態與三份文件內容都出現；頁內沒有任何 `button` 與 `textarea`；某份文件讀不到時該節寫「讀不到這份文件」其他節照畫；讀取失敗寫原因；進頁 `fetch` 恰好 1 次；第一個內容元素是連到 `#/m/specs` 的返回連結
+  - _Requirements: 4.2, 4.3, 4.5, 6.1, 6.2_
+  - _Boundary: C. 規格書頁與內頁_
+- 驗證站證據（C）：390×844 錄規格書清單、進內頁、返回；預覽初始資料用 `seed/specs/` 現有的三個功能
