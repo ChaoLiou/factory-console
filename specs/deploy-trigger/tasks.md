@@ -16,15 +16,15 @@
   - `realDeps` 接上真的寫檔
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.4, 1.5_
   - _Boundary: 狀態檔_
-- [ ] 2. 觸發
-- [ ] 2.1 `.path` 單元範本與 service 範本
+- [x] 2. 觸發
+- [x] 2.1 `.path` 單元範本與 service 範本
   - 新增 `deploy/factory-console-update.path`：`PathChanged` 指向觸發檔，附說明要換成自己的工廠目錄
   - `deploy/factory-console-update.service` 加 `Environment=AUTO_UPDATE_FACTORY=` 一行與說明
   - 可觀察完成狀態：測試讀 `.path` 範本，含 `PathChanged` 與 `.factory/deploy/request`；讀 service 範本，含 `AUTO_UPDATE_FACTORY` 與要廠主改的說明
   - 可觀察完成狀態：測試顯示 `deps` 裡沒有任何讀觸發檔的函式，`run.mjs` 的原始碼不含 `deploy/request`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.3_
   - _Boundary: 觸發_
-- [ ] 2.2 `deploy/README.md` 安裝與檢查
+- [x] 2.2 `deploy/README.md` 安裝與檢查
   - 寫出：建 `.factory/deploy/` 目錄、改單元與 service 的路徑、`systemctl --user enable --now factory-console-update.path`、安裝後檢查（碰一下觸發檔，看 journal 有一輪、`status.json` 的 `at` 變了）
   - 可觀察完成狀態：README 含上述四個步驟，以及 `AUTO_UPDATE_FACTORY`、`.path` 這兩個詞
   - _Requirements: 4.3_

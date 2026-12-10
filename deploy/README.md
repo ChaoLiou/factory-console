@@ -21,6 +21,22 @@
 
 已安裝的範本要更新：手動複製新的 `factory-console-update.service` 到 `~/.config/systemd/user/`，再 `systemctl --user daemon-reload`。順序是先 `ln -sfn`（第 6 步），再複製。
 
+## 觸發
+
+上線站寫觸發檔 `<工廠目錄>/.factory/deploy/request`，`.path` 單元看到它變動，就叫起 `factory-console-update` 跑一輪。更新程序不讀觸發檔的內容。每一輪跑完，把結果寫到 `<工廠目錄>/.factory/deploy/status.json`，上線站讀它。`<工廠目錄>` 是工廠主 checkout 的絕對路徑。
+
+1. 建目錄：`mkdir -p <工廠目錄>/.factory/deploy`。`.path` 盯的目錄必須在，更新程序不會替你建。
+2. 改路徑：把 `factory-console-update.path` 的 `PathChanged=` 換成 `<工廠目錄>/.factory/deploy/request`；把 `factory-console-update.service` 的 `Environment=AUTO_UPDATE_FACTORY=` 換成 `<工廠目錄>`。單元不能讀環境變數，所以兩處都要自己寫。
+3. 安裝：把 `factory-console-update.path` 與更新後的 `factory-console-update.service` 複製到 `~/.config/systemd/user/`，然後 `systemctl --user daemon-reload`。
+4. 啟用：`systemctl --user enable --now factory-console-update.path`。
+
+安裝後檢查：
+
+1. `systemctl --user list-units factory-console-update.path`：狀態是 `active (waiting)`。
+2. 記下 `<工廠目錄>/.factory/deploy/status.json` 的 `at`，然後 `touch <工廠目錄>/.factory/deploy/request`。
+3. `journalctl --user -u factory-console-update`：多了一輪紀錄。
+4. 再看 `status.json`：`at` 變了。`at` 沒變，就是 `AUTO_UPDATE_FACTORY` 沒設或目錄不在。
+
 ## node 換版之後
 
 node 換了版本（例如用 nvm 升級），重跑同一行：
