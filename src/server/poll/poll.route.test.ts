@@ -125,6 +125,69 @@ describe("GET /api/poll（A 輪詢讀取 1.4）", () => {
   });
 });
 
+describe("GET /api/poll 的額度（github-budget 2）", () => {
+  const RATE = { remaining: 77, reset: "2026-02-01T01:00:00.000Z" };
+  const seed = createSeedSource(seedDir);
+
+  it("有額度時回應帶 rate", async () => {
+    const body = (await (await get(make({ ...seed, rateLimit: () => RATE }), "/api/poll")).json()) as PollResponse;
+    expect(body.rate).toEqual(RATE);
+  });
+
+  it("沒有額度時回應物件沒有 rate 這個鍵", async () => {
+    const body = (await (await get(make({ ...seed, rateLimit: () => undefined }), "/api/poll")).json()) as object;
+    expect("rate" in body).toBe(false);
+  });
+
+  it("seed 模式不帶 rate", async () => {
+    const body = (await (await get(make(seed), "/api/poll")).json()) as object;
+    expect("rate" in body).toBe(false);
+  });
+
+  it.each([403, 429])("%i 的失敗：502 帶 X-GitHub-Reset，內文維持純文字", async (status) => {
+    let rate: typeof RATE | undefined;
+    const octokit: OctokitLike = {
+      request: async () => {
+        rate = { remaining: 0, reset: "2026-02-01T01:00:00.000Z" };
+        throw Object.assign(new Error("限速"), {
+          status,
+          response: {
+            headers: {
+              "x-ratelimit-remaining": "0",
+              "x-ratelimit-reset": String(Date.parse("2026-02-01T01:00:00Z") / 1000),
+              authorization: "token SECRET",
+            },
+          },
+        });
+      },
+    };
+    const res = await get(make(createGithubSource({ octokit, owner: "o", repo: "r" }), { source: "github" }), "/api/poll");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("X-GitHub-Reset")).toBe(rate?.reset);
+    expect(await res.text()).toBe("讀取失敗：限速");
+    expect(res.headers.get("authorization")).toBeNull();
+  });
+
+  it("失敗但額度沒用完：不帶 X-GitHub-Reset", async () => {
+    const reader = {
+      ...seed,
+      rateLimit: () => RATE,
+      listTasks: async () => {
+        throw new Error("斷線");
+      },
+    } as ReadSource;
+    const res = await get(make(reader), "/api/poll");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("X-GitHub-Reset")).toBeNull();
+  });
+
+  it("回應標頭與內文都不含 authorization", async () => {
+    const res = await get(make({ ...seed, rateLimit: () => RATE }), "/api/poll");
+    expect([...res.headers.keys()].some((k) => k.toLowerCase() === "authorization")).toBe(false);
+    expect((await res.text()).toLowerCase()).not.toContain("authorization");
+  });
+});
+
 // 假的 GitHub：120 筆任務（兩頁）、三個開著的 PR、兩個已合併的 PR、三個規格檔案。
 function fakeGithub() {
   const calls: string[] = [];

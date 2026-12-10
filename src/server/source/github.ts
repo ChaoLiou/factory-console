@@ -1,4 +1,5 @@
 import { Octokit } from "octokit";
+import type { RateInfo } from "../../shared/rate.ts";
 import { getCredential } from "../credential.ts";
 import { isSpecBranchName } from "./spec-branch.ts";
 import type {
@@ -17,7 +18,22 @@ import type {
 
 // 只用 request()。真的 Octokit 與測試的假物件都滿足它。
 export interface OctokitLike {
-  request(route: string, params?: Record<string, unknown>): Promise<{ data: unknown }>;
+  request(
+    route: string,
+    params?: Record<string, unknown>,
+  ): Promise<{ data: unknown; headers?: Record<string, unknown> }>;
+}
+
+// 只認這兩個標頭。缺任一個、或不是整數，就當沒有。
+function parseRate(headers: unknown): RateInfo | undefined {
+  if (typeof headers !== "object" || headers === null) return undefined;
+  const h = headers as Record<string, unknown>;
+  const remaining = String(h["x-ratelimit-remaining"] ?? "");
+  const reset = String(h["x-ratelimit-reset"] ?? "");
+  if (!/^\d+$/.test(remaining) || !/^\d+$/.test(reset)) return undefined;
+  const at = new Date(Number(reset) * 1000);
+  if (Number.isNaN(at.getTime())) return undefined;
+  return { remaining: Number(remaining), reset: at.toISOString() };
 }
 
 export interface GithubSourceOptions {
@@ -46,8 +62,18 @@ export function createOctokitFromCredential(): OctokitLike | undefined {
 export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions): ReadSource {
   const base = { owner, repo };
 
+  // 最後一次回應給的額度，失敗的回應也算。只在這個閉包裡，不寫檔。
+  let lastRate: RateInfo | undefined;
+
   async function get(route: string, params: Record<string, unknown> = {}): Promise<unknown> {
-    return (await octokit.request(route, { ...base, ...params })).data;
+    try {
+      const res = await octokit.request(route, { ...base, ...params });
+      lastRate = parseRate(res.headers) ?? lastRate;
+      return res.data;
+    } catch (e) {
+      lastRate = parseRate((e as { response?: { headers?: unknown } } | null)?.response?.headers) ?? lastRate;
+      throw e;
+    }
   }
 
   async function getPaged(route: string, params: Record<string, unknown> = {}): Promise<Json[]> {
@@ -245,6 +271,8 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
   }
 
   const source: ReadSource = {
+    rateLimit: () => lastRate,
+
     async listTasks(): Promise<IssueRef[]> {
       const issues = await getPaged("GET /repos/{owner}/{repo}/issues", { state: "all" });
       return issues

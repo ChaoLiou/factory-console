@@ -143,6 +143,52 @@ describe("重讀狀態機", () => {
     expect(view.gaps).toEqual([]);
   });
 
+  it("帶合法 rate：PollView.rate 有值；沒有時是 null", async () => {
+    await mount({ info: ghInfo });
+    expect(view.rate).toBeNull();
+    const rate = { remaining: 42, reset: "2026-01-01T01:00:00.000Z" };
+    answers.push(ok({ ...okBody("2026-01-01T00:00:30Z"), rate }));
+    await advance(30_000);
+    expect(view.rate).toEqual(rate);
+    answers.push(ok(okBody("2026-01-01T00:01:00Z")));
+    await advance(30_000);
+    expect(view.rate).toBeNull();
+  });
+
+  it.each([
+    { remaining: "x", reset: "2026-01-01T01:00:00.000Z" },
+    { remaining: null, reset: "2026-01-01T01:00:00.000Z" },
+    { remaining: 5, reset: "不是時間" },
+    { remaining: 5 },
+    "壞",
+  ])("rate 壞值 %j：資料照收、rate 為 null", async (rate) => {
+    await mount({ info: ghInfo });
+    answers.push(ok({ ...okBody("2026-01-01T00:00:30Z", T1), rate }));
+    await advance(30_000);
+    expect(view.tasks).toEqual(T1);
+    expect(view.stale).toBeNull();
+    expect(view.rate).toBeNull();
+  });
+
+  it("502 帶 X-GitHub-Reset：rate.reset 等於標頭值，stale 照舊標記", async () => {
+    await mount({ info: ghInfo });
+    answers.push(async () => new Response("讀取失敗：限速", { status: 502, headers: { "X-GitHub-Reset": "2026-01-01T01:00:00.000Z" } }));
+    await advance(30_000);
+    expect(view.rate).toEqual({ remaining: 0, reset: "2026-01-01T01:00:00.000Z" });
+    expect(view.stale?.reason).toBe("讀取失敗：限速");
+  });
+
+  it("502 沒有標頭：rate 不動", async () => {
+    await mount({ info: ghInfo });
+    const rate = { remaining: 42, reset: "2026-01-01T01:00:00.000Z" };
+    answers.push(ok({ ...okBody("2026-01-01T00:00:30Z"), rate }));
+    await advance(30_000);
+    answers.push(bad());
+    await advance(30_000);
+    expect(view.rate).toEqual(rate);
+    expect(view.stale).not.toBeNull();
+  });
+
   it("失敗：tasks 不動、stale 記原因與最後一次成功的時間；之後成功就清掉；持續失敗每 30 秒再試", async () => {
     await mount({ info: ghInfo });
     answers.push(ok(okBody("2026-01-01T00:00:30Z", T1)));

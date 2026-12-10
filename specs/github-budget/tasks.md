@@ -21,21 +21,22 @@
   - _Requirements: 1.1_
   - _Boundary: 背景分頁暫停_
 
-- [ ] 2. 額度資訊上行
-- [ ] 2.1 型別與記錄
+- [x] 2. 額度資訊上行
+- [x] 2.1 型別與記錄
   - 新增 `src/shared/rate.ts` 的 `RateInfo`；`PollResponse` 加選填 `rate`；`ReadSource` 加選填 `rateLimit()`；`OctokitLike.request` 回傳加選填 `headers`
   - `createGithubSource` 的 `get()` 每次回來記 `x-ratelimit-remaining` 與 `x-ratelimit-reset`（epoch 秒轉 ISO）；缺任一個或整數解析失敗，這一次不更新
   - 可觀察完成狀態：`github.test.ts` 看得到：標頭正確解析成 `RateInfo`；缺標頭不更新；壞值不更新；沒給 `headers` 的假 `OctokitLike` 照常通過
   - _Requirements: 2.1, 2.2_
   - _Boundary: 額度資訊上行_
-- [ ] 2.2 路由帶額度
+- [x] 2.2 路由帶額度
   - `src/server/routes/poll.ts`：成功時若 `rateLimit()` 有值就放 `rate`，沒有就不放這個欄位
   - `get()` 在 catch 裡也記一次額度再重丟；路由失敗時若有重置時間，在 502 加標頭 `X-GitHub-Reset`（ISO 字串），內文維持純文字
   - 只複製那兩個標頭的值，不轉任何其他標頭
   - 可觀察完成狀態：`poll.route.test.ts` 看得到：有額度時回應帶 `rate`；沒有時回應物件沒有 `rate` 這個鍵；403 或 429 的失敗帶 `X-GitHub-Reset`；回應標頭與內文都不含 `authorization`；seed 模式不帶 `rate`
+  - _偏離原計畫：規格寫「有重置時間就帶 `X-GitHub-Reset`」，實際只在最後記到的 `remaining` 為 0 時才帶，否則斷線之類的失敗會被前端當成額度用完。另外 `cached.ts` 的包裝層要轉傳 `rateLimit()`，不然路由拿到的 reader 看不到額度。_
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
   - _Boundary: 額度資訊上行_
-- [ ] 2.3 前端收下額度
+- [x] 2.3 前端收下額度
   - `usePoll` 的 `parseBody` 放行選填 `rate`，`remaining` 不是有限數或 `reset` 無法解析就丟掉這個欄位而不是整個回應；`!res.ok` 時讀 `X-GitHub-Reset`
   - `PollView` 加 `rate: RateInfo | null`，成功時取最後一次回應的，失敗時是 `X-GitHub-Reset` 的重置時間
   - 可觀察完成狀態：`usePoll.test.tsx` 看得到：帶合法 `rate` 時 `PollView.rate` 有值；`rate` 壞值時資料照收、`rate` 為 null；502 帶標頭時 `rate.reset` 等於標頭值且 `stale` 照舊標記
