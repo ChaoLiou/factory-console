@@ -44,13 +44,13 @@
   - _Boundary: B. 產線頁與已完成頁_
 - 驗證站證據（B）：390×844 錄產線頁與已完成頁，不出現橫向捲軸、長標題折行
 
-- [ ] 3. 規格書頁與內頁
-- [ ] 3.1 規格書清單
+- [x] 3. 規格書頁與內頁
+- [x] 3.1 規格書清單
   - 新增 `MobileSpecs` 的清單：打 `GET /api/specs`，每一筆連 `#/m/specs/<name>`；取代 `m-specs` 的「建置中」
   - 可觀察完成狀態：元件測試顯示清單筆數等於 `/api/specs` 回的筆數；每一筆連到 `#/m/specs/<name>` 而不是 `#/m/spec/<name>`；讀取失敗寫「讀不到：<原因>」；空清單寫「沒有什麼」；進頁一次 `fetch` 恰好 1 次，過了一段時間仍是 1 次
   - _Requirements: 4.1, 4.4, 4.5, 4.6_
   - _Boundary: C. 規格書頁與內頁_
-- [ ] 3.2 規格書內頁
+- [x] 3.2 規格書內頁
   - 新增 `MobileSpecs` 的內頁：打 `GET /api/specs/:feature`，畫三道狀態（`gateStates`、`GATES`、`GATE_LABEL`）與三份文件（`Text` 排版）；最上面一行「‹ 規格書」連 `#/m/specs`；取代 `m-spec-view` 的「建置中」
   - 不引入 `ApprovalBar`、`SpecEditor`，不畫 `spec.json`
   - 可觀察完成狀態：元件測試顯示三道狀態與三份文件內容都出現；頁內沒有任何 `button` 與 `textarea`；某份文件讀不到時該節寫「讀不到這份文件」其他節照畫；讀取失敗寫原因；進頁 `fetch` 恰好 1 次；第一個內容元素是連到 `#/m/specs` 的返回連結
