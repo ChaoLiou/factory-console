@@ -57,7 +57,7 @@ const open = async (): Promise<void> => {
 };
 
 describe("SettingsMenu", () => {
-  it("按鈕 aria-label「設定」、aria-expanded 隨開關；浮層只有「色彩」一列", async () => {
+  it("按鈕 aria-label「設定」、aria-expanded 隨開關；浮層有「色彩」與「工廠」兩列", async () => {
     await render();
     expect(trigger().getAttribute("aria-haspopup")).toBe("dialog");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
@@ -65,8 +65,7 @@ describe("SettingsMenu", () => {
     await open();
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     const rows = [...document.querySelectorAll(".settings-row")];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.querySelector(".settings-row-label")?.textContent).toBe("色彩");
+    expect(rows.map((r) => r.querySelector(".settings-row-label")?.textContent)).toEqual(["色彩", "工廠"]);
   });
 
   it("三個選項各有 aria-label、沒有可見文字、有 icon", async () => {

@@ -205,6 +205,50 @@
   gap: 1rem;
   padding: 6px 8px;
 }
+.settings-row-block {
+  flex-direction: column;
+  align-items: stretch;
+}
+.settings-error {
+  color: var(--mantine-color-red-6);
+}
+.settings-gates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.settings-gates li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 2px 0;
+}
+.settings-gates [aria-checked="true"],
+.settings-presets [aria-pressed="true"] {
+  border-color: var(--mantine-primary-color-filled);
+  font-weight: 700;
+}
+.loosen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+.loosen-dialog {
+  max-width: 480px;
+  padding: 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+}
+.loosen-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .theme-switch {
   display: inline-flex;
   gap: 2px;

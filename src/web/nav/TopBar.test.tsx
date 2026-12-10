@@ -324,6 +324,8 @@ describe("2.2 亮暗切換", () => {
     f.mockClear();
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBeNull();
     await act(async () => part(host, "settings").querySelector<HTMLElement>('button[aria-label="設定"]')!.click());
+    // 打開設定會讀一次「工廠」那一列的 /api/settings；選色彩本身不送任何東西。
+    f.mockClear();
     await act(async () => part(host, "settings").querySelector<HTMLElement>('[aria-label="暗"]')!.click());
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBe("dark");
     expect(f).not.toHaveBeenCalled();
