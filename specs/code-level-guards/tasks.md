@@ -57,8 +57,8 @@
   - _Boundary: 快取讀取模組_
 - 驗證：沒有可操作的畫面，證據指向測試。
 
-- [ ] 4. 靜態檢查（要等第 3 塊）
-- [ ] 4.1 檢查腳本與測試
+- [x] 4. 靜態檢查（要等第 3 塊）
+- [x] 4.1 檢查腳本與測試
   - 新增 `scripts/check-fs-reads.mjs`：不帶依賴，只 `import` `node:` 內建模組；逐字元掃 `src/server/` 底下 `.ts`、`.tsx`，跳過註解與字串（內容恰好是那兩個名字的字串除外），不掃 `.test.ts`、`.test.tsx` 與 `src/server/local/fs-cache.ts`
   - 匯出 `scanSource(text)`、`scanDir(dir)`；只有被當成 CLI 執行時才跑，寫法同 `check-secrets.mjs`
   - 命中一行一個：`檔案:行號：直接呼叫 readFileSync，請走 fs-cache`，結束碼 1；沒命中印一行，結束碼 0
@@ -66,7 +66,7 @@
   - 可觀察完成狀態：`npm test` 內該測試檔通過；臨時目錄放違規檔時輸出含檔名與行號
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6_
   - _Boundary: 靜態檢查_
-- [ ] 4.2 進 CI 與文件
+- [x] 4.2 進 CI 與文件
   - `package.json` 加 `check:fs-reads`（`node scripts/check-fs-reads.mjs src/server`），不加依賴；`.factory/checks.json` 的 `ci` 加一筆，`command` 為 `npm run check:fs-reads`，`red_blocks_merge: true`，`blocks` 寫「`src/server/` 直接讀檔，繞過快取」，`why` 寫「廠主：根本不需要 e2e 測試才知道」；`docs/tech-spec.md` 指令表與目錄結構各加一行
   - 可觀察完成狀態：`npm run check:fs-reads` 在乾淨的 `src/server/` 結束碼 0；測試讀 `.factory/checks.json` 斷言有一筆 command 含 `check:fs-reads` 且 `red_blocks_merge` 為 `true`；`package-lock.json` 沒有 diff
   - _Requirements: 4.5, 4.6_

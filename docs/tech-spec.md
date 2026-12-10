@@ -28,6 +28,7 @@ npm run seed:verify     # 檢查 seed/ 涵蓋每一種情況
 npm run check:secrets   # 掃 dist/ 有沒有像憑證的字串
 npm run check:node      # Node 版本低於最低修補版本就失敗
 npm run check:lockfile  # package-lock.json 單獨變動就失敗
+npm run check:fs-reads  # src/server/ 直接讀檔（繞過 fs-cache）就失敗
 ```
 
 ### 測試慣例
@@ -158,7 +159,7 @@ Node 幾乎每個月都有安全更新，而且常是高風險。所以選對版
 | `src/shared/` | server 與前端共用的型別 |
 | `src/web/` | 前端，React + Vite，輸出到 `dist/web` |
 | `seed/` | 初始資料。合成的，不從真實任務複製 |
-| `scripts/` | 檢查腳本：`check-secrets`、`check-node`、`check-lockfile`、`seed-verify` |
+| `scripts/` | 檢查腳本：`check-secrets`、`check-node`、`check-lockfile`、`check-fs-reads`、`seed-verify` |
 | `scripts/auto-update/` | 自動更新：`decide.mjs` 判斷、`run.mjs` 更新程序 |
 | `deploy/` | systemd user 的服務與 timer 範本，以及安裝說明 |
 | `specs/` | 功能規格 |
