@@ -85,7 +85,21 @@ export async function runOnce({ config, deps }) {
   // 2、3. 判斷。
   const lastSeen = (await fs.read(state("last-seen")))?.trim() ?? "";
   const lastFailed = (await fs.read(state("last-failed")))?.trim() ?? "";
-  const decision = decide({ main, running, lastSeen, lastFailed, changed });
+  // 沒有、讀不出時間、負數（時鐘倒退）都當作不受間隔限制。
+  const swappedAt = Date.parse((await fs.read(state("last-swapped")))?.trim() ?? "");
+  const elapsed = now().getTime() - swappedAt;
+  const sinceLastSwapMs = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
+  const decision = decide({ main, running, lastSeen, lastFailed, changed, sinceLastSwapMs });
+  const clearQueued = () => attempt(() => fs.remove(state("queued")));
+  if (decision.action === "wait") {
+    // 同一個 commit 已有記號就不動，保留最早排隊的時間。不寫紀錄行。
+    const queued = (await fs.read(state("queued")))?.trim() ?? "";
+    if (queued.split(" ")[1] !== main) {
+      await attempt(() => fs.write(state("queued"), `${now().toISOString()} ${main}`));
+    }
+    return;
+  }
+  await clearQueued();
   if (decision.action === "skip") return;
   if (decision.action === "record") {
     await fs.write(state("last-seen"), main);
@@ -171,6 +185,7 @@ export async function runOnce({ config, deps }) {
 
   // 12. 成功。清不掉不算失敗。
   await fs.write(state("last-seen"), main);
+  await fs.write(state("last-swapped"), now().toISOString());
   await attempt(async () => {
     const keep = new Set([path.basename(finalDir), path.basename(oldTarget)]);
     for (const name of await fs.list(releases)) {

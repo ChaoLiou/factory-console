@@ -10,6 +10,11 @@ const config = {
   healthTries: 30,
 };
 const LEAK = "LEAK-9f3a/secret/path";
+const T0 = "2026-12-09T01:02:03.000Z";
+const MIN = 60 * 1000;
+const iso = (offsetMs) => new Date(Date.parse(T0) + offsetMs).toISOString();
+const LAST_SWAPPED = `${ROOT}/state/last-swapped`;
+const QUEUED = `${ROOT}/state/queued`;
 
 // 記憶體裡的假世界：檔案、目錄、符號連結。
 function makeWorld({ current = "aaa", main = "bbb", changed = ["src/app.ts"], files = {}, dirs = [] } = {}) {
@@ -93,7 +98,7 @@ function makeDeps(w) {
     sleep: async () => {
       w.calls.push("sleep");
     },
-    now: () => new Date("2026-12-09T01:02:03.000Z"),
+    now: () => new Date(w.nowMs ?? Date.parse(T0)),
     log: (line) => void w.logs.push(line),
   };
 }
@@ -291,6 +296,185 @@ describe("紀錄格式", () => {
       expect(w.logs.join("\n")).not.toContain("secret");
       for (const l of w.logs) expect(l.split(" ")).toHaveLength(3);
     }
+  });
+});
+
+const BUILD_CALLS = ["npm.ci", "npm.build", "git.worktreeAdd", "systemctl.restart"];
+
+describe("換版間隔：last-swapped", () => {
+  it("成功換版後寫 last-swapped（ISO 時間）", async () => {
+    const w = makeWorld();
+    await run(w);
+    expect(w.files.get(LAST_SWAPPED)).toBe(T0);
+  });
+
+  it("建置失敗：last-swapped 內容不變", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-10 * MIN) } });
+    w.fail["npm.build"] = true;
+    await run(w);
+    expect(w.files.get(LAST_SWAPPED)).toBe(iso(-10 * MIN));
+  });
+
+  it("換回：last-swapped 內容不變", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-10 * MIN) } });
+    w.health = () => false;
+    await run(w);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+    expect(w.files.get(LAST_SWAPPED)).toBe(iso(-10 * MIN));
+  });
+
+  it("失敗而且原本沒有 last-swapped：不會憑空出現", async () => {
+    const w = makeWorld();
+    w.health = () => false;
+    await run(w);
+    expect(w.files.has(LAST_SWAPPED)).toBe(false);
+  });
+
+  it("間隔內：不建置、不重啟", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-4 * MIN) } });
+    await run(w);
+    for (const c of BUILD_CALLS) expect(w.calls).not.toContain(c);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/aaa`);
+    expect(w.logs).toEqual([]);
+  });
+
+  it("剛好 5 分鐘：更新", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-5 * MIN) } });
+    await run(w);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+  });
+
+  for (const [name, content] of [
+    ["不存在", undefined],
+    ["內容壞掉", "not a time"],
+    ["空的", ""],
+    ["時鐘倒退（未來的時間）", iso(10 * MIN)],
+  ]) {
+    it(`last-swapped ${name}：照常更新`, async () => {
+      const w = makeWorld({ files: content === undefined ? {} : { [LAST_SWAPPED]: content } });
+      await run(w);
+      expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+    });
+  }
+});
+
+describe("換版間隔：queued", () => {
+  it("wait：寫 queued，內容只有時間與 commit，不寫紀錄行", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-1 * MIN) } });
+    await run(w);
+    expect(w.files.get(QUEUED)).toBe(`${T0} bbb`);
+    expect(w.files.get(QUEUED).split(" ")).toHaveLength(2);
+    expect(w.logs).toEqual([]);
+    expect(w.files.has(`${ROOT}/state/last-seen`)).toBe(false);
+  });
+
+  it("wait：同一個 commit 已有記號就不動", async () => {
+    const early = iso(-2 * MIN);
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-1 * MIN), [QUEUED]: `${early} bbb` } });
+    await run(w);
+    expect(w.files.get(QUEUED)).toBe(`${early} bbb`);
+    expect(w.calls).not.toContain("fs.write");
+  });
+
+  it("wait：記號的 commit 不同就換成這一個", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: iso(-1 * MIN), [QUEUED]: `${iso(-2 * MIN)} zzz` } });
+    await run(w);
+    expect(w.files.get(QUEUED)).toBe(`${T0} bbb`);
+  });
+
+  it("update：記號被清掉", async () => {
+    const w = makeWorld({ files: { [QUEUED]: `${iso(-9 * MIN)} bbb` } });
+    await run(w);
+    expect(w.files.has(QUEUED)).toBe(false);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+  });
+
+  it("update 但建置失敗：記號仍已被清掉", async () => {
+    const w = makeWorld({ files: { [QUEUED]: `${iso(-9 * MIN)} bbb` } });
+    w.fail["npm.build"] = true;
+    await run(w);
+    expect(w.files.has(QUEUED)).toBe(false);
+  });
+
+  it("skip：記號被清掉", async () => {
+    const w = makeWorld({ main: "aaa", files: { [QUEUED]: `${iso(-9 * MIN)} bbb` } });
+    await run(w);
+    expect(w.files.has(QUEUED)).toBe(false);
+  });
+
+  it("record（只動 docs）：記號被清掉，即使在間隔內", async () => {
+    const w = makeWorld({
+      changed: ["docs/a.md"],
+      files: { [LAST_SWAPPED]: iso(-1 * MIN), [QUEUED]: `${iso(-9 * MIN)} bbb` },
+    });
+    await run(w);
+    expect(w.files.has(QUEUED)).toBe(false);
+    expect(w.files.get(`${ROOT}/state/last-seen`)).toBe("bbb");
+  });
+
+  it("間隔內只動 docs：不留記號", async () => {
+    const w = makeWorld({ changed: ["specs/a.md"], files: { [LAST_SWAPPED]: iso(-1 * MIN) } });
+    await run(w);
+    expect(w.files.has(QUEUED)).toBe(false);
+  });
+
+  it("取 main 失敗：記號不動", async () => {
+    const queued = `${iso(-9 * MIN)} bbb`;
+    const w = makeWorld({ files: { [QUEUED]: queued } });
+    w.fail["git.fetch"] = true;
+    await run(w);
+    expect(w.files.get(QUEUED)).toBe(queued);
+  });
+
+  it("記號不存在時清除不算錯", async () => {
+    const w = makeWorld({ main: "aaa" });
+    await expect(run(w)).resolves.toBeUndefined();
+    expect(w.calls).toContain("fs.remove");
+    expect(w.files.has(QUEUED)).toBe(false);
+  });
+});
+
+describe("換版間隔：連續叫起與請求預算", () => {
+  it("第一次換版，第二次 main 又前進：第二次是 wait，沒有建置", async () => {
+    const w = makeWorld();
+    await run(w);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+    w.main = "ccc";
+    w.nowMs = Date.parse(T0) + 1 * MIN;
+    w.calls.length = 0;
+    await run(w);
+    for (const c of BUILD_CALLS) expect(w.calls).not.toContain(c);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/bbb`);
+    expect(w.files.get(QUEUED)).toBe(`${iso(1 * MIN)} ccc`);
+  });
+
+  it("間隔過了：只對當時的 main 換一次，並清掉記號", async () => {
+    const w = makeWorld();
+    await run(w);
+    w.main = "ccc";
+    w.nowMs = Date.parse(T0) + 1 * MIN;
+    await run(w);
+    w.main = "ddd";
+    w.nowMs = Date.parse(T0) + 2 * MIN;
+    await run(w);
+    w.nowMs = Date.parse(T0) + 5 * MIN;
+    w.calls.length = 0;
+    await run(w);
+    expect(currentDir(w)).toBe(`${ROOT}/releases/ddd`);
+    expect(w.calls.filter((c) => c === "git.worktreeAdd")).toHaveLength(1);
+    expect(w.files.has(QUEUED)).toBe(false);
+  });
+
+  it("請求預算：5 分鐘每分鐘一輪，main 已前進", async () => {
+    const w = makeWorld({ files: { [LAST_SWAPPED]: T0 } });
+    for (let i = 1; i <= 5; i += 1) {
+      w.nowMs = Date.parse(T0) + i * MIN - 1;
+      await run(w);
+    }
+    const count = (name) => w.calls.filter((c) => c === name).length;
+    expect(count("git.fetch")).toBeLessThanOrEqual(5);
+    for (const c of BUILD_CALLS) expect(count(c), c).toBe(0);
+    expect(count("fs.write")).toBeLessThanOrEqual(1);
   });
 });
 

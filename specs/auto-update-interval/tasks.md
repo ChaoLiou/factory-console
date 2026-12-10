@@ -9,8 +9,8 @@
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 3.3_
   - _Boundary: 更新判斷_
 
-- [ ] 2. 更新程序
-- [ ] 2.1 `runOnce` 記換版時間、寫與清「排隊中」
+- [x] 2. 更新程序
+- [x] 2.1 `runOnce` 記換版時間、寫與清「排隊中」
   - `run.mjs`：第 2 步讀 `state/last-swapped` 算出 `sinceLastSwapMs`（沒有、讀不出時間、負數都傳 `null`）傳給 `decide`
   - `run.mjs`：第 12 步成功時寫 `state/last-swapped`（ISO 時間）。失敗與換回的路徑不寫
   - `run.mjs`：`wait` 時寫 `state/queued`（`<ISO 時間> <commit>`，同一個 commit 已有記號就不動）。`update`、`skip`、`record` 時清掉。取 main 失敗不動。`wait` 不寫紀錄行
