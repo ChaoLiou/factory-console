@@ -1,7 +1,7 @@
 # 實作任務 — severity-rarity-colors
 
-- [ ] 1. 四色與重大卡
-- [ ] 1.1 換四個等級變數、重大徽章字色、重大卡的色
+- [x] 1. 四色與重大卡
+- [x] 1.1 換四個等級變數、重大徽章字色、重大卡的色
   - 改 `src/web/styles.css`：`--sev-s3`、`--sev-s2` 的亮暗值照 design 6.1 的色值表；`.sev.s3` 的字色亮暗都用深色
   - `.status-card.is-major` 的底線與圖示色改讀 `--sev-s3`；`.is-anomaly` 不動
   - 改 `standing.test.tsx` 那一條比對，並加樣式測試比對四個變數
@@ -10,8 +10,8 @@
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: 四色與重大卡_
 
-- [ ] 2. 任務卡
-- [ ] 2.1 任務卡拿掉三角、hover 寫出等級名
+- [x] 2. 任務卡
+- [x] 2.1 任務卡拿掉三角、hover 寫出等級名
   - `MapCard.tsx` 的 `MARK` 只留 `unrated`，刪掉用不到的 import
   - Tooltip 的 `label` 改成 `` `${full}，${levelName}` ``
   - 改 `MapCard.test.tsx`

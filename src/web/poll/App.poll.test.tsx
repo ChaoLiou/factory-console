@@ -117,11 +117,14 @@ describe("首頁自己重讀（R1）", () => {
     expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新 · 每 0.5 秒重讀");
     expect(box(host, "審查關卡").textContent).toContain("任務7");
 
-    // 開新任務的表單在頂端下面的面板裡；先打開它。
+    // 開新任務的表單在置中視窗裡（Modal 掛在 body）；先從動作選單打開它。
     await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>("header.top-bar button")].find((b) => b.textContent === "新任務")!.click();
+      host.querySelector<HTMLButtonElement>("header.top-bar .action-button")!.click();
     });
-    const input = host.querySelector<HTMLInputElement>(".new-task input")!;
+    await act(async () => {
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent === "新任務")!.click();
+    });
+    const input = document.querySelector<HTMLInputElement>(".new-task input")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "寫到一半");
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -139,7 +142,7 @@ describe("首頁自己重讀（R1）", () => {
     expect(box(host, "審查關卡").textContent).not.toContain("任務7");
     expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新");
     // 沒有重新掛載：同一個 DOM 節點、字還在
-    expect(host.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
+    expect(document.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
     expect(input.value).toBe("寫到一半");
     expect(box(host, "審查關卡")).toBe(mapBefore);
     expect(host.querySelector(".station-drawer")).toBe(listBefore);

@@ -4,7 +4,7 @@ import type { Task } from "../../shared/model.ts";
 import { SEVERITY, type SeverityLevel } from "../../shared/severity.ts";
 import { type BlockView, type RelationsInput, sourceText } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { SeverityImportant, SeverityMajor, SeverityUnrated, type IconComponent } from "../icons/index.ts";
+import { SeverityUnrated, type IconComponent } from "../icons/index.ts";
 import { ageOf, ageShort } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { unknownNote } from "./classify.ts";
@@ -18,10 +18,10 @@ export const BAR: Record<SeverityLevel | "unrated", string> = {
   unrated: "bar-unrated",
 };
 
-// 等級圖示：重大實心三角、重要空心三角、還沒分級問號圈。留意與一般沒有圖示。
+// 等級圖示：只有還沒分級有（問號圈）。四級靠色條與 Tooltip／aria-label 的等級名。
 const MARK: Record<SeverityLevel | "unrated", IconComponent | null> = {
-  major: SeverityMajor,
-  important: SeverityImportant,
+  major: null,
+  important: null,
   notice: null,
   normal: null,
   unrated: SeverityUnrated,
@@ -83,7 +83,8 @@ export function MapCard({
   const level = task.severity.level ?? "unrated";
   const mark = MARK[level];
   const levelName = task.severity.level === null ? "還沒分級" : SEVERITY[task.severity.level].name;
-  const full = `#${task.number} ${task.title}`;
+  const full = task.title.trim() === "" ? `#${task.number}` : `#${task.number} ${task.title}`;
+  const label = `${full}，${levelName}`;
   const source = place?.box === "待裁決" ? sourceText(place.stopped_from) : null;
   const className = `map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`;
   const flashAttr = flash ? { "data-flash": "" } : {};
@@ -104,7 +105,7 @@ export function MapCard({
           <span className={`mc-age tabular-nums age-${ageOf(now, place.since).tone}`}>{ageShort(now, place.since)}</span>
         ) : null}
       </span>
-      <Tooltip label={full}>
+      <Tooltip label={label}>
         <Text span truncate miw={0} fz={13} data-title="">
           {task.title}
         </Text>
@@ -120,7 +121,7 @@ export function MapCard({
   if (view?.kind === "waiting") {
     return (
       <div className={`${className} holding`} {...flashAttr}>
-        <a className="mc-main" href={`#/task/${task.number}`} aria-label={`${full}，${levelName}`}>
+        <a className="mc-main" href={`#/task/${task.number}`} aria-label={label}>
           {body}
         </a>
         <Waiting view={view} />
@@ -128,7 +129,7 @@ export function MapCard({
     );
   }
   return (
-    <a className={className} {...flashAttr} href={`#/task/${task.number}`} aria-label={`${full}，${levelName}`}>
+    <a className={className} {...flashAttr} href={`#/task/${task.number}`} aria-label={label}>
       {body}
       {view?.kind === "unknown" || view?.kind === "pending" ? (
         <span className="mc-block" data-block={view.kind}>

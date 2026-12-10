@@ -3,6 +3,25 @@ import { parseSkipped, type SkippedEntry } from "../../shared/skipped.ts";
 
 export const SKIPPED_KEY = "console-skipped-gates";
 
+export const SEEN_KEY = "console-bell-seen";
+
+// 上一次打開鈴鐺時看到的最新 at。沒有、壞了、讀不到都回 null。
+export function readSeen(): string | null {
+  try {
+    return localStorage.getItem(SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeSeen(at: string): void {
+  try {
+    localStorage.setItem(SEEN_KEY, at);
+  } catch {
+    // 寫不進去：只是重載後紅點會再亮。
+  }
+}
+
 export function readSkipped(): SkippedEntry[] {
   try {
     const raw = localStorage.getItem(SKIPPED_KEY);

@@ -51,13 +51,13 @@
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.10_
   - _Boundary: 設定浮層_
 
-- [ ] 4. 鈴鐺紅點
-- [ ] 4.1 未讀判斷與已讀紀錄
+- [x] 4. 鈴鐺紅點
+- [x] 4.1 未讀判斷與已讀紀錄
   - `src/shared/skipped.ts` 加純函式 `hasUnread`；`skipStore.ts` 加 `readSeen`、`writeSeen`，key 是 `console-bell-seen`
   - 可觀察完成狀態：測試覆蓋 `seenAt` 為 `null` 且清單有東西、清單空、剛好相等不算未讀、較新算未讀、`localStorage` 壞掉回 `null`；全部通過
   - _Requirements: 3.2, 3.3, 3.6_
   - _Boundary: 鈴鐺紅點_
-- [ ] 4.2 `Bell` 的紅點
+- [x] 4.2 `Bell` 的紅點
   - `Bell` 加選填 `badge`，桌面頂端傳 `true`；有未讀畫紅點與隱藏文字「有未讀」，`aria-label` 仍是「跳過的通知」
   - 開鈴鐺時把已讀時間寫成最新的 `at`，紅點消失；開著時進來新的，紅點再亮
   - 沒給 `badge` 時與現在一致（手機走這條）
@@ -66,15 +66,15 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 鈴鐺紅點_
 
-- [ ] 5. 動作選單與兩個視窗
-- [ ] 5.1 動作按鈕與選單
+- [x] 5. 動作選單與兩個視窗
+- [x] 5.1 動作按鈕與選單
   - 新增 `ActionMenu`：有 icon 與文字的膠囊按鈕，`aria-haspopup="menu"`、`aria-expanded`；選單兩項依序「跑派工」「新任務」，各有 icon 與文字
   - `icons/index.ts` 登記動作、跑派工、新任務的 icon；鍵盤可開、可移動、可選；Escape 與點外面收起
   - 取代頂端右邊一組裡的跑派工與新任務兩顆按鈕
   - 可觀察完成狀態：測試看得到兩項順序與每項都有 icon（`svg`）與文字；選了之後選單收起；鍵盤操作通過
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
   - _Boundary: 動作選單與兩個視窗_
-- [ ] 5.2 跑派工視窗
+- [x] 5.2 跑派工視窗
   - 新增 `DispatchDialog`（`Modal`，置中）；進行中表示進行中；回應回來顯示 `DispatchResult`；失敗顯示 `error`
   - 選單項目在 `running` 時只打開視窗，不再送 `/api/dispatch/run`；字永遠是「跑派工」
   - 關閉鈕、Escape、點外面都關，派工繼續；焦點進視窗，關掉明確 `focus()` 動作按鈕
@@ -82,7 +82,7 @@
   - 驗證站證據：跑派工視窗進行中與回應各一張截圖
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9_
   - _Boundary: 動作選單與兩個視窗_
-- [ ] 5.3 新任務視窗
+- [x] 5.3 新任務視窗
   - 新增 `NewTaskDialog`（`Modal`，置中）裝 `NewTask`；`NewTask` 加選填 `onDirtyChange`，標題或內文有字就是有填
   - 成功關閉；失敗保持開著、欄位不清；有填內容時點外面不關；Escape 與關閉鈕照關
   - 刪除 `Panel.tsx` 與頂端下面展開的面板；請求內容不變、不貼 `fac-` 標籤
@@ -90,8 +90,10 @@
   - 驗證站證據：新任務視窗開著的截圖
   - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 10.3, 10.7_
   - _Boundary: 動作選單與兩個視窗_
-- [ ] 5.4 請求預算與收尾
+- [x] 5.4 請求預算與收尾
   - 加請求預算的測試：打開與關閉選單、浮層、視窗、設定而不派工時，`fetch` 呼叫數為 0；派工一次只送一次 `/api/dispatch/run`
   - 可觀察完成狀態：測試在 `npm test` 裡跑，超過寫死的上限就紅；`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過
+  - _偏離原計畫：設計 6.5 的 `NewTaskDialog` props 有 `returnFocus`，實作沒有這個 prop；焦點還給動作按鈕統一由 `ActionMenu` 在視窗關掉那一刻 `focus()`，兩個視窗共用同一處，不必各傳一個函式。_
+  - _偏離原計畫：請求預算測試裡「設定」那一項沒測 —— 設定浮層屬於第 3 塊，這一塊的 worktree 裡還沒有它。第 3 塊合併後要在同一個預算測試補上設定的開關。_
   - _Requirements: 10.3, 10.4, 10.5, 10.6_
   - _Boundary: 動作選單與兩個視窗_
