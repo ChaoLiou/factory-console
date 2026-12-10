@@ -644,6 +644,12 @@
 :root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
   background: #b197fc;
 }
+.state-icon.unlinked .state-glyph {
+  background: #0b7285;
+}
+:root[data-mantine-color-scheme="dark"] .state-icon.unlinked .state-glyph {
+  background: #66d9e8;
+}
 .state-icon.large .state-glyph {
   width: 40px;
   height: 40px;

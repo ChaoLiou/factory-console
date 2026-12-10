@@ -7,6 +7,7 @@ import { Icon } from "../icons/Icon.tsx";
 import { SeverityUnrated, type IconComponent } from "../icons/index.ts";
 import { ageOf, ageShort } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
+import { cardState } from "./cardState.ts";
 import { unknownNote } from "./classify.ts";
 
 // 色條的 class。圖例用同一份。
@@ -35,7 +36,6 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
   const rest = view.blockers.slice(BLOCKERS_SHOWN);
   return (
     <span className="mc-block" data-block="waiting">
-      <StateIcon state="holding" compact />
       <span className="mc-block-text">
         在等{" "}
         {shown.map((b, i) => (
@@ -84,7 +84,9 @@ export function MapCard({
   const mark = MARK[level];
   const levelName = task.severity.level === null ? "還沒分級" : SEVERITY[task.severity.level].name;
   const full = task.title.trim() === "" ? `#${task.number}` : `#${task.number} ${task.title}`;
-  const label = `${full}，${levelName}`;
+  const shown = cardState(task, view);
+  const suffix = shown === "holding" ? "，在等" : shown === "unlinked" ? "，關聯未知" : "";
+  const label = `${full}，${levelName}${suffix}`;
   const source = place?.box === "待裁決" ? sourceText(place.stopped_from) : null;
   const className = `map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`;
   const flashAttr = flash ? { "data-flash": "" } : {};
@@ -92,7 +94,7 @@ export function MapCard({
   const body = (
     <>
       <span className="mc-head">
-        {place === null ? null : <StateIcon state={place.state} compact />}
+        {shown === null ? null : <StateIcon state={shown} compact />}
         <Code className="mc-no" fz="xs">
           #{task.number}
         </Code>

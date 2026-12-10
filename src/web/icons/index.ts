@@ -31,6 +31,7 @@ import {
   IconHourglass,
   IconInbox,
   IconLayoutDashboard,
+  IconLinkOff,
   IconLoader2,
   IconMoon,
   IconPlayerPause,
@@ -59,6 +60,8 @@ export const StateWaiting = IconUser;
 export const StateQueued = IconClock;
 // 在等別的任務（blocked-by）。不是 TaskState，是排隊的任務裡「動不了」的那一種。
 export const StateHolding = IconHourglass;
+// 排隊的任務，關係讀不到（關聯未知）。
+export const StateUnlinked = IconLinkOff;
 
 export const Done = IconCheck;
 export const Failed = IconX;
