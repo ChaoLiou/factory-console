@@ -524,6 +524,31 @@ describe("StatusRow", () => {
     }
   });
 
+  it("減少動態效果、兩筆以上：有「›」按鈕，按了換下一筆", async () => {
+    reduceMotion();
+    const host = await mountMany();
+    const nx = cell(host, "waiting").querySelector<HTMLButtonElement>("button.status-next")!;
+    expect(nx.tagName).toBe("BUTTON");
+    expect(nx.getAttribute("aria-label")).toBe("換下一筆");
+    expect(nx.textContent).toBe("›");
+    expect(pos(host, "waiting")).toBe("1/5");
+    await act(async () => {
+      nx.click();
+    });
+    expect(pos(host, "waiting")).toBe("2/5");
+  });
+
+  it("一般設定沒有「›」", async () => {
+    const host = await mountMany();
+    expect(host.querySelector(".status-next")).toBeNull();
+  });
+
+  it("減少動態效果、只有一筆沒有「›」", async () => {
+    reduceMotion();
+    const host = await mountMany([task(5, "實作", "queued", NOW)]);
+    expect(cell(host, "queued").querySelector(".status-next")).toBeNull();
+  });
+
   it("沒有減少動態效果時 k/N 是純文字，不是按鈕", async () => {
     const host = await mountMany();
     expect(cell(host, "waiting").querySelector(".status-pos")?.tagName).toBe("SPAN");

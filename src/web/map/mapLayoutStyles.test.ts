@@ -42,6 +42,34 @@ describe("現況五張卡（3.1）", () => {
   });
 });
 
+describe("狀態卡窄版排法", () => {
+  const narrow = /@container\s*\(max-width:\s*279px\)\s*\{([\s\S]*?\n\})/.exec(css)?.[1] ?? "";
+  const inNarrow = (sel: string): string => new RegExp(`${sel.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`).exec(narrow)?.[1] ?? "";
+
+  it(".status-card 是 inline-size 容器；「›」寬時隱藏", () => {
+    expect(block(".status-card")).toMatch(/container-type:\s*inline-size;/);
+    expect(block(".status-next")).toMatch(/display:\s*none;/);
+  });
+
+  it("279px 以下：藏頁碼、顯示「›」、下段可長高、標題第二行", () => {
+    expect(narrow, "沒有 279px 的 container 規則").not.toBe("");
+    expect(inNarrow(".status-pos")).toMatch(/display:\s*none;/);
+    expect(inNarrow(".status-next")).toMatch(/display:\s*(inline-flex|block|inline-block|flex);/);
+    expect(inNarrow(".status-next")).toMatch(/min-width:\s*24px;/);
+    expect(inNarrow(".status-next")).toMatch(/min-height:\s*24px;/);
+    expect(inNarrow(".status-lower")).toMatch(/height:\s*auto;/);
+    expect(inNarrow(".status-lower")).toMatch(/min-height:\s*28px;/);
+    expect(inNarrow(".status-item")).toMatch(/flex-wrap:\s*wrap;/);
+    expect(inNarrow(".status-title")).toMatch(/flex-basis:\s*100%;/);
+  });
+
+  it("寬時排法沒變", () => {
+    expect(block(".status-pill")).toMatch(/flex:\s*none;/);
+    expect(block(".status-no")).toMatch(/flex:\s*none;/);
+    expect(block(".status-title")).toMatch(/min-width:\s*0;/);
+  });
+});
+
 describe("產線圖的寬度與展開", () => {
   it("每條帶是可換行的 flex", () => {
     expect(block(".map-grid")).toMatch(/display:\s*flex;/);
