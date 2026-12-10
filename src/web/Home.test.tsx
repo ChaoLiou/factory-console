@@ -50,6 +50,35 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+// jsdom 沒有排版。框內寬由測試給定：每一個被觀察的元素一掛上就量到 width，
+// resize(w) 再回報一次（框寬改變）。一排幾張 = cardsPerRow(width)：265 是 2 張，400 是 3 張。
+let observers: Array<() => void> = [];
+let innerWidth = 265;
+function stubInnerWidth(width: number): void {
+  innerWidth = width;
+  observers = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly cb: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        const fire = (): void =>
+          this.cb([{ target, contentRect: { width: innerWidth } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+        observers.push(fire);
+        fire();
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+}
+async function resizeTo(width: number): Promise<void> {
+  innerWidth = width;
+  await act(async () => {
+    for (const fire of observers) fire();
+  });
+}
+
 // seed 模式：真的走 server 的 /api/console 與 /api/tasks，再把回應畫出來。
 async function loadSeed(): Promise<{ info: Console; tasks: Task[] }> {
   const app = createApp({
@@ -98,6 +127,7 @@ function expectedOrder(box: string): number[] {
 }
 
 async function mount(): Promise<HTMLElement> {
+  stubInnerWidth(265);
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
   const host = document.createElement("div");
   document.body.append(host);
@@ -174,6 +204,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     };
     const crowded: Task[] = [mk(9001, long), ...Array.from({ length: 20 }, (_, i) => mk(9100 + i, `多${i}`))];
     const run = async (ts: Task[]): Promise<HTMLElement> => {
+      stubInnerWidth(265);
       document.body.innerHTML = "";
       vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
       const h = document.createElement("div");
@@ -191,13 +222,13 @@ describe("首頁是一張產線圖（seed 模式）", () => {
       const h = await run(ts);
       for (const c of CELLS) {
         const el = boxEl(h, c.box);
-        expect(el.querySelectorAll('a[href^="#/task/"]').length, c.box).toBeLessThanOrEqual(c.cap);
+        expect(el.querySelectorAll('a[href^="#/task/"]').length, c.box).toBeLessThanOrEqual(c.rows * 2);
       }
       expect(h.querySelectorAll("[data-box]")).toHaveLength(CELLS.length);
     }
     const h = await run(crowded);
-    expect(boxEl(h, "實作").querySelectorAll('a[href^="#/task/"]')).toHaveLength(3);
-    expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe(`＋${crowded.length - 3} 筆`);
+    expect(boxEl(h, "實作").querySelectorAll('a[href^="#/task/"]')).toHaveLength(4);
+    expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe(`＋${crowded.length - 4} 筆`);
     expect(boxEl(h, "實作").textContent).toContain(long.slice(0, 20));
   });
 
@@ -206,18 +237,17 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     expect(open.length).toBeGreaterThan(0);
     for (const c of CELLS) {
       const want = expectedOrder(c.box);
-      expect(numbersIn(boxEl(host, c.box)), c.box).toEqual(want.slice(0, c.cap));
+      expect(numbersIn(boxEl(host, c.box)), c.box).toEqual(want.slice(0, c.rows * 2));
     }
   });
 
-  it("每一框列出 min(筆數, cap) 張，超過才有「＋N 筆」，N 是筆數減列出的；沒有任何一框 cap 大於 3", async () => {
+  it("內寬 265（一排 2 張）：每一框列出 min(筆數, 2 × rows) 張，超過才有「＋N 筆」，N 是筆數減列出的", async () => {
     const host = await mount();
     for (const c of CELLS) {
-      expect(c.cap, c.box).toBeLessThanOrEqual(3);
       const n = open.filter((t) => t.place!.box === c.box).length;
       const el = boxEl(host, c.box);
       const shown = el.querySelectorAll('a[href^="#/task/"]').length;
-      expect(shown, c.box).toBe(Math.min(n, c.cap));
+      expect(shown, c.box).toBe(Math.min(n, c.rows * 2));
       const more = el.querySelector("button.more");
       if (n > shown) expect(more?.textContent, c.box).toBe(`＋${n - shown} 筆`);
       else expect(more, c.box).toBeNull();
@@ -235,9 +265,102 @@ describe("首頁是一張產線圖（seed 模式）", () => {
   it("實作框放不下的收成「＋N 筆」，N 等於多出來的筆數", async () => {
     const host = await mount();
     const all = expectedOrder("實作");
-    expect(all.length, "seed 的實作框要多過上限").toBeGreaterThan(3);
+    expect(all.length, "seed 的實作框要多過兩排").toBeGreaterThan(4);
     const more = boxEl(host, "實作").querySelector<HTMLButtonElement>("button.more");
-    expect(more?.textContent).toBe(`＋${all.length - 3} 筆`);
+    expect(more?.textContent).toBe(`＋${all.length - 4} 筆`);
+  });
+
+  describe("卡片橫排（量框內寬）", () => {
+    const mk = (n: number, box: Box = "實作"): Task => {
+      const t = structuredClone(open.find((x) => x.place!.box === box) ?? open[0]!);
+      return { ...t, number: n, title: `卡${n}`, state: "open", place: { ...t.place!, box, state: "queued", since: null } };
+    };
+    const mountOnly = async (ts: Task[], onPick: (b: Box) => void = () => {}): Promise<HTMLElement> => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+      const h = document.createElement("div");
+      document.body.append(h);
+      await act(async () => {
+        createTestRoot(h).render(
+          <Providers>
+            <PipelineMap tasks={ts} now={info.now} onPick={onPick} />
+          </Providers>,
+        );
+      });
+      return h;
+    };
+    const cards = (h: HTMLElement, box = "實作"): number => boxEl(h, box).querySelectorAll(".box-cards .map-card").length;
+
+    it("內寬 265：一框 7 筆畫 4 張與「＋3 筆」；3 筆畫 3 張、沒有「＋N 筆」", async () => {
+      stubInnerWidth(265);
+      const h = await mountOnly(Array.from({ length: 7 }, (_, i) => mk(9300 + i)));
+      expect(cards(h)).toBe(4);
+      expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe("＋3 筆");
+      document.body.innerHTML = "";
+      stubInnerWidth(265);
+      const h3 = await mountOnly(Array.from({ length: 3 }, (_, i) => mk(9300 + i)));
+      expect(cards(h3)).toBe(3);
+      expect(boxEl(h3, "實作").querySelector("button.more")).toBeNull();
+    });
+
+    it("沒有 ResizeObserver（量不到）：一排 1 張，畫 2 張", async () => {
+      vi.stubGlobal("ResizeObserver", undefined);
+      const h = await mountOnly(Array.from({ length: 7 }, (_, i) => mk(9300 + i)));
+      expect(cards(h)).toBe(2);
+      expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe("＋5 筆");
+    });
+
+    it("內寬改成 400 後重算：一排 3 張，畫 6 張與「＋1 筆」", async () => {
+      stubInnerWidth(265);
+      const h = await mountOnly(Array.from({ length: 7 }, (_, i) => mk(9300 + i)));
+      expect(cards(h)).toBe(4);
+      await resizeTo(400);
+      expect(cards(h)).toBe(6);
+      expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe("＋1 筆");
+    });
+
+    it("展開的框走同一段：展開後內寬變大，張數與 N 重算", async () => {
+      stubInnerWidth(265);
+      const h = await mountOnly(Array.from({ length: 9 }, (_, i) => mk(9300 + i)));
+      expect(cards(h)).toBe(4);
+      await act(async () => h.querySelector<HTMLButtonElement>('[data-box="實作"] button[aria-label="展開實作"]')!.click());
+      await resizeTo(400);
+      expect(cards(h)).toBe(6);
+      expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe("＋3 筆");
+    });
+
+    it("不處理不畫卡；按「＋N 筆」仍呼叫 onPick", async () => {
+      stubInnerWidth(265);
+      const onPick = vi.fn();
+      const h = await mountOnly([mk(9400, "不處理"), ...Array.from({ length: 7 }, (_, i) => mk(9300 + i))], onPick);
+      expect(boxEl(h, "不處理").querySelectorAll(".map-card")).toHaveLength(0);
+      await clickNav(boxEl(h, "實作"), "＋");
+      expect(onPick).toHaveBeenCalledWith("實作");
+    });
+
+    it("順序沿用 tasksInBox：被收起來的是排在最後的", async () => {
+      stubInnerWidth(265);
+      const ts = Array.from({ length: 7 }, (_, i) => mk(9300 + i));
+      const h = await mountOnly(ts);
+      expect(numbersIn(boxEl(h, "實作"))).toEqual([9300, 9301, 9302, 9303]);
+    });
+
+    it("#編號是 Code；標題外面的 Tooltip 內容是「#編號 標題」；卡片上沒有 title 屬性；等寬數字 class", async () => {
+      stubInnerWidth(265);
+      const t = { ...mk(9300), title: "滑過看全文" };
+      const waiting = { ...mk(9301), place: { ...mk(9301).place!, state: "waiting" as const, since: "2026-12-01T00:00:00Z" } };
+      const h = await mountOnly([t, waiting, ...Array.from({ length: 5 }, (_, i) => mk(9310 + i))]);
+      const card = boxEl(h, "實作").querySelector<HTMLAnchorElement>('a[href="#/task/9300"]')!;
+      expect(card.hasAttribute("title")).toBe(false);
+      expect(card.querySelector("code")?.textContent).toBe("#9300");
+      const title = card.querySelector<HTMLElement>("[data-title]")!;
+      await act(async () => {
+        // Mantine Tooltip（floating-ui）在參考元素上掛的是原生 mouseenter。
+        title.dispatchEvent(new MouseEvent("mouseenter", { relatedTarget: document.body }));
+      });
+      expect(document.body.querySelector('[role="tooltip"]')?.textContent).toBe("#9300 滑過看全文");
+      expect(boxEl(h, "實作").querySelector(".mc-age")!.classList.contains("tabular-nums")).toBe(true);
+      expect(boxEl(h, "實作").querySelector("button.more .tabular-nums")?.textContent).toBe("3");
+    });
   });
 
   it("點「＋N 筆」：圖下面列出實作框全部任務，順序同框內", async () => {
@@ -279,13 +402,13 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
   });
 
-  it("每一格的卡片有標題，也沒有可見的狀態字；狀態字在 aria-label 與 title", async () => {
+  it("每一格的卡片有標題，也沒有可見的狀態字；狀態字在 aria-label 與 title（圖示上）", async () => {
     const host = await mount();
     let seen = 0;
     for (const c of CELLS) {
       for (const a of boxEl(host, c.box).querySelectorAll('a[href^="#/task/"]')) {
         seen++;
-        expect(a.querySelector(".mc-title"), c.box).not.toBeNull();
+        expect(a.querySelector("[data-title]"), c.box).not.toBeNull();
         expect(a.querySelector(".state-text"), c.box).toBeNull();
         const icon = a.querySelector(".state-icon");
         expect(icon?.getAttribute("aria-label"), c.box).toMatch(/進行中|待決定|待派工/);
@@ -294,7 +417,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     }
     expect(seen).toBeGreaterThan(0);
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).toMatch(/\.mc-title\s*\{[^}]*-webkit-line-clamp:\s*2/);
+    expect(css).not.toContain(".mc-title");
   });
 
   it("等待標籤不換行", () => {
@@ -329,6 +452,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
 
 describe("產線圖的展開鈕", () => {
   async function mountMap(ts: Task[] = tasks): Promise<{ host: HTMLElement; onPick: ReturnType<typeof vi.fn>; fetchMock: ReturnType<typeof vi.fn> }> {
+    stubInnerWidth(265);
     const fetchMock = vi.fn(async () => new Response("{}", { status: 404 }));
     vi.stubGlobal("fetch", fetchMock);
     const onPick = vi.fn();
@@ -715,7 +839,7 @@ describe("換框的卡片閃", () => {
     const picked: Array<[number, Box]> = [];
     for (const t of open) {
       for (const c of CELLS) {
-        if (c.cap === 0 || c.box === t.place!.box) continue;
+        if (c.rows === 0 || c.box === t.place!.box) continue;
         const trial = [...picked, [t.number, c.box] as [number, Box]];
         if (visibleNumbers(moveTo(tasks, trial)).has(t.number) && trial.every(([n]) => visibleNumbers(moveTo(tasks, trial)).has(n))) {
           picked.push([t.number, c.box]);

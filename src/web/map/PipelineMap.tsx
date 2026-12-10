@@ -1,5 +1,5 @@
 import { UnstyledButton } from "@mantine/core";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import type { Box, Station, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import type { BlockView, RelationsInput } from "../../shared/waiting-on.ts";
@@ -11,6 +11,7 @@ import { BANDS, CELLS, type Cell, type Row, toggleExpanded, weightOf } from "./l
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
 import { StationNote, stoppedHere } from "./StationNote.tsx";
+import { useCardsPerRow } from "./useCardsPerRow.ts";
 import { useMoveFlash } from "./useMoveFlash.ts";
 
 const RANK = { running: 0, waiting: 1, queued: 2 } as const;
@@ -58,6 +59,47 @@ export function waitingTasks(tasks: Task[]): Task[] {
 // 這一條帶的每一框都沒有開著的任務。
 export function bandIsEmpty(tasks: Task[], row: Row): boolean {
   return CELLS.filter((c) => c.row === row).every((c) => tasksInBox(tasks, c.box).length === 0);
+}
+
+// 框裡的卡片橫著排。一排幾張看 box-cards 的內寬（useCardsPerRow），畫前 perRow × rows 張，其餘收成「＋N 筆」。
+// rows 是 0（不處理）不畫卡，只留「＋N 筆」（N 是全部），點它或框名才列出來。
+function BoxCards({
+  cell,
+  tasks,
+  now,
+  flashing,
+  kinds,
+  relations,
+  onPick,
+}: {
+  cell: Cell;
+  tasks: Task[];
+  now: string;
+  flashing: ReadonlySet<number>;
+  kinds: ReadonlyMap<number, BlockView>;
+  relations: RelationsInput;
+  onPick: (box: Box) => void;
+}): ReactNode {
+  const ref = useRef<HTMLDivElement>(null);
+  const perRow = useCardsPerRow(ref);
+  const shown = tasks.slice(0, perRow * cell.rows);
+  const more = tasks.length - shown.length;
+  return (
+    <>
+      {cell.rows === 0 ? null : (
+        <div ref={ref} className="box-cards">
+          {shown.map((t) => (
+            <MapCard key={t.number} task={t} now={now} flash={flashing.has(t.number)} view={kinds.get(t.number)} relations={relations} />
+          ))}
+        </div>
+      )}
+      {more > 0 ? (
+        <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
+          ＋<span className="tabular-nums">{more}</span> 筆
+        </UnstyledButton>
+      ) : null}
+    </>
+  );
 }
 
 function BoxView({
@@ -126,8 +168,6 @@ function BoxView({
   const waits = tasks.filter((t) => t.place?.state === "waiting").length;
   const runs = tasks.filter((t) => t.place?.state === "running").length;
   const tone = waits > 0 ? "has-waiting" : runs > 0 ? "has-running" : "idle";
-  const shown = tasks.slice(0, cell.cap);
-  const more = tasks.length - shown.length;
   // 有在等的任務，標題把待派工與在等分開寫；沒有就照舊。不知道與還沒讀的兩邊都不算。
   const counts = countsOf(new Map(tasks.filter((t) => kinds.has(t.number)).map((t) => [t.number, kinds.get(t.number) as BlockView])));
   const sub = counts.waiting > 0 ? `待派工 ${counts.free} ・在等 ${counts.waiting}` : waits > 0 ? `${waits} 筆等你` : `${tasks.length} 筆`;
@@ -161,14 +201,7 @@ function BoxView({
           </UnstyledButton>
         )}
       </div>
-      {shown.map((t) => (
-        <MapCard key={t.number} task={t} now={now} flash={flashing.has(t.number)} view={kinds.get(t.number)} relations={relations} />
-      ))}
-      {more > 0 ? (
-        <UnstyledButton type="button" data-nav="" className="more" onClick={() => onPick(cell.box)}>
-          ＋{more} 筆
-        </UnstyledButton>
-      ) : null}
+      <BoxCards cell={cell} tasks={tasks} now={now} flashing={flashing} kinds={kinds} relations={relations} onPick={onPick} />
       <StationNote tasks={stays} />
       {cell.note === undefined ? null : (
         <span className="box-note">

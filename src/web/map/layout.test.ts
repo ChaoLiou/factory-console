@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../shared/model.ts";
-import { BANDS, cellOf, CELLS, toggleExpanded, weightOf } from "./layout.ts";
+import { BANDS, CARD_GAP, CARD_MIN, cardsPerRow, cellOf, CELLS, toggleExpanded, weightOf } from "./layout.ts";
 
 const ALL: Box[] = [
   "畫面稿", "規格關卡", "審查關卡", "驗證關卡",
@@ -41,13 +41,32 @@ describe("產線圖的版面：三條帶", () => {
     }
   });
 
-  it("每一框最多列 3 張，「不處理」是 0", () => {
-    expect(cellOf("實作").cap).toBe(3);
-    expect(cellOf("不處理").cap).toBe(0);
+  it("每一框放兩排，「不處理」是 0", () => {
+    expect(cellOf("實作").rows).toBe(2);
+    expect(cellOf("不處理").rows).toBe(0);
     for (const c of CELLS) {
-      expect(c.cap, c.box).toBeLessThanOrEqual(3);
-      if (c.box !== "不處理") expect(c.cap, c.box).toBe(3);
+      if (c.box !== "不處理") expect(c.rows, c.box).toBe(2);
     }
+  });
+});
+
+describe("cardsPerRow", () => {
+  it("常數：最小 130、間距 5", () => {
+    expect(CARD_MIN).toBe(130);
+    expect(CARD_GAP).toBe(5);
+  });
+
+  it("130 是 1、265 是 2、100 是 1、0 是 1", () => {
+    expect(cardsPerRow(130)).toBe(1);
+    expect(cardsPerRow(265)).toBe(2);
+    expect(cardsPerRow(100)).toBe(1);
+    expect(cardsPerRow(0)).toBe(1);
+  });
+
+  it("差一格不夠就少一張，剛好就多一張", () => {
+    expect(cardsPerRow(264)).toBe(1);
+    expect(cardsPerRow(399)).toBe(2);
+    expect(cardsPerRow(400)).toBe(3);
   });
 });
 

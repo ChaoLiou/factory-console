@@ -1,3 +1,4 @@
+import { Code, Text, Tooltip } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { SEVERITY, type SeverityLevel } from "../../shared/severity.ts";
@@ -61,7 +62,7 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
 }
 
 // 產線圖框裡的任務卡。整張是連到詳細頁的連結。
-// 左邊 4px 色條是等級；第一行：狀態圖示、#編號、等級圖示、等待時間；之後是標題（CSS 兩行截斷）。
+// 左邊 4px 色條是等級；第一行：狀態圖示、#編號、等級圖示、等待時間；第二行是標題（Mantine truncate 一行截斷，Tooltip 顯示 #編號 標題 全文）。
 // view 是這一筆排隊任務的分類（classifyQueued）：在等的多一行「在等 #N」，擋住者的編號是連結，
 // 所以在等的卡片外層不是 <a>（連結不能套連結），主體仍是連到這一筆的連結。
 // 待裁決的卡片多一行來源，只用固定站名。
@@ -91,17 +92,23 @@ export function MapCard({
     <>
       <span className="mc-head">
         {place === null ? null : <StateIcon state={place.state} compact />}
-        <span className="mc-no">#{task.number}</span>
+        <Code className="mc-no" fz="xs">
+          #{task.number}
+        </Code>
         {mark === null ? null : (
           <span className="mc-sev" data-severity={level}>
             <Icon of={mark} size={14} />
           </span>
         )}
         {place?.state === "waiting" ? (
-          <span className={`mc-age age-${ageOf(now, place.since).tone}`}>{ageShort(now, place.since)}</span>
+          <span className={`mc-age tabular-nums age-${ageOf(now, place.since).tone}`}>{ageShort(now, place.since)}</span>
         ) : null}
       </span>
-      <span className="mc-title">{task.title}</span>
+      <Tooltip label={full}>
+        <Text span truncate miw={0} fz={13} data-title="">
+          {task.title}
+        </Text>
+      </Tooltip>
     </>
   );
   const sourceLine = source === null ? null : (
@@ -113,7 +120,7 @@ export function MapCard({
   if (view?.kind === "waiting") {
     return (
       <div className={`${className} holding`} {...flashAttr}>
-        <a className="mc-main" href={`#/task/${task.number}`} title={full} aria-label={`${full}，${levelName}`}>
+        <a className="mc-main" href={`#/task/${task.number}`} aria-label={`${full}，${levelName}`}>
           {body}
         </a>
         <Waiting view={view} />
@@ -121,7 +128,7 @@ export function MapCard({
     );
   }
   return (
-    <a className={className} {...flashAttr} href={`#/task/${task.number}`} title={full} aria-label={`${full}，${levelName}`}>
+    <a className={className} {...flashAttr} href={`#/task/${task.number}`} aria-label={`${full}，${levelName}`}>
       {body}
       {view?.kind === "unknown" || view?.kind === "pending" ? (
         <span className="mc-block" data-block={view.kind}>

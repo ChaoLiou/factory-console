@@ -32,9 +32,9 @@ describe("positionsOf", () => {
 });
 
 describe("visibleNumbers", () => {
-  it("每一框只收前 cap 張；cap 是 0 的框不收", () => {
+  it("每一框只收前 rows 張（量不到一排幾張，取每排一張的下限）；rows 是 0 的框不收", () => {
     const ts = [task(1, "實作"), task(2, "實作"), task(3, "實作"), task(4, "實作"), task(5, "不處理")];
-    expect([...visibleNumbers(ts)].sort()).toEqual([1, 2, 3]);
+    expect([...visibleNumbers(ts)].sort()).toEqual([1, 2]);
   });
 });
 
@@ -64,9 +64,9 @@ describe("diffMoves", () => {
     expect(r.moved).toEqual([]);
   });
 
-  it("換框但排在 cap 之後：不閃，也不改別人", () => {
+  it("換框但排在 rows 之後：不閃，也不改別人", () => {
     const ts = [task(1, "審查"), task(2, "審查"), task(3, "審查"), task(4, "審查"), task(5, "審查")];
-    const prev = new Map<number, Box>([[5, "實作"], [4, "實作"], [1, "審查"]]);
+    const prev = new Map<number, Box>([[5, "實作"], [4, "實作"], [3, "實作"], [1, "審查"]]);
     expect(diffMoves(prev, ts).moved).toEqual([]);
   });
 

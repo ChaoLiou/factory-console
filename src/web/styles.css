@@ -1202,7 +1202,18 @@
 .task-no {
   flex: none;
 }
-/* 產線圖框裡的卡片：左邊 4px 色條是等級；第一行四樣；標題最多兩行。 */
+/* 框裡的卡片橫著排：每張至少 130px、間距 5px（layout.ts 的 CARD_MIN、CARD_GAP），一排放幾張看框寬。
+   Mantine 沒有 auto-fill 加 min() 的 prop，所以留在這裡。 */
+.box-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+  gap: 5px;
+}
+/* 等寬數字：等待時間與「＋N 筆」的 N。 */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+/* 產線圖框裡的卡片：左邊 4px 色條是等級；第一行四樣；第二行標題一行截斷（Mantine truncate）。 */
 .map-card {
   display: flex;
   flex-direction: column;
@@ -1274,14 +1285,6 @@
   border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
-}
-.mc-title {
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
 }
 /* 在等的卡片：外層是 div（擋住者編號是連結，連結不能套連結），主體仍是整塊連結。虛線框與圖示、文字一起標示，不只靠顏色。 */
 .map-card.holding {

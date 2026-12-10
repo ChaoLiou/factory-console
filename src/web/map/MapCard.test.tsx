@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Box, Task } from "../../shared/model.ts";
@@ -34,7 +35,11 @@ function task(
 
 function card(t: Task): HTMLAnchorElement {
   const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(<MapCard task={t} now={NOW} />);
+  host.innerHTML = renderToStaticMarkup(
+    <MantineProvider withCssVariables={false} withGlobalClasses={false}>
+      <MapCard task={t} now={NOW} />
+    </MantineProvider>,
+  );
   return host.querySelector("a")!;
 }
 
@@ -61,11 +66,29 @@ describe("ageShort", () => {
 });
 
 describe("MapCard", () => {
-  it("整張是連到 #/task/<編號> 的連結，title 是「#編號 標題」全文", () => {
+  it("整張是連到 #/task/<編號> 的連結，卡片上沒有 title 屬性，全文在 aria-label", () => {
     const long = "很長的標題".repeat(30);
     const a = card(task(42, "major", { title: long }));
     expect(a.getAttribute("href")).toBe("#/task/42");
-    expect(a.getAttribute("title")).toBe(`#42 ${long}`);
+    expect(a.hasAttribute("title")).toBe(false);
+    expect(a.getAttribute("aria-label")).toBe(`#42 ${long}，重大`);
+  });
+
+  it("#編號是 Mantine Code；標題是 truncate 的 Text，miw 是 0，不再有 .mc-title", () => {
+    const a = card(task(42, "major", { title: "短" }));
+    const no = a.querySelector(".mc-head code");
+    expect(no?.textContent).toBe("#42");
+    expect(no?.className).toContain("mantine-Code-root");
+    const title = a.querySelector("[data-title]")!;
+    expect(title.textContent).toBe("短");
+    expect(title.className).toContain("mantine-Text-root");
+    expect(title.getAttribute("data-truncate")).toBe("end");
+    expect(title.getAttribute("style") ?? "").toMatch(/min-width/);
+    expect(a.querySelector(".mc-title")).toBeNull();
+  });
+
+  it("等待時間帶等寬數字 class", () => {
+    expect(card(task(1, "normal", { state: "waiting" })).querySelector(".mc-age")!.classList.contains("tabular-nums")).toBe(true);
   });
 
   it("第一行依序是狀態圖示、#編號、等級符號、等待時間", () => {
@@ -79,7 +102,7 @@ describe("MapCard", () => {
     expect(kids[2]!.querySelector("svg.tabler-icon")).not.toBeNull();
     expect(kids[2]!.textContent).toBe("");
     expect(kids[3]!.textContent).toBe("9時");
-    expect(a.querySelector(".mc-title")!.textContent).toBe("任務 42");
+    expect(a.querySelector("[data-title]")!.textContent).toBe("任務 42");
   });
 
   it("重大、重要、還沒分級各一個不同的圖示；留意與一般沒有圖示", () => {
@@ -124,8 +147,9 @@ describe("MapCard", () => {
     expect(new Set(bars).size).toBe(5);
   });
 
-  it("標題元素的 CSS 含兩行截斷；色條 4px", () => {
-    expect(block(".mc-title")).toMatch(/-webkit-line-clamp:\s*2;/);
+  it("色條 4px；樣式檔沒有 .mc-title 與兩行截斷", () => {
+    expect(css).not.toContain(".mc-title");
+    expect(css).not.toContain("line-clamp: 2");
     expect(block(".map-card")).toMatch(/border-left:\s*4px/);
   });
 

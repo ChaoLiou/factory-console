@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { MantineProvider } from "@mantine/core";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Box, Relations, Station, Task, TaskState } from "../../shared/model.ts";
 import type { Blocker } from "../../shared/waiting-on.ts";
 import { Providers } from "../Providers.tsx";
@@ -27,6 +28,7 @@ beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   cleanupTestRoots();
   document.body.innerHTML = "";
 });
@@ -67,8 +69,27 @@ const blockers = (...ns: number[]): Blocker[] => ns.map((number) => ({ number, v
 
 function html(node: React.ReactNode): HTMLElement {
   const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(node);
+  host.innerHTML = renderToStaticMarkup(
+    <MantineProvider withCssVariables={false} withGlobalClasses={false}>
+      {node}
+    </MantineProvider>,
+  );
   return host;
+}
+
+// jsdom 沒有排版。框內寬由測試給定：量到 width 就是 width。
+function stubInnerWidth(width: number): void {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly cb: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        this.cb([{ target, contentRect: { width } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
 }
 
 describe("MapCard：在等", () => {
@@ -100,7 +121,7 @@ describe("MapCard：在等", () => {
   it("標題含 <b> 顯示為字面，不長出標籤", () => {
     const evil = task(11, "實作", "queued", { title: "<b>粗</b><img src=x>" });
     const host = html(<MapCard task={evil} now={NOW} view={{ kind: "waiting", blockers: blockers(7) }} relations={loaded({})} />);
-    expect(host.querySelector(".mc-title")?.textContent).toBe("<b>粗</b><img src=x>");
+    expect(host.querySelector("[data-title]")?.textContent).toBe("<b>粗</b><img src=x>");
     expect(host.querySelector("b")).toBeNull();
     expect(host.querySelector("img")).toBeNull();
   });
@@ -194,6 +215,7 @@ describe("PipelineMap：框標題與停在這裡", () => {
   const rels = loaded({ 1: rel([]), 2: rel([]), 3: rel([9]), 4: rel([9]), 5: rel([9]) });
 
   async function mount(tasks: Task[], relations: RelationsState): Promise<HTMLElement> {
+    stubInnerWidth(400); // 一排 3 張、兩排 6 張，這幾筆都放得下
     const host = document.createElement("div");
     document.body.append(host);
     await act(async () => {
