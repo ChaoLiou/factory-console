@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { readJsonCached } from "./local/fs-cache.ts";
 import { basename, dirname, join, resolve, sep } from "node:path";
 
 export type Source = "github" | "seed";
@@ -122,7 +123,7 @@ export function resolveConfigPath(root: string, env: Record<string, string | und
 export function readConfigFile(root: string, env: Record<string, string | undefined> = {}): RawConfig {
   const path = resolveConfigPath(root, env);
   if (!path) return {};
-  return JSON.parse(readFileSync(path, "utf8")) as RawConfig;
+  return structuredClone(readJsonCached<RawConfig>(path)) as RawConfig;
 }
 
 // 路徑含 releases 這一段，或等於同層 current 連結的目標。

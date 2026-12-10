@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { listDirCached, readBytesCached, readJsonCached, readTextCached } from "../local/fs-cache.ts";
 import type {
   EvidenceBlob,
   EvidenceFile,
@@ -25,7 +26,8 @@ interface SeedPull extends PullInfo {
 }
 
 function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, "utf8")) as T;
+  // 呼叫端拿到的物件可能被改，所以每次複製一份。省的是讀檔與解析。
+  return structuredClone(readJsonCached<T>(path)) as T;
 }
 
 function sha1(text: string): string {
@@ -35,7 +37,7 @@ function sha1(text: string): string {
 function walk(dir: string, rel = ""): string[] {
   if (!existsSync(dir)) return [];
   const out: string[] = [];
-  for (const name of readdirSync(dir).sort()) {
+  for (const name of listDirCached(dir).names) {
     const r = rel ? `${rel}/${name}` : name;
     if (statSync(join(dir, name)).isDirectory()) out.push(...walk(join(dir, name), r));
     else out.push(r);
@@ -135,7 +137,7 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
       const out: SpecFile[] = [];
       for (const rel of rels) {
         await pause();
-        const content = readFileSync(join(root, rel), "utf8");
+        const content = readTextCached(join(root, rel));
         out.push({ path: `specs/${rel}`, content, sha: sha1(content) });
         onProgress?.(out.length, rels.length);
       }
@@ -154,7 +156,7 @@ export function createSeedSource(seedDir: string, opts: { delayMs?: number } = {
       if (segments.some((s) => s === "" || s === "." || s === ".." || s.includes("\\"))) return undefined;
       const dir = join(seedDir, "evidence", `pr-${number}`);
       if (!walk(dir).includes(path)) return undefined;
-      return { name: segments[segments.length - 1] as string, data: new Uint8Array(readFileSync(join(dir, path))) };
+      return { name: segments[segments.length - 1] as string, data: new Uint8Array(readBytesCached(join(dir, path))) };
     },
   };
   return source;

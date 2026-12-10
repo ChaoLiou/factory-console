@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readTextCached } from "./fs-cache.ts";
 
 // ISO 8601：日期加時間加時區。只有日期或其他寫法不算。
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -9,7 +9,7 @@ export function readSeedNow(seedDir: string): string {
   const file = join(seedDir, "now.txt");
   let text: string;
   try {
-    text = readFileSync(file, "utf8");
+    text = readTextCached(file);
   } catch (e) {
     throw new Error(`讀不到 ${file}：${e instanceof Error ? e.message : String(e)}`);
   }

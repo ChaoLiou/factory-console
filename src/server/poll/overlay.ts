@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readJsonCached } from "../local/fs-cache.ts";
 import { join } from "node:path";
 import type { ReadSource, TimelineEvent } from "../source/types.ts";
 
@@ -32,7 +32,7 @@ function parseItems(raw: string): Item[] | undefined {
 // 讀 seed/poll/<名稱>.json。不存在、壞掉、形狀不對都回 undefined。
 function loadChange(seedDir: string, name: string): Change | undefined {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(join(seedDir, "poll", `${name}.json`), "utf8"));
+    const parsed: unknown = readJsonCached(join(seedDir, "poll", `${name}.json`));
     const issues = (parsed as { issues?: unknown } | null)?.issues;
     if (!Array.isArray(issues)) return undefined;
     for (const i of issues) {
