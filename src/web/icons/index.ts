@@ -13,6 +13,7 @@ import {
   IconArrowsMinimize,
   IconBan,
   IconBell,
+  IconBolt,
   IconCheck,
   IconChevronDown,
   IconChevronRight,
@@ -35,6 +36,7 @@ import {
   IconPlayerPause,
   IconPlayerPlay,
   IconPlayerPlayFilled,
+  IconPlus,
   IconRefresh,
   IconSearch,
   IconSignRight,
@@ -78,6 +80,11 @@ export const TabSpecs = IconFileText;
 export const TabMore = IconDots;
 
 export const SkippedBell = IconBell;
+
+// 頂端的動作按鈕與選單兩項。
+export const Action = IconBolt;
+export const ActionDispatch = IconPlayerPlay;
+export const ActionNewTask = IconPlus;
 
 export const Refresh = IconRefresh;
 export const Pause = IconPlayerPause;
