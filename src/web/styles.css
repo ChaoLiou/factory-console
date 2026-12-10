@@ -74,8 +74,20 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.top-bar [data-top="dispatch"] {
+/* 右邊一組：靠右，第 2 至 5 塊各自換掉裡面的一格。 */
+.top-bar .top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
   margin-left: auto;
+}
+/* Console 字樣。字體由 @fontsource/space-grotesk 隨建置一起出，不連外部網址。 */
+.top-bar .wordmark {
+  margin: 0;
+  font-family: "Space Grotesk", ui-monospace, monospace;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .top-bar .no-credential {
   color: var(--mantine-color-red-filled);
@@ -136,14 +148,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-body);
   color: var(--mantine-color-text);
   cursor: pointer;
+}
+/* 頂端右邊的圓形按鈕（鈴鐺、之後的設定與縮寫）共用這一組寬高。手機的鈴鐺不帶這個範圍。 */
+.top-bar .round-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
 .bell-button:hover {
   background: var(--mantine-color-default-hover);
@@ -236,11 +252,15 @@
 }
 .top-bar .main-nav {
   gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--nav-track);
 }
 .main-nav-item {
   display: inline-flex;
   align-items: center;
-  padding: 0.5rem 0.875rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
   border-bottom: 3px solid transparent;
   color: var(--mantine-color-dimmed);
   text-decoration: none;
@@ -251,7 +271,8 @@
 .main-nav-item.current {
   font-weight: 700;
   color: var(--nav-cur-fg);
-  border-bottom-color: var(--nav-cur-line);
+  background: var(--nav-cur-bg);
+  border-bottom-color: transparent;
 }
 .breadcrumb {
   display: flex;
@@ -2580,16 +2601,20 @@ svg.tabler-icon {
 
 /* 頂端：現在這一頁的藍與筆數標的橘，亮暗各一組。放在檔尾，不排在產線圖與等待標籤的變數前面。 */
 :root {
-  --nav-cur-fg: #1864ab;
+  --nav-cur-fg: #212529;
+  --nav-cur-bg: #ffffff;
   --nav-cur-line: #1971c2;
-  --nav-pill: #ffa94d;
-  --nav-pill-fg: #5c2b00;
+  --nav-track: #f1f3f5;
+  --nav-pill: #000000;
+  --nav-pill-fg: #ffffff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --nav-cur-fg: #a5d8ff;
+  --nav-cur-fg: #f1f3f5;
+  --nav-cur-bg: var(--mantine-color-dark-6);
   --nav-cur-line: #4dabf7;
-  --nav-pill: #7f3b00;
-  --nav-pill-fg: #ffe8cc;
+  --nav-track: var(--mantine-color-dark-8);
+  --nav-pill: #000000;
+  --nav-pill-fg: #ffffff;
 }
 /* 懸浮視窗的滑入。減少動態時沒有 transition。放在檔尾，loadingStyles.test.ts 取的是檔裡第一條 prefers-reduced-motion。 */
 @media (prefers-reduced-motion: reduce) {

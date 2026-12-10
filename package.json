@@ -17,6 +17,7 @@
     "check:fs-reads": "node scripts/check-fs-reads.mjs src/server"
   },
   "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "@mantine/core": "^9.8.3",
     "@mantine/hooks": "^9.8.3",

@@ -54,34 +54,36 @@ export function TopBar({
   return (
     <div className="top-wrap">
       <header className="top-bar" ref={headerRef}>
-        <Title order={1} size="h3" data-top="title">
-          工廠控制台
+        <Title order={1} size="h3" className="wordmark" data-top="title">
+          Console
         </Title>
         <div data-top="nav">
           <MainNav current={v.current} tasks={tasks} />
         </div>
-        <RepoChip info={info} route={route} poll={poll} />
-        <span data-top="dispatch">
-          <DispatchTrigger
-            running={dispatch.run?.running ?? false}
-            expanded={open === "dispatch"}
-            onRun={() => {
-              setOpen("dispatch");
-              dispatch.onRun();
-            }}
-          />
-        </span>
-        <span data-top="new-task">
-          <Button type="button" aria-expanded={open === "new-task"} onClick={() => toggle("new-task")}>
-            新任務
-          </Button>
-        </span>
-        <span data-top="color">
-          <ThemeMenu />
-        </span>
-        <span data-top="bell">
-          <Bell skipped={skipped} />
-        </span>
+        <div className="top-right">
+          <RepoChip info={info} route={route} poll={poll} />
+          <span data-top="dispatch">
+            <DispatchTrigger
+              running={dispatch.run?.running ?? false}
+              expanded={open === "dispatch"}
+              onRun={() => {
+                setOpen("dispatch");
+                dispatch.onRun();
+              }}
+            />
+          </span>
+          <span data-top="new-task">
+            <Button type="button" aria-expanded={open === "new-task"} onClick={() => toggle("new-task")}>
+              新任務
+            </Button>
+          </span>
+          <span data-top="color">
+            <ThemeMenu />
+          </span>
+          <span data-top="bell">
+            <Bell skipped={skipped} />
+          </span>
+        </div>
       </header>
       <Panel kind={open} dispatch={dispatch} />
     </div>

@@ -41,7 +41,7 @@ export function Bell({ skipped }: { skipped: readonly SkippedEntry[] }): ReactNo
       <UnstyledButton
         ref={button}
         type="button"
-        className="bell-button"
+        className="bell-button round-btn"
         aria-label="跳過的通知"
         aria-haspopup="true"
         aria-expanded={opened}

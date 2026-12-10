@@ -1,5 +1,6 @@
 import "@mantine/core/styles.css";
 import "@xyflow/react/dist/style.css";
+import "@fontsource/space-grotesk/latin-600.css";
 import "./styles.css";
 import "./mobile/mobile.css";
 import { createRoot } from "react-dom/client";
