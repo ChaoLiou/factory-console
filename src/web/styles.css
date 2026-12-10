@@ -12,8 +12,8 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   min-width: 0;
-  min-height: 56px;
-  padding: 0 1.25rem;
+  min-height: 64px;
+  padding: 0.25rem 1.25rem;
   background: var(--mantine-color-body);
   border-bottom: 1px solid var(--mantine-color-default-border);
   overflow-wrap: anywhere;
@@ -89,6 +89,16 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   margin-left: auto;
+}
+/* 寬視窗：主導覽對整條頂端置中，不受左右兩邊寬度影響。放不下的窄視窗不套這一段，照原本換行。 */
+@media (min-width: 1100px) {
+  .top-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .top-bar .top-right {
+    justify-self: end;
+  }
 }
 /* Console 字樣。字體由 @fontsource/space-grotesk 隨建置一起出，不連外部網址。 */
 .top-bar .wordmark {
