@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案 A：八欄不變，框名直寫</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:16px;background:#f4f4f4;color:#161616}
+.bar button{margin:0 4px 8px 0;padding:6px 10px;border:1px solid #8d8d8d;background:#fff;border-radius:6px;cursor:pointer}
+.bar button[aria-pressed=true]{background:#0f62fe;color:#fff;border-color:#0f62fe}
+.phone{width:360px;max-width:100%;border:1px solid #8d8d8d;background:#fff;border-radius:10px;overflow:hidden}
+.band{padding:14px 16px;border-bottom:1px solid #c6c6c6}
+.band h3{margin:0 0 8px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.box{grid-column:var(--c)/span var(--s);min-height:120px;box-sizing:border-box;padding:8px 4px;border:1px solid #c6c6c6;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;overflow:hidden;background:#fff}
+.box .ic{width:16px;height:16px;border-radius:50%;background:#8d8d8d;flex:none}
+.box .n{writing-mode:vertical-rl;font-weight:700;font-size:14px;min-width:0}
+.box .z{margin-top:auto;font-size:12px;font-variant-numeric:tabular-nums}
+p{font-size:12px;color:#525252;max-width:360px}
+</style>
+<h2 style="font-size:16px">A：八欄不變，手機上框名直寫</h2>
+<p>跟「有任務的帶裡沒任務的框」同一種直欄寫法。畫面寬度切換看 360／390／430／520。框名一律不被切，但要側頭讀。</p>
+<div class="bar" id="bar"></div>
+<div class="phone" id="p"></div>
+<script>
+const B=[["上帶",[["畫面稿",1,2],["規格關卡",3,1],["審查關卡",5,1],["驗證關卡",6,1]]],
+["中帶",["入口","分辨","規格","實作","審查","驗證","上線","監控"].map((n,i)=>[n,i+1,1])],
+["下帶",[["待補充",1,2],["待裁決",3,2],["不處理",5,1],["異常",6,2]]]];
+const p=document.getElementById("p");
+p.innerHTML=B.map(([t,bs])=>`<div class=band><h3>${t}</h3><div class=grid>${bs.map(([n,c,s])=>`<div class=box style="--c:${c};--s:${s}"><span class=ic></span><span class=n>${n}</span><span class=z>0</span></div>`).join("")}</div></div>`).join("");
+const bar=document.getElementById("bar");
+[360,390,430,520].forEach(w=>{const b=document.createElement("button");b.textContent=w;b.onclick=()=>{p.style.width=w+"px";[...bar.children].forEach(x=>x.setAttribute("aria-pressed",x===b))};bar.append(b)});
+bar.children[0].click();
+</script>
