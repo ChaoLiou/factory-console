@@ -1,0 +1,37 @@
+# 實作任務 — home-trim
+
+- [ ] 1. B1 狀態卡問號
+- [ ] 1.1 狀態區拿掉標題，五張卡各自有問號
+  - `StatusRow` 拿掉 `Heading`。
+  - `StatusCard` 五張卡都畫 `HelpButton`，區塊名依 design 6.1 的對照表。
+  - 可觀察完成狀態：首頁渲染後沒有文字為「狀態」的標題；五張 `[data-cell]` 各含一個問號按鈕，點開的視窗標題依序是待決定卡、重大卡、進行中卡、待派工卡、異常卡。
+  - _Requirements: 1.1, 1.2_
+  - _Boundary: B1 狀態卡問號_
+- [ ] 1.2 區塊說明「狀態」拆成五條
+  - `CONTEXT.md` 把「狀態」換成五條，名稱同 design 6.1；共用的內容只放進用得到的那幾條。
+  - 相關測試（`blockHelp`、`statusHelp`、`routes.blockhelp`、`HelpDialog`、`standing`）改用新的區塊名。
+  - 可觀察完成狀態：`parseBlockHelp` 解析得到五個新名稱、解析不到「狀態」；每一條的內文不含別張卡獨有的名詞（例如待決定卡不含「站內時間」）；覆蓋測試通過。
+  - _Requirements: 1.3, 1.4, 1.5_
+  - _Boundary: B1 狀態卡問號_
+- [ ] 2. B2 待決定列表
+- [ ] 2.1 副標、「無」、框線
+  - `WaitingList` 副標改成只寫筆數；沒有任務時不畫 `.waiting-empty`。
+  - `styles.css`：`.waiting-col` 拿掉邊框；`.waiting-card` 邊框改一般灰。
+  - 「無」相關測試改成沒有 `.waiting-empty`。
+  - 可觀察完成狀態：有任務時副標文字符合 `^\d+ 筆$`；沒有任務時右欄文字只有標題與「0 筆」，沒有「無」；`.waiting-col` 規則沒有 `border`；`.waiting-card` 的邊框色不是 `--map-waiting-border`；標題旁仍有問號。
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - _Boundary: B2 待決定列表_
+- [ ] 3. B3 產線圖只剩圖
+- [ ] 3.1 產線圖拿掉標題與說明字
+  - `PipelineMap` 拿掉 `Heading` 與只給它用的變數。
+  - `layout.ts` 的 `BANDS`：待核准、暫停沒有說明字，產線保留「工人在做」；`band-sub` 只在有說明字時畫。
+  - 讀標題副標「N 筆等你」的測試改讀各框。
+  - 可觀察完成狀態：首頁產線圖區沒有標題、副標與問號按鈕；待核准帶與暫停帶只有帶名；產線帶仍寫「工人在做」；「已完成 N 筆」仍在。
+  - _Requirements: 3.1, 3.2, 3.3, 3.4_
+  - _Boundary: B3 產線圖只剩圖_
+- [ ] 3.2 說明留在 `CONTEXT.md`，覆蓋測試容許沒有入口
+  - `CONTEXT.md`「產線圖」條目拿掉描述標題的那一行，其餘保留。
+  - `coverage.test.ts` 的 `coverageProblems` 加「容許沒入口的區塊」，只含「產線圖」。
+  - 可觀察完成狀態：真正的 `CONTEXT.md` 通過覆蓋測試；「產線圖」條目存在且不含「標題的」；另一條沒人用的條目仍然讓測試失敗；首頁原始碼沒有 `block="產線圖"` 或 `help="產線圖"`。
+  - _Requirements: 3.5, 3.6_
+  - _Boundary: B3 產線圖只剩圖_
