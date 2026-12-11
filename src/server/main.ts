@@ -22,6 +22,7 @@ import { readRuns } from "./local/runs.ts";
 import { readTraceIndex } from "./local/traces.ts";
 import type { LineContext } from "./routes/read.ts";
 import type { UsageDirs } from "./routes/usage.ts";
+import type { ReportsDirs } from "./routes/usage-reports.ts";
 import { createCachedSource } from "./source/cached.ts";
 import { createConditionalOctokit } from "./source/conditional.ts";
 import { createGithubSource, createOctokitFromCredential, type OctokitLike } from "./source/github.ts";
@@ -188,6 +189,23 @@ export function usageDirs(
   };
 }
 
+// 用量頁最後一區讀的報告目錄。seed 模式只讀 seed/，不碰工廠的 docs/reports。
+export function reportsDirs(
+  config: { source: "github" | "seed"; local_path: string },
+  root: string,
+): ReportsDirs {
+  const configFile = usageDirs(config, root).configFile;
+  if (config.source === "seed") {
+    const seedDir = join(root, "seed");
+    return {
+      reportsDir: join(seedDir, "reports"),
+      extremeDir: join(seedDir, "reports-extreme"),
+      ...(configFile ? { configFile } : {}),
+    };
+  }
+  return { reportsDir: join(config.local_path, "docs", "reports"), ...(configFile ? { configFile } : {}) };
+}
+
 // 組讀取來源。github 模式：請求層包 octokit，分類快取層包 createGithubSource 的結果。
 // seed 模式兩層都不包。
 export function buildReader(o: {
@@ -284,6 +302,7 @@ async function main(): Promise<void> {
     line,
     standing: standingDirs(config, root),
     usage: usageDirs(config, root),
+    reports: reportsDirs(config, root),
     seedDir: join(root, "seed"),
     // github 讀 local_path，seed 讀控制台自己的 repo 根目錄。
     glossaryDir: config.source === "seed" ? root : config.local_path,
