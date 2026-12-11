@@ -16,14 +16,15 @@
   - 可觀察完成狀態：單元測試（注入假的 `cpus`、假的計時）證明 (a) 第一次取樣不產生一筆；(b) 一筆等於 `1 − Δidle / Δtotal`；(c) 第 31 筆進來時最舊的被丟掉；(d) `cpus()` 丟錯與 `Δtotal ≤ 0` 時緩衝筆數不變、基準不動；(e) 少於 6 筆 `avg` 是 `null`，6 筆以上有值，`minutes` 是 `floor(筆數 × 10 / 60)` 且最多 5；(f) `start` 重複呼叫只有一個計時器，`stop` 之後不再取樣；(g) `snapshot()` 不呼叫 `cpus`；(h) `readMemory` 的 `used` 是 `total − free`、百分比四捨五入到整數、GB 一位小數，`total` 為 0 或 `free > total` 丟錯；(i) `npm run check:fs-reads` 通過
   - _Requirements: 2.6, 2.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
   - _Boundary: 機器取樣_
-- [ ] 2. 機器讀取路由與初始資料
-- [ ] 2.1 `GET /api/usage` 多回 `machine`，`main.ts` 起取樣器
+- [x] 2. 機器讀取路由與初始資料
+- [x] 2.1 `GET /api/usage` 多回 `machine`，`main.ts` 起取樣器
   - `src/server/routes/usage.ts` 組 `machine`：取樣器的 `snapshot()` 加當下的 `readMemory()`；沒給取樣器是 `{ ok: false }`；自己 try／catch
   - `app.ts` 把取樣器傳給用量路由；`main.ts` 在 github 模式建立並 `start`，關閉伺服器時 `stop`；seed 模式不建立
   - 可觀察完成狀態：路由測試證明 (a) `machine` 的來源丟錯時那一塊是 `{ ok: false }`，其他四塊照回、HTTP 200；(b) 沒給取樣器時是 `{ ok: false }`；(c) 回應 JSON 的字串值不含 `/` 開頭的路徑與主機名稱；(d) 既有 `/api/usage` 的測試一條都不改且全過；(e) 啟動測試證明 github 模式有呼叫 `start`、關閉時有呼叫 `stop`，seed 模式沒有建立；(f) **請求預算**：注入計數的假 `os` 與假計時器，模擬 60 秒、每 30 秒呼叫一次路由，路由裡 `cpus()` 呼叫數 = 0、取樣器 `cpus()` 呼叫數 ≤ 7、`readFileSync` = 0、octokit `request` = 0，上限寫死在測試裡，把「路由裡呼叫 `cpus()`」加回去測試會紅
+  - _偏離原計畫：`UsageResponse.machine` 仍是選填（第 1 塊的偏離沒有改回必填），因為前端的測試字面值還沒帶它；路由一律會填。請求預算測試的「octokit `request` = 0」用 `globalThis.fetch` 沒被呼叫代替——用量路由本來就沒有 octokit。取樣器的起停抽成 `planMachineSampler()`，關閉時的 `stop` 放在 `startServer` 的 `close` 裡，方便測。_
   - _Requirements: 1.4, 4.6, 4.8, 5.3, 5.6, 6.1, 6.2, 6.3, 6.4_
   - _Boundary: 機器讀取路由與初始資料_
-- [ ] 2.2 seed 模式的機器數字與預覽情境，`seed-verify`，`contract.json`
+- [x] 2.2 seed 模式的機器數字與預覽情境，`seed-verify`，`contract.json`
   - `seed/usage.json` 多一格 `machine`（形狀見 design 第 7 節，預設是有餘裕）
   - 路由在 seed 模式讀它，**不呼叫 `os`**；`?seed-usage=` 多四個值：`machine-warn`、`machine-full`、`machine-warming`、`fail-machine`（數字見 design 6.3）；`src/web/usage/api.ts` 的 `SEED_USAGE_VALUES` 同步多這四個
   - `scripts/seed-verify.mjs` 檢查 `machine` 的欄位

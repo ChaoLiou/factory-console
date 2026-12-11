@@ -3,6 +3,10 @@
     "rest": { "remaining": 4210, "limit": 5000, "reset_in_min": 38 }
   },
   "cooldown_hit_minutes_ago": 3,
+  "machine": {
+    "cpu": { "now": 38, "avg": 41, "minutes": 5 },
+    "memory": { "percent": 52, "used_gb": 4.1, "total_gb": 7.8 }
+  },
   "many_workers": [
     { "task": 101, "station": "實作", "started_at": "2026-12-04T11:50:00Z" },
     { "task": 102, "station": "審查", "started_at": "2026-12-04T11:45:00Z" },

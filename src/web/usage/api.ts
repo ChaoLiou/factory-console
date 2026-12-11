@@ -14,6 +14,10 @@ export const SEED_USAGE_VALUES = [
   "graphql-stale",
   "graphql-no-file",
   "graphql-unreadable",
+  "machine-warn",
+  "machine-full",
+  "machine-warming",
+  "fail-machine",
 ] as const;
 
 export function usageUrl(search: string): string {
