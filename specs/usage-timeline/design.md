@@ -96,6 +96,7 @@ flowchart LR
 | `src/server/local/factory-changes.ts` | 新增：讀 `factory.json` 的改動歷史成 `ConfigChange[]`，注入 `runGit`，60 秒快取 | 1 |
 | `src/server/local/timeline-stats.ts` | 新增：純函式 `computeTimeline` | 1 |
 | `src/shared/model.ts` | 改：新增 `TimelineResponse` 與子型別 | 1、2、4 |
+| `src/shared/timeline.ts` | 新增：停派原因文字表、最少完成幾筆（3）、「差不多」的比例（5%）、`GAP_MS` 等常數，前後端共用 | 1、4 |
 | `src/server/routes/usage-timeline.ts` | 新增：`GET /api/usage/timeline`、seed 情境 | 2 |
 | `src/server/app.ts` | 改：註冊 `registerUsageTimelineRoutes`，把 `usage.timelineDir`、`usage.roundsFile` 傳進去 | 2 |
 | `src/server/main.ts` | 改：`usageDirs` 在 seed 模式多給 `timelineDir`（`seed/timeline`） | 2 |
@@ -375,7 +376,7 @@ sequenceDiagram
 
 1. **「完成幾筆」靠前端的 `tasks`。** 控制台讀回來的已關閉任務有保留期限（現有輪詢只取近期關閉的），「全部」範圍裡很早的改動，兩邊的完成筆數可能被截。畫面在比較表下寫「完成筆數取自控制台讀回的任務」，並在改之前那邊超過 `tasks` 最早的 `closed_at` 時標「可能不完整」。猜錯了要改：Requirement 6.4、9.7（要伺服器讀的話要新增打 GitHub 的請求，那是另一個決定）。
 2. **設定歷史用 60 秒的時間快取，不是「沒變才不重讀」。** Requirement 9.3 的字面是沒變動不重讀。判斷有沒有變動也要跑一次 `git`，所以用時間近似。猜錯了要改：9.3 的寫法，或改成 `stat` `.git` 底下的檔案（在 worktree 與 packed-refs 下容易漏，現在不做）。
-3. **停派原因的文字抄了一份。** `dispatch.py` 的 `HALT_REASONS` 在 Python 裡，控制台讀不到它（不 `import`、不跑它）。前後端各一張同樣的表，`seed-verify` 加一條檢查：`dispatch.py` 的五個 key 與表一致，不一致就紅。派工新增一種原因時，在那之前畫面走「其他原因」加原值，不會壞。猜錯了要改：Requirement 3.3。
+3. **停派原因的文字抄了一份。** `dispatch.py` 的 `HALT_REASONS` 在 Python 裡，控制台讀不到它（不 `import`、不跑它）。表只有一張，放在 `src/shared/timeline.ts`（第 1 塊新增，連同樣本數 3、「差不多」5%、`GAP_MS` 等常數），前後端同一份。`seed-verify` 加一條檢查：`dispatch.py` 的五個 key 與表一致，不一致就紅。派工新增一種原因時，在那之前畫面走「其他原因」加原值，不會壞。猜錯了要改：Requirement 3.3。
 4. **設定項的名稱不含路徑。** 解析 diff 只靠行內的 `"key":`，不知道它在哪一層。同名的 key 在不同層時可能標錯名字。畫面顯示 `parallel` 而不是 `dispatch.parallel`，這與 Requirement 7.2 的例子一致。同名衝突時退回 commit 標題。猜錯了要改：Requirement 7.2。
 5. **「差不多」的門檻 5%。** 寫在常數裡，Requirement 6.7 沒有給數字。猜錯了只改常數與一條測試。
 6. **「超過門檻幾次」與「5 小時上限幾次」都是連續算一次。** 額度每小時重設，同一段超過可能跨很多行，所以連續算一次。猜錯了要改：Requirement 4.2。
