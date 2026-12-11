@@ -1,12 +1,12 @@
 import { UnstyledButton } from "@mantine/core";
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import type { BlockView, RelationsInput } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { BoxCollapse, BoxExpand, BoxIcon, GoBack, GoTo } from "../icons/index.ts";
+import { BoxIcon, GoBack, GoTo } from "../icons/index.ts";
 import { classifyQueued, countsOf } from "./classify.ts";
-import { BANDS, CELLS, type Cell, type Row, toggleExpanded, weightOf } from "./layout.ts";
+import { BANDS, CELLS, type Cell, type Row, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
 import { useCardsPerRow } from "./useCardsPerRow.ts";
@@ -104,24 +104,20 @@ function BoxView({
   cell,
   tasks,
   now,
-  expanded,
   resting,
   flashing,
   kinds,
   relations,
   onPick,
-  onToggle,
 }: {
   cell: Cell;
   tasks: Task[];
   now: string;
-  expanded: boolean;
   resting: boolean;
   flashing: ReadonlySet<number>;
   kinds: ReadonlyMap<number, BlockView>;
   relations: RelationsInput;
   onPick: (box: Box) => void;
-  onToggle: () => void;
 }): ReactNode {
   if (resting) {
     return (
@@ -169,10 +165,9 @@ function BoxView({
   return (
     <div
       data-box={cell.box}
-      {...(expanded ? { "data-expanded": "" } : {})}
       {...(anomaly ? { "data-anomaly": "" } : {})}
       className={`map-box ${tone}${cell.owner ? " owner" : ""}${anomaly ? " anomaly" : ""}`}
-      style={{ "--w": weightOf(tasks.length, expanded) } as CSSProperties}
+      style={{ "--w": weightOf(tasks.length) } as CSSProperties}
     >
       <div className="box-top">
         <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
@@ -182,18 +177,6 @@ function BoxView({
           <span className="box-name">{cell.box}</span>
           <span className="box-count">{sub}</span>
         </UnstyledButton>
-        {tasks.length === 0 ? null : (
-          <UnstyledButton
-            type="button"
-            data-nav=""
-            className="box-toggle"
-            aria-label={`${expanded ? "縮回" : "展開"}${cell.box}`}
-            aria-expanded={expanded}
-            onClick={onToggle}
-          >
-            <Icon of={expanded ? BoxCollapse : BoxExpand} />
-          </UnstyledButton>
-        )}
       </div>
       <BoxCards cell={cell} tasks={tasks} now={now} flashing={flashing} kinds={kinds} relations={relations} onPick={onPick} />
       {cell.note === undefined ? null : (
@@ -221,8 +204,6 @@ export function PipelineMap({
   onPick: (box: Box) => void;
   relations?: RelationsInput;
 }): ReactNode {
-  // 展開了哪幾框。只存在記憶體，重整就回到空；不寫 localStorage、不改網址。
-  const [expandedSet, setExpandedSet] = useState<ReadonlySet<Box>>(new Set());
   // 與狀態五格同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const flashing = useMoveFlash(tasks, kinds);
@@ -237,13 +218,7 @@ export function PipelineMap({
               <div className="band-head">
                 <h3 className="band-name">{b.name}</h3>
               </div>
-              <div
-                className="map-grid"
-                {...(bandEmpty ? { "data-band-empty": "" } : {})}
-                {...(CELLS.some((c) => c.row === b.row && expandedSet.has(c.box) && tasksInBox(tasks, c.box).length > 0)
-                  ? { "data-has-expanded": "" }
-                  : {})}
-              >
+              <div className="map-grid" {...(bandEmpty ? { "data-band-empty": "" } : {})}>
                 {CELLS.filter((c) => c.row === b.row).map((c) => {
                   const inBox = orderInBox(tasksInBox(tasks, c.box), kinds);
                   return (
@@ -252,13 +227,11 @@ export function PipelineMap({
                       cell={c}
                       tasks={inBox}
                       now={now}
-                      expanded={inBox.length > 0 && expandedSet.has(c.box)}
                       resting={bandEmpty}
                       flashing={flashing}
                       kinds={kinds}
                       relations={relations}
                       onPick={onPick}
-                      onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
                     />
                   );
                 })}

@@ -1491,17 +1491,6 @@ button.status-pos {
     overflow-wrap: anywhere;
   }
 }
-/* 展開的框：外圈藍框用 box-shadow，不改邊框粗細，卡片不跳動。 */
-.map-box[data-expanded] {
-  min-width: 320px;
-  box-shadow: 0 0 0 2px #1971c2;
-}
-:root[data-mantine-color-scheme="dark"] .map-box[data-expanded] {
-  box-shadow: 0 0 0 2px #74c0fc;
-}
-.map-grid[data-has-expanded] .map-box:not([data-empty]):not([data-expanded]) {
-  min-width: 110px;
-}
 .box-top {
   display: flex;
   align-items: flex-start;
@@ -1510,19 +1499,6 @@ button.status-pos {
 .box-top .box-head {
   flex: 1 1 auto;
   min-width: 0;
-}
-.box-toggle {
-  flex: none;
-  width: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 1px solid var(--map-line);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
 }
 .map-box.anomaly {
   border: 3px dashed var(--sev-anomaly, #c92a2a);
@@ -1582,11 +1558,6 @@ button.status-pos {
 .map-done svg {
   vertical-align: -2px;
   margin-inline: 3px;
-}
-.box-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 .task-link {
   display: flex;
