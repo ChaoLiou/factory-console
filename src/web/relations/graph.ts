@@ -4,7 +4,7 @@ import type { RelationView } from "./useRelations.ts";
 // 把任務清單與每一筆的 Relations 轉成先後圖的框與箭頭。純函式，不碰 DOM。
 
 export const CLOSED = "已關掉";
-export const WAITING = "在等";
+export const WAITING = "等待中";
 export const UNREADABLE_BOX = "關係讀不到";
 export const CYCLE = "先後成環";
 
@@ -20,7 +20,7 @@ export interface BlockedBox {
   id: string;
   number: number;
   title: string;
-  // 標記文字。已關掉、在等、關係讀不到、先後成環。開著而且沒在等的沒有標記。
+  // 標記文字。已關掉、等待中、關係讀不到、先後成環。開著而且沒在等的沒有標記。
   marks: string[];
   // 左上角。
   x: number;

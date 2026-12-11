@@ -26,7 +26,7 @@ function bg(selector: string): string | undefined {
 const DARK = ':root[data-mantine-color-scheme="dark"]';
 
 describe("圖例第一組", () => {
-  it("依序是進行中、待決定、待派工、在等、關聯未知，文字都在", () => {
+  it("依序是進行中、待決定、待派工、等待中、關聯未知，文字都在", () => {
     const html = renderToStaticMarkup(
       <MantineProvider>
         <MapLegend />
@@ -35,7 +35,7 @@ describe("圖例第一組", () => {
     const group = html.split('class="legend-group"')[1]!;
     const states = Array.from(group.matchAll(/class="state-icon ([a-z]+)/g)).map((m) => m[1]);
     expect(states).toEqual(["running", "waiting", "queued", "holding", "unlinked"]);
-    expect(group).toContain("在等");
+    expect(group).toContain("等待中");
     expect(group).toContain("關聯未知");
   });
 });
@@ -54,7 +54,7 @@ describe("圖例組數", () => {
 });
 
 describe("沙漏顏色", () => {
-  it("在等與待派工亮色、深色底色相同", () => {
+  it("等待中與待派工亮色、深色底色相同", () => {
     expect(bg(".state-icon.holding .state-glyph")).toBe("#868e96");
     expect(bg(".state-icon.holding .state-glyph")).toBe(bg(".state-icon.queued .state-glyph"));
     expect(bg(`${DARK} .state-icon.holding .state-glyph`)).toBe("#adb5bd");

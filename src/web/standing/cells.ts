@@ -42,7 +42,7 @@ export interface Card {
   failed: boolean;
   // 只有進行中卡可能有值：同時最多幾個工人。讀不到是 null，卡上只寫 n。
   max: number | null;
-  // 只有待派工卡可能有值：在等筆數，與產線圖的 counts.waiting 同源。
+  // 只有待派工卡可能有值：等待中筆數，與產線圖的 counts.waiting 同源。
   blocked: number;
   // 只有待派工卡可能是 true：擋住關係還沒讀，畫面不寫 blocked。
   blockedPending: boolean;
@@ -128,7 +128,7 @@ export function computeCards(
   const open = tasks.filter((x) => x.state === "open" && x.place !== null);
   const waiting = waitingTasks(tasks);
   const running = open.filter((x) => x.place?.state === "running");
-  // 待派工只算 free：在等、關聯未知、關係還沒讀的都不算。與產線圖同一份分類。
+  // 待派工只算 free：等待中、關聯未知、關係還沒讀的都不算。與產線圖同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const queued = open.filter((x) => kinds.get(x.number)?.kind === "free");
   const queuedCounts = countsOf(kinds);

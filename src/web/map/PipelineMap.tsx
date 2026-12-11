@@ -38,7 +38,7 @@ export function tasksInBox(tasks: Task[], box: Box): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.box === box).sort(sortInBox);
 }
 
-// 框內順序，分四組：0 進行中、1 等廠主決定、2 待派工（含關聯未知、關係還沒讀、kinds 沒有的）、3 在等。
+// 框內順序，分四組：0 進行中、1 等廠主決定、2 待派工（含關聯未知、關係還沒讀、kinds 沒有的）、3 等待中。
 // 組內先等級由高到低，同級再照 compareSince。回傳新陣列，不改輸入。
 export function orderInBox(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
   const group = (t: Task): number => {
@@ -161,9 +161,9 @@ function BoxView({
   const waits = tasks.filter((t) => t.place?.state === "waiting").length;
   const runs = tasks.filter((t) => t.place?.state === "running").length;
   const tone = waits > 0 ? "has-waiting" : runs > 0 ? "has-running" : "idle";
-  // 有在等的任務，標題把待派工與在等分開寫；沒有就照舊。不知道與還沒讀的兩邊都不算。
+  // 有等待中的任務，標題把待派工與等待中分開寫；沒有就照舊。不知道與還沒讀的兩邊都不算。
   const counts = countsOf(new Map(tasks.filter((t) => kinds.has(t.number)).map((t) => [t.number, kinds.get(t.number) as BlockView])));
-  const sub = counts.waiting > 0 ? `待派工 ${counts.free} ・在等 ${counts.waiting}` : waits > 0 ? `${waits} 筆等你` : `${tasks.length} 筆`;
+  const sub = counts.waiting > 0 ? `待派工 ${counts.free} ・等待中 ${counts.waiting}` : waits > 0 ? `${waits} 筆等你` : `${tasks.length} 筆`;
   const anomaly = cell.box === "異常";
   return (
     <div

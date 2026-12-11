@@ -27,7 +27,7 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
   return (
     <span className="mc-block" data-block="waiting">
       <span className="mc-block-text">
-        在等{" "}
+        等待中{" "}
         {shown.map((b, i) => (
           <Fragment key={b.number}>
             {i > 0 ? " " : null}
@@ -56,8 +56,8 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
 
 // 產線圖框裡的任務卡。整張是連到詳細頁的連結。
 // 左邊 4px 色條是等級（還沒分級是虛線色條，不再有圖示）；第一行：狀態圖示、#編號、等待時間；第二行是標題（Mantine truncate 一行截斷，Tooltip 顯示 #編號 標題 全文）。
-// view 是這一筆排隊任務的分類（classifyQueued）：在等的多一行「在等 #N」，擋住者的編號是連結，
-// 所以在等的卡片外層不是 <a>（連結不能套連結），主體仍是連到這一筆的連結。
+// view 是這一筆排隊任務的分類（classifyQueued）：等待中的多一行「等待中 #N」，擋住者的編號是連結，
+// 所以等待中的卡片外層不是 <a>（連結不能套連結），主體仍是連到這一筆的連結。
 // 待裁決的卡片多一行來源，只用固定站名。
 export function MapCard({
   task,
@@ -77,7 +77,7 @@ export function MapCard({
   const levelName = task.severity.level === null ? "還沒分級" : SEVERITY[task.severity.level].name;
   const full = task.title.trim() === "" ? `#${task.number}` : `#${task.number} ${task.title}`;
   const shown = cardState(task, view);
-  const suffix = shown === "holding" ? "，在等" : shown === "unlinked" ? "，關聯未知" : "";
+  const suffix = shown === "holding" ? "，等待中" : shown === "unlinked" ? "，關聯未知" : "";
   const sub = useSubtask(task);
   const note = sub.of === null ? "" : `，${ofNote(sub.of)}`;
   const label = `${full}，${levelName}${suffix}${note}`;

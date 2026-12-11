@@ -63,7 +63,7 @@ describe("orderInBox", () => {
     expect(nums(orderInBox(list, new Map([[1, free]])))).toEqual([2, 1]);
   });
 
-  it("四組依序：進行中、等廠主、待派工、在等", () => {
+  it("四組依序：進行中、等廠主、待派工、等待中", () => {
     const list = [
       task(1, "major", "queued"),
       task(2, "major", "queued"),

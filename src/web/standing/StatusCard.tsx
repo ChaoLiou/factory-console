@@ -119,7 +119,7 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
               </Text>
             ) : card.blocked > 0 ? (
               <Text fz="xs" c="dimmed" data-blocked="">
-                ・在等{" "}
+                ・等待中{" "}
                 <span className="num-tabular">{card.blocked}</span>
               </Text>
             ) : null}

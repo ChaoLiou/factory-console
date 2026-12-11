@@ -61,7 +61,7 @@ export const ThemeAuto = IconDeviceDesktop;
 export const StateRunning = IconPlayerPlayFilled;
 export const StateWaiting = IconUser;
 export const StateQueued = IconClock;
-// 在等別的任務（blocked-by）。不是 TaskState，是排隊的任務裡「動不了」的那一種。
+// 等待中：有還開著的擋住者（blocked-by）。不是 TaskState，是排隊的任務裡「動不了」的那一種。
 export const StateHolding = IconHourglass;
 // 排隊的任務，關係讀不到（關聯未知）。
 export const StateUnlinked = IconLinkOff;

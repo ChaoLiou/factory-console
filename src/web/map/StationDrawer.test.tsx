@@ -169,7 +169,7 @@ describe("StationCard", () => {
     const q = await card(task(3, "實作", "queued"));
     expect(q.textContent).toContain("待派工");
     const h = await card(task(3, "實作", "queued"), { kind: "waiting", blockers: [] } as never);
-    expect(h.textContent).toContain("在等");
+    expect(h.textContent).toContain("等待中");
     expect(h.textContent).not.toContain("待派工");
   });
 

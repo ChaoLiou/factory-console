@@ -1,14 +1,14 @@
 # 實作任務 — status-card-lines
 
-- [ ] 1. 改名等待中
-- [ ] 1.1 這個狀態的顯示字與常數換成「等待中」
+- [x] 1. 改名等待中
+- [x] 1.1 這個狀態的顯示字與常數換成「等待中」
   - 改 `PipelineMap.tsx` 框標題、`MapCard.tsx` 卡片與無障礙尾綴、`StateIcon.tsx` 與 `icons/index.ts` 的 holding 文字與無障礙名稱、`BlockedNow.tsx`、`relations/graph.ts` 的 `WAITING`、`relations/Blocked.tsx`、`StationDrawer.tsx`、`cardState.ts`、`classify.ts` 的顯示字與註解
   - 「在等 #N」改「等待中 #N」，「也在等 #N」改「也等待中 #N」，框標題改「待派工 N ・等待中 M」
   - 一般句子不改：`3 筆在等你`、`有工作在等 CPU`、`在等廠主`、`這筆現在不在等回答`
   - 可觀察完成狀態：範圍內的檔案用字面搜尋「在等」，剩下的每一處都是一般句子，PR 內文列出保留的幾處；相關元件測試與 `blockHelp.test.ts`、`statusHelp.test.ts` 的期待字都換成新字並通過
   - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
   - _Boundary: 改名等待中_
-- [ ] 1.2 `CONTEXT.md` 與合約說明換字
+- [x] 1.2 `CONTEXT.md` 與合約說明換字
   - `CONTEXT.md`「這個產品」那一節：名詞「在等」改「等待中」（含 `### 在等 (blocked)` 標題）、待派工卡與產線圖與關係圖的區塊說明跟著改
   - `.factory/contract.json` 的 `allowance` 裡 `.box-count` 的 `why` 文字換字，selector 與其他欄位不動
   - 可觀察完成狀態：`CONTEXT.md` 沒有當作狀態名的「在等」；`blockHelp.test.ts` 讀到的名詞是「等待中」且通過；`contract.json` 的 `.box-count` 一條只有 `why` 變了

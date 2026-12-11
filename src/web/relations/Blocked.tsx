@@ -6,7 +6,7 @@ import { StateIcon } from "../state/StateIcon.tsx";
 import { openBlockers, WAITING } from "./graph.ts";
 import type { RelationsState } from "./useRelations.ts";
 
-// 在等：擋住者裡在清單而且還開著的，才標，並只列那幾筆。全部已關掉就不畫。
+// 等待中：擋住者裡在清單而且還開著的，才標，並只列那幾筆。全部已關掉就不畫。
 // 每個 #N 前畫它的狀態。沒給 relations 就當還沒讀，每個 #N 是「關聯未知」，不留白。
 export function Blocked({
   blockedBy,
@@ -31,7 +31,7 @@ export function Blocked({
             <a href={`#task-${n}`}>#{n}</a>
             {waitingFor.length === 0 ? null : (
               <span className="also-waiting">
-                （也在等{" "}
+                （也等待中{" "}
                 {waitingFor.map((m, j) => (
                   <span key={m}>
                     {j > 0 ? " " : null}
