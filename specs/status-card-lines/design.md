@@ -84,7 +84,7 @@ flowchart LR
 | `blockedUnknown` | `number` | 待派工 | `countsOf(kinds).unknown`（`classify.ts` 的 `QueuedCounts`，已有） |
 | `anomalyReasons` | `{ multi: number; pr: number; off: number }` | 異常 | 對 `anomaly` 每一筆：`status_labels.length >= 2` 加 `multi`；`pulls.length >= 2` 加 `pr`；`line.unknown_labels.length > 0` 或前兩者都沒有加 `off`。判法與現有 `anomalyReasons(task)` 同一份，抽成共用函式，兩處不各寫一套 |
 
-待派工卡既有的 `blocked`（等待中筆數）與 `blockedPending`（關係還沒讀）沿用，只是畫的位置換了。
+待派工卡既有的 `blocked`（等待中筆數）與 `blockedPending`（關係還沒讀）沿用。`blocked` 換到筆數下方畫；`blockedPending` 是 true 時整行不畫。
 
 邊界條件：
 
@@ -92,14 +92,14 @@ flowchart LR
 |---|---|
 | 進行中 `failed` | `slow` 是 `null`，畫面不寫補充行（Requirement 1 第 5 條） |
 | 進行中沒有任何任務 | `slow` 是 0，寫「比平常久 0」 |
-| 待派工 `blockedPending` | 只寫「關係還沒讀」，不寫等待中的數字與關聯未知 |
+| 待派工 `blockedPending` | 整行補充不畫：不寫「關係還沒讀」、等待中的數字與關聯未知 |
 | 待派工 `blockedUnknown` 是 0 | 不加「關聯未知」那一段 |
 | 異常 `count` 是 0 | 不寫補充行；三個數字都 0 的 `anomalyReasons` 不會被畫 |
 | 一筆有兩個原因 | 兩個都加，總和可大於 `count` |
 
 ### 6.2 `StatusCard` 補充行（Summary Only）
 
-在筆數那一列下方畫一個 `status-handling` 同款樣式的一行，五張卡一致。字只寫數字、不寫「筆」。待決定卡沿用現有 `handling` 區塊。筆數右邊的「・在等 M」與「・關係還沒讀」拿掉，改進這一行。
+在筆數那一列下方畫一個 `status-handling` 同款樣式的一行，五張卡一致。字只寫數字、不寫「筆」。待決定卡沿用現有 `handling` 區塊。筆數右邊的「・在等 M」拿掉，改進這一行；「・關係還沒讀」拿掉，不再寫。
 
 畫面欄位來源：
 
@@ -109,7 +109,7 @@ flowchart LR
 | 比平常久 K | `card.slow` |
 | 等待中 M | `card.blocked`（已有） |
 | 關聯未知 U | `card.blockedUnknown` |
-| 關係還沒讀 | `card.blockedPending`（已有） |
+| （整行不畫） | `card.blockedPending`（已有）是 true |
 | 多狀態 A・多PR B・例外 C | `card.anomalyReasons` |
 
 三個縮寫的字串（`多狀態`、`多PR`、`例外`）沿用 `cells.ts` 現有常數，前端不另放一份。
