@@ -68,7 +68,7 @@ describe("對照 .factory/dispatch.py", () => {
   });
 
   it("比對的一側改掉就紅：派工讓 implementing 也要等", () => {
-    const fake = real.replace('("implementing", "done")', '("done",)');
+    const fake = real.replace('if phase in ("implementing", "done"):', 'if phase in ("done",):');
     expect(fake).not.toBe(real);
     expect(normalize(extractRules(fake))).not.toEqual(ours());
   });
