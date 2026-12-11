@@ -43,21 +43,24 @@
   - _Boundary: 預覽初始資料_
   - 驗證：沒有可操作的畫面，證據指向 `seed:verify` 與路由測試
 
-- [ ] 4. 畫面
-- [ ] 4.1 第二區的資料層與框
+- [x] 4. 畫面
+- [x] 4.1 第二區的資料層與框
   - `useTimeline`、`api.ts`（`range`、`compare`、`seed-timeline` 只放行已知的值）、`format.ts`、`chart.ts`、`TimelineSection`（標題列的切換、各來源從哪天起、更新中、重讀失敗保留上一次）；`UsagePage` 與 `App.tsx` 把 `active`、`tick`、`tasks` 傳下去，第二區掛在 `WhereSection` 之前
   - 可觀察完成狀態：切換鈕帶 `aria-pressed`；切換立即重讀並中止上一次；失敗保留舊結果並寫出失敗；沒有計時器；第二區失敗時第一區與第三區照常；元件測試涵蓋設計第 9 節「畫面」那一列對應的部分
+  - _偏離原計畫：`usage.test.tsx` 的「開著 60 秒沒有 /api/usage 請求」排除清單加上 `/api/usage/timeline`（第二區自己的路由，同 weekly 與 reports）_
   - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 8.5, 8.6, 9.2, 9.5, 9.6_
   - _Boundary: 畫面_
-- [ ] 4.2 四張圖與 5 小時上限
+- [x] 4.2 四張圖與 5 小時上限
   - `UsageBars`（金額與 token 切換）、`WorkersStep`（階梯、停派底色、原因與「其他原因」加原值）、`QuotaLine`（已使用量、門檻線、最高、超過幾次）、`MachineLine`（CPU 與記憶體兩條，線型加圖例區分）、`LimitHits`；每張圖有 `role="img"` 與 `aria-label`、Tooltip、空狀態與讀取失敗；設定改動標線疊在用量、工人數、機器三張圖，標籤截斷加 Tooltip，超過 12 條只畫線
   - 可觀察完成狀態：元件測試看得到每一塊的空狀態、一筆、缺值斷開、讀取失敗、沒有紀錄檔各自的字樣；額度圖的座標是已使用量、門檻線是 `threshold`；工人數與機器的顏色之外還有文字或線型；沒有任何會送出動作的元素
   - 驗證站證據：預設（7 天）、24 小時、全部各一張；各圖的空狀態、讀取失敗、極端量各一張；亮色與暗色各一張
+  - _偏離原計畫：設計定了手寫 SVG，但圖示守門（`icons/guard.test.ts`）不准 `<svg`。建議的選項：把四張圖的檔案加進該檔既有的 `SVG_EXEMPT`（圖是座標算出來的幾何，與 `LineView`、`BlockedGraph` 同理）；其他選項：改用圖表套件（設計明說不加）、用 `createElement("svg")` 繞過守門（是繞路）。停派原因圖例與機器圖例的 `<ul>` 改用 Mantine `Group`（`noDefaultControls` 守門）_
   - _Requirements: 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 3.2, 3.5, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.3, 5.4, 5.5, 5.6, 7.1, 7.2, 7.4, 7.5, 7.6, 8.1, 8.2, 8.4, 9.1, 9.8, 10.1_
   - _Boundary: 畫面_
-- [ ] 4.3 前後比較表
+- [x] 4.3 前後比較表
   - `CompareTable`：下拉換比較哪一次改動；完成幾筆用 `tasks` 的 `closed_at` 在前端數；任一邊少於 3 筆整張寫「樣本太少，不比」；變化欄只用箭頭與文字（變多、變少、變長、變短、差不多），不用好壞的色；範圍內沒有改動、縮短了、兩邊起訖與改動內容、站沒有輪寫「沒有紀錄」
   - 可觀察完成狀態：元件測試：完成筆數取自 `tasks`、少於 3 筆不顯示中位數、變化欄沒有「變好」「變差」字樣也沒有綠紅色、換下拉會帶 `compare` 再讀一次、`no-change` 與 `shortened` 各有文字
   - 驗證站證據：預設比較、換一次改動、樣本太少、範圍內沒有改動各一張
+  - _偏離原計畫：圖示守門不准「▲▼■」文字符號。變化欄的箭頭改用 `icons/index.ts` 新增的 `ChangeUp`、`ChangeDown`、`ChangeSame`（`IconArrowUp`、`IconArrowDown`、`IconEqual`），旁邊寫字；下拉用 Mantine `NativeSelect`_
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
   - _Boundary: 畫面_
