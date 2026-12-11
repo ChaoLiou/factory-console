@@ -28,8 +28,8 @@
   - _Requirements: 1.6, 2.5, 5.1, 7.1, 7.2, 7.3, 7.4, 7.5, 8.2, 9.3, 9.6, 10.1, 10.2, 10.3, 10.5, 10.6_
   - _Boundary: 路由_
 
-- [ ] 3. 預覽初始資料
-- [ ] 3.1 第三區的初始資料與情境
+- [x] 3. 預覽初始資料
+- [x] 3.1 第三區的初始資料與情境
   - 新增 `seed/where-traces/where-*.json`：時間相對 `seed/now.txt`，一部分在 24 小時內、一部分在 24 小時到 7 天之間、一部分更早；至少 8 站、10 筆以上任務、至少一輪達同站中位數 2 倍、一筆 `fac-monitor`；任務編號多數取自 `seed/issues.json`，另放幾筆沒有的；一個「特別重」的輪屬於只有 1 到 2 輪的任務，另用現有 `t102` 當「偏高」的例子
   - 新增 `seed/where-extreme/where-*.json`：很大的 token、缺 token 與缺金額的輪、不帶站別的輪
   - 改 `.factory/contract.json` 的 `preview.scenarios` 加四條：這段時間沒有紀錄（`empty`）、還沒有監控紀錄（`no-monitor`）、動作紀錄讀取失敗（`fail`）、極端量（`extreme`），`from` 都寫 `specs/usage-where/`
