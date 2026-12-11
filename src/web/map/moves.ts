@@ -1,7 +1,7 @@
 import type { Box, Task } from "../../shared/model.ts";
 import type { BlockView } from "../../shared/waiting-on.ts";
 import { cellOf, CELLS } from "./layout.ts";
-import { orderQueued, tasksInBox } from "./PipelineMap.tsx";
+import { orderInBox, tasksInBox } from "./PipelineMap.tsx";
 
 // 換框比對。純函式加一個模組變數。
 // 「上次的框」只放在這個模組的記憶體裡：null 是這個分頁還沒畫過。不匯出，不寫進任何瀏覽器儲存。
@@ -21,7 +21,7 @@ export function positionsOf(tasks: Task[]): Map<number, Box> {
 export function visibleNumbers(tasks: Task[], kinds: ReadonlyMap<number, BlockView> = new Map()): Set<number> {
   const out = new Set<number>();
   for (const c of CELLS) {
-    for (const t of orderQueued(tasksInBox(tasks, c.box), kinds).slice(0, cellOf(c.box).rows)) out.add(t.number);
+    for (const t of orderInBox(tasksInBox(tasks, c.box), kinds).slice(0, cellOf(c.box).rows)) out.add(t.number);
   }
   return out;
 }

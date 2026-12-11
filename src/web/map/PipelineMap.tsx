@@ -37,15 +37,15 @@ export function tasksInBox(tasks: Task[], box: Box): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.box === box).sort(sortInBox);
 }
 
-// 排隊的任務的位置不動，只把它們之間的順序改成：在等的排在後面。
-// 待派工、關聯未知、關係還沒讀的都在前面，彼此維持原本的順序（等級、編號）；其他狀態的任務也不動。
-const GROUP = { free: 0, unknown: 0, pending: 0, waiting: 1 } as const;
-export function orderQueued(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
-  const group = (t: Task): number => GROUP[kinds.get(t.number)?.kind ?? "free"];
-  const queued = list.filter((t) => kinds.has(t.number));
-  const sorted = queued.map((t, i) => ({ t, i })).sort((a, b) => group(a.t) - group(b.t) || a.i - b.i).map((x) => x.t);
-  let next = 0;
-  return list.map((t) => (kinds.has(t.number) ? (sorted[next++] as Task) : t));
+// 框內順序，分四組：0 進行中、1 等廠主決定、2 待派工（含關聯未知、關係還沒讀、kinds 沒有的）、3 在等。
+// 組內先等級由高到低，同級再照 compareSince。回傳新陣列，不改輸入。
+export function orderInBox(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
+  const group = (t: Task): number => {
+    if (t.place?.state === "running") return 0;
+    if (t.place?.state === "waiting") return 1;
+    return kinds.get(t.number)?.kind === "waiting" ? 3 : 2;
+  };
+  return [...list].sort((a, b) => group(a) - group(b) || sortInBox(a, b));
 }
 
 // 等廠主的任務：開著、place.state 是 waiting，照 compareSince 排（等最久的在最上，不看等級）。
@@ -245,7 +245,7 @@ export function PipelineMap({
                   : {})}
               >
                 {CELLS.filter((c) => c.row === b.row).map((c) => {
-                  const inBox = orderQueued(tasksInBox(tasks, c.box), kinds);
+                  const inBox = orderInBox(tasksInBox(tasks, c.box), kinds);
                   return (
                     <BoxView
                       key={c.box}
