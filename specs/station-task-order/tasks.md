@@ -1,7 +1,7 @@
 # 實作任務 — station-task-order
 
-- [ ] 1. 框內排序
-- [ ] 1.1 新增 orderInBox 並讓產線圖與換框比對改用它
+- [x] 1. 框內排序
+- [x] 1.1 新增 orderInBox 並讓產線圖與換框比對改用它
   - 在 `src/web/map/PipelineMap.tsx` 新增 `orderInBox(list, kinds)`：四組（進行中、等廠主決定、待派工含未知與還沒讀、在等），組內先 `compareSeverity` 再 `compareSince`
   - `PipelineMap` 與 `src/web/map/moves.ts` 的 `visibleNumbers` 都改呼叫 `orderInBox`，移除 `orderQueued`
   - 不改 `sortInBox`、`compareSince`、`waitingTasks`，不碰待決定清單、決定頁、手機首頁

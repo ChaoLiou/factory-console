@@ -161,7 +161,7 @@ describe("首頁是一張產線圖（seed 模式）", () => {
     for (const c of CELLS) {
       const el = boxEl(host, c.box);
       const n = open.filter((t) => t.place!.box === c.box).length;
-      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(n, false)));
+      expect(el.style.getPropertyValue("--w"), c.box).toBe(String(weightOf(n)));
       expect(el.hasAttribute("data-empty"), c.box).toBe(n === 0);
       if (n === 0) {
         expect(el.textContent, c.box).not.toContain("0");
@@ -317,16 +317,6 @@ describe("首頁是一張產線圖（seed 模式）", () => {
       expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe("＋1 筆");
     });
 
-    it("展開的框走同一段：展開後內寬變大，張數與 N 重算", async () => {
-      stubInnerWidth(265);
-      const h = await mountOnly(Array.from({ length: 9 }, (_, i) => mk(9300 + i)));
-      expect(cards(h)).toBe(4);
-      await act(async () => h.querySelector<HTMLButtonElement>('[data-box="實作"] button[aria-label="展開實作"]')!.click());
-      await resizeTo(400);
-      expect(cards(h)).toBe(6);
-      expect(boxEl(h, "實作").querySelector("button.more")?.textContent).toBe("＋3 筆");
-    });
-
     it("不處理不畫卡；按「＋N 筆」仍呼叫 onPick", async () => {
       stubInnerWidth(265);
       const onPick = vi.fn();
@@ -466,50 +456,15 @@ describe("產線圖的展開鈕", () => {
     });
     return { host, onPick, fetchMock };
   }
-  const toggler = (host: HTMLElement, box: string, verb = "展開"): HTMLButtonElement | null =>
-    host.querySelector<HTMLButtonElement>(`[data-box="${box}"] button[aria-label="${verb}${box}"]`);
   const hasTasks = (box: string): boolean => open.some((t) => t.place!.box === box);
   const withTasks = CELLS.filter((c) => hasTasks(c.box)).map((c) => c.box);
 
-  it("有單的框有展開鈕，沒單的框沒有", async () => {
+  it("任何框都沒有展開／縮回鈕，框寬照任務數", async () => {
     const { host } = await mountMap();
     expect(withTasks.length).toBeGreaterThan(1);
-    for (const c of CELLS) {
-      const any = host.querySelector(`[data-box="${c.box}"] button[aria-label^="展開"], [data-box="${c.box}"] button[aria-label^="縮回"]`);
-      expect(any !== null, c.box).toBe(hasTasks(c.box));
-    }
-  });
-
-  it("按了 aria-label 變「縮回」，再按變回，框有 data-expanded 與份數 7", async () => {
-    const { host } = await mountMap();
-    const box = withTasks[0]!;
-    await act(async () => toggler(host, box)!.click());
-    expect(toggler(host, box)).toBeNull();
-    expect(toggler(host, box, "縮回")).not.toBeNull();
-    const el = boxEl(host, box);
-    expect(el.hasAttribute("data-expanded")).toBe(true);
-    expect(el.style.getPropertyValue("--w")).toBe("7");
-    expect(el.closest(".map-grid")!.hasAttribute("data-has-expanded")).toBe(true);
-    await act(async () => toggler(host, box, "縮回")!.click());
-    expect(toggler(host, box)).not.toBeNull();
-    expect(el.hasAttribute("data-expanded")).toBe(false);
-    expect(el.closest(".map-grid")!.hasAttribute("data-has-expanded")).toBe(false);
-  });
-
-  it("縮回時按鈕裡是展開圖示，展開時是縮回圖示；aria-expanded 跟著變，文字沒有 ⇤ ⇥", async () => {
-    const { host } = await mountMap();
-    const box = withTasks[0]!;
-    const before = toggler(host, box)!;
-    expect(before.getAttribute("aria-expanded")).toBe("false");
-    expect(before.querySelector("svg.tabler-icon-arrows-maximize")).not.toBeNull();
-    expect(before.querySelector("svg.tabler-icon-arrows-minimize")).toBeNull();
-    expect(before.textContent).toBe("");
-    await act(async () => before.click());
-    const after = toggler(host, box, "縮回")!;
-    expect(after.getAttribute("aria-expanded")).toBe("true");
-    expect(after.querySelector("svg.tabler-icon-arrows-minimize")).not.toBeNull();
-    expect(after.querySelector("svg.tabler-icon-arrows-maximize")).toBeNull();
-    expect(after.textContent).toBe("");
+    expect(host.querySelector("button.box-toggle")).toBeNull();
+    expect(host.querySelector('button[aria-label^="展開"], button[aria-label^="縮回"]')).toBeNull();
+    expect(host.querySelector("[data-expanded], [data-has-expanded]")).toBeNull();
   });
 
   it("十六個框各自：有單的框 .box-icon 裡有一個 svg.tabler-icon，零筆時（有任務的帶、空帶）是同一個 icon、沒有 .box-count", async () => {
@@ -554,24 +509,11 @@ describe("產線圖的展開鈕", () => {
     expect(empty.onPick).toHaveBeenCalledWith("實作");
   });
 
-  it("按展開鈕不呼叫 onPick、不送請求；按框名才呼叫", async () => {
-    const { host, onPick, fetchMock } = await mountMap();
+  it("按框名呼叫 onPick", async () => {
+    const { host, onPick } = await mountMap();
     const box = withTasks[0]!;
-    fetchMock.mockClear();
-    await act(async () => toggler(host, box)!.click());
-    expect(onPick).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
     await act(async () => boxEl(host, box).querySelector<HTMLButtonElement>("button.box-head")!.click());
     expect(onPick).toHaveBeenCalledWith(box);
-  });
-
-  it("兩框可以同時展開", async () => {
-    const { host } = await mountMap();
-    const [a, b] = withTasks as [string, string];
-    await act(async () => toggler(host, a)!.click());
-    await act(async () => toggler(host, b)!.click());
-    expect(boxEl(host, a).hasAttribute("data-expanded")).toBe(true);
-    expect(boxEl(host, b).hasAttribute("data-expanded")).toBe(true);
   });
 
   it("三條帶都沒任務時，每一框是 data-resting，沒有 data-empty、沒有展開鈕、有 icon、沒有 0", async () => {

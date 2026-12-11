@@ -101,7 +101,7 @@ describe("手機產線頁", () => {
     expect(none.textContent).toContain("沒有什麼");
   });
 
-  it("按一筆任務開 GitHub 新分頁，不進 #/task，框的展開照舊", async () => {
+  it("按一筆任務開 GitHub 新分頁，不進 #/task", async () => {
     const opener = vi.spyOn(window, "open").mockImplementation(() => null);
     window.location.hash = "#/m/line";
     const host = await mount(<MobileLine tasks={tasks} now={NOW} repo={REPO} failure={null} />);
@@ -114,13 +114,7 @@ describe("手機產線頁", () => {
     expect(opener.mock.calls[0]![0]).toBe("https://github.com/owner/repo/issues/1");
     expect(opener.mock.calls[0]![1]).toBe("_blank");
     expect(window.location.hash).toBe("#/m/line");
-    const toggle = host.querySelector<HTMLElement>("button.box-toggle")!;
-    const before = toggle.getAttribute("aria-expanded");
-    await act(async () => {
-      toggle.click();
-    });
-    expect(toggle.getAttribute("aria-expanded")).not.toBe(before);
-    expect(opener).toHaveBeenCalledTimes(1);
+    expect(host.querySelector("button.box-toggle")).toBeNull();
   });
 
   it("「已完成 N 筆」連到手機已完成頁，不落到桌面", async () => {

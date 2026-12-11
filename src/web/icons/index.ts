@@ -9,8 +9,6 @@ import {
   IconArrowDown,
   IconArrowRight,
   IconArrowUp,
-  IconArrowsMaximize,
-  IconArrowsMinimize,
   IconBan,
   IconBell,
   IconBolt,
@@ -30,6 +28,7 @@ import {
   IconHelpCircle,
   IconHourglass,
   IconInbox,
+  IconInfoCircle,
   IconLayoutDashboard,
   IconLinkOff,
   IconLoader2,
@@ -108,9 +107,6 @@ export const Child = IconArrowDown;
 export const Expanded = IconChevronDown;
 export const Collapsed = IconChevronRight;
 
-export const BoxExpand = IconArrowsMaximize;
-export const BoxCollapse = IconArrowsMinimize;
-
 // 十六個框各自的圖示。
 export const BoxIcon: Record<Box, typeof IconFlag> = {
   異常: IconCircleX,
@@ -122,7 +118,7 @@ export const BoxIcon: Record<Box, typeof IconFlag> = {
   驗證: IconVideo,
   上線: IconUpload,
   監控: IconActivity,
-  待補充: IconHelpCircle,
+  待補充: IconInfoCircle,
   待裁決: IconSignRight,
   不處理: IconCircleOff,
   畫面稿: IconLayoutDashboard,

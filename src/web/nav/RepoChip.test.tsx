@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Console } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import type { Route } from "../route.ts";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
@@ -95,14 +96,42 @@ describe("RepoChip 平常的畫面", () => {
     expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
   });
 
-  it("info 是 null 或 repo 是空字串：圓鈕是「？」、aria-label 是「還沒有資料」，沒有紅點", async () => {
+  it("info 是 null 或 repo 是空字串：停用的灰圓，沒有字、紅點、aria 開關屬性；hover、focus、click 都不開浮層", async () => {
     for (const i of [null, { ...info, repo: "" }]) {
       document.body.innerHTML = "";
       const h = await mount({ info: i });
-      expect(button(h).textContent).toBe("？");
-      expect(button(h).getAttribute("aria-label")).toBe("還沒有資料");
+      expect(button(h).disabled).toBe(true);
+      expect(button(h).textContent).toBe("");
+      expect(button(h).hasAttribute("aria-label")).toBe(false);
+      expect(button(h).hasAttribute("aria-expanded")).toBe(false);
+      expect(button(h).hasAttribute("aria-controls")).toBe(false);
       expect(h.querySelector(".repo-chip-dot")).toBeNull();
+      await hoverIn(chip(h));
+      await act(async () => button(h).focus());
+      await act(async () => button(h).click());
+      expect(pop(h)).toBeNull();
     }
+  });
+
+  it("浮層開著時 info 變成 null：浮層消失；再給資料不會自動彈開", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createTestRoot(host);
+    const render = (i: Console | null): Promise<void> =>
+      act(async () => {
+        root.render(
+          <Providers forceColorScheme="light">
+            <RepoChip info={i} route={{ page: "specs" }} />
+          </Providers>,
+        );
+      });
+    await render(info);
+    await act(async () => button(host).click());
+    expect(pop(host)).not.toBeNull();
+    await render(null);
+    expect(pop(host)).toBeNull();
+    await render(info);
+    expect(pop(host)).toBeNull();
   });
 
   it("是一顆 button，不是連結；aria-controls 有值", async () => {
@@ -187,16 +216,16 @@ describe("RepoChip 浮層內容", () => {
   });
 
   it("首頁給 poll：用 UpdatedAt 的文字", async () => {
-    const h = await mount({ route: { page: "home" }, poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: null } });
+    const h = await mount({ route: { page: "home" }, poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
     await act(async () => button(h).click());
-    expect(pop(h)!.textContent).toContain("03:20 UTC 更新 · 每 30 秒重讀");
+    expect(pop(h)!.textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
   });
 
   it("首頁 stale 有值：浮層含警告文字，元件上只有紅點、沒有另外的記號", async () => {
     const h = await mount({
       info: { ...info, has_credential: true },
       route: { page: "home" },
-      poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: { at: "2026-01-01T03:20:00Z", reason: "額度用完" } as PollView["stale"] },
+      poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: { at: "2026-01-01T03:20:00Z", reason: "額度用完" } as PollView["stale"] },
     });
     expect(button(h).textContent).toBe("O/");
     expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
@@ -204,15 +233,8 @@ describe("RepoChip 浮層內容", () => {
     expect(pop(h)!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
   });
 
-  it("info 是 null：浮層三欄都寫「還沒有資料」", async () => {
-    const h = await mount({ info: null });
-    await act(async () => button(h).click());
-    expect(pop(h)!.querySelector('[data-top="credential"]')!.textContent).toBe("還沒有資料");
-    expect(pop(h)!.querySelector('[data-top="updated"]')!.textContent).toBe("還沒有資料");
-  });
-
   it("浮層裡沒有按鈕、連結或表單，也沒有任何送出", async () => {
-    const h = await mount({ route: { page: "home" }, poll: { lastOk: null, intervalMs: 30000, stale: null } });
+    const h = await mount({ route: { page: "home" }, poll: { lastOk: null, intervalMs: POLL_INTERVAL_MS, stale: null } });
     await act(async () => button(h).click());
     expect(pop(h)!.querySelector("button, a, form, input")).toBeNull();
   });

@@ -23,6 +23,11 @@ const LOOK: Record<StateKind, { icon: IconComponent; text: string }> = {
   unlinked: { icon: StateUnlinked, text: "關聯未知" },
 };
 
+// 狀態字。「＋N」的 title、詳細頁都從這裡取，與圖示旁的字同一份。
+export function stateText(state: StateKind): string {
+  return LOOK[state].text;
+}
+
 function Glyph({ state }: { state: StateKind }): ReactNode {
   return (
     <span className="state-glyph" aria-hidden="true">

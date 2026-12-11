@@ -32,6 +32,8 @@ const card = (max: number | null): Card => ({
   count: 3,
   items: [],
   failed: false,
+  blocked: 0,
+  blockedPending: false,
   max,
 });
 

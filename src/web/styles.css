@@ -12,8 +12,8 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   min-width: 0;
-  min-height: 56px;
-  padding: 0 1.25rem;
+  min-height: 64px;
+  padding: 0.25rem 1.25rem;
   background: var(--mantine-color-body);
   border-bottom: 1px solid var(--mantine-color-default-border);
   overflow-wrap: anywhere;
@@ -46,6 +46,11 @@
 .repo-chip-button:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
+}
+/* 沒資料：停用的灰圓。寬高仍來自 round-btn。 */
+.repo-chip-button.repo-chip-empty {
+  background: var(--age-gray-bg);
+  cursor: default;
 }
 .repo-chip-name {
   white-space: nowrap;
@@ -89,6 +94,16 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   margin-left: auto;
+}
+/* 寬視窗：主導覽對整條頂端置中，不受左右兩邊寬度影響。放不下的窄視窗不套這一段，照原本換行。 */
+@media (min-width: 1100px) {
+  .top-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .top-bar .top-right {
+    justify-self: end;
+  }
 }
 /* Console 字樣。字體由 @fontsource/space-grotesk 隨建置一起出，不連外部網址。 */
 .top-bar .wordmark {
@@ -194,6 +209,50 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 6px 8px;
+}
+.settings-row-block {
+  flex-direction: column;
+  align-items: stretch;
+}
+.settings-error {
+  color: var(--mantine-color-red-6);
+}
+.settings-gates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.settings-gates li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 2px 0;
+}
+.settings-gates [aria-checked="true"],
+.settings-presets [aria-pressed="true"] {
+  border-color: var(--mantine-primary-color-filled);
+  font-weight: 700;
+}
+.loosen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+.loosen-dialog {
+  max-width: 480px;
+  padding: 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+}
+.loosen-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .theme-switch {
   display: inline-flex;
@@ -443,13 +502,9 @@
   --line-anomaly: #c92a2a;
   --line-edge-walked: #343a40;
   --line-edge-unwalked: #ced4da;
-  /* 等待標籤。深色是一天以上，淺橘是 4 小時以上，灰是其他。 */
-  --age-dark-bg: #212529;
-  --age-dark-fg: #ffffff;
-  --age-orange-bg: #ffc078;
-  --age-orange-fg: #5c2b00;
-  --age-gray-bg: #e9ecef;
-  --age-gray-fg: #495057;
+  /* 等待時間：沒有底色，粗體字，等多久都同一個顏色。gray-bg 是沒資料的 repo 圓鈕用的。 */
+  --age-text: #5f3dc4;
+  --age-gray-bg: #e5dbff;
   /* 首頁「有資料沒讀到」標示的警告色。不用紅色，紅色留給整個畫面停住的失敗。 */
   --warn: #b35900;
   /* 換框的卡片閃的顏色：底色與外圈。 */
@@ -466,12 +521,8 @@
   --line-anomaly: #ff8787;
   --line-edge-walked: #dee2e6;
   --line-edge-unwalked: #373a40;
-  --age-dark-bg: #000000;
-  --age-dark-fg: #f1f3f5;
-  --age-orange-bg: #7f3b00;
-  --age-orange-fg: #ffe8cc;
-  --age-gray-bg: #373a40;
-  --age-gray-fg: #ced4da;
+  --age-text: #d0bfff;
+  --age-gray-bg: #34294f;
 }
 
 /* 站的框。外框的形狀不靠顏色：現在加粗，異常虛線。 */
@@ -712,16 +763,11 @@
   background: var(--line-current);
 }
 .state-icon.waiting .state-glyph {
-  background: #d9480f;
+  background: #7048e8;
 }
-.state-icon.queued .state-glyph {
-  background: #868e96;
-}
+.state-icon.queued .state-glyph,
 .state-icon.holding .state-glyph {
-  background: #5f3dc4;
-}
-:root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
-  background: #b197fc;
+  background: #868e96;
 }
 .state-icon.unlinked .state-glyph {
   background: #0b7285;
@@ -738,29 +784,18 @@
   color: #101113;
 }
 :root[data-mantine-color-scheme="dark"] .state-icon.waiting .state-glyph {
-  background: #ff922b;
+  background: #b197fc;
 }
-:root[data-mantine-color-scheme="dark"] .state-icon.queued .state-glyph {
+:root[data-mantine-color-scheme="dark"] .state-icon.queued .state-glyph,
+:root[data-mantine-color-scheme="dark"] .state-icon.holding .state-glyph {
   background: #adb5bd;
 }
 .age-badge {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 10px;
   font-size: 0.85em;
+  font-weight: 700;
+  color: var(--age-text);
   white-space: nowrap;
-}
-.age-dark {
-  background: var(--age-dark-bg);
-  color: var(--age-dark-fg);
-}
-.age-orange {
-  background: var(--age-orange-bg);
-  color: var(--age-orange-fg);
-}
-.age-gray {
-  background: var(--age-gray-bg);
-  color: var(--age-gray-fg);
 }
 .detail section {
   margin-bottom: 16px;
@@ -1025,16 +1060,18 @@
 /* B6：產線圖首頁。框的位置與大小是 inline style，來自 map/layout.ts。 */
 :root {
   --map-line: #868e96;
-  --map-waiting-bg: #fff4e6;
-  --map-waiting-border: #ffa94d;
+  --wait-accent: #7048e8;
+  --map-waiting-bg: #f3f0ff;
+  --map-waiting-border: #9775fa;
   --map-running-border: #74c0fc;
   --map-idle-border: #ced4da;
   --map-band-owner: #fffaf3;
 }
 :root[data-mantine-color-scheme="dark"] {
   --map-line: #909296;
-  --map-waiting-bg: #3b2410;
-  --map-waiting-border: #e8590c;
+  --wait-accent: #b197fc;
+  --map-waiting-bg: #251d3d;
+  --map-waiting-border: #7950f2;
   --map-running-border: #1971c2;
   --map-idle-border: #373a40;
   --map-band-owner: #25262b;
@@ -1052,7 +1089,7 @@
 }
 .status-card {
   container-type: inline-size;
-  --card-wait: var(--mantine-color-orange-6);
+  --card-wait: var(--wait-accent);
   --card-red: var(--mantine-color-red-6);
   --card-link: var(--mantine-color-blue-6);
   position: relative;
@@ -1068,7 +1105,7 @@
   border-radius: 12px;
 }
 :root[data-mantine-color-scheme="dark"] .status-card {
-  --card-wait: var(--mantine-color-orange-4);
+  --card-wait: var(--wait-accent);
   --card-red: var(--mantine-color-red-4);
   --card-link: var(--mantine-color-blue-3);
 }
@@ -1273,9 +1310,26 @@ button.status-pos {
 .waiting-card {
   padding: 8px 10px;
   border: 1px solid var(--mantine-color-default-border);
+  border-left: 6px solid var(--sev-sub);
   border-radius: 8px;
   background: var(--mantine-color-body);
   overflow-wrap: anywhere;
+}
+.waiting-card.bar-major {
+  border-left-color: var(--sev-s3);
+}
+.waiting-card.bar-important {
+  border-left-color: var(--sev-s2);
+}
+.waiting-card.bar-notice {
+  border-left-color: var(--sev-s1);
+}
+.waiting-card.bar-normal {
+  border-left-color: var(--sev-sub);
+}
+.waiting-card.bar-unrated {
+  border-left-style: dashed;
+  border-left-color: var(--sev-sub);
 }
 .waiting-card-head {
   display: flex;
@@ -1437,17 +1491,6 @@ button.status-pos {
     overflow-wrap: anywhere;
   }
 }
-/* 展開的框：外圈藍框用 box-shadow，不改邊框粗細，卡片不跳動。 */
-.map-box[data-expanded] {
-  min-width: 320px;
-  box-shadow: 0 0 0 2px #1971c2;
-}
-:root[data-mantine-color-scheme="dark"] .map-box[data-expanded] {
-  box-shadow: 0 0 0 2px #74c0fc;
-}
-.map-grid[data-has-expanded] .map-box:not([data-empty]):not([data-expanded]) {
-  min-width: 110px;
-}
 .box-top {
   display: flex;
   align-items: flex-start;
@@ -1456,19 +1499,6 @@ button.status-pos {
 .box-top .box-head {
   flex: 1 1 auto;
   min-width: 0;
-}
-.box-toggle {
-  flex: none;
-  width: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 1px solid var(--map-line);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
 }
 .map-box.anomaly {
   border: 3px dashed var(--sev-anomaly, #c92a2a);
@@ -1528,11 +1558,6 @@ button.status-pos {
 .map-done svg {
   vertical-align: -2px;
   margin-inline: 3px;
-}
-.box-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 .task-link {
   display: flex;
@@ -1639,10 +1664,9 @@ button.status-pos {
 .mc-age {
   flex: none;
   margin-left: auto;
-  padding: 0 5px;
-  border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
+  color: var(--age-text);
 }
 /* 在等的卡片：外層是 div（擋住者編號是連結，連結不能套連結），主體仍是整塊連結。虛線框與圖示、文字一起標示，不只靠顏色。 */
 .map-card.holding {
@@ -1703,18 +1727,20 @@ button.status-pos {
 }
 /* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
 :root {
-  --sev-s3: #f5a800;
-  --sev-s2: #7048e8;
-  --sev-s1: #1971c2;
+  --sev-s3: #b80f2e;
+  --sev-s2: #ff7a00;
+  --sev-s1: #ffcf1a;
   --sev-sub: #59636e;
   --sev-on: #fff;
+  --sev-s3-on: #ffffff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --sev-s3: #ffd43b;
-  --sev-s2: #b197fc;
-  --sev-s1: #74c0fc;
+  --sev-s3: #f0324b;
+  --sev-s2: #ffa033;
+  --sev-s1: #ffe45c;
   --sev-sub: #a5adb5;
   --sev-on: #141517;
+  --sev-s3-on: #141517;
 }
 .sev {
   flex: none;
@@ -1726,15 +1752,15 @@ button.status-pos {
 }
 .sev.s3 {
   background: var(--sev-s3);
-  color: #2b1d00;
+  color: var(--sev-s3-on);
 }
 .sev.s2 {
   background: var(--sev-s2);
-  color: var(--sev-on);
+  color: #2b1400;
 }
 .sev.s1 {
-  color: var(--sev-s1);
-  border: 1px solid var(--sev-s1);
+  background: var(--sev-s1);
+  color: #2b1d00;
 }
 .sev.s0 {
   color: var(--sev-sub);

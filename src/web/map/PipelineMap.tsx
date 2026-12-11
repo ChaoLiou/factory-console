@@ -1,14 +1,15 @@
 import { UnstyledButton } from "@mantine/core";
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { compareSeverity } from "../../shared/severity.ts";
 import type { BlockView, RelationsInput } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { BoxCollapse, BoxExpand, BoxIcon, GoBack, GoTo } from "../icons/index.ts";
+import { BoxIcon, GoBack, GoTo } from "../icons/index.ts";
 import { classifyQueued, countsOf } from "./classify.ts";
-import { BANDS, CELLS, type Cell, type Row, toggleExpanded, weightOf } from "./layout.ts";
+import { BANDS, CELLS, type Cell, type Row, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
+import { reportPerRow } from "./moves.ts";
 import { useCardsPerRow } from "./useCardsPerRow.ts";
 import { useMoveFlash } from "./useMoveFlash.ts";
 
@@ -37,15 +38,15 @@ export function tasksInBox(tasks: Task[], box: Box): Task[] {
   return tasks.filter((t) => t.state === "open" && t.place?.box === box).sort(sortInBox);
 }
 
-// 排隊的任務的位置不動，只把它們之間的順序改成：在等的排在後面。
-// 待派工、關聯未知、關係還沒讀的都在前面，彼此維持原本的順序（等級、編號）；其他狀態的任務也不動。
-const GROUP = { free: 0, unknown: 0, pending: 0, waiting: 1 } as const;
-export function orderQueued(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
-  const group = (t: Task): number => GROUP[kinds.get(t.number)?.kind ?? "free"];
-  const queued = list.filter((t) => kinds.has(t.number));
-  const sorted = queued.map((t, i) => ({ t, i })).sort((a, b) => group(a.t) - group(b.t) || a.i - b.i).map((x) => x.t);
-  let next = 0;
-  return list.map((t) => (kinds.has(t.number) ? (sorted[next++] as Task) : t));
+// 框內順序，分四組：0 進行中、1 等廠主決定、2 待派工（含關聯未知、關係還沒讀、kinds 沒有的）、3 在等。
+// 組內先等級由高到低，同級再照 compareSince。回傳新陣列，不改輸入。
+export function orderInBox(list: Task[], kinds: ReadonlyMap<number, BlockView>): Task[] {
+  const group = (t: Task): number => {
+    if (t.place?.state === "running") return 0;
+    if (t.place?.state === "waiting") return 1;
+    return kinds.get(t.number)?.kind === "waiting" ? 3 : 2;
+  };
+  return [...list].sort((a, b) => group(a) - group(b) || sortInBox(a, b));
 }
 
 // 等廠主的任務：開著、place.state 是 waiting，照 compareSince 排（等最久的在最上，不看等級）。
@@ -80,6 +81,8 @@ function BoxCards({
 }): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
   const perRow = useCardsPerRow(ref);
+  // 先回報再讓 useMoveFlash 比對：子層的 layout effect 比父層的 effect 早跑。
+  reportPerRow(cell.box, perRow);
   const shown = tasks.slice(0, perRow * cell.rows);
   const more = tasks.length - shown.length;
   return (
@@ -104,24 +107,20 @@ function BoxView({
   cell,
   tasks,
   now,
-  expanded,
   resting,
   flashing,
   kinds,
   relations,
   onPick,
-  onToggle,
 }: {
   cell: Cell;
   tasks: Task[];
   now: string;
-  expanded: boolean;
   resting: boolean;
   flashing: ReadonlySet<number>;
   kinds: ReadonlyMap<number, BlockView>;
   relations: RelationsInput;
   onPick: (box: Box) => void;
-  onToggle: () => void;
 }): ReactNode {
   if (resting) {
     return (
@@ -169,10 +168,9 @@ function BoxView({
   return (
     <div
       data-box={cell.box}
-      {...(expanded ? { "data-expanded": "" } : {})}
       {...(anomaly ? { "data-anomaly": "" } : {})}
       className={`map-box ${tone}${cell.owner ? " owner" : ""}${anomaly ? " anomaly" : ""}`}
-      style={{ "--w": weightOf(tasks.length, expanded) } as CSSProperties}
+      style={{ "--w": weightOf(tasks.length) } as CSSProperties}
     >
       <div className="box-top">
         <UnstyledButton type="button" data-nav="" className="box-head" aria-label={`${cell.box}：${tasks.length} 筆`} onClick={() => onPick(cell.box)}>
@@ -182,18 +180,6 @@ function BoxView({
           <span className="box-name">{cell.box}</span>
           <span className="box-count">{sub}</span>
         </UnstyledButton>
-        {tasks.length === 0 ? null : (
-          <UnstyledButton
-            type="button"
-            data-nav=""
-            className="box-toggle"
-            aria-label={`${expanded ? "縮回" : "展開"}${cell.box}`}
-            aria-expanded={expanded}
-            onClick={onToggle}
-          >
-            <Icon of={expanded ? BoxCollapse : BoxExpand} />
-          </UnstyledButton>
-        )}
       </div>
       <BoxCards cell={cell} tasks={tasks} now={now} flashing={flashing} kinds={kinds} relations={relations} onPick={onPick} />
       {cell.note === undefined ? null : (
@@ -221,8 +207,6 @@ export function PipelineMap({
   onPick: (box: Box) => void;
   relations?: RelationsInput;
 }): ReactNode {
-  // 展開了哪幾框。只存在記憶體，重整就回到空；不寫 localStorage、不改網址。
-  const [expandedSet, setExpandedSet] = useState<ReadonlySet<Box>>(new Set());
   // 與狀態五格同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const flashing = useMoveFlash(tasks, kinds);
@@ -237,28 +221,20 @@ export function PipelineMap({
               <div className="band-head">
                 <h3 className="band-name">{b.name}</h3>
               </div>
-              <div
-                className="map-grid"
-                {...(bandEmpty ? { "data-band-empty": "" } : {})}
-                {...(CELLS.some((c) => c.row === b.row && expandedSet.has(c.box) && tasksInBox(tasks, c.box).length > 0)
-                  ? { "data-has-expanded": "" }
-                  : {})}
-              >
+              <div className="map-grid" {...(bandEmpty ? { "data-band-empty": "" } : {})}>
                 {CELLS.filter((c) => c.row === b.row).map((c) => {
-                  const inBox = orderQueued(tasksInBox(tasks, c.box), kinds);
+                  const inBox = orderInBox(tasksInBox(tasks, c.box), kinds);
                   return (
                     <BoxView
                       key={c.box}
                       cell={c}
                       tasks={inBox}
                       now={now}
-                      expanded={inBox.length > 0 && expandedSet.has(c.box)}
                       resting={bandEmpty}
                       flashing={flashing}
                       kinds={kinds}
                       relations={relations}
                       onPick={onPick}
-                      onToggle={() => setExpandedSet((s) => toggleExpanded(s, c.box))}
                     />
                   );
                 })}

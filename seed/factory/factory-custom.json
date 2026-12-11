@@ -1,0 +1,9 @@
+{
+  "declaration_version": 1,
+  "dispatch": {
+    "poll": "cron",
+    "limit_cooldown_minutes": 15,
+    "gates": { "requirements": "auto", "design": "stop", "tasks": "auto", "review": "stop", "verify": "auto" }
+  },
+  "deploy": { "wait_minutes": 15 }
+}

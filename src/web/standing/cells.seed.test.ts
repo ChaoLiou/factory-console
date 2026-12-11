@@ -83,7 +83,7 @@ describe("seed 涵蓋第 2 塊要錄的情境", () => {
     const get = (k: string) => cards.find((c) => c.key === k)!;
     const open = tasks.filter((t) => t.state === "open");
     expect(get("waiting").items).toHaveLength(waitingTasks(tasks).length);
-    expect(get("major").items).toHaveLength(open.filter((t) => t.severity.level === "major").length);
+    expect(get("major").items).toHaveLength(open.filter((t) => t.severity.level === "major" || t.severity.level === "important").length);
     expect(get("anomaly").items).toHaveLength(tasksInBox(tasks, "異常").length);
     // 進行中與待派工：items 是 count 的子集（進行中只收有開始時間的）。
     expect(get("running").count).toBe(open.filter((t) => t.place?.state === "running").length);

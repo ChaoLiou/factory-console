@@ -194,7 +194,8 @@ describe("seed-verify", () => {
   });
 
   // Requirement 11：預覽的初始資料涵蓋。每一項拿掉就失敗，訊息寫出缺哪一項。
-  const STATUS = /^fac-(?!kind-|sev-)/;
+  // 類型、格、關卡標籤都不是狀態標籤。
+  const STATUS = /^fac-(?!kind-|sev-|gate-)/;
   // #163–#186 是 pipeline-standing 補的初始資料。要測「缺」，同一格補的那幾筆要一起拿掉，編號寫明。
   const ADDED_QUEUED = [163]; // 實作框
   const ADDED_REVIEW = [166, 167, 168, 169]; // 審查關卡
@@ -239,14 +240,14 @@ describe("seed-verify", () => {
   };
 
   const coverage = [
-    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162, ...ADDED_REVIEW, ...ADDED_UI])],
+    ["上排（關卡）沒有任務", dropIssues([103, 109, 110, 114, 124, 160, 161, 162, 327, ...ADDED_REVIEW, ...ADDED_UI])],
     ["中排（站）沒有任務", (d) => {
       d.issues = d.issues.filter((i) => ["fac-needs-info", "fac-needs-decision", "fac-wont-do", "fac-needs-spec", "fac-review-flagged", "fac-evidence"].some((l) => i.labels.includes(l)) || i.labels.includes("ui-branch"));
       return d;
     }],
     ["下排（等廠主補話或決定）沒有任務", dropIssues([104, 105, 106, ...ADDED_INFO, ...ADDED_DECIDE])],
     ["實作框的任務不到 13 筆", keepImplement(12)],
-    ["沒有規格關卡等廠主的任務", dropIssues([103, 114])],
+    ["沒有規格關卡等廠主的任務", dropIssues([103, 114, 327])],
     ["沒有審查關卡等廠主的任務", dropIssues([109, ...ADDED_REVIEW])],
     ["沒有驗證關卡等廠主的任務", dropIssues([110, 160, 161, 162])],
     ["沒有補資訊等廠主的任務", dropIssues([104, ...ADDED_INFO])],
@@ -256,7 +257,7 @@ describe("seed-verify", () => {
     ["關卡上的任務沒有「讀不到 Docker」這一種", dropIssues([109])],
     ["關卡上的任務沒有「最後一輪失敗而 Docker 上沒有容器」這一種", dropIssues([161])],
     ["關卡上的任務沒有「容器失敗加最後一輪失敗（兩種同時）」這一種", dropIssues([160])],
-    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162, ...ADDED_REVIEW])],
+    ["關卡上的任務沒有「三種都不成立」這一種", dropIssues([103, 110, 114, 162, 327, ...ADDED_REVIEW])],
   ];
   for (const [message, mutate] of coverage) {
     it(`缺「${message}」就失敗並指出`, () => {
@@ -564,7 +565,7 @@ describe("seed-verify", () => {
       "關卡上：沒有任何關聯",
       (d) => {
         // 關卡上沒有關聯的不只 #166：#114、#160–#162、#167、#169 也沒有，一起補上。
-        for (const n of [114, 160, 161, 162, 166, 167, 169]) byNum(d, n).relations = { mentioned_by: [101] };
+        for (const n of [114, 160, 161, 162, 166, 167, 169, 327]) byNum(d, n).relations = { mentioned_by: [101] };
       },
     ],
     [
@@ -832,6 +833,103 @@ describe("seed-verify", () => {
       d.issues.find((i) => i.number === 260).labels.push("fac-evidence");
       return d;
     }, "同時帶 fac-ready 與 fac-in-pr、不帶要廠主做的標籤的任務不到 2 筆（現在 1 筆）");
+  });
+
+  // factory-settings 1.3：設定的初始資料。拿掉哪一種，就要說出缺的是哪一種。
+  describe("factory-settings 的初始資料", () => {
+    const missing = (name) => `factory-settings 的初始資料沒有「${name}」這一種`;
+    const withoutFile = (file, expected) => {
+      const dir = copySeed();
+      try {
+        rmSync(join(dir, "factory", file));
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(expected);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    };
+
+    it("拿掉舊的 dispatch.autopilot 那一種 factory.json 就失敗並指出", () => {
+      withoutFile("factory-legacy.json", missing("沒有 dispatch.gates 而有舊的 dispatch.autopilot 的 factory.json"));
+    });
+
+    it("拿掉 dispatch.gates 等於某個套餐那一種就失敗並指出", () => {
+      withoutFile("factory-preset.json", missing("dispatch.gates 等於某個套餐的 factory.json"));
+    });
+
+    it("拿掉 dispatch.gates 不等於任何套餐那一種就失敗並指出", () => {
+      withoutFile("factory-custom.json", missing("dispatch.gates 不等於任何套餐的 factory.json"));
+    });
+
+    it("沒有 gates.json 就失敗並指出", () => {
+      withoutFile("gates.json", "seed/factory/gates.json 讀不到或不是合法的 JSON");
+    });
+
+    it("把自訂那一種改成剛好等於套餐，就沒有不等於任何套餐的了", () => {
+      const dir = copySeed();
+      try {
+        edit(dir, "factory/factory-custom.json", (d) => {
+          d.dispatch.gates = { requirements: "stop", design: "stop", tasks: "stop", review: "stop", verify: "stop" };
+          return d;
+        });
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(missing("dispatch.gates 不等於任何套餐的 factory.json"));
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+
+    it("拿掉審查那一格是停的任務就失敗並指出", () => {
+      // 帶 fac-review-clean 或 fac-review-flagged、開著、沒有 fac-gate-reviewed：全部拿掉。
+      failsWith((d) => {
+        d.issues = d.issues.filter((i) => i.state !== "open" || !(i.labels.includes("fac-review-clean") || i.labels.includes("fac-review-flagged")) || i.labels.includes("fac-gate-reviewed"));
+        return d;
+      }, missing("審查那一格是「停」的任務（開著、帶 fac-review-clean 或 fac-review-flagged、沒有 fac-gate-reviewed）"));
+    });
+
+    it("帶了 fac-gate-reviewed 的不算審查那一格是停的任務", () => {
+      failsWith((d) => {
+        for (const i of d.issues) if (i.labels.includes("fac-review-clean") || i.labels.includes("fac-review-flagged")) i.labels.push("fac-gate-reviewed");
+        return d;
+      }, missing("審查那一格是「停」的任務（開著、帶 fac-review-clean 或 fac-review-flagged、沒有 fac-gate-reviewed）"));
+    });
+
+    it("沒有任何一種 factory.json 的審查那一格是停，就算有任務也失敗", () => {
+      const dir = copySeed();
+      try {
+        for (const f of ["factory-preset.json", "factory-custom.json"]) {
+          edit(dir, `factory/${f}`, (d) => {
+            d.dispatch.gates.review = "auto";
+            return d;
+          });
+        }
+        edit(dir, "factory/factory-legacy.json", (d) => {
+          d.dispatch.autopilot.when = "all";
+          return d;
+        });
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(missing("審查那一格是「停」的任務（開著、帶 fac-review-clean 或 fac-review-flagged、沒有 fac-gate-reviewed）"));
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+
+    it("拿掉帶套餐標籤的主任務就失敗並指出", () => {
+      failsWith((d) => {
+        for (const i of d.issues) i.labels = i.labels.filter((l) => !l.startsWith("fac-gate-"));
+        return d;
+      }, missing("自己帶套餐標籤、有子任務的主任務"));
+    });
+
+    it("拿掉沿用主任務套餐的子任務就失敗並指出", () => {
+      failsWith((d) => {
+        for (const i of d.issues) if (i.relations?.parent === 402) i.labels.push("fac-gate-general");
+        return d;
+      }, missing("沿用主任務套餐的子任務（自己沒有套餐標籤）"));
+    });
   });
 
   it("只有一種派工簽名格式就失敗", () => {

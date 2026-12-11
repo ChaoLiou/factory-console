@@ -10,8 +10,8 @@
   - _Boundary: 順序_
   - 驗證站證據：桌面頂端右側由左到右是鈴鐺、動作、齒輪、avatar 的截圖
 
-- [ ] 2. 灰圓
-- [ ] 2.1 沒資料時的 avatar
+- [x] 2. 灰圓
+- [x] 2.1 沒資料時的 avatar
   - `src/web/nav/RepoChip.tsx`：`info === null` 或 `info.repo === ""` 時畫停用的灰圓，不畫字、紅點、浮層，不綁開關事件；移除沒資料時的「？」與「還沒有資料」`aria-label`、`aria-expanded`、`aria-controls`。`NO_DATA` 照舊匯出
   - 浮層開著時 `info` 變成沒資料，內部開關狀態重設為收起
   - 加停用灰圓的樣式，用設計規範既有的灰階，不設 `width`／`height`

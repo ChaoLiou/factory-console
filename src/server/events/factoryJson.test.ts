@@ -1,0 +1,101 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { patch } from "./factoryJson.ts";
+
+const seed = (name: string) => readFileSync(new URL(`../../../seed/factory/${name}`, import.meta.url), "utf8");
+const FILES = ["factory-legacy.json", "factory-preset.json", "factory-custom.json"];
+const gatesDoc = JSON.parse(seed("gates.json")) as { gates: { id: string }[]; presets: { id: string; gates: Record<string, string> }[] };
+const ids = gatesDoc.gates.map((g) => g.id);
+const allAuto = Object.fromEntries(ids.map((id) => [id, "auto"]));
+
+type Json = Record<string, unknown>;
+const without = (doc: Json): Json => {
+  const copy = JSON.parse(JSON.stringify(doc)) as Json;
+  const d = copy.dispatch as Json;
+  delete d.gates;
+  delete d.parallel;
+  return copy;
+};
+
+describe("patch：只改 dispatch.gates 與 dispatch.parallel", () => {
+  for (const name of FILES) {
+    it(`${name}：其他欄位深度相等，兩欄是新值`, () => {
+      const before = seed(name);
+      const r = patch(before, allAuto, 7);
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      const a = JSON.parse(before) as Json;
+      const b = JSON.parse(r.text) as Json;
+      expect(without(b)).toEqual(without(a));
+      expect((b.dispatch as Json).gates).toEqual(allAuto);
+      expect((b.dispatch as Json).parallel).toBe(7);
+    });
+
+    it(`${name}：寫的是五格，不是套餐名`, () => {
+      const r = patch(seed(name), allAuto, 3);
+      if (!r.ok) throw new Error(r.error);
+      const g = (JSON.parse(r.text) as { dispatch: { gates: Json } }).dispatch.gates;
+      expect(Object.keys(g).sort()).toEqual([...ids].sort());
+      expect(r.text).not.toMatch(/"(autopilot|engineer|pm|general)"\s*:\s*"/);
+    });
+  }
+
+  it("dispatch.autopilot 原樣保留，連同排版", () => {
+    const before = seed("factory-legacy.json");
+    const r = patch(before, allAuto, 4);
+    if (!r.ok) throw new Error(r.error);
+    const block = `"autopilot": {\n      "enabled": true,\n      "when": "all",\n      "merge_method": "merge"\n    }`;
+    expect(before).toContain(block);
+    expect(r.text).toContain(block);
+    expect((JSON.parse(r.text) as { dispatch: { autopilot: unknown } }).dispatch.autopilot).toEqual({
+      enabled: true,
+      when: "all",
+      merge_method: "merge",
+    });
+  });
+
+  it("兩欄之外的文字逐字不變（沒有 gates 與 parallel 時兩欄加在 dispatch 底下）", () => {
+    const before = seed("factory-custom.json");
+    const r = patch(before, allAuto, 5);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.text).toContain('"limit_cooldown_minutes": 15,');
+    expect(r.text).toContain('"deploy": { "wait_minutes": 15 }');
+  });
+
+  it("真實 factory.json 的排版（空行、行內物件）不被重排", () => {
+    const text = `{\n  "a": { "x": 1 },\n\n  "dispatch": {\n    "parallel": 4,\n    "note": "n"\n  },\n  "z": [1, 2]\n}\n`;
+    const r = patch(text, allAuto, 9);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.text).toContain(`  "a": { "x": 1 },\n\n  "dispatch": {`);
+    expect(r.text).toContain(`"parallel": 9`);
+    expect(r.text).toContain(`  "z": [1, 2]\n}\n`);
+    expect(r.text.endsWith("\n")).toBe(true);
+  });
+
+  it("字串裡有大括號與跳脫引號時不被誤判", () => {
+    const text = `{"dispatch": {"note": "} \\" \\\\ { \\"gates\\": 1", "gates": {"a":"stop"}}}`;
+    const r = patch(text, { a: "auto" }, 2);
+    if (!r.ok) throw new Error(r.error);
+    const d = (JSON.parse(r.text) as { dispatch: Json }).dispatch;
+    expect(d.note).toBe(`} " \\ { "gates": 1`);
+    expect(d.gates).toEqual({ a: "auto" });
+    expect(d.parallel).toBe(2);
+  });
+
+  it("註解、不是合法 JSON：失敗並寫原因", () => {
+    const r = patch(`{\n // c\n "dispatch": {}\n}`, allAuto, 2);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/JSON/);
+  });
+
+  it("沒有 dispatch 或 dispatch 不是物件：失敗", () => {
+    expect(patch(`{"a":1}`, allAuto, 2).ok).toBe(false);
+    expect(patch(`{"dispatch": []}`, allAuto, 2).ok).toBe(false);
+    expect(patch(`[]`, allAuto, 2).ok).toBe(false);
+  });
+
+  it("重複的鍵：無法無損來回，失敗", () => {
+    const r = patch(`{"dispatch": {"parallel": 1, "parallel": 2}}`, allAuto, 3);
+    expect(r.ok).toBe(false);
+  });
+});

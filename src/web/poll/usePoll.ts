@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import type { RateInfo } from "../../shared/rate.ts";
+import { mergeSlim } from "./mergeSlim.ts";
 import { asPollStamp, type PollStamp } from "./stamps.ts";
 import { usePageVisible } from "./visibility.ts";
 
@@ -24,6 +25,8 @@ export interface PollView {
   polled: boolean;
   // 最後一次成功回應帶的額度；失敗時是 X-GitHub-Reset 的重置時間（remaining 0）。沒有就是 null。
   rate: RateInfo | null;
+  // 上一次成功那次請求的 seed 參數（`step=…&seed-script=…`）。GitHub 模式與還沒成功過是空字串。
+  seedQuery: string;
 }
 
 // 壞的額度丟掉，不丟整個回應。
@@ -50,12 +53,22 @@ function parseBody(raw: unknown): PollResponse {
   return { ...rest, ...(rate ? { rate } : {}) };
 }
 
-// 首頁每 30 秒重讀一次 /api/poll。只在首頁（active）而且已經 ready（info 不是 null）時跑。
+// 首頁每 10 秒重讀一次 /api/poll。只在首頁（active）而且已經 ready（info 不是 null）時跑。
 // 請求結束才排下一次；同時只有一個請求；離開首頁中止並取消排程；回首頁立刻發一次。
 // 失敗不動 tasks，只記 stale。seed 模式才讀網址的 seed-poll-ms 與 seed-poll-script，GitHub 模式連看都不看。
 // readAtOnce 只在 effect 起頭用：為真就馬上讀，不等一個間隔。它不是 effect 的依賴，改它不會取消也不會重排排程。
-export function usePoll(input: { active: boolean; info: Console | null; search?: string; readAtOnce?: boolean }): PollView {
+// tasks 是 /api/load 的完整版，瘦的任務換回去時的起點（mergeSlim）。
+export function usePoll(input: {
+  active: boolean;
+  info: Console | null;
+  search?: string;
+  readAtOnce?: boolean;
+  tasks?: Task[] | null;
+}): PollView {
   const { active, info } = input;
+  const initialRef = useRef<Task[] | null>(null);
+  initialRef.current = input.tasks ?? null;
+  const known = useRef<Map<number, Task> | null>(null);
   const readAtOnce = useRef(false);
   readAtOnce.current = input.readAtOnce ?? false;
   const search = input.search ?? globalThis.location?.search ?? "";
@@ -65,7 +78,7 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
   const ready = info !== null;
   const openedNow = info === null ? null : asPollStamp(info.now);
 
-  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: PollStamp } | null>(null);
+  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: PollStamp; seedQuery: string } | null>(null);
   const [rate, setRate] = useState<RateInfo | null>(null);
   const [stale, setStale] = useState<Stale | null>(null);
   const [reading, setReading] = useState(false);
@@ -94,9 +107,8 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
       step.current += 1;
       setReading(true);
       try {
-        const url = seed
-          ? `/api/poll?step=${step.current}${script === null ? "" : `&seed-script=${encodeURIComponent(script)}`}`
-          : "/api/poll";
+        const query = seed ? `step=${step.current}${script === null ? "" : `&seed-script=${encodeURIComponent(script)}`}` : "";
+        const url = seed ? `/api/poll?${query}` : "/api/poll";
         const res = await fetch(url, { signal: mine.signal });
         if (!res.ok) {
           const reset = res.headers.get("X-GitHub-Reset");
@@ -116,7 +128,8 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
         if (stopped) return;
         const stamp = asPollStamp(body.now);
         lastOk.current = stamp;
-        setData({ tasks: body.tasks, gaps: body.gaps, now: stamp });
+        known.current ??= new Map((initialRef.current ?? []).map((t) => [t.number, t]));
+        setData({ tasks: mergeSlim(body.tasks, known.current), gaps: body.gaps, now: stamp, seedQuery: query });
         setRate(body.rate ?? null);
         setStale(null);
       } catch (e) {
@@ -178,5 +191,6 @@ export function usePoll(input: { active: boolean; info: Console | null; search?:
     intervalMs,
     polled: data !== null,
     rate,
+    seedQuery: data?.seedQuery ?? "",
   };
 }

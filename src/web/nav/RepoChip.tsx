@@ -26,8 +26,13 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
   const [o, setO] = useState<Opening>(CLOSED);
   const root = useRef<HTMLSpanElement>(null);
   const popId = useId();
-  const open = o.hover || o.focus || o.pinned;
   const data = info !== null && info.repo !== "" ? info : null;
+  const open = data !== null && (o.hover || o.focus || o.pinned);
+
+  // 沒資料就把開關狀態收回去，資料回來時不會自己彈開。
+  useEffect(() => {
+    if (data === null) setO(CLOSED);
+  }, [data === null]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,11 +52,19 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
     };
   }, [open]);
 
+  if (data === null) {
+    return (
+      <span className="repo-chip" data-top="repo-slot" ref={root}>
+        <UnstyledButton type="button" className="repo-chip-button repo-chip-empty round-btn" data-top="repo" disabled />
+      </span>
+    );
+  }
+
   let updated: ReactNode;
   if (poll !== undefined && route.page === "home") {
     updated = <UpdatedAt lastOk={poll.lastOk} intervalMs={poll.intervalMs} stale={poll.stale} />;
   } else {
-    updated = <span>{data === null ? NO_DATA : `${formatClock(data.now)} 更新`}</span>;
+    updated = <span>{`${formatClock(data.now)} 更新`}</span>;
   }
 
   return (
@@ -71,21 +84,21 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
         type="button"
         className="repo-chip-button round-btn"
         data-top="repo"
-        aria-label={data === null ? NO_DATA : data.repo}
+        aria-label={data.repo}
         aria-expanded={open}
         aria-controls={popId}
         onClick={() => setO((c) => (c.pinned ? CLOSED : { ...c, pinned: true }))}
       >
         <span className="repo-chip-name" aria-hidden="true">
-          {data === null ? "？" : repoInitials(data.repo)}
+          {repoInitials(data.repo)}
         </span>
-        {data !== null && !data.has_credential ? <span className="repo-chip-dot" role="img" aria-label="沒有憑證" /> : null}
+        {!data.has_credential ? <span className="repo-chip-dot" role="img" aria-label="沒有憑證" /> : null}
       </UnstyledButton>
       {open ? (
         <div className="repo-popover" id={popId} role="group" aria-label="repo 資訊">
-          <p className="repo-popover-repo">{data === null ? NO_DATA : data.repo}</p>
-          <p className={data !== null && !data.has_credential ? "no-credential" : "has-credential"} data-top="credential">
-            {data === null ? NO_DATA : data.has_credential ? HAS_CREDENTIAL : NO_CREDENTIAL}
+          <p className="repo-popover-repo">{data.repo}</p>
+          <p className={!data.has_credential ? "no-credential" : "has-credential"} data-top="credential">
+            {data.has_credential ? HAS_CREDENTIAL : NO_CREDENTIAL}
           </p>
           <div data-top="updated">{updated}</div>
         </div>

@@ -14,6 +14,8 @@ import { MentionedBy } from "../relations/MentionedBy.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
 import type { RelationsState, RelationView } from "../relations/useRelations.ts";
+import { GateCard } from "../settings/GateCard.tsx";
+import { useGateSettingsContext } from "../settings/GateSettingsContext.tsx";
 import { BlockedNow } from "./BlockedNow.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -79,6 +81,10 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
   );
 }
 
+// 主任務：關係讀得到而且主任務在清單裡才有。
+const parentOf = (relation: RelationView | undefined, tasks: Task[]): Task | null =>
+  relation?.status !== "ok" || relation.parent === null ? null : (tasks.find((t) => t.number === relation.parent) ?? null);
+
 function Relations({ relation, tasks }: { relation: RelationView | undefined; tasks: Task[] }): ReactNode {
   return (
     <section data-block="relations" aria-label="相關">
@@ -140,6 +146,7 @@ export function DetailPage({
   initialStation?: Station;
 }): ReactNode {
   // 重新讀取換回來的那一筆。只在編號對得上時蓋過清單裡的。
+  const gateSettings = useGateSettingsContext();
   const [fresh, setFresh] = useState<Task | undefined>(undefined);
   const listed = number === null ? undefined : tasks.find((t) => t.number === number);
   const task = listed !== undefined && fresh?.number === number ? fresh : listed;
@@ -185,6 +192,7 @@ export function DetailPage({
         </div>
         <div className="detail-side" data-column="side">
           <TaskSummary task={task} />
+          <GateCard task={task} parent={parentOf(relation, tasks)} settings={gateSettings} />
           <Relations relation={relation} tasks={tasks} />
           <FactoryPanel task={task} glossary={glossary} />
           {stepBackOf(task) === null ? null : (

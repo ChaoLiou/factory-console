@@ -137,16 +137,21 @@ describe("AgeBadge 的顏色（R7.5–R7.7）", () => {
     dark: vars(':root[data-mantine-color-scheme="dark"]'),
   };
   for (const [mode, v] of Object.entries(MODES)) {
-    it(`${mode}：六個變數都有值`, () => {
-      expect(Object.keys(v).sort()).toEqual(["dark-bg", "dark-fg", "gray-bg", "gray-fg", "orange-bg", "orange-fg"]);
+    it(`${mode}：只有一個字色與沒資料圓鈕的底色`, () => {
+      expect(Object.keys(v).sort()).toEqual(["gray-bg", "text"]);
     });
-    it(`${mode}：每一種的字對底色至少 4.5`, () => {
-      for (const t of ["dark", "orange", "gray"]) expect(ratio(v[`${t}-fg`]!, v[`${t}-bg`]!), t).toBeGreaterThanOrEqual(4.5);
-    });
-    it(`${mode}：三種底色兩兩分得出來`, () => {
-      expect(ratio(v["dark-bg"]!, v["orange-bg"]!)).toBeGreaterThanOrEqual(1.5);
-      expect(ratio(v["orange-bg"]!, v["gray-bg"]!)).toBeGreaterThanOrEqual(1.1);
-      expect(ratio(v["dark-bg"]!, v["gray-bg"]!)).toBeGreaterThanOrEqual(1.5);
+    it(`${mode}：字色對頁面底色至少 4.5`, () => {
+      expect(ratio(v["text"]!, mode === "light" ? "#ffffff" : "#1a1b1e")).toBeGreaterThanOrEqual(4.5);
     });
   }
+  it("字色照設計稿：亮 #5f3dc4、深 #d0bfff", () => {
+    expect(MODES.light["text"]).toBe("#5f3dc4");
+    expect(MODES.dark["text"]).toBe("#d0bfff");
+  });
+  it("等待時間沒有底色、粗體", () => {
+    const rule = /\.age-badge\s*\{([^}]*)\}/.exec(css)![1]!;
+    expect(rule).not.toMatch(/background/);
+    expect(rule).toMatch(/font-weight:\s*700/);
+    expect(css).not.toMatch(/\.age-(dark|orange|gray)\s*\{/);
+  });
 });
