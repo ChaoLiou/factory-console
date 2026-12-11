@@ -2,16 +2,18 @@
 
 順序：標題與關係的算法 → 初始資料與名詞 → 首頁各處 → 任務頁與決定頁 → 手機版 → 已完成頁與鈴鐺。第一塊其他都等它；初始資料排在第一個要錄畫面的塊之前。
 
-- [ ] 1. 標題與關係的算法
-- [ ] 1.1 純函式 `subtaskView`
+- [x] 1. 標題與關係的算法
+- [x] 1.1 純函式 `subtaskView`
   - 新增 `src/shared/subtask.ts` 與 `subtask.test.ts`，介面照 `design.md` 6.1。
   - 可觀察完成狀態：單元測試涵蓋 6.1 那張表每一列：關係 loading、failed、no-credential、這一筆 unreadable、`parent` 為 null、`parent` 不在清單、`parent` 在清單；標題是 `foo-bar 第 12 塊：…`（全形與半形冒號各一）、不是這個格式、去掉後是空字串、只有代號沒有後文；`full` 永遠等於原標題；標題含 `<script>` 字樣時原樣回傳。
+  - _偏離原計畫：design 6.1 的 `subtaskView` 第二參數只收陣列，但 8 節要求每秒重畫不掃清單。改成陣列或 `Map<number,string>` 都收，provider 傳 Map。`relations` 型別用 shared 已有的 `RelationsInput`（shared 不能 import 前端）。_
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9_
   - _Boundary: 標題與關係的算法_
-- [ ] 1.2 `SubtaskProvider`、`useSubtask`、`OfParent`
+- [x] 1.2 `SubtaskProvider`、`useSubtask`、`OfParent`
   - 新增 `src/web/relations/SubtaskContext.tsx`（provider 與兩種形式的 hook：整個 `Task`、只有編號與標題）與 `OfParent` 元件；`AppBody` 回傳外面包 provider。
   - provider 用 `useMemo` 建編號對標題的 Map，只在 `tasks` 或 `relations` 換了才重建。
   - 可觀察完成狀態：沒有 provider 時 `useSubtask` 回傳原標題、`of: null`，不丟錯；`OfParent` 的 `link={false}` 渲染 `<span class="of-parent">`、`link` 渲染連到 `#/task/N` 的 `<a>`，兩者都有字 `of #N`；測試證明清單與關係沒換時 Map 不重建，200 張卡重畫 10 次 `tasks.find` 呼叫 0 次。
+  - _偏離原計畫：「兩種形式」的 hook 簽名都是 `{ number, title }`，整個 `Task` 與通知項目結構相同，所以只有一個 `useSubtask`。`AppBody` 用區域函式 `render` 包住原本各處的 return，外面包 provider，不重排縮排。_
   - _Requirements: 1.1, 1.9, 2.8, 6.7_
   - _Boundary: 標題與關係的算法_
 
