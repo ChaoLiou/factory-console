@@ -40,8 +40,8 @@
   - _Requirements: 5.1, 5.2, 5.3, 5.4_
   - _Boundary: 提醒視窗合併_
 
-- [ ] 4. 舊規格跟著改
-- [ ] 4.1 改 `specs/factory-settings/`
+- [x] 4. 舊規格跟著改
+- [x] 4.1 改 `specs/factory-settings/`
   - `requirements.md`：Requirement 1 第 4 條拿掉；Requirement 3 第 4 條的浮層部分拿掉、提醒視窗留著；Requirement 4 第 5 條改成儲存成功寫「已儲存」；Requirement 5 第 2、3、7 條改成代價相同的格合成一條；「畫面」依據與「已定的事」第 5 條拿掉或改成「已儲存」
   - `ui/settings.html`：拿掉已拿掉的字
   - 可觀察完成狀態：在 `specs/factory-settings/requirements.md` 與 `ui/settings.html` 搜「現在用的是舊的」、「下一次排任務起生效」、「不論怎麼設」，除了提醒視窗的「照樣停的」之外沒有符合；其他條文逐字不變
