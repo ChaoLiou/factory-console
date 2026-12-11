@@ -1399,6 +1399,11 @@ button.status-pos {
 .waiting-col {
   min-width: 0;
   position: relative;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 10px;
+}
+.waiting-empty {
+  margin: 0;
 }
 .waiting-scroll {
   position: absolute;
@@ -1472,6 +1477,35 @@ button.status-pos {
     position: static;
     min-height: 0;
     overflow-y: auto;
+  }
+}
+/* 寬視窗：首頁兩個外框下緣到視窗底部，內容更高就一起往下長，右欄不內捲。 */
+@media (min-width: 1100px) {
+  .shell-main.is-home {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-page {
+    flex: 1;
+  }
+  .standing-grid {
+    flex: 1 0 auto;
+  }
+  .pipeline-map {
+    display: flex;
+    flex-direction: column;
+  }
+  .map-frame {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .map-foot {
+    margin-top: auto;
+  }
+  .waiting-scroll {
+    position: static;
+    overflow: visible;
   }
 }
 /* 產線圖：三條帶，每條八欄等寬。欄寬是 minmax(0, 1fr)，內容再長也不撐開。 */
