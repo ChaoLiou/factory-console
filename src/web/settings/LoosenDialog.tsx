@@ -15,6 +15,16 @@ export function LoosenDialog(props: {
   onCancel: () => void;
 }): ReactNode {
   const { onCancel } = props;
+  // 代價相同的格合成一條，順序照第一次出現。
+  const groups: { cost: string; ids: string[]; names: string[] }[] = [];
+  for (const g of props.released) {
+    const cost = costOf(g.id);
+    const hit = groups.find((x) => x.cost === cost);
+    if (hit) {
+      hit.ids.push(g.id);
+      hit.names.push(g.name);
+    } else groups.push({ cost, ids: [g.id], names: [g.name] });
+  }
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") {
@@ -31,9 +41,9 @@ export function LoosenDialog(props: {
       <div className="loosen-dialog" role="alertdialog" aria-modal="true" aria-label="放掉關卡之前先看">
         <p className="loosen-title">你要放掉這幾格：</p>
         <List className="loosen-list">
-          {props.released.map((g) => (
-            <List.Item key={g.id} data-gate={g.id}>
-              <strong>{g.name}</strong>：{costOf(g.id)}
+          {groups.map((g) => (
+            <List.Item key={g.cost} data-gate={g.ids.join(" ")}>
+              <strong>{g.names.join("、")}</strong>：{g.cost}
             </List.Item>
           ))}
         </List>

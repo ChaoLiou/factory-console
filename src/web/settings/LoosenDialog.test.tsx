@@ -43,15 +43,42 @@ const btn = (t: string): HTMLButtonElement =>
   [...document.querySelectorAll("button")].find((b) => b.textContent === t)!;
 
 describe("LoosenDialog", () => {
-  it("只列被放掉的格；規格三格同一句", async () => {
+  it("規格三格合成一條：格名用「、」接，代價只出現一次", async () => {
     await render([
       { id: "requirements", name: "規格：需求與畫面" },
       { id: "design", name: "規格：技術設計" },
+      { id: "tasks", name: "規格：拆任務" },
     ]);
     const items = [...document.querySelectorAll("li")];
-    expect(items).toHaveLength(2);
-    for (const li of items) expect(li.textContent).toContain(SPEC);
+    expect(items).toHaveLength(1);
+    expect(items[0]!.textContent).toContain("規格：需求與畫面、規格：技術設計、規格：拆任務");
+    expect(document.body.textContent!.split(SPEC)).toHaveLength(2);
     expect(document.body.textContent).not.toContain("審查標出的風險");
+  });
+
+  it("規格與審查是兩條；沒被放掉的不出現", async () => {
+    await render([
+      { id: "requirements", name: "規格：需求與畫面" },
+      { id: "review", name: "審查" },
+    ]);
+    expect(document.querySelectorAll("li")).toHaveLength(2);
+    expect(document.body.textContent).not.toContain("上線站不回滾");
+  });
+
+  it("一格是一條", async () => {
+    await render([{ id: "verify", name: "證據" }]);
+    expect(document.querySelectorAll("li")).toHaveLength(1);
+  });
+
+  it("沒有 key 的兩格合成一條通用句", async () => {
+    await render([
+      { id: "x1", name: "甲" },
+      { id: "x2", name: "乙" },
+    ]);
+    const items = [...document.querySelectorAll("li")];
+    expect(items).toHaveLength(1);
+    expect(items[0]!.textContent).toContain("甲、乙");
+    expect(items[0]!.textContent).toContain("沒有人先看就往下走");
   });
 
   it("審查與證據各一句；沒有 key 的格退回通用一句", async () => {
