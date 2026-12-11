@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrivals, pendingGates, type PendingGate } from "./gate-notify.ts";
-import type { Task } from "./model.ts";
+import type { HandlingCtx } from "./handling.ts";
+import type { GateSettings, Task } from "./model.ts";
 
 function task(number: number, labels: string[], opts: { state?: "open" | "closed"; title?: string } = {}): Task {
   return {
@@ -14,8 +15,46 @@ function task(number: number, labels: string[], opts: { state?: "open" | "closed
 describe("pendingGates", () => {
   it("fac-needs-spec 落在規格關卡", () => {
     expect(pendingGates([task(1, ["fac-needs-spec"])])).toEqual([
-      { number: 1, title: "任務 1", gate: "規格關卡", key: "1:規格關卡" },
+      { number: 1, title: "任務 1", gate: "規格關卡", key: "1:規格關卡", auto: false },
     ]);
+  });
+
+  describe("auto", () => {
+    const settings = {
+      status: "ok",
+      gates: [],
+      presets: [],
+      cells: { requirements: "stop", design: "auto", tasks: "stop", review: "auto", verify: "auto" },
+      reviewed_label: "fac-gate-reviewed",
+    } as unknown as GateSettings;
+    const ctx: HandlingCtx = { settings, parent: () => null };
+    const autoTask = (n: number, labels: string[]): Task =>
+      ({
+        ...task(n, labels),
+        gate_labels: [],
+        place: { box: "驗證關卡", state: "waiting", since: null },
+        severity: { level: null, labels: [], conflict: false },
+        line: { waiting: [], waiting_items: [{ cell: "verify" }] },
+      }) as unknown as Task;
+
+    it("設定讀得到、格子是 auto：三個關卡 auto 為 true", () => {
+      expect(pendingGates([autoTask(1, ["fac-evidence"])], ctx)[0]!.auto).toBe(true);
+    });
+
+    it("沒給 ctx 或設定讀不到：auto 為 false", () => {
+      expect(pendingGates([autoTask(1, ["fac-evidence"])])[0]!.auto).toBe(false);
+      const bad = { settings: { ...settings, status: "unreadable" } as GateSettings, parent: () => null };
+      expect(pendingGates([autoTask(1, ["fac-evidence"])], bad)[0]!.auto).toBe(false);
+    });
+
+    it("待補充、待裁決不標 auto", () => {
+      const out = pendingGates([autoTask(1, ["fac-needs-info"]), autoTask(2, ["fac-needs-decision"])], ctx);
+      expect(out.map((p) => p.auto)).toEqual([false, false]);
+    });
+
+    it("auto 不進 key", () => {
+      expect(pendingGates([autoTask(1, ["fac-evidence"])], ctx)[0]!.key).toBe("1:驗證關卡");
+    });
   });
 
   it("fac-in-pr 加審查標籤落在審查關卡（clean 與 flagged 都算）", () => {
@@ -85,6 +124,7 @@ const pg = (number: number, gate: PendingGate["gate"] = "待裁決"): PendingGat
   title: `t${number}`,
   gate,
   key: `${number}:${gate}`,
+  auto: false,
 });
 
 describe("arrivals", () => {

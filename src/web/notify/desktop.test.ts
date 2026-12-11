@@ -2,11 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PendingGate } from "../../shared/gate-notify.ts";
 import { desktopState, sendDesktop } from "./desktop.ts";
 
-const g = (number: number, gate: PendingGate["gate"], title = `標題${number}`): PendingGate => ({
+const g = (number: number, gate: PendingGate["gate"], title = `標題${number}`, auto = false): PendingGate => ({
   number,
   title,
   gate,
   key: `${number}:${gate}`,
+  auto,
 });
 
 interface Made {
@@ -89,6 +90,24 @@ describe("sendDesktop", () => {
     expect(made[0]!.options.body).toBe("#1 規格關卡\n#2 審查關卡\n#3 待補充");
     expect(made[0]!.options.tag).toBe("gate-batch");
     expect(made[0]!.options.silent).toBe(true);
+  });
+
+  it("一筆代處理：標題加（代處理），tag 不變；要介入的不加", () => {
+    stub("granted");
+    sendDesktop([g(109, "驗證關卡", "某個標題", true)]);
+    expect(made[0]!.title).toBe("#109 到了驗證關卡（代處理）");
+    expect(made[0]!.options.tag).toBe("gate-109:驗證關卡");
+    expect(made[0]!.options.body).toBe("某個標題");
+    sendDesktop([g(110, "驗證關卡")]);
+    expect(made[1]!.title).not.toContain("代處理");
+  });
+
+  it("多筆：只有代處理那幾筆加（代處理），標題與 tag 不變", () => {
+    stub("granted");
+    sendDesktop([g(1, "規格關卡", "a", true), g(2, "審查關卡"), g(3, "驗證關卡", "c", true)]);
+    expect(made[0]!.title).toBe("3 筆任務在等你");
+    expect(made[0]!.options.body).toBe("#1 規格關卡（代處理）\n#2 審查關卡\n#3 驗證關卡（代處理）");
+    expect(made[0]!.options.tag).toBe("gate-batch");
   });
 
   it("選項只有 body、tag、silent：沒有圖示、requireInteraction、網址", () => {

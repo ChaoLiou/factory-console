@@ -2,7 +2,8 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Console, PollResponse, Task } from "../../shared/model.ts";
+import type { HandlingCtx } from "../../shared/handling.ts";
+import type { Console, GateSettings, PollResponse, Task } from "../../shared/model.ts";
 import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import * as desktop from "./desktop.ts";
 import { SKIPPED_KEY } from "./skipStore.ts";
@@ -59,6 +60,7 @@ interface Props {
   onHome: boolean;
   homeTasks: Task[] | null;
   search: string;
+  handling?: HandlingCtx;
 }
 
 function Probe(p: Props): ReactNode {
@@ -137,6 +139,51 @@ describe("首頁：用 usePoll 的輸出", () => {
     await mount({ homeTasks: [mk(1, null)] });
     await advance(60_000);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("代處理", () => {
+  const okSettings = {
+    status: "ok",
+    gates: [],
+    presets: [],
+    cells: { requirements: "stop", design: "auto", tasks: "stop", review: "auto", verify: "auto" },
+    reviewed_label: "fac-gate-reviewed",
+  } as unknown as GateSettings;
+  const autoCtx: HandlingCtx = { settings: okSettings, parent: () => null };
+  afterEach(() => window.localStorage.clear());
+  const full = (n: number, label: string): Task =>
+    ({
+      ...mk(n, label),
+      gate_labels: [],
+      place: { box: "驗證關卡", state: "waiting", since: null },
+      severity: { level: null, labels: [], conflict: false },
+      line: { waiting: [], waiting_items: [{ cell: "verify" }] },
+    }) as unknown as Task;
+  const sentAutos = (): boolean[] => (sent as { auto: boolean }[][]).flat().map((g) => g.auto);
+
+  it("代處理與要介入新到都各發一次，auto 各自帶著", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)], handling: autoCtx });
+    await set({ homeTasks: [mk(1, null), full(2, "fac-evidence")] });
+    await set({ homeTasks: [mk(1, null), full(2, "fac-evidence"), full(3, "fac-needs-decision")] });
+    expect(sent).toHaveLength(2);
+    expect(sentAutos()).toEqual([true, false]);
+    expect(view.batch.map((g) => g.auto)).toEqual([false]);
+  });
+
+  it("同一個 key 之後改成要介入不再發", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)], handling: autoCtx });
+    await set({ homeTasks: [full(1, "fac-evidence")] });
+    expect(sent).toHaveLength(1);
+    await set({ handling: { settings: null, parent: () => null } });
+    expect(sent).toHaveLength(1);
+    expect(view.pendingByHandling).toEqual({ owner: 1, auto: 0 });
+  });
+
+  it("設定讀不到時不標代處理", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)], handling: { settings: null, parent: () => null } });
+    await set({ homeTasks: [full(1, "fac-evidence")] });
+    expect(sentAutos()).toEqual([false]);
   });
 });
 

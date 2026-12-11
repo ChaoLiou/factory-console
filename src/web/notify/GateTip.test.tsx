@@ -29,11 +29,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const g = (number: number, gate: PendingGate["gate"] = "驗證關卡", title = `標題${number}`): PendingGate => ({
+const g = (number: number, gate: PendingGate["gate"] = "驗證關卡", title = `標題${number}`, auto = false): PendingGate => ({
   number,
   title,
   gate,
   key: `${number}:${gate}`,
+  auto,
 });
 
 async function mount(batch: PendingGate[], permission: DesktopState = "granted"): Promise<{ host: HTMLElement; rerender: (b: PendingGate[]) => Promise<void> }> {
@@ -82,6 +83,14 @@ describe("GateTip 內容", () => {
     expect(box.textContent).toContain("某標題");
     expect(box.textContent).toContain("驗證關卡");
     expect(box.textContent).not.toContain("另外");
+  });
+
+  it("代處理那一行帶「代處理」，要介入的不帶", async () => {
+    const host = await show([g(1, "驗證關卡", "甲", true), g(2, "審查關卡", "乙")]);
+    const rows = [...host.querySelectorAll(".gate-tip-row")];
+    expect(rows[0]!.querySelector("[data-auto-mark]")?.textContent).toContain("代處理");
+    expect(rows[1]!.querySelector("[data-auto-mark]")).toBeNull();
+    expect(rows[1]!.textContent).not.toContain("代處理");
   });
 
   it("四筆：列三筆，寫另外 1 筆", async () => {
