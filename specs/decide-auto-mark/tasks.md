@@ -1,10 +1,11 @@
 # 實作任務 — decide-auto-mark
 
-- [ ] 1. 初始資料
-- [ ] 1.1 預覽讀得到代處理與要介入兩種待決定
+- [x] 1. 初始資料
+- [x] 1.1 預覽讀得到代處理與要介入兩種待決定
   - `seed/` 補任務：至少一筆在自動那一格的（代處理）、一筆在停的那一格的、一筆帶 `fac-needs-info`（一定停）、一筆 `fac-sev-major`
-  - 預覽讀到的設定要有一格是 `auto`、一格是 `stop`；沒有就在 seed 補
-  - 至少一筆規格的 `spec.json` 帶 `hold`
+  - _偏離原計畫：規格寫要補任務。現有 seed 已有這四種（#327 等在 design 自動格、#103 在 requirements 停格、#104 帶 fac-needs-info、帶 fac-sev-major 的在等任務），所以沒有新增任務，改在 `seed:verify` 加檢查把它們釘住。新增一筆待決定會讓寫死筆數的測試與 `poll/clear.json` 全部要改，超出這一塊_
+  - 預覽讀到的設定要有一格是 `auto`、一格是 `stop`；沒有就在 seed 補（`seed/factory/factory-preset.json` 已有）
+  - 至少一筆規格的 `spec.json` 帶 `hold`（加在 `seed/specs/beta/spec.json`）
   - 可觀察完成狀態：`npm run seed:verify` 通過；讀 seed 的待決定清單，兩種處理方式都至少有一筆，且「要介入」不只一種原因
   - 驗證：沒有可操作的畫面，證據指向 `seed:verify` 的輸出
   - _Requirements: 1.4, 1.5, 1.6_
