@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>首頁：待決定外框拉到視窗底部（草圖）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: #222; min-height: 100vh; display: flex; flex-direction: column; padding: 0 16px 16px; }
+  .ctl { font-size: 13px; color: #666; padding: 8px 0; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .topbar { height: 48px; border: 1px dashed #bbb; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #888; font-size: 12px; flex: none; }
+  .stats { height: 96px; margin: 12px 0; border: 1px dashed #bbb; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #888; font-size: 12px; flex: none; }
+  /* 這一段就是這一筆要改的：格子吃掉視窗剩下的高度，內容更高就往下長。 */
+  .grid { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: stretch; }
+  .frame { border: 1px solid #c9ced6; border-radius: 10px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .band { padding: 14px 16px; border-bottom: 1px solid #c9ced6; }
+  .band h3 { margin: 0 0 8px; font-size: 15px; }
+  .boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .box { width: 120px; height: 70px; border: 1px solid #d5d9df; border-radius: 8px; font-size: 12px; padding: 6px; color: #666; }
+  /* 圖例貼在外框底部，多出來的高度落在帶子與圖例之間 */
+  .foot { margin-top: auto; padding: 10px 16px; font-size: 12px; color: #666; display: flex; gap: 16px; }
+  .foot .done { margin-left: auto; }
+  .waiting { border: 1px solid #c9ced6; border-radius: 10px; min-width: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .waiting h2 { margin: 4px 4px 0; font-size: 15px; }
+  .waiting h2 small { font-weight: 400; color: #666; margin-left: 6px; }
+  .wcard { border: 1px solid #ddd; border-left: 6px solid #868e96; border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+  .wcard .no { font-family: ui-monospace, monospace; font-size: 12px; background: #eee; padding: 1px 6px; border-radius: 4px; }
+  .wcard p { margin: 4px 0 0; font-size: 13px; }
+  .wcard a { font-weight: 600; font-size: 13px; }
+  .empty { color: #666; font-size: 13px; padding: 4px; }
+  /* 窄於 1100：不在這一筆範圍，照現在的樣子。這裡只模擬它：待決定在上面，最高半個視窗，自己捲。 */
+  body.narrow .grid { grid-template-columns: minmax(0, 1fr); flex: none; }
+  body.narrow .waiting { order: -1; max-height: 50vh; overflow-y: auto; }
+  .note { font-size: 12px; color: #888; }
+</style>
+</head>
+<body>
+<div class="ctl">
+  <label>情況
+    <select id="scene">
+      <option value="few">兩筆（預設，內容比視窗矮）</option>
+      <option value="none">沒有任何待決定</option>
+      <option value="one">一筆</option>
+      <option value="many">很多筆（60，比視窗高）</option>
+      <option value="long">兩筆，標題很長</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="narrow"> 模擬窗窄於 1100（不在這一筆範圍）</label>
+  <span class="note">把瀏覽器視窗拉高、拉矮，看兩個外框的下緣是不是貼著視窗底部。</span>
+</div>
+<div class="topbar">頂端（假的）</div>
+<div class="stats">五張狀態卡（假的）</div>
+
+<div class="grid">
+  <section class="frame" aria-label="產線圖">
+    <div class="band"><h3>待核准</h3><div class="boxes"><div class="box">規格</div><div class="box">審查</div><div class="box">驗證</div></div></div>
+    <div class="band"><h3>進行中</h3><div class="boxes"><div class="box">分辨</div><div class="box">實作</div><div class="box">上線</div></div></div>
+    <div class="foot"><span>圖例（假的）</span><span class="done">已完成 12 筆 →</span></div>
+  </section>
+  <section class="waiting" aria-label="待決定">
+    <h2>待決定<small id="cnt"></small></h2>
+    <div id="cards"></div>
+  </section>
+</div>
+
+<script>
+const LONG = "這是一筆標題非常非常長的任務，用來看長標題在卡片裡換行以後，外框是不是照內容往下長、而不是被截掉或撐壞版面";
+function card(n, t, w) {
+  return `<article class="wcard"><span class="no">#${n}</span> <span>${w}</span><p><b></b>${t}</p><p>在規格等你</p><a href="#">決定</a></article>`;
+}
+function render() {
+  const s = document.getElementById("scene").value;
+  let list = [];
+  if (s === "few") list = [[877, "首頁：待決定的最小高度", "2 小時"], [868, "待補充：缺少設計稿", "5 小時"]];
+  if (s === "one") list = [[877, "首頁：待決定的最小高度", "2 小時"]];
+  if (s === "long") list = [[877, LONG, "2 小時"], [868, LONG, "5 小時"]];
+  if (s === "many") for (let i = 0; i < 60; i++) list.push([900 + i, "第 " + (i + 1) + " 筆待決定的任務", i + " 小時"]);
+  document.getElementById("cnt").textContent = list.length + " 筆";
+  document.getElementById("cards").innerHTML = list.length === 0 ? '<div class="empty">沒有</div>' : list.map((x) => card(...x)).join("");
+}
+document.getElementById("scene").addEventListener("change", render);
+document.getElementById("narrow").addEventListener("change", (e) => document.body.classList.toggle("narrow", e.target.checked));
+render();
+</script>
+</body>
+</html>
