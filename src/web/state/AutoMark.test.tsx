@@ -10,7 +10,7 @@ import { GateSettingsContext } from "../settings/GateSettingsContext.tsx";
 import { StatusRow } from "../standing/StatusRow.tsx";
 import { WaitingList } from "../standing/WaitingList.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
-import { AutoMark } from "./AutoMark.tsx";
+import { HandlingNote, noteText } from "./AutoMark.tsx";
 
 const NOW = "2026-01-10T12:00:00Z";
 const settings = {
@@ -80,53 +80,94 @@ async function mount(node: ReactNode): Promise<HTMLElement> {
   return host;
 }
 
-describe("AutoMark", () => {
-  it("auto 有文字「代處理」", async () => {
-    const host = await mount(<AutoMark handling="auto" />);
-    expect(host.textContent).toContain("代處理");
+function parked(n: number): Task {
+  return { ...task(n, "design"), status_labels: ["fac-needs-decision"], body: "先放著，等廠主說開始。\n其他", line: { waiting: ["待裁決"], edges: [], waiting_items: [] } } as unknown as Task;
+}
+
+describe("HandlingNote：三種都畫", () => {
+  it("auto 寫卡在哪一關與派工會自動過", async () => {
+    const host = await mount(<HandlingNote handling="auto" gate="設計" />);
+    expect(host.textContent).toContain("卡在設計，派工會自動過");
     expect(host.querySelectorAll("[data-auto-mark]")).toHaveLength(1);
   });
 
-  it("owner 什麼都沒有", async () => {
-    const host = await mount(<AutoMark handling="owner" />);
-    expect(host.querySelector("[data-auto-mark]")).toBeNull();
-    expect(host.textContent).toBe("");
+  it("parked 寫說開始就會跑，不急", async () => {
+    const host = await mount(<HandlingNote handling="parked" />);
+    expect(host.textContent).toContain("說開始就會跑，不急");
+  });
+
+  it("owner 不再是什麼都不畫", async () => {
+    const host = await mount(<HandlingNote handling="owner" what="補充資料" />);
+    expect(host.textContent).toBe("補充資料");
+    expect(host.querySelector('[data-handling-note="owner"]')).not.toBeNull();
+  });
+
+  it("noteText：待補充寫補充資料，待裁決寫裁決，規格關卡寫核准設計", () => {
+    expect(noteText({ ...task(1, "design"), status_labels: ["fac-needs-info"] } as Task).what).toBe("補充資料");
+    expect(noteText({ ...task(1, "design"), status_labels: ["fac-needs-decision"] } as Task).what).toBe("裁決");
+    expect(noteText(task(1, "design")).what).toBe("核准設計");
+    expect(noteText(task(1, "design")).gate).toBe("設計");
   });
 });
 
-describe("四處都看得到標記，要介入的沒有", () => {
-  const tasks = [task(1, "requirements"), task(2, "design")];
+describe("三處分三段", () => {
+  const tasks = [task(1, "requirements"), parked(3), task(2, "design")];
+  const titles = (host: HTMLElement): string[] => [...host.querySelectorAll("[data-handling-section]")].map((e) => e.textContent ?? "");
 
-  it("待決定卡的項目（輪播第一筆是要介入，第二筆是代處理）", async () => {
-    const auto = [task(2, "design")];
-    const host = await mount(<StatusRow tasks={auto} now={NOW} gaps={[]} />);
+  it("待決定那一區：三個段標題與筆數，順序要介入、待開工、代處理", async () => {
+    const host = await mount(<WaitingList tasks={tasks} now={NOW} />);
+    expect(titles(host)).toEqual(["要你介入1 筆", "待開工，等你說開始1 筆", "代處理，不用管1 筆"]);
+    const cards = [...host.querySelectorAll(".waiting-card")];
+    expect(cards.map((c) => c.getAttribute("data-handling-of"))).toEqual(["owner", "parked", "auto"]);
+    expect(cards[1]!.textContent).toContain("說開始就會跑，不急");
+    expect(cards[2]!.textContent).toContain("卡在設計，派工會自動過");
+  });
+
+  it("某一段 0 筆時標題與「0 筆」仍在", async () => {
+    const host = await mount(<WaitingList tasks={[task(2, "design")]} now={NOW} />);
+    expect(titles(host)).toEqual(["要你介入0 筆", "待開工，等你說開始0 筆", "代處理，不用管1 筆"]);
+  });
+
+  it("一百字標題下每一筆說明完整，且說明不帶截斷樣式", async () => {
+    const host = await mount(<WaitingList tasks={[task(1, "requirements", LONG), parked(3)]} now={NOW} />);
+    const notes = [...host.querySelectorAll<HTMLElement>(".waiting-card .handling-note")];
+    expect(notes.map((n) => n.textContent)).toEqual(["核准需求", "說開始就會跑，不急"]);
+    expect(host.querySelector(".waiting-title")?.getAttribute("title")).toBe(LONG);
+  });
+
+  it("手機首頁同樣三段", async () => {
+    const host = await mount(<MobileHome tasks={tasks} now={NOW} failure={null} specs={[]} />);
+    expect(titles(host)).toEqual(["要你介入1 筆", "待開工，等你說開始1 筆", "代處理，不用管1 筆"]);
+    const cards = [...host.querySelectorAll(".m-card")];
+    expect(cards).toHaveLength(3);
+    expect(cards[2]!.querySelector("[data-auto-mark]")?.textContent).toContain("卡在設計");
+  });
+
+  it("手機首頁 0 筆的段也寫", async () => {
+    const host = await mount(<MobileHome tasks={[parked(3)]} now={NOW} failure={null} specs={[]} />);
+    expect(titles(host)).toEqual(["要你介入0 筆", "待開工，等你說開始1 筆", "代處理，不用管0 筆"]);
+  });
+
+  it("待決定卡的輪播：代處理短標沿用，要介入不畫", async () => {
+    const host = await mount(<StatusRow tasks={[task(2, "design")]} now={NOW} gaps={[]} />);
     expect(host.querySelector('[data-cell="waiting"] .status-item [data-auto-mark]')?.textContent).toContain("代處理");
     const owner = await mount(<StatusRow tasks={[task(1, "requirements")]} now={NOW} gaps={[]} />);
     expect(owner.querySelector('[data-cell="waiting"] [data-auto-mark]')).toBeNull();
   });
 
-  it("待決定那一區", async () => {
-    const host = await mount(<WaitingList tasks={tasks} now={NOW} />);
-    const cards = [...host.querySelectorAll(".waiting-card")];
-    expect(cards).toHaveLength(2);
-    expect(cards[0]!.querySelector("[data-auto-mark]")).toBeNull();
-    expect(cards[1]!.querySelector("[data-auto-mark]")?.textContent).toContain("代處理");
-  });
-
-  it("手機首頁的卡", async () => {
-    const host = await mount(<MobileHome tasks={tasks} now={NOW} failure={null} specs={[]} />);
-    const cards = [...host.querySelectorAll(".m-card")];
-    expect(cards).toHaveLength(2);
-    expect(cards[0]!.querySelector("[data-auto-mark]")).toBeNull();
-    expect(cards[1]!.querySelector("[data-auto-mark]")?.textContent).toContain("代處理");
-  });
-
-  it("決定頁頭", async () => {
-    const auto = await mount(<Header task={task(2, "design")} now={NOW} handling="auto" />);
-    expect(auto.querySelector("[data-block='decide-header'] [data-auto-mark]")?.textContent).toContain("代處理");
+  it("決定頁頭：種類與同一句", async () => {
+    const p = await mount(<Header task={parked(3)} now={NOW} handling="parked" />);
+    const head = p.querySelector("[data-block='decide-header']")!;
+    expect(head.querySelector("[data-handling-kind]")?.textContent).toBe("待開工");
+    expect(head.textContent).toContain("說開始就會跑，不急");
     document.body.innerHTML = "";
-    const owner = await mount(<Header task={task(1, "requirements")} now={NOW} handling="owner" />);
-    expect(owner.querySelector("[data-auto-mark]")).toBeNull();
+    const a = await mount(<Header task={task(2, "design")} now={NOW} handling="auto" />);
+    expect(a.querySelector("[data-handling-kind]")?.textContent).toBe("代處理");
+    expect(a.textContent).toContain("卡在設計，派工會自動過");
+    document.body.innerHTML = "";
+    const o = await mount(<Header task={task(1, "requirements")} now={NOW} handling="owner" />);
+    expect(o.querySelector("[data-handling-kind]")?.textContent).toBe("要你介入");
+    expect(o.querySelector('[data-handling-note="owner"]')?.textContent).toBe("核准需求");
   });
 });
 

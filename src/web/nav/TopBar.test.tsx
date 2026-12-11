@@ -339,19 +339,19 @@ describe("2.2 亮暗切換", () => {
   });
 });
 
-describe("鈴鐺（bell-skipped 3.2）", () => {
-  it("沒給 skipped 也畫鈴鐺，在設定之前；下拉寫「沒有跳過的通知」", async () => {
+describe("鈴鐺（bell-notifications）", () => {
+  it("沒給 feed 也畫鈴鐺，在設定之前；沒有紅點", async () => {
     stubFetch();
     const host = await render();
     expect(part(host, "bell").compareDocumentPosition(part(host, "settings")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await act(async () => part(host, "bell").querySelector<HTMLElement>('button[aria-label="跳過的通知"]')!.click());
-    expect(part(host, "bell").textContent).toContain("沒有跳過的通知");
+    expect(part(host, "bell").querySelector('button[aria-label="通知"]')).not.toBeNull();
+    expect(part(host, "bell").querySelector(".bell-dot")).toBeNull();
   });
 
   it("讀取中的頁面（沒有 Console）也有鈴鐺", async () => {
     stubFetch();
     const host = await render({ info: null });
-    expect(part(host, "bell").querySelector('button[aria-label="跳過的通知"]')).not.toBeNull();
+    expect(part(host, "bell").querySelector('button[aria-label="通知"]')).not.toBeNull();
   });
 });
 

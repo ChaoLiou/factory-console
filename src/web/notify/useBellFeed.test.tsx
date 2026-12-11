@@ -139,6 +139,25 @@ describe("計數輪詢", () => {
     expect(feed.unread).toBe(4);
   });
 
+  it("分頁看不見時不送 count；看得見之後恢復", async () => {
+    auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 0, total: 0 });
+    let state = "hidden";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+    try {
+      mount();
+      await tick(POLL_INTERVAL_MS * 4);
+      expect(counts().length).toBe(0);
+      state = "visible";
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await tick(POLL_INTERVAL_MS * 2);
+      expect(counts().length).toBe(2);
+    } finally {
+      delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+
   it("沒有已讀編號時不帶 read，base 照帶", async () => {
     auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 0, total: 0 });
     mount();
@@ -395,6 +414,124 @@ describe("已讀", () => {
     act(() => feed.close());
     expect(set).not.toHaveBeenCalled();
     expect(rm).not.toHaveBeenCalled();
+  });
+});
+
+describe("info 還沒到就打開（#889 退回）", () => {
+  const rerender = (i: Console | null): void => {
+    act(() => root!.render(<Probe info={i} search="" />));
+  };
+
+  it("打開時 info 是 null，info 到了補送一次第一頁並離開骨架", async () => {
+    mount(null);
+    act(() => feed.open());
+    await tick(10);
+    expect(pagesOnly().length).toBe(0);
+    rerender(info);
+    await flush();
+    expect(pagesOnly().length).toBe(1);
+    expect(pagesOnly()[0]!.url.searchParams.get("tab")).toBe("unread");
+    await answer(pagesOnly()[0]!, json(pageOf(1, null)));
+    expect(feed.tabs.unread.phase).toBe("ready");
+  });
+
+  it("打開、關掉、info 才到：不補送頁請求", async () => {
+    mount(null);
+    act(() => feed.open());
+    act(() => feed.close());
+    rerender(info);
+    await flush();
+    expect(pagesOnly().length).toBe(0);
+  });
+});
+
+describe("latest：頁內提示一次取第一頁", () => {
+  const fire = (signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }> => feed.latest(signal);
+
+  it("呼叫一次恰好一個請求：tab=all、帶 base 與 read、沒有 after", async () => {
+    localStorage.setItem(READ_KEY, JSON.stringify({ base: "2026-12-01T00:00:00.000Z", ids: ["1.decide.1796860001"] }));
+    mount(info, "?seed-notify=x");
+    await flush();
+    const before = calls.length;
+    const p = fire();
+    expect(calls.length - before).toBe(1);
+    const c = calls[calls.length - 1]!;
+    expect(c.url.pathname).toBe("/api/notifications");
+    expect(c.url.searchParams.get("tab")).toBe("all");
+    expect(c.url.searchParams.has("after")).toBe(false);
+    expect(c.url.searchParams.get("base")).toBe("2026-12-01T00:00:00.000Z");
+    expect(c.url.searchParams.get("read")).toBe("1.decide.1796860001");
+    await answer(c, json(pageOf(1, "c|1")));
+    const got = await p;
+    expect(got.items).toHaveLength(NOTIFY_PAGE_SIZE);
+    expect(got.now).toBe(SERVER_NOW);
+  });
+
+  it("seed 預覽帶 seed-notify", async () => {
+    mount({ ...info, source: "seed" }, "?seed-notify=abc");
+    await flush();
+    void fire().catch(() => {});
+    expect(calls[calls.length - 1]!.url.searchParams.get("seed-notify")).toBe("abc");
+  });
+
+  it("不改 tabs、unread、已讀、儲存", async () => {
+    mount();
+    await flush();
+    const tabs = feed.tabs;
+    const unread = feed.unread;
+    const read = feed.read;
+    const snap = storeSnapshot();
+    const p = fire();
+    await answer(calls[calls.length - 1]!, json(pageOf(1, "c|1", 9)));
+    await p;
+    expect(feed.tabs).toBe(tabs);
+    expect(feed.unread).toBe(unread);
+    expect(feed.read).toBe(read);
+    expect(feed.now).toBe(info.now);
+    expect(storeSnapshot()).toBe(snap);
+  });
+
+  it("非 2xx 與網路錯誤都 reject", async () => {
+    mount();
+    await flush();
+    const p1 = fire();
+    const e1 = expect(p1).rejects.toThrow("讀取失敗（500）");
+    await answer(calls[calls.length - 1]!, json({}, 500));
+    await e1;
+    const p2 = fire();
+    const e2 = expect(p2).rejects.toBeDefined();
+    await act(async () => {
+      calls[calls.length - 1]!.reject(new TypeError("net"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await e2;
+  });
+
+  it("signal 中斷時 reject，不寫任何狀態", async () => {
+    mount();
+    await flush();
+    const tabs = feed.tabs;
+    const ctl = new AbortController();
+    const p = fire(ctl.signal);
+    const e = expect(p).rejects.toBeDefined();
+    const c = calls[calls.length - 1]!;
+    expect(c.signal).toBe(ctl.signal);
+    await act(async () => {
+      ctl.abort();
+      // 即使 server 的回應已經在路上，也不能算數。
+      c.resolve(json(pageOf(1, null)));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await e;
+    expect(feed.tabs).toBe(tabs);
+    expect(feed.unread).toBeNull();
+  });
+
+  it("請求預算：沒有呼叫 latest，走很多個間隔也是 0 次 tab=all", async () => {
+    auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 1, total: 1 });
+    mount();
+    await tick(POLL_INTERVAL_MS * 10);
+    expect(calls.filter((c) => c.url.searchParams.get("tab") === "all")).toHaveLength(0);
   });
 });
 

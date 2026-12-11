@@ -81,17 +81,20 @@ async function row(tasks: Task[]): Promise<HTMLElement> {
   return host.querySelector<HTMLElement>('[data-cell="waiting"]')!;
 }
 
-describe("computeCards：待決定卡兩種筆數", () => {
-  it("混合：分開算，輪播清單是兩種合計", () => {
-    const c = waiting([task(1, "requirements"), task(2, "design"), task(3, "design")]);
-    expect(c.handling).toEqual({ owner: 1, auto: 2 });
-    expect(c.items).toHaveLength(3);
-    expect(c.items.map((i) => i.auto)).toEqual([false, true, true]);
+const parked = (n: number): Task =>
+  ({ ...task(n, "requirements"), body: "先放著，等廠主說開始。\n其他", status_labels: ["fac-needs-decision"] }) as Task;
+
+describe("computeCards：待決定卡三種筆數", () => {
+  it("混合：分開算，輪播清單是三種合計", () => {
+    const c = waiting([task(1, "requirements"), task(2, "design"), task(3, "design"), parked(4)]);
+    expect(c.handling).toEqual({ owner: 1, parked: 1, auto: 2 });
+    expect(c.items).toHaveLength(4);
+    expect(c.items.map((i) => i.auto)).toEqual([false, false, true, true]);
   });
 
   it("沒有給判斷用的東西：全當要介入", () => {
     const c = computeCards([task(2, "design")], NOW, null).find((x) => x.key === "waiting")!;
-    expect(c.handling).toEqual({ owner: 1, auto: 0 });
+    expect(c.handling).toEqual({ owner: 1, parked: 0, auto: 0 });
   });
 
   it("其他卡沒有 handling", () => {
@@ -104,24 +107,29 @@ describe("待決定卡的畫面", () => {
   it("一種是 0 時仍寫出 0", async () => {
     const card = await row([task(2, "design")]);
     const t = card.querySelector("[data-handling]")?.textContent ?? "";
-    expect(t).toContain("要介入");
+    expect(t).toContain("要你介入");
+    expect(t).toContain("待開工");
     expect(t).toContain("代處理");
     expect(card.querySelector("[data-owner]")?.textContent).toBe("0");
+    expect(card.querySelector("[data-parked]")?.textContent).toBe("0");
     expect(card.querySelector("[data-auto]")?.textContent).toBe("1");
   });
 
-  it("混合：兩個數字都在，「k/N」的 N 是合計", async () => {
-    const card = await row([task(1, "requirements"), task(2, "design"), task(3, "design")]);
+  it("混合：三個數字都在，順序要你介入、待開工、代處理，「k/N」的 N 是合計", async () => {
+    const card = await row([task(1, "requirements"), task(2, "design"), task(3, "design"), parked(4)]);
     expect(card.querySelector("[data-owner]")?.textContent).toBe("1");
+    expect(card.querySelector("[data-parked]")?.textContent).toBe("1");
     expect(card.querySelector("[data-auto]")?.textContent).toBe("2");
-    expect(card.querySelector(".status-pos")?.textContent).toBe("1/3");
+    expect(card.querySelector("[data-handling]")?.textContent).toMatch(/要你介入.*待開工.*代處理/);
+    expect(card.querySelector(".status-pos")?.textContent).toBe("1/4");
   });
 
-  it("兩種合計 0：寫「沒有」並整張變淡", async () => {
+  it("三種合計 0：寫「沒有」並整張變淡", async () => {
     const card = await row([]);
     expect(card.textContent).toContain("沒有");
     expect(card.className).toContain("is-zero");
     expect(card.querySelector("[data-owner]")?.textContent).toBe("0");
+    expect(card.querySelector("[data-parked]")?.textContent).toBe("0");
     expect(card.querySelector("[data-auto]")?.textContent).toBe("0");
   });
 });

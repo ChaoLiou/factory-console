@@ -17,8 +17,8 @@
   - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.5, 4.8, 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.3, 6.4, 6.5_
   - _Boundary: 計算_
 
-- [ ] 2. 路由
-- [ ] 2.1 `GET /api/usage/where`
+- [x] 2. 路由
+- [x] 2.1 `GET /api/usage/where`
   - 新增 `src/server/routes/usage-where.ts`，`src/server/app.ts` 註冊，`src/server/main.ts` 在 seed 模式多給 `seed/where-traces` 與 `seed/where-extreme` 目錄
   - `range` 只放行 `24h`、`7d`、`all`，其他當 7d；`Cache-Control: no-store`；只有 GET；讀取失敗回 HTTP 200 與 `ok: false`
   - `ratio` 讀 `factory.json` 的 `monitor.outliers.ratio_to_median`（走 `readJsonCached`），缺或壞用 2
@@ -28,8 +28,8 @@
   - _Requirements: 1.6, 2.5, 5.1, 7.1, 7.2, 7.3, 7.4, 7.5, 8.2, 9.3, 9.6, 10.1, 10.2, 10.3, 10.5, 10.6_
   - _Boundary: 路由_
 
-- [ ] 3. 預覽初始資料
-- [ ] 3.1 第三區的初始資料與情境
+- [x] 3. 預覽初始資料
+- [x] 3.1 第三區的初始資料與情境
   - 新增 `seed/where-traces/where-*.json`：時間相對 `seed/now.txt`，一部分在 24 小時內、一部分在 24 小時到 7 天之間、一部分更早；至少 8 站、10 筆以上任務、至少一輪達同站中位數 2 倍、一筆 `fac-monitor`；任務編號多數取自 `seed/issues.json`，另放幾筆沒有的；一個「特別重」的輪屬於只有 1 到 2 輪的任務，另用現有 `t102` 當「偏高」的例子
   - 新增 `seed/where-extreme/where-*.json`：很大的 token、缺 token 與缺金額的輪、不帶站別的輪
   - 改 `.factory/contract.json` 的 `preview.scenarios` 加四條：這段時間沒有紀錄（`empty`）、還沒有監控紀錄（`no-monitor`）、動作紀錄讀取失敗（`fail`）、極端量（`extreme`），`from` 都寫 `specs/usage-where/`
@@ -39,8 +39,8 @@
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
   - _Boundary: 預覽初始資料_
 
-- [ ] 4. 畫面
-- [ ] 4.1 第三區的元件與接上用量頁
+- [x] 4. 畫面
+- [x] 4.1 第三區的元件與接上用量頁
   - 新增 `src/web/usage/where/`：`WhereSection.tsx`（標題列：切換、監控上一次跑）、`TotalCard.tsx`、`StationShareCard.tsx`、`TopTasksTable.tsx`、`HeavyRoundsTable.tsx`、`useWhere.ts`、`api.ts`、`format.ts`
   - `src/web/usage/UsagePage.tsx`、`src/web/App.tsx` 把 `tick` 與 `active` 傳下去，第三區掛在四張卡下面；`src/web/styles.css` 加樣式
   - `useWhere(active, tick, range)`：`range` 變立即讀並中止還在飛的那一次；失敗保留上一次並標 `stale`；沒有自己的計時器；`api.ts` 只放行三個 `range` 與四個 `seed-where` 值

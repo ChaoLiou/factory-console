@@ -111,6 +111,10 @@ BLOCK_TITLE_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*) 第 (\d+) 塊")
 PR_BODY_FILE = ".factory/tmp/pr-body.md"
 # 實作站停下來要廠主選的時候，最後的輸出帶這個標題（fac-implement 3.1.2）。有它，派工就不替它推、不替它開 PR。
 ASK_RE = re.compile(r"^#*\s*要廠主決定\s*$")
+# 驗證站的預覽是好的、產品卻走不到任務寫的畫面時，最後的輸出帶這個標題（fac-verify 9.1）。有它，派工退回實作站（腳手架 #219）。
+BROKEN_RE = re.compile(r"^#+\s*產品走不到任務寫的畫面\s*$")
+# 證據留言裡單獨一行，整筆都沒有可操作的畫面才寫（fac-verify 3.4.1）。派工靠它認出關卡上沒有東西可看的那一筆（腳手架 #220）。
+NO_SCREEN_RE = re.compile(r"^整筆沒有可操作的畫面：是\s*$", re.M)
 # 替實作站推、開 PR，GitHub 暫時出錯時隔幾秒再試。factory-console #763 連試三次都失敗，隔一段時間就成功。
 RESCUE_WAITS = (10, 60, 180)
 # 上一輪跑到一半被砍掉、重派的那一筆，派工在工人的目錄放這個檔案（腳手架 #203）。
@@ -894,7 +898,7 @@ def run_worker(argv, cwd, prefix="", on_start=None):
             blocked.append(line[len(BLOCKED_PREFIX):])
         else:
             tail.append(line)
-            if ASK_RE.match(line):
+            if ASK_RE.match(line) or BROKEN_RE.match(line):
                 asked = line
     lines = list(tail)
     if asked and asked not in lines:
@@ -1726,7 +1730,8 @@ def merges_missing(factory: Path, number: int) -> str:
 
 def spec_blocks(factory: Path, number: int):
     """tasks.md 有幾塊。一塊一筆子任務（fac-spec 5.3）。讀不到回 None。"""
-    text = spec_text(factory, spec_locate(factory, number), "tasks.md")
+    with FETCH_LOCK:
+        text = spec_text(factory, spec_locate(factory, number), "tasks.md")
     if text is None:
         return None
     return len(set(BLOCK_RE.findall(text)))
@@ -1780,17 +1785,30 @@ def spec_locate(factory: Path, number: int):
     """這筆任務的規格在哪。回 (ref, feature)，ref 是 None 表示讀主 checkout。找不到回 None。
 
     還沒合併的 spec/<n> 優先：寫到一半、核准到一半的規格只在那裡。
+    不然讀 origin 的預設分支，不讀主 checkout。合併了沒看的是 fetch 過的 origin，
+    主 checkout 有工人在跑時卻不 pull：規格剛合併的那一段會讀不到它，母任務被當成還沒寫規格的新任務（腳手架 #214）。
+    沒有 origin 才讀主 checkout。
     用 spec.json 裡的 issue 欄位對，不從目錄名猜。"""
-    ref = spec_branch_ref(factory, number)
-    if ref:
-        names = git(["ls-tree", "--name-only", ref, "specs/"], factory, check=False).stdout.split()
-        for name in names:
-            text = git(["show", f"{ref}:{name}/spec.json"], factory, check=False)
+    base = f"origin/{default_branch(factory)}"
+    has_base = git(["rev-parse", "--verify", "--quiet", f"refs/remotes/{base}"], factory, check=False).returncode == 0
+    for ref in (spec_branch_ref(factory, number), base if has_base else None):
+        if not ref:
+            continue
+        # 一次 grep 先篩，不用每一份規格都起一個 git。子任務或別處剛好有同一個字樣的，下面解析 json 再確認。
+        hits = git(["grep", "-l", "-z", "-E", f'"issue"[[:space:]]*:[[:space:]]*{number}([^0-9]|$)', ref,
+                    "--", "specs/*/spec.json"], factory, check=False).stdout.split("\0")
+        for hit in hits:
+            parts = hit.removeprefix(f"{ref}:").split("/")
+            if len(parts) != 3:
+                continue
+            text = git(["show", f"{ref}:{'/'.join(parts)}"], factory, check=False)
             try:
                 if text.returncode == 0 and json.loads(text.stdout).get("issue") == number:
-                    return ref, name.removeprefix("specs/")
+                    return ref, parts[1]
             except ValueError:
                 continue
+    if has_base:
+        return None
     for path in sorted((factory / "specs").glob("*/spec.json")):
         try:
             d = json.loads(path.read_text(encoding="utf-8"))
@@ -1814,7 +1832,9 @@ def spec_text(factory: Path, loc, name: str):
 
 
 def spec_for(factory: Path, number: int):
-    text = spec_text(factory, spec_locate(factory, number), "spec.json")
+    # fetch --prune 先刪 spec/<n> 才更新預設分支。別的執行緒正在 fetch 時讀，兩邊都找不到（腳手架 #214）。
+    with FETCH_LOCK:
+        text = spec_text(factory, spec_locate(factory, number), "spec.json")
     try:
         return json.loads(text) if text else None
     except ValueError:
@@ -1829,6 +1849,16 @@ def spec_waiting(spec):
         if a.get("generated") and not a.get("approved"):
             return stage
     return None
+
+
+def note_waiting(factory: Path, state, key: str, sig: str):
+    """規格停在待核准，把當下的簽名記下來，跟停在不派工的標籤同一套（腳手架 #216）。
+
+    不記的話，同一道連續退回兩次，兩次的 spec.json 長得一樣，派工看不出中間寫完過，第二次判成已經派過了。"""
+    with WRITE_LOCK:
+        if state.get(key) != sig:
+            state[key] = sig
+            save_state(factory, state)
 
 
 def signature(label, spec):
@@ -1955,7 +1985,8 @@ def gates_for(factory: Path, conf, ap, number: int, labels):
         if hit:
             gates = {g: "stop" if any(p[g] == "stop" for _, p in hit) else "auto" for g in GATE_IDS}
             where = "這一筆" if at == number else f"主任務 #{at}"
-            return gate_result(conf, gates, f"{where}的套餐標籤：{'、'.join(n for n, _ in hit)}")
+            return {**gate_result(conf, gates, f"{where}的套餐標籤：{'、'.join(n for n, _ in hit)}"),
+                    "inherited": at != number}
         seen.add(at)
         at = parent_for_gates(factory, at)
         if at == 0 or at in seen:
@@ -1972,6 +2003,41 @@ def gates_for(factory: Path, conf, ap, number: int, labels):
     if autopilot_covers(factory, ap, number, labels):
         return {"gates": dict(ALL_AUTO), "ap": ap}
     return {"gates": dict(LEGACY_GATES), "ap": None}
+
+
+def nothing_to_see(factory: Path, outcomes, number: int, rule):
+    """停在「看證據後合併」，而關卡上沒有東西可看：派工替廠主合併（腳手架 #220）。回 (合併的依據或 None, 說明)。
+
+    廠主在主任務貼 PM 的套餐是要看畫面，而沒有畫面的那幾塊也跟著停，證據只有一張首頁。那是空關卡。
+    四件全部成立才放行，少一件就照舊停：停是從主任務沿用的、證據寫明整筆沒有可操作的畫面、
+    好撤銷 × 小範圍、CI 全綠。廠主看過嚴重性之後確認的，2026-12-11。
+
+    這裡只看要不要放行。能不能合併（衝突、勾選、隊列）照舊由 autopilot_merge 看。"""
+    if not rule.get("inherited"):
+        return None, ""
+    done = subprocess.run(["gh", "pr", "view", f"task/{number}", "--json", "headRefOid,statusCheckRollup,comments"],
+                          cwd=factory, capture_output=True, text=True)
+    if done.returncode != 0:
+        return None, ""
+    d = json.loads(done.stdout)
+    bodies = [c.get("body") or "" for c in d.get("comments") or []]
+    risk = next((b for b in reversed(bodies) if b.startswith(RISK_HEAD)), "")
+    evidence = next((b for b in reversed(bodies) if b.startswith(EVIDENCE_HEAD)), "")
+    if not NO_SCREEN_RE.search(evidence):
+        return None, ""
+    m = QUADRANT_RE.search(risk)
+    if not m or m.groups() != ("好撤銷", "小範圍"):
+        return None, "沒有可操作的畫面，但不是好撤銷 × 小範圍"
+    held = (outcomes.get(AUTOPILOT_KEY) or {}).get(str(number)) or {}
+    if reviewed_head(factory, d.get("headRefOid") or "", risk, evidence, held) is None:
+        return None, "沒有可操作的畫面，但風險說明或證據不是對現在的 head 寫的"
+    checks = d.get("statusCheckRollup") or []
+    if not checks or any((c.get("conclusion") or c.get("state") or "").upper() not in CI_OK for c in checks):
+        return None, "沒有可操作的畫面，等 CI 全綠"
+    ap = dict(rule["ap"])
+    ap["setting"] = f"{ap['setting']}。這一筆整筆沒有可操作的畫面，沒有東西可看，派工替廠主過（腳手架 #220）"
+    ap["no_screen"] = True
+    return ap, ""
 
 
 def gate_result(conf, gates, where):
@@ -2233,16 +2299,17 @@ def reworked_on(held, number: int):
     return mine.get("reworked") or mine.get("conflict") or ""
 
 
-def send_to_implement(factory: Path, outcomes, held, number: int, head: str, reason: str, body: str):
-    """autopilot 走回頭的箭頭：留言寫明為什麼、換回 fac-ready。回 (結果, 理由)。
+def send_to_implement(factory: Path, outcomes, held, number: int, head: str, reason: str, body: str,
+                      label: str = SHIP_LABEL):
+    """派工走回頭的箭頭：留言寫明為什麼、從 label 換回 fac-ready。回 (結果, 理由)。
 
-    留言開頭是「## autopilot 退回實作」，不是「派工：」—— write_rework 只略過後者，
+    留言開頭是「## autopilot 退回實作」或「## 派工退回實作」，不是「派工：」—— write_rework 只略過後者，
     所以下一輪它會進 rework.md，就是實作站這一輪的範圍。"""
     tmp = factory / ".factory" / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
     path = tmp / f"autopilot-{number}.md"
     path.write_text(body, encoding="utf-8")
-    done = gh_edit(factory, number, ["--remove-label", SHIP_LABEL, "--add-label", "fac-ready"])
+    done = gh_edit(factory, number, ["--remove-label", label, "--add-label", "fac-ready"])
     if done.returncode != 0:
         return "stop", f"{reason}。要退回實作，但換不了標籤：{done.stderr.strip()[-200:]}"
     subprocess.run(["gh", "issue", "comment", str(number), "--body-file", str(path)],
@@ -2284,6 +2351,47 @@ def autopilot_conflict(factory: Path, outcomes, held, number: int, d):
             f"**範圍只有解衝突**：讓這一塊在新的 `{base}` 上照原本的樣子動，同時不弄壞先合併的那一塊。不加別的。\n\n"
             f"審查站與驗證站會對新的 head 重跑。autopilot 等新的風險說明與證據才合併。\n")
     return send_to_implement(factory, outcomes, held, number, head, reason, body)
+
+
+def broken_section(tail):
+    """驗證站寫的「產品走不到任務寫的畫面」那一段，不含標題與後面的工廠回饋。沒有那個標題回 None。"""
+    at = next((i for i, l in enumerate(tail) if BROKEN_RE.match(l)), None)
+    if at is None:
+        return None
+    out = []
+    for l in tail[at + 1:]:
+        if re.match(r"^#{1,2}\s", l) or l.startswith("動作紀錄："):
+            break
+        out.append(l)
+    return "\n".join(out).strip()
+
+
+def verify_broken(factory: Path, outcomes, number: int, label: str, checked: str, tail):
+    """驗證站看到產品壞了：退回實作站（腳手架 #219）。回 (結果, 理由)：reworked、stop，或 (None, "") 表示不是這種情況。
+
+    以前停在 fac-needs-decision 等廠主說一句「退回」，而那裡沒有東西要他判斷。
+    不分關卡怎麼設：退回不放行任何東西，審查與驗證照常對新的 head 重跑。
+    checked 是驗證站那個 worktree 停的 commit。同一個 head 退回過一次就停，計數跟衝突、CI 紅共用。"""
+    seen = broken_section(tail)
+    if seen is None:
+        return None, ""
+    reason = "預覽是好的，產品走不到任務寫的畫面"
+    if not seen:
+        return "stop", f"{reason}，但驗證站沒有寫看到什麼"
+    head = remote_head(factory, number)
+    if not head or head != checked:
+        return "stop", f"{reason}，但 PR 的 head 讀不到或變了，不知道它看的是不是現在這一版"
+    held = outcomes.setdefault(AUTOPILOT_KEY, {})
+    if reworked_on(held, number) == head:
+        return "stop", f"{reason}。對 {head[:7]} 退回過一次了，還是不行"
+    body = (f"## 派工退回實作：{reason}\n\n"
+            f"驗證站對 `{head[:7]}` 起了預覽、重置了初始資料，都成功，但操作之後到不了任務寫的畫面（腳手架 #219）。\n\n"
+            f"它看到的：\n\n{seen}\n\n"
+            "操作的步驟在 PR 最後一則「## 證據 —」留言。\n\n"
+            "實作站：先照 fac-implement 3.1.1.2 在預覽裡重現，找到原因再改。補一條修之前會紅的測試。"
+            "在同一個 PR 分支上修，推上去，換回 `fac-in-pr`。**範圍只有這件事**，不加別的。\n\n"
+            "審查站與驗證站會對新的 head 重跑。\n")
+    return send_to_implement(factory, outcomes, held, number, head, reason, body, label)
 
 
 def failed_lines(factory: Path, checks):
@@ -2439,6 +2547,25 @@ def enqueue(factory: Path, pr: str):
     return None
 
 
+# 送進 merge queue 被拒，理由是必要檢查還沒跑完。GitHub 的原話例如：Required status check "factory-checks" is queued
+CHECKS_PENDING_RE = re.compile(
+    r"required status checks?\b.*\b(queued|in[ _]progress|pending|expected|waiting|requested)\b", re.I | re.S)
+
+
+def enqueue_refused(err: str):
+    """送不進 merge queue 時回 (結果, 理由)。必要檢查還沒跑完就等，下一次重排再送，不叫廠主（腳手架 #215）。"""
+    if CHECKS_PENDING_RE.search(err) and not re.search(r"\bfail", err, re.I):
+        return "wait", "必要檢查還沒跑完，下一次重排再送進 merge queue"
+    return "stop", f"送不進 merge queue：{err}"
+
+
+def merged_meanwhile(factory: Path, pr) -> bool:
+    """要說「沒有合併」之前再看一次。列出 PR 之後、動手之前它可能合併了（腳手架 #215）。"""
+    done = subprocess.run(["gh", "pr", "view", str(pr), "--json", "state", "--jq", ".state"],
+                          cwd=factory, capture_output=True, text=True)
+    return done.returncode == 0 and done.stdout.strip() == "MERGED"
+
+
 def merge_group_runs(factory: Path, pr: str, since: str):
     """這個 PR 在 merge queue 裡跑過的 CI，since 之後的。merge group 的分支名是 gh-readonly-queue/<base>/pr-<N>-<sha>。
     讀不到回 None。"""
@@ -2480,7 +2607,8 @@ def queue_kick(factory: Path, outcomes, held, number: int, pr: str, head: str):
     asked = datetime.now(timezone.utc)
     err = enqueue(factory, pr)
     if err:
-        return "stop", f"merge group 上的 CI 被取消，要重排，但送不進 merge queue：{err}"
+        verdict, why = enqueue_refused(err)
+        return verdict, f"merge group 上的 CI 被取消，要重排。{why}"
     mine.update({"requeued": {"head": head, "n": times + 1},
                  "queued_at": asked.strftime("%Y-%m-%dT%H:%M:%SZ")})
     save_json(factory, OUTCOME_FILE, outcomes)
@@ -2595,7 +2723,7 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
         asked = datetime.now(timezone.utc)
         err = enqueue(factory, pr)
         if err:
-            return "stop", f"送不進 merge queue：{err}"
+            return enqueue_refused(err)
     else:
         if (held.get(str(number)) or {}).get("queued") == head:
             return "wait", f"{head} 已經排進 merge queue"
@@ -2625,7 +2753,8 @@ def autopilot_merge(factory: Path, ap, number: int, outcomes=None):
             f"| | |\n|---|---|\n| 落在哪一格 | {cell} |\n| CI | 全綠 |\n"
             f"| 證據 | {seen_note} |\n{basis_rows(ap)}\n"
             "這一筆沒有人在驗證關卡上看過。"
-            + ("要停下來看，把 factory.json 的 dispatch.gates.verify 改成 stop，或在任務上換一張套餐標籤。"
+            + ("沒有畫面的子任務也要停下來看，開任務時在子任務自己貼套餐標籤。" if ap.get("no_screen") else
+               "要停下來看，把 factory.json 的 dispatch.gates.verify 改成 stop，或在任務上換一張套餐標籤。"
                if ap.get("setting") else "要停掉 autopilot，把 factory.json 的 dispatch.autopilot.enabled 改成 false。"))
     tmp = factory / ".factory" / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
@@ -2690,7 +2819,7 @@ def spec_pr_verdict(factory: Path, held, d):
             return "stop", f"送進 merge queue {times} 次都沒合併"
         err = enqueue(factory, pr)
         if err:
-            return "stop", f"送不進 merge queue：{err}"
+            return enqueue_refused(err)
         mine.update({"head": head, "requeued": times + 1})
         return "wait", "送進 merge queue 了" + (f"（第 {times + 1} 次）" if times else "")
     if d.get("mergeStateStatus") == "BEHIND":
@@ -2723,6 +2852,8 @@ def merge_spec_prs(factory: Path, outcomes):
             continue
         number = m.group(1)
         verdict, why = spec_pr_verdict(factory, held, d)
+        if verdict == "stop" and merged_meanwhile(factory, d["number"]):
+            verdict = "merged"
         print(f"規格PR #{d['number']:<5} #{number} 的規格。{'合併了' if verdict == 'merged' else why}")
         changed = True
         mine = held.setdefault(number, {})
@@ -2860,6 +2991,8 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
     number, skill, sig, argv, cwd, tree, rework, gate_labels = job
     key = str(number)
     work = None
+    # 驗證站的 worktree 跑完就丟，先記下它停在哪個 commit（腳手架 #219）。
+    checked = git(["rev-parse", "HEAD"], tree, check=False).stdout.strip() if tree and skill in VERIFY_TREE else ""
     try:
         code, tail, blocked = run_worker(argv, cwd, prefix, lambda pid: note_pid(factory, key, pid))
         if tree and skill == "fac-implement":
@@ -2912,6 +3045,13 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
             result = "failed"
         elif now == sig:
             result = "stopped"
+            if skill == "fac-verify":
+                back, said = verify_broken(factory, outcomes, number, sig.split("|")[0], checked, tail)
+                if back == "reworked":
+                    result = "reworked"
+                    print(f"{prefix}       {said}。退回實作站，換成 fac-ready")
+                elif back:
+                    extra = f"{said}。派工沒有退回，等你看。"
         else:
             result = "advanced"
             if skill == "fac-review" and now in REVIEW_LABELS:
@@ -2968,6 +3108,11 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
             with WRITE_LOCK:
                 state[key] = now
                 save_state(factory, state)
+        elif result == "advanced" and now and skill == "fac-spec":
+            # 寫完一道、待核准，也當場記。廠主在下一次重排之前就退回的話，主迴圈看不到待核准那一段（腳手架 #216）。
+            spec = spec_for(factory, number)
+            if spec and spec_waiting(spec) and now == signature(now.split("|")[0], spec):
+                note_waiting(factory, state, key, now)
     if unclear:
         # 往前了沒已經判完。在這裡才換標籤，上面那一段看到的是工人自己留下的狀態。
         gate_hold(factory, state, number, unclear, prefix)
@@ -3302,12 +3447,20 @@ def one_round(factory: Path, conf, action, jobs, state, outcomes, worker, ap=Non
             # 上線站的觸發是「廠主合併了 PR」，不是標籤（腳手架 #110）。
             pr = pr_state(factory, number)
             rule = gates_for(factory, conf, ap, number, labels) if pr == "OPEN" else None
-            if rule and rule["gates"]["verify"] == "auto":
+            passing, said = (rule["ap"], "") if rule and rule["gates"]["verify"] == "auto" else \
+                nothing_to_see(factory, outcomes, number, rule) if rule else (None, "")
+            if said:
+                note = f"{said}。{note}"
+            if passing:
                 if action != "run":
                     note = f"autopilot 會看能不能合併。{note}"
                 else:
-                    verdict, why = autopilot_merge(factory, rule["ap"], number, outcomes)
-                    if verdict == "merged":
+                    verdict, why = autopilot_merge(factory, passing, number, outcomes)
+                    if verdict == "stop" and merged_meanwhile(factory, f"task/{number}"):
+                        print(f"#{number:<5} {label:22} PR 剛剛合併了")
+                        pr = "MERGED"
+                        note = "autopilot 動手之前 PR 已經合併了"
+                    elif verdict == "merged":
                         print(f"#{number:<5} {label:22} autopilot 合併了 PR（{why}）")
                         pr = "MERGED"
                         note = "autopilot 合併了 PR"
@@ -3338,6 +3491,8 @@ def one_round(factory: Path, conf, action, jobs, state, outcomes, worker, ap=Non
         if waiting and spec.get("hold") and rule["gates"][waiting] == "auto":
             # 規格站要廠主逐條答的那一道（例如偏離原稿，fac-spec 3.4.1）。autopilot 不替他答（腳手架 #120）。
             print(f"#{number:<5} {label:22} 不派工。待核准 {waiting}：{spec['hold']}。autopilot 不替你答")
+            if action == "run":
+                note_waiting(factory, state, key, signature(label, spec))
             continue
         if waiting and action == "run" and not spec.get("preapproved") and rule["gates"][waiting] == "auto":
             # 這一道由派工替廠主核准。後面每一道也都是自動的，就預先核准，規格站一路寫完（fac-spec 6）；
@@ -3350,6 +3505,8 @@ def one_round(factory: Path, conf, action, jobs, state, outcomes, worker, ap=Non
                 waiting = spec_waiting(spec) if spec else None
         if waiting:
             print(f"#{number:<5} {label:22} 不派工。待核准 {waiting}")
+            if action == "run":
+                note_waiting(factory, state, key, signature(label, spec))
             continue
         if label in REVIEW_LABELS and gates_for(factory, conf, ap, number, labels)["gates"]["review"] == "stop" \
                 and not review_passed(factory, outcomes, number, labels):
