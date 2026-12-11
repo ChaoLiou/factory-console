@@ -188,7 +188,7 @@ describe("現況列", () => {
     // 第一筆是重大而且待決定的 #7，膠囊寫「決定」。
     expect(card.querySelector(".status-no")?.textContent).toBe("#7");
     expect(card.querySelector(".status-pill")?.textContent).toBe("決定");
-    expect(card.querySelector(".status-pos")?.textContent).toBe("1/3");
+    expect(card.querySelector(".status-pos")?.textContent).toBe("1–2/3");
   });
 
   it("computeCards 第二張卡：重大 2、重要 1、一般 1、沒等級 1、關掉的重大 1，筆數 3，順序正確", () => {

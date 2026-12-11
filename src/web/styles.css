@@ -1659,15 +1659,23 @@
 .num-tabular {
   font-variant-numeric: tabular-nums;
 }
-/* 下段固定一行高，換筆時新的一筆從下往上滑進來，不撐高整張卡。 */
+/* 下段固定兩列高（一列 28px），換組時新的從下往上滑進來，不撐高整張卡。
+   最後一組只有一筆時第二列是同高的空白。 */
 .status-lower {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: 56px;
   min-width: 0;
   overflow: hidden;
+}
+.status-rows {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
 }
 .status-item {
   flex: 1;
@@ -1675,7 +1683,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 100%;
+  height: 28px;
   color: inherit;
   font-size: 13px;
   text-decoration: none;
@@ -1786,11 +1794,12 @@ button.status-pos {
 @container (max-width: 279px) {
   .status-lower {
     height: auto;
-    min-height: 28px;
+    min-height: 56px;
   }
   .status-item {
     flex-wrap: wrap;
     height: auto;
+    min-height: 28px;
     row-gap: 2px;
   }
   .status-title {

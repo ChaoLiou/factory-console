@@ -9,10 +9,10 @@ import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
 import { HandlingNote } from "../state/AutoMark.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import type { Card, CellKey } from "./cells.ts";
-import { useCarousel } from "./useCarousel.ts";
+import { CAROUSEL_SPAN, useCarousel } from "./useCarousel.ts";
 
-// 一張卡：上段（標籤、數字、圖示）、分隔線、下段（一次一筆）。
-// 上段與卡的空白處不是連結；只有下段那一行是 <a href>，點了只改 hash，不送請求。
+// 一張卡：上段（標籤、數字、圖示）、分隔線、下段（一次兩筆）。
+// 上段與卡的空白處不是連結；只有下段那兩列是 <a href>，點了只改 hash，不送請求。
 // 換筆只改這裡的 React state，不呼叫任何 API。
 
 // 問號讀的區塊名，與 CONTEXT.md 區塊說明的條目一一對上。
@@ -52,10 +52,37 @@ function Empty({ card }: { card: Card }): ReactNode {
   return <Text fz={13} c="dimmed">沒有可顯示的時間</Text>;
 }
 
+// 下段的一列。hook 在這裡面，所以兩列各自讀自己那一筆的子任務關係。
+function ItemRow({ item, animate }: { item: Card["items"][number]; animate: boolean }): ReactNode {
+  const sub = useSubtask({ number: item.number, title: item.title ?? "" });
+  return (
+    <a className={animate ? "status-item is-enter" : "status-item"} href={item.href}>
+      <span className={item.alert ? "status-pill is-alert" : "status-pill"}>{item.pill}</span>
+      <Code fz="xs" className="status-no">
+        #{item.number}
+      </Code>
+      {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
+      {item.title === null ? null : (
+        <Tooltip label={sub.of === null ? item.title : `${item.title}（${ofNote(sub.of)}）`} multiline maw={360}>
+          <Text span truncate="end" fz={13} className="status-title">
+            {sub.shown}
+          </Text>
+        </Tooltip>
+      )}
+      {item.auto === true ? <HandlingNote handling="auto" label="代處理" /> : null}
+    </a>
+  );
+}
+
+// 範圍：「1–2」或最後一組只有一筆的「7」。
+function rangeOf(index: number, span: number): string {
+  return span >= 2 ? `${index + 1}–${index + span}` : `${index + 1}`;
+}
+
 export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?: boolean }): ReactNode {
   const reduced = useReducedMotion();
   const numbers = card.items.map((i) => i.number);
-  const { index, pause, resume, next } = useCarousel(numbers, reduced);
+  const { index, span, pause, resume, next } = useCarousel(numbers, reduced);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   useEffect(() => {
@@ -69,10 +96,9 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
     mounted.current = true;
   }, []);
 
-  const item = card.items[index];
-  // hook 不能放在條件裡：沒有這一筆時用空的編號與標題，of 是 null。
-  const sub = useSubtask({ number: item?.number ?? 0, title: item?.title ?? "" });
+  const group = card.items.slice(index, index + span);
   const total = card.items.length;
+  const pos = `${rangeOf(index, span)}/${total}`;
   const alert = card.items.some((i) => i.alert);
   const faded = card.count === 0 && card.blocked === 0 && !card.blockedPending;
   const cls = ["status-card", `is-${card.key}`, faded ? "is-zero" : ""].filter(Boolean).join(" ");
@@ -135,45 +161,31 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
         <span className="status-icon">{glyph(card.key)}</span>
       </div>
       <hr className="status-divider" />
-      {item === undefined ? (
+      {group.length === 0 ? (
         <div className="status-lower" data-empty="">
           <Empty card={card} />
         </div>
       ) : (
-        <div className="status-lower" role="group" aria-label={`第 ${index + 1} 筆，共 ${total} 筆`}>
-          <a
-            key={item.number}
-            className={mounted.current ? "status-item is-enter" : "status-item"}
-            href={item.href}
-          >
-            <span className={item.alert ? "status-pill is-alert" : "status-pill"}>{item.pill}</span>
-            <Code fz="xs" className="status-no">
-              #{item.number}
-            </Code>
-            {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
-            {item.title === null ? null : (
-              <Tooltip label={sub.of === null ? item.title : `${item.title}（${ofNote(sub.of)}）`} multiline maw={360}>
-                <Text span truncate="end" fz={13} className="status-title">
-                  {sub.shown}
-                </Text>
-              </Tooltip>
-            )}
-            {item.auto === true ? <HandlingNote handling="auto" label="代處理" /> : null}
-          </a>
-          {total >= 2 ? (
+        <div className="status-lower" role="group" aria-label={`第 ${rangeOf(index, span)} 筆，共 ${total} 筆`}>
+          <div className="status-rows">
+            {group.map((item) => (
+              <ItemRow key={item.number} item={item} animate={mounted.current} />
+            ))}
+            {/* 最後一組只有一筆：第二列留空，高度不變。 */}
+            {group.length < 2 ? <div className="status-item is-blank" data-blank="" aria-hidden="true" /> : null}
+          </div>
+          {total > CAROUSEL_SPAN ? (
             reduced ? (
               <>
-                <UnstyledButton type="button" className="status-pos" aria-label="換下一筆" onClick={next}>
-                  {index + 1}/{total}
+                <UnstyledButton type="button" className="status-pos" aria-label="換下一組" onClick={next}>
+                  {pos}
                 </UnstyledButton>
-                <UnstyledButton type="button" className="status-next" aria-label="換下一筆" onClick={next}>
+                <UnstyledButton type="button" className="status-next" aria-label="換下一組" onClick={next}>
                   ›
                 </UnstyledButton>
               </>
             ) : (
-              <span className="status-pos">
-                {index + 1}/{total}
-              </span>
+              <span className="status-pos">{pos}</span>
             )
           ) : null}
         </div>
