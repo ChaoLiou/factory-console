@@ -54,11 +54,12 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 任務頁與決定頁_
 
-- [ ] 5. 手機版
-- [ ] 5.1 手機首頁、產線頁、已完成頁、回答畫面
+- [x] 5. 手機版
+- [x] 5.1 手機首頁、產線頁、已完成頁、回答畫面
   - `MobileHome`、`MobileAnswer`、`MobileLine`、`MobileDone`：編號後接不能點的 `OfParent`，標題用 `shown`；`mobile.css` 補 `.of-parent` 在窄螢幕換行不撐開。關係靠 context，不新增請求。
   - 可觀察完成狀態：元件測試：四處子任務都是 `#N of #M`、標題不含英文代號；關係 loading 時照原標題，卡片的種類、順序、「決定」與「回電腦做」與改之前相同；`mobile.test.tsx` 既有測試通過。
   - 驗證站證據：手機寬度下四處的子任務，標題與 `of #M` 換行不撐開版面。
+  - _偏離原計畫：`MobileLine` 與 `MobileDone` 本身不渲染標題，它們放的是 `PipelineMap`／`StationList` 與 `History`，那幾處由第 3 塊與第 6 塊改。這一塊只改 `MobileHome`、`MobileAnswer` 與 `mobile.css`，另兩個檔案不動；產線頁與已完成頁的子任務要等第 3、6 塊合併才會顯示 `of #M`。_
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
   - _Boundary: 手機版_
 
