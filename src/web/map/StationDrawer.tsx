@@ -11,7 +11,7 @@ import { StateIcon } from "../state/StateIcon.tsx";
 import { cardState } from "./cardState.ts";
 
 // 視窗裡的一張卡：第一行編號、等級、等多久或狀態；第二行完整標題。整張是連到詳細頁的連結，沒有按鈕。
-// 待決定才畫等多久；其他畫狀態。排隊的任務在等別的任務就寫「在等」。標題當文字節點，不截斷。
+// 待決定才畫等多久；其他畫狀態。排隊的任務在等別的任務就寫「等待中」。標題當文字節點，不截斷。
 export function StationCard({
   task,
   now,

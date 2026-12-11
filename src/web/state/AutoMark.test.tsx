@@ -11,7 +11,7 @@ import { StatusRow } from "../standing/StatusRow.tsx";
 import { WaitingList } from "../standing/WaitingList.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { anomalyWaitingItems } from "../../server/line/waiting.ts";
-import { ANOMALY_NOTE, HANDLING_NAME, HandlingNote, noteText, SECTIONS } from "./AutoMark.tsx";
+import { anomalyNote, HANDLING_NAME, HandlingNote, noteText, SECTIONS } from "./AutoMark.tsx";
 
 const NOW = "2026-01-10T12:00:00Z";
 const settings = {
@@ -131,11 +131,21 @@ describe("noteText（design 6.1 表，每一列）", () => {
     expect(noteText(withWaiting("異常：多PR（對到兩個以上的 PR）")).what).toBe("對到兩個以上的 PR");
     expect(noteText(withWaiting("異常：例外（狀態標籤不在派工表裡）")).what).toBe("狀態標籤不在派工表裡");
   });
-  it("異常三句的鍵與 server 產的整句相同", () => {
+  it("異常三句：server 產的整句取出括號裡的字，不留整句", () => {
     const multi = anomalyWaitingItems(["a", "b"], 0, []).map((i) => i.text);
     const pr = anomalyWaitingItems(["a"], 2, []).map((i) => i.text);
     const other = anomalyWaitingItems([], 0, []).map((i) => i.text);
-    expect(Object.keys(ANOMALY_NOTE).sort()).toEqual([...multi, ...pr, ...other].sort());
+    for (const s of [...multi, ...pr, ...other]) {
+      const note = anomalyNote(s);
+      expect(note).toBe(s.slice(s.indexOf("（") + 1, s.lastIndexOf("）")));
+      expect(note).not.toContain("異常：");
+    }
+  });
+  it("開頭是「異常：」而形狀對不上時顯示整句；不是異常句不處理", () => {
+    expect(anomalyNote("異常：沒有括號")).toBe("異常：沒有括號");
+    expect(anomalyNote("異常：空括號（）")).toBe("異常：空括號（）");
+    expect(anomalyNote("等審查")).toBeUndefined();
+    expect(noteText(withWaiting("異常：沒有括號")).what).toBe("異常：沒有括號");
   });
   it("保底", () => {
     expect(noteText(withLabels([])).what).toBe("在規格關卡等你");

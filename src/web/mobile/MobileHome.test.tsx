@@ -128,7 +128,7 @@ describe("手機首頁：待裁決卡片的來源", () => {
     expect(host.querySelector(".m-card-source")).toBeNull();
   });
 
-  it("卡片種類、順序、按鈕不動，也沒有「在等」的區塊", async () => {
+  it("卡片種類、順序、按鈕不動，也沒有「等待中」的區塊", async () => {
     const list = [decided(11, "上線"), ...tasks];
     const host = await mount({ tasks: list });
     expect(waitingCards(list).map((t) => t.number)).toEqual(
@@ -136,7 +136,7 @@ describe("手機首頁：待裁決卡片的來源", () => {
     );
     expect(cards(host).find((x) => x.textContent!.includes("#11　"))!.textContent).toContain("回電腦做");
     expect(host.querySelectorAll("section")).toHaveLength(1);
-    expect(host.textContent).not.toContain("在等");
+    expect(host.textContent).not.toContain("等待中");
   });
 
   it("很長的標題與來源會換行：卡片用 overflow-wrap: anywhere", async () => {

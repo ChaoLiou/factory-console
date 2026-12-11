@@ -13,13 +13,15 @@ export const HANDLING_NAME: Record<Handling, string> = {
   auto: "自動決定",
 };
 
-// 異常三句：鍵是 src/server/line/waiting.ts 的整句，值是卡上寫的字。
-// server 改字時 AutoMark.test.tsx 會紅，不會悄悄落到保底。
-export const ANOMALY_NOTE: Record<string, string> = {
-  "異常：多狀態（同時帶兩個以上狀態標籤）": "同時帶兩個以上狀態標籤",
-  "異常：多PR（對到兩個以上的 PR）": "對到兩個以上的 PR",
-  "異常：例外（狀態標籤不在派工表裡）": "狀態標籤不在派工表裡",
-};
+// 異常的說明：server 送來的整句是「異常：<名>（<意思>）」，卡上只寫最外層全形括號裡的字。
+// 意思的字由 server 送，前端原始碼不放。開頭是「異常：」而形狀對不上時，顯示整句。
+export function anomalyNote(sentence: string): string | undefined {
+  if (!sentence.startsWith("異常：")) return undefined;
+  const open = sentence.indexOf("（");
+  const close = sentence.lastIndexOf("）");
+  if (open < 0 || close <= open + 1) return sentence;
+  return sentence.slice(open + 1, close);
+}
 
 const CELL_NAME: Record<string, string> = {
   requirements: "需求",
@@ -43,7 +45,7 @@ export function noteText(task: Task): NoteText {
   const box = task.place?.box ?? "";
   const gate = first?.cell !== undefined ? (CELL_NAME[first.cell] ?? box) : box;
   const labels = task.status_labels;
-  const anomaly = ANOMALY_NOTE[(task.line?.waiting ?? [])[0] ?? ""];
+  const anomaly = anomalyNote((task.line?.waiting ?? [])[0] ?? "");
   let what: string;
   if (labels.includes("fac-needs-info")) what = "回答分辨站的提問";
   else if (labels.includes("fac-needs-decision")) what = "決定要做還是不做";

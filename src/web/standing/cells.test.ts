@@ -194,7 +194,7 @@ describe("computeCards", () => {
     });
   });
 
-  describe("待派工不含在等（blocked-by-who 4.1）", () => {
+  describe("待派工不含等待中（blocked-by-who 4.1）", () => {
     function queued(number: number, minutesAgo: number | null, station = true): Task {
       const t = task(number, "實作", "queued", minutesAgo === null ? null : ago(minutesAgo));
       (t.place as { blocker_station: boolean }).blocker_station = station;

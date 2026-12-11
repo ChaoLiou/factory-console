@@ -121,7 +121,7 @@ describe("待決定卡的畫面", () => {
     expect(card.querySelector("[data-parked]")?.textContent).toBe("1");
     expect(card.querySelector("[data-auto]")?.textContent).toBe("2");
     expect(card.querySelector("[data-handling]")?.textContent).toMatch(/親自決定.*待開工.*自動決定/);
-    expect(card.querySelector(".status-pos")?.textContent).toBe("1/4");
+    expect(card.querySelector(".status-pos")?.textContent).toBe("1–2/4");
   });
 
   it("三種合計 0：寫「沒有」並整張變淡", async () => {

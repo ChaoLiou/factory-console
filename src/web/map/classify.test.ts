@@ -46,7 +46,7 @@ describe("classifyQueued", () => {
     const kinds = classifyQueued(tasks, relations);
     expect([...kinds.keys()].sort((a, b) => a - b)).toEqual([1, 2, 3, 7, 9]);
   });
-  it("擋住者還開著是在等；沒有擋住者與擋住者已關掉是 free；站不因擋住者而停是 free", () => {
+  it("擋住者還開著是等待中；沒有擋住者與擋住者已關掉是 free；站不因擋住者而停是 free", () => {
     const kinds = classifyQueued(tasks, relations);
     expect(kinds.get(1)?.kind).toBe("waiting");
     expect(kinds.get(2)?.kind).toBe("free");
@@ -63,7 +63,7 @@ describe("classifyQueued", () => {
     expect(classifyQueued(tasks, { phase: "loaded", status: "no-credential", relations: {} }).get(1)?.kind).toBe("unknown");
   });
 
-  it("countsOf：待派工只算 free，在等、不知道、還沒讀各自分開", () => {
+  it("countsOf：待派工只算 free，等待中、不知道、還沒讀各自分開", () => {
     const c = countsOf(classifyQueued(tasks, relations));
     expect(c).toEqual({ free: 4, waiting: 1, unknown: 0, pending: 0 });
     const p = countsOf(classifyQueued(tasks, { phase: "loading" }));

@@ -13,6 +13,7 @@ import { PipelineMap,tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { Providers } from "../Providers.tsx";
 import { Shell } from "../Shell.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { relationLine } from "./relationLine.ts";
 import { StatusRow } from "./StatusRow.tsx";
 import { WaitingList } from "./WaitingList.tsx";
 
@@ -134,7 +135,7 @@ describe("WaitingList", () => {
     }
   });
 
-  it("關聯那一行取自 Relations：筆數與擋住誰；讀不到或沒給寫「還沒有資料」", async () => {
+  it("關聯那一行取自 Relations：擋住誰；沒擋住不寫字；讀不到、讀取中、沒憑證、沒給寫「擋誰未知」；任何情況不含「關聯」", async () => {
     const rel = (o: Partial<Relations>): Relations => ({
       status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o,
     });
@@ -146,13 +147,38 @@ describe("WaitingList", () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} relations={state} />);
     const line = (n: number): string =>
       [...host.querySelectorAll("[data-card]")].find((c) => c.querySelector(".task-no")?.textContent === `#${n}`)!.querySelector(".waiting-rel")!.textContent!;
-    expect(line(2)).toBe("關聯 3 筆 · 擋住 #119");
-    expect(line(1)).toBe("關聯 0 筆");
-    expect(line(6)).toBe("還沒有資料");
-    expect(line(3)).toBe("還沒有資料"); // 回應裡沒有這一筆
+    expect(line(2)).toBe("擋住 #119");
+    expect(line(1)).toBe("");
+    expect(line(6)).toBe("擋誰未知");
+    expect(line(3)).toBe("擋誰未知"); // 回應裡沒有這一筆
+    // 沒擋住時「決定」仍在右邊：waiting-rel 在前、waiting-go 在後。
+    const foot = [...host.querySelectorAll("[data-card]")].find((c) => c.querySelector(".task-no")?.textContent === "#1")!.querySelector(".waiting-foot")!;
+    expect([...foot.children].map((el) => el.className)).toEqual(["waiting-rel", "waiting-go"]);
     document.body.innerHTML = "";
     const bare = await mount(<WaitingList tasks={sample} now={NOW} />);
-    for (const el of bare.querySelectorAll(".waiting-rel")) expect(el.textContent).toBe("還沒有資料");
+    for (const el of bare.querySelectorAll(".waiting-rel")) expect(el.textContent).toBe("擋誰未知");
+  });
+
+  it("relationLine：三種輸出與四種讀不到，都不含「關聯」", () => {
+    const rel = (o: Partial<Relations>): Relations => ({
+      status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o,
+    });
+    const t = sample[0]!;
+    const n = t.number;
+    const loaded = (r: Relations): RelationsState => ({ phase: "loaded", status: "ok", relations: { [n]: r } });
+    const cases: [string, string][] = [
+      [relationLine(t, loaded(rel({ blocks: [11, 12] })), sample), "擋住 #11 #12"],
+      [relationLine(t, loaded(rel({ children: [8, 9] })), sample), ""],
+      [relationLine(t, undefined, sample), "擋誰未知"],
+      [relationLine(t, { phase: "loading" }, sample), "擋誰未知"],
+      [relationLine(t, { phase: "failed", reason: "x" }, sample), "擋誰未知"],
+      [relationLine(t, loaded({ ...rel({}), status: "unreadable" }), sample), "擋誰未知"],
+      [relationLine(t, { phase: "loaded", status: "no-credential", relations: {} }, sample), "擋誰未知"],
+    ];
+    for (const [got, want] of cases) {
+      expect(got).toBe(want);
+      expect(got).not.toContain("關聯");
+    }
   });
 
   it("沒有標籤也不是異常三句的，寫保底「在<框名>等你」", async () => {
@@ -377,23 +403,69 @@ describe("StatusRow", () => {
     expect(names).toEqual(["待決定卡", "重大卡", "進行中卡", "待派工卡", "異常卡"].map((n) => `說明：${n}`));
   });
 
-  it("下段一行：膠囊、號碼、標題、k/N；排序第一筆先出現", async () => {
+  it("下段兩列：膠囊、號碼、標題、第一筆–第二筆/總數；排序第一、二筆先出現", async () => {
     const host = await mountMany();
     const first = links(host, "waiting")[0]!;
     // 待決定：2（1/9 09:00）最久，膠囊 1天又 3 小時。
     expect(first.querySelector(".status-pill")?.textContent).toBe("1天");
     expect(first.querySelector(".status-no")?.textContent).toBe("#2");
     expect(first.querySelector(".status-title")?.textContent).toBe("任務 2");
-    expect(pos(host, "waiting")).toBe("1/5");
-    expect(pos(host, "major")).toBe("1/2");
-    expect(lower(host, "waiting").querySelectorAll("a")).toHaveLength(1);
+    expect(links(host, "waiting")[1]!.querySelector(".status-no")?.textContent).toBe("#1");
+    expect(pos(host, "waiting")).toBe("1–2/5");
+    expect(lower(host, "waiting").querySelectorAll("a")).toHaveLength(2);
+    // 兩筆：兩列都在，不寫位置，不輪播。
+    expect(links(host, "major")).toHaveLength(2);
+    expect(pos(host, "major")).toBe("");
   });
 
-  it("一筆時沒有 k/N", async () => {
+  it("一筆：第二列留空（存在、沒有連結、讀屏略過），沒有位置", async () => {
     const host = await mount(<StatusRow tasks={[task(4, "實作", "running", "2026-01-10T11:00:00Z"), task(5, "實作", "queued", NOW)]} now={NOW} gaps={[]} />);
     expect(links(host, "queued")).toHaveLength(1);
     expect(cell(host, "queued").querySelector(".status-pos")).toBeNull();
     expect(lower(host, "queued").getAttribute("aria-label")).toBe("第 1 筆，共 1 筆");
+    const blank = lower(host, "queued").querySelector("[data-blank]")!;
+    expect(blank.className).toContain("status-item");
+    expect(blank.textContent).toBe("");
+    expect(blank.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("兩筆：兩列都有連結，沒有空白列，不寫位置，不輪播", async () => {
+    vi.useFakeTimers();
+    const host = await mountMany([
+      task(2, "規格關卡", "waiting", "2026-01-09T09:00:00Z"),
+      task(1, "審查關卡", "waiting", "2026-01-10T09:00:00Z"),
+    ]);
+    expect(links(host, "waiting").map((a) => a.getAttribute("href"))).toEqual(["#/decide/2", "#/decide/1"]);
+    expect(lower(host, "waiting").querySelector("[data-blank]")).toBeNull();
+    expect(pos(host, "waiting")).toBe("");
+    expect(lower(host, "waiting").getAttribute("aria-label")).toBe("第 1–2 筆，共 2 筆");
+    await tick(20_000);
+    expect(links(host, "waiting").map((a) => a.getAttribute("href"))).toEqual(["#/decide/2", "#/decide/1"]);
+  });
+
+  it("七筆：1–2/7、3–4/7、5–6/7、7/7；最後一組第二列存在而且是空的", async () => {
+    vi.useFakeTimers();
+    const seven = [1, 2, 3, 4, 5, 6, 7].map((n) => task(n, "規格關卡", "waiting", `2026-01-09T0${n}:00:00Z`));
+    const host = await mountMany(seven);
+    const hrefs = (): string[] => links(host, "waiting").map((a) => a.getAttribute("href")!);
+    const rows = (): number => lower(host, "waiting").querySelectorAll(".status-item").length;
+    expect(pos(host, "waiting")).toBe("1–2/7");
+    expect(hrefs()).toEqual(["#/decide/1", "#/decide/2"]);
+    await tick(4000);
+    expect(pos(host, "waiting")).toBe("3–4/7");
+    expect(hrefs()).toEqual(["#/decide/3", "#/decide/4"]);
+    await tick(4000);
+    expect(pos(host, "waiting")).toBe("5–6/7");
+    expect(rows()).toBe(2);
+    await tick(4000);
+    expect(pos(host, "waiting")).toBe("7/7");
+    expect(hrefs()).toEqual(["#/decide/7"]);
+    expect(lower(host, "waiting").getAttribute("aria-label")).toBe("第 7 筆，共 7 筆");
+    expect(rows(), "最後一組仍是兩列高").toBe(2);
+    const blank = lower(host, "waiting").querySelector("[data-blank]")!;
+    expect(blank.textContent).toBe("");
+    await tick(4000);
+    expect(pos(host, "waiting")).toBe("1–2/7");
   });
 
   it("標題一行截斷，外面包 Tooltip，內容是完整標題", async () => {
@@ -440,7 +512,7 @@ describe("StatusRow", () => {
     for (const k of KEYS) expect(cell(some, k).classList.contains("is-zero"), k).toBe(false);
   });
 
-  describe("待派工卡上段的在等（queued-card-blocked 6.2）", () => {
+  describe("待派工卡上段的等待中（queued-card-blocked 6.2）", () => {
     const station = (t: Task): Task => {
       (t.place as { blocker_station: boolean }).blocker_station = true;
       return t;
@@ -471,34 +543,34 @@ describe("StatusRow", () => {
       station(task(9, "實作", "queued", "2026-01-10T11:30:00Z")),
     ];
 
-    it("M 大於 0：寫「・在等 M」，下段只有待派工的任務，卡上沒有新的按鈕", async () => {
+    it("M 大於 0：寫「・等待中 M」，下段只有待派工的任務，卡上沒有新的按鈕", async () => {
       const host = await mountWith(tasks(), loaded({ 5: rel([]), 9: rel([8]) }));
       expect(count(host, "queued")).toBe("1");
-      expect(top(host)).toContain("・在等 1");
+      expect(top(host)).toContain("・等待中 1");
       expect(links(host, "queued").map((a) => a.getAttribute("href"))).toEqual(["#/task/5"]);
       expect(cell(host, "queued").querySelectorAll("button")).toHaveLength(1); // 只有問號
     });
-    it("M 是 0：不寫在等", async () => {
+    it("M 是 0：不寫等待中", async () => {
       const host = await mountWith(tasks(), loaded({ 5: rel([]), 9: rel([]) }));
-      expect(top(host)).not.toContain("在等");
+      expect(top(host)).not.toContain("等待中");
     });
-    it("還沒讀：寫「・關係還沒讀」，沒有在等的數字", async () => {
+    it("還沒讀：寫「・關係還沒讀」，沒有等待中的數字", async () => {
       const host = await mountWith(tasks(), { phase: "loading" });
       expect(top(host)).toContain("・關係還沒讀");
-      expect(top(host)).not.toContain("在等");
+      expect(top(host)).not.toContain("等待中");
     });
-    it("待派工 0、在等大於 0：沒有 is-zero；兩者都 0：有 is-zero", async () => {
+    it("待派工 0、等待中大於 0：沒有 is-zero；兩者都 0：有 is-zero", async () => {
       const host = await mountWith(tasks().slice(0, 2), loaded({ 5: rel([8]) }));
       expect(count(host, "queued")).toBe("0");
-      expect(top(host)).toContain("・在等 1");
+      expect(top(host)).toContain("・等待中 1");
       expect(cell(host, "queued").classList.contains("is-zero")).toBe(false);
       document.body.innerHTML = "";
       const none = await mountWith([task(8, "實作", "running", "2026-01-10T10:00:00Z")], loaded({}));
       expect(cell(none, "queued").classList.contains("is-zero")).toBe(true);
     });
-    it("其他四張卡上段沒有在等", async () => {
+    it("其他四張卡上段沒有等待中", async () => {
       const host = await mountWith(tasks(), loaded({ 5: rel([]), 9: rel([8]) }));
-      for (const k of KEYS.filter((x) => x !== "queued")) expect(cell(host, k).querySelector(".status-top")!.textContent, k).not.toContain("在等");
+      for (const k of KEYS.filter((x) => x !== "queued")) expect(cell(host, k).querySelector(".status-top")!.textContent, k).not.toContain("等待中");
     });
   });
 
@@ -518,13 +590,13 @@ describe("StatusRow", () => {
     expect(count(host, "running")).toBe("1");
   });
 
-  it("下段的 <a>：待決定指向決定頁，其他四張指向任務頁；一張卡只有這一個 <a>", async () => {
+  it("下段的 <a>：待決定指向決定頁，其他四張指向任務頁；一張卡只有這一組的 <a>（最多兩個）", async () => {
     const host = await mountMany();
-    expect(links(host, "waiting").map((a) => a.getAttribute("href"))).toEqual(["#/decide/2"]);
-    expect(links(host, "major").map((a) => a.getAttribute("href"))).toEqual(["#/task/2"]);
-    expect(links(host, "running").map((a) => a.getAttribute("href"))).toEqual(["#/task/4"]);
-    expect(links(host, "queued").map((a) => a.getAttribute("href"))).toEqual(["#/task/5"]);
-    expect(links(host, "anomaly").map((a) => a.getAttribute("href"))).toEqual(["#/task/6"]);
+    expect(links(host, "waiting").map((a) => a.getAttribute("href"))).toEqual(["#/decide/2", "#/decide/1"]);
+    expect(links(host, "major").map((a) => a.getAttribute("href"))).toEqual(["#/task/2", "#/task/1"]);
+    expect(links(host, "running").map((a) => a.getAttribute("href"))).toEqual(["#/task/4", "#/task/8"]);
+    expect(links(host, "queued").map((a) => a.getAttribute("href"))).toEqual(["#/task/5", "#/task/9"]);
+    expect(links(host, "anomaly").map((a) => a.getAttribute("href"))).toEqual(["#/task/6", "#/task/10"]);
   });
 
   it("上段與卡的空白處沒有 <a>，也沒有 onClick 造成的導覽；<a> 都在下段裡、可用鍵盤聚焦", async () => {
@@ -545,31 +617,29 @@ describe("StatusRow", () => {
     expect(window.location.hash).toBe(before);
   });
 
-  it("下段容器有「第 k 筆，共 N 筆」的 aria-label，整個畫面沒有 aria-live", async () => {
+  it("下段容器有「第 範圍 筆，共 N 筆」的 aria-label，整個畫面沒有 aria-live", async () => {
     const host = await mountMany();
-    expect(lower(host, "waiting").getAttribute("aria-label")).toBe("第 1 筆，共 5 筆");
-    expect(lower(host, "anomaly").getAttribute("aria-label")).toBe("第 1 筆，共 2 筆");
+    expect(lower(host, "waiting").getAttribute("aria-label")).toBe("第 1–2 筆，共 5 筆");
+    expect(lower(host, "anomaly").getAttribute("aria-label")).toBe("第 1–2 筆，共 2 筆");
     expect(host.querySelector("[aria-live]")).toBeNull();
     expect(readFileSync(join(ROOT, "src/web/standing/StatusCard.tsx"), "utf8")).not.toContain("aria-live");
   });
 
-  it("輪播：每 4 秒換一筆、到尾回第一筆；一筆的卡不輪播；換筆時 fetch 次數不變、沒有非 GET", async () => {
+  it("輪播：每 4 秒整組換成下兩筆、到尾回第一組；兩筆以內的卡不輪播；換組時 fetch 次數不變、沒有非 GET", async () => {
     vi.useFakeTimers();
     const host = await mountMany();
-    expect(links(host, "major")[0]!.getAttribute("href")).toBe("#/task/2");
+    const majorHrefs = links(host, "major").map((a) => a.getAttribute("href"));
     const calls = fetchMock.mock.calls.length;
     await tick(3999);
-    expect(pos(host, "waiting")).toBe("1/5");
+    expect(pos(host, "waiting")).toBe("1–2/5");
     await tick(1);
-    expect(pos(host, "waiting")).toBe("2/5");
-    expect(links(host, "waiting")[0]!.getAttribute("href")).toBe("#/decide/1");
-    expect(links(host, "major")[0]!.getAttribute("href")).toBe("#/task/1");
-    for (const n of [3, 4, 5]) {
-      await tick(4000);
-      expect(pos(host, "waiting")).toBe(`${n}/5`);
-    }
+    expect(pos(host, "waiting")).toBe("3–4/5");
+    expect(links(host, "waiting").map((a) => a.getAttribute("href"))).toEqual(["#/decide/3", "#/decide/6"]);
+    expect(links(host, "major").map((a) => a.getAttribute("href"))).toEqual(majorHrefs);
     await tick(4000);
-    expect(pos(host, "waiting")).toBe("1/5");
+    expect(pos(host, "waiting")).toBe("5/5");
+    await tick(4000);
+    expect(pos(host, "waiting")).toBe("1–2/5");
     const polled = fetchMock.mock.calls.length;
     expect(polled).toBe(calls);
     for (const c of fetchMock.mock.calls as unknown as [string, RequestInit?][]) {
@@ -578,6 +648,26 @@ describe("StatusRow", () => {
     const one = await mountMany([task(5, "實作", "queued", NOW)]);
     expect(vi.getTimerCount()).toBeGreaterThan(0); // 其他卡仍在跑
     expect(one.querySelector('[data-cell="queued"] .status-pos')).toBeNull();
+  });
+
+  it("請求預算：三張卡各七筆、輪播 20 秒，fetch 次數是 0，元件不碰檔案", async () => {
+    vi.useFakeTimers();
+    const seven = [1, 2, 3, 4, 5, 6, 7];
+    const tasks = [
+      ...seven.map((n) => lv(task(n, "規格關卡", "waiting", `2026-01-09T0${n}:00:00Z`), "major")),
+      ...seven.map((n) => task(20 + n, "實作", "queued", `2026-01-10T0${n}:00:00Z`)),
+    ];
+    const host = await mountMany(tasks);
+    const calls = fetchMock.mock.calls.length;
+    const before = ["waiting", "major", "queued"].map((k) => pos(host, k));
+    expect(before).toEqual(["1–2/7", "1–2/7", "1–2/7"]);
+    await tick(20_000);
+    // 20 秒換了五次：1–2 → 3–4 → 5–6 → 7 → 1–2 → 3–4。三張卡都在動。
+    expect(["waiting", "major", "queued"].map((k) => pos(host, k))).toEqual(["3–4/7", "3–4/7", "3–4/7"]);
+    expect(fetchMock.mock.calls.length - calls).toBe(0);
+    for (const f of ["StatusCard.tsx", "useCarousel.ts"]) {
+      expect(readFileSync(join(ROOT, "src/web/standing", f), "utf8"), f).not.toMatch(/node:fs|from "fs"|XMLHttpRequest|fetch\(/);
+    }
   });
 
   it("滑鼠進入卡就停、離開就繼續（從目前這一筆重新計）；焦點進入下段也停", async () => {
@@ -589,26 +679,26 @@ describe("StatusRow", () => {
       card.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
     });
     await tick(20_000);
-    expect(pos(host, "waiting")).toBe("1/5");
+    expect(pos(host, "waiting")).toBe("1–2/5");
     await act(async () => {
       card.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
     });
     await tick(3999);
-    expect(pos(host, "waiting")).toBe("1/5");
+    expect(pos(host, "waiting")).toBe("1–2/5");
     await tick(1);
-    expect(pos(host, "waiting")).toBe("2/5");
+    expect(pos(host, "waiting")).toBe("3–4/5");
     // 焦點
     const a = links(host, "waiting")[0]!;
     await act(async () => {
       a.focus();
     });
     await tick(20_000);
-    expect(pos(host, "waiting")).toBe("2/5");
+    expect(pos(host, "waiting")).toBe("3–4/5");
     await act(async () => {
       a.blur();
     });
     await tick(4000);
-    expect(pos(host, "waiting")).toBe("3/5");
+    expect(pos(host, "waiting")).toBe("5/5");
   });
 
   describe("說明關閉後輪播繼續（status-card-help-focus）", () => {
@@ -648,6 +738,19 @@ describe("StatusRow", () => {
       await tick(100);
       expect(dialog()).not.toBeNull();
     }
+    // 每張卡都有三筆以上，才會輪播：待決定 6、重大 3、進行中 3、待派工 3、異常 3。
+    const grown: Task[] = [
+      ...many,
+      lv(task(17, "審查關卡", "waiting", "2026-01-10T12:00:00Z"), "major"),
+      task(11, "實作", "running", "2026-01-10T10:00:00Z"),
+      task(12, "實作", "queued", "2026-01-10T11:40:00Z"),
+      task(13, "異常", "waiting", "2026-01-10T10:00:00Z"),
+    ];
+    const grownRuns = {
+      ok: true,
+      runs: [...manyRuns.runs, { task: 11, station: "實作", started_at: "2026-01-10T11:30:00Z" }],
+      typical: {},
+    };
     const over = (el: Element, type: "mouseover" | "mouseout"): Promise<void> =>
       act(async () => {
         el.dispatchEvent(new MouseEvent(type, { bubbles: true, relatedTarget: document.body }));
@@ -656,11 +759,12 @@ describe("StatusRow", () => {
     for (const [name, close] of closers) {
       it(`${name}關掉、滑鼠不在卡上：過 4 秒待決定卡換筆；說明開著時其他卡照常換筆`, async () => {
         vi.useFakeTimers();
-        const host = await mountMany();
+        const host = await mountMany(grown, grownRuns);
         await openHelp(host, "waiting");
+        const first = pos(host, "waiting");
         await tick(4000);
-        expect(pos(host, "major")).toBe("2/2"); // 另一張卡照常換筆
-        expect(pos(host, "waiting")).toBe("2/5");
+        expect(pos(host, "major")).toBe("3/3"); // 另一張卡照常換組
+        expect(pos(host, "waiting")).not.toBe(first); // 說明開著，這張卡也照常換組
         await close();
         await tick(100);
         expect(document.activeElement).toBe(helpBtn(host, "waiting"));
@@ -671,7 +775,7 @@ describe("StatusRow", () => {
 
       it(`${name}關掉、滑鼠仍在卡上：不換筆，mouseleave 後再 4 秒換筆`, async () => {
         vi.useFakeTimers();
-        const host = await mountMany();
+        const host = await mountMany(grown, grownRuns);
         const card = cell(host, "waiting");
         await over(card, "mouseover");
         await openHelp(host, "waiting");
@@ -693,13 +797,13 @@ describe("StatusRow", () => {
         helpBtn(host, "waiting").focus();
       });
       await tick(8000);
-      expect(pos(host, "waiting")).toBe("1/5");
+      expect(pos(host, "waiting")).toBe("1–2/5");
     });
 
     for (const k of KEYS) {
-      it(`${k} 卡：點問號、Escape、4 秒換筆`, async () => {
+      it(`${k} 卡：點問號、Escape、4 秒換組`, async () => {
         vi.useFakeTimers();
-        const host = await mountMany();
+        const host = await mountMany(grown, grownRuns);
         await openHelp(host, k);
         await closers[0]![1]();
         await tick(100);
@@ -710,12 +814,12 @@ describe("StatusRow", () => {
     }
   });
 
-  it("減少動態效果：不輪播，k/N 是 <button>，點一下換下一筆，不送非 GET 請求", async () => {
+  it("減少動態效果：不輪播，位置是 <button>，點一下換下一組，不送非 GET 請求", async () => {
     reduceMotion();
     vi.useFakeTimers();
     const host = await mountMany();
     await tick(30_000);
-    expect(pos(host, "waiting")).toBe("1/5");
+    expect(pos(host, "waiting")).toBe("1–2/5");
     const btn = cell(host, "waiting").querySelector<HTMLButtonElement>("button.status-pos")!;
     expect(btn.tagName).toBe("BUTTON");
     expect(btn.getAttribute("type")).toBe("button");
@@ -724,8 +828,8 @@ describe("StatusRow", () => {
     await act(async () => {
       btn.click();
     });
-    expect(pos(host, "waiting")).toBe("2/5");
-    expect(links(host, "waiting")[0]!.getAttribute("href")).toBe("#/decide/1");
+    expect(pos(host, "waiting")).toBe("3–4/5");
+    expect(links(host, "waiting")[0]!.getAttribute("href")).toBe("#/decide/3");
     await act(async () => {
       links(host, "waiting")[0]!.addEventListener("click", (e) => e.preventDefault());
       links(host, "waiting")[0]!.click();
@@ -736,18 +840,25 @@ describe("StatusRow", () => {
     }
   });
 
-  it("減少動態效果、兩筆以上：有「›」按鈕，按了換下一筆", async () => {
+  it("減少動態效果、三筆以上：有「›」按鈕，按了換下一組", async () => {
     reduceMotion();
     const host = await mountMany();
     const nx = cell(host, "waiting").querySelector<HTMLButtonElement>("button.status-next")!;
     expect(nx.tagName).toBe("BUTTON");
-    expect(nx.getAttribute("aria-label")).toBe("換下一筆");
+    expect(nx.getAttribute("aria-label")).toBe("換下一組");
     expect(nx.textContent).toBe("›");
-    expect(pos(host, "waiting")).toBe("1/5");
+    expect(pos(host, "waiting")).toBe("1–2/5");
     await act(async () => {
       nx.click();
     });
-    expect(pos(host, "waiting")).toBe("2/5");
+    expect(pos(host, "waiting")).toBe("3–4/5");
+  });
+
+  it("減少動態效果、兩筆：不分組，沒有「›」也沒有位置按鈕", async () => {
+    reduceMotion();
+    const host = await mountMany();
+    expect(cell(host, "major").querySelector(".status-next")).toBeNull();
+    expect(cell(host, "major").querySelector(".status-pos")).toBeNull();
   });
 
   it("一般設定沒有「›」", async () => {
@@ -798,13 +909,14 @@ describe("StatusRow", () => {
     for (const t of ["多狀態", "多PR", "例外"]) expect(d.textContent, t).toContain(t);
   });
 
-  it("異常有多個原因時，同一張卡的膠囊寫「多狀態、多PR」，重大的先輪播", async () => {
+  it("異常有多個原因時，同一張卡的膠囊寫「多狀態、多PR」，重大的排第一", async () => {
     const a = { ...task(8, "異常", "waiting", NOW), status_labels: ["x", "y"], pulls: [1, 2] } as unknown as Task;
     const b = lv({ ...task(9, "異常", "waiting", NOW), status_labels: ["x", "y"] } as unknown as Task, "major");
     const host = await mount(<StatusRow tasks={[a, b]} now={NOW} gaps={[]} />);
     expect(links(host, "anomaly")[0]!.querySelector(".status-pill")?.textContent).toBe("多狀態");
     expect(links(host, "anomaly")[0]!.getAttribute("href")).toBe("#/task/9");
-    expect(pos(host, "anomaly")).toBe("1/2");
+    expect(links(host, "anomaly")[1]!.getAttribute("href")).toBe("#/task/8");
+    expect(pos(host, "anomaly")).toBe(""); // 兩筆，不分組
   });
 
   it("進行中：站內時間的膠囊；比平常久的警示用 ⚠ 加紅色 class", async () => {
@@ -877,14 +989,14 @@ describe("StatusRow", () => {
       expect(bare).toMatch(/data-mantine-color-scheme="dark"\]\s*\.status-card\s*\{[^}]*--card-wait/);
     });
 
-    it("外框：待決定底部橘色條加陰影、重大底部紫色條（跟重大等級同一個顏色）、異常虛線框；下段固定一行、標題不撐高", () => {
+    it("外框：待決定底部橘色條加陰影、重大底部紫色條（跟重大等級同一個顏色）、異常虛線框；下段固定兩列、標題不撐高", () => {
       expect(bare).toMatch(/\.status-card\.is-waiting\s*\{[^}]*border-bottom:\s*4px solid var\(--card-wait\)[^}]*box-shadow:/);
       expect(bare).toMatch(/\.status-card\.is-major\s*\{[^}]*border-bottom:\s*4px solid var\(--sev-s3\)/);
       expect(bare).toMatch(/\.status-card\.is-major \.status-icon\s*\{[^}]*color:\s*var\(--sev-s3\)/);
       expect(bare).toMatch(/\.status-card\.is-anomaly\s*\{[^}]*border:\s*2px dashed var\(--card-red\)/);
       expect(bare).toMatch(/\.status-card\.is-anomaly \.status-icon\s*\{[^}]*color:\s*var\(--card-red\)/);
       expect(bare).toMatch(/--card-wait:/);
-      expect(bare).toMatch(/\.status-lower\s*\{[^}]*height:\s*28px[^}]*overflow:\s*hidden/);
+      expect(bare).toMatch(/\.status-lower\s*\{[^}]*height:\s*56px[^}]*overflow:\s*hidden/);
       expect(bare).toMatch(/\.status-card\s*\{[^}]*min-width:\s*0/);
     });
 

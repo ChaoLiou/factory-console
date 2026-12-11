@@ -10,7 +10,7 @@ import {
 } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
 
-// holding：在等別的任務。它不是 TaskState，只在產線圖的卡片上用。
+// holding：等待中，在等別的任務。它不是 TaskState，只在產線圖的卡片上用。
 // unlinked：關聯未知（關係讀不到）。同樣不是 TaskState。
 export type StateKind = TaskState | "holding" | "unlinked";
 
@@ -19,7 +19,7 @@ const LOOK: Record<StateKind, { icon: IconComponent; text: string }> = {
   running: { icon: StateRunning, text: "進行中" },
   waiting: { icon: StateWaiting, text: "待決定" },
   queued: { icon: StateQueued, text: "待派工" },
-  holding: { icon: StateHolding, text: "在等" },
+  holding: { icon: StateHolding, text: "等待中" },
   unlinked: { icon: StateUnlinked, text: "關聯未知" },
 };
 
