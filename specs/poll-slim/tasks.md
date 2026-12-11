@@ -39,12 +39,13 @@
   - _Boundary: B2 伺服器瘦身與暫存_
   - 驗證：沒有可操作的畫面。證據指向測試
 
-- [ ] 3. B3 大小與時間的測試
-- [ ] 3.1 `poll-size.test.ts`
+- [x] 3. B3 大小與時間的測試
+- [x] 3.1 `poll-size.test.ts`
   - 新增 `src/server/poll/poll-size.test.ts`，夾具 356 筆、347 筆已關掉，照 design 6.3；上限兩個常數寫在檔案開頭
   - 可觀察完成狀態：測試在 `npm test` 裡跑；回應 ≤ 2 MB、暖的最快一次 ≤ 1000 ms、打 GitHub 次數 ≤ `WARM_POLL_BUDGET`；把上限故意改小一格會紅，訊息印出實際數字與上限
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - _Boundary: B3 大小與時間的測試_
+  - _偏離原計畫：打 GitHub 次數的上限不用 `WARM_POLL_BUDGET`（6），改用 `budget.ts` 新增的 `warmPollBudgetForIssues`（底數 5 加第 2 頁起多出來的頁數，356 筆是 8）。原因：6 是照 issues 一頁算的，356 筆是 4 頁。`WARM_POLL_BUDGET` 與現有引用不動。大小 2 MB 與時間 1000 ms 不放寬。廠主 2026-12-11 裁決_
   - 驗證：沒有可操作的畫面。證據指向測試
 
 - [ ] 4. B4 間隔改 10 秒
