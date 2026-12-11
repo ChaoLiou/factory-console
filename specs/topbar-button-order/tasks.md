@@ -1,7 +1,7 @@
 # 實作任務 — topbar-button-order
 
-- [ ] 1. 順序
-- [ ] 1.1 重排頂端右側
+- [x] 1. 順序
+- [x] 1.1 重排頂端右側
   - `src/web/nav/TopBar.tsx` 的 `.top-right` 內改成 Bell、ActionMenu、SettingsMenu、RepoChip 的順序，並更新檔頭註解
   - `src/web/nav/TopBar.test.tsx` 加或改順序的斷言
   - 不改 `SettingsMenu`、不改換行的樣式
