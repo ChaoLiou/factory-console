@@ -5,6 +5,7 @@
   "created_at": "2026-01-14T09:30:00Z",
   "updated_at": "2026-01-14T12:00:00Z",
   "phase": "design-generated",
+  "hold": "廠主要先看過這一份再往下走",
   "approvals": {
     "requirements": { "generated": true, "approved": true },
     "design": { "generated": true, "approved": false },

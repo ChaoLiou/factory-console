@@ -85,7 +85,15 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
 const parentOf = (relation: RelationView | undefined, tasks: Task[]): Task | null =>
   relation?.status !== "ok" || relation.parent === null ? null : (tasks.find((t) => t.number === relation.parent) ?? null);
 
-function Relations({ relation, tasks }: { relation: RelationView | undefined; tasks: Task[] }): ReactNode {
+function Relations({
+  relation,
+  relations,
+  tasks,
+}: {
+  relation: RelationView | undefined;
+  relations: RelationsState | undefined;
+  tasks: Task[];
+}): ReactNode {
   return (
     <section data-block="relations" aria-label="相關">
       <Heading title="相關" sub="父子關係、先後關係與被提到" help="相關" />
@@ -98,7 +106,7 @@ function Relations({ relation, tasks }: { relation: RelationView | undefined; ta
             {relation.status === "ok" ? (
               <>
                 <ParentLink parent={relation.parent} />
-                <Blocked blockedBy={relation.blocked_by} tasks={tasks} />
+                <Blocked blockedBy={relation.blocked_by} tasks={tasks} {...(relations ? { relations } : {})} />
                 <Children children={relation.children} tasks={tasks} />
                 <MentionedBy mentionedBy={relation.mentioned_by} />
               </>
@@ -193,7 +201,7 @@ export function DetailPage({
         <div className="detail-side" data-column="side">
           <TaskSummary task={task} />
           <GateCard task={task} parent={parentOf(relation, tasks)} settings={gateSettings} />
-          <Relations relation={relation} tasks={tasks} />
+          <Relations relation={relation} relations={relations} tasks={tasks} />
           <FactoryPanel task={task} glossary={glossary} />
           {stepBackOf(task) === null ? null : (
             <section data-block="stepback" aria-label="退回上一個標籤">

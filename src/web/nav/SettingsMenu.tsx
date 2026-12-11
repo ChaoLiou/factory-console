@@ -5,8 +5,8 @@ import { Icon } from "../icons/Icon.tsx";
 import { SettingsContent } from "../settings/SettingsContent.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
 
-// 設定按鈕與浮層。浮層是一個列的清單（`.settings-row`）：「色彩」一列、「工廠」一列。
-// 之後加列只要多放一個 `.settings-row`，不必改外框。「工廠」那一列才送事件（儲存設定）。
+// 設定按鈕與浮層。浮層外框分三段：色彩列固定在頂端，中間（設定內容）可捲，
+// 底下留一個放儲存列的位置（沒有內容時不佔空間）。設定內容才送事件（儲存設定）。
 export function SettingsMenu(): ReactNode {
   const [opened, setOpened] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -55,16 +55,14 @@ export function SettingsMenu(): ReactNode {
       </UnstyledButton>
       {opened ? (
         <div className="settings-popover" role="dialog" aria-label="設定">
-          <div className="settings-list" role="list">
-            <div className="settings-row" role="listitem">
-              <span className="settings-row-label">色彩</span>
-              <ThemeSwitch />
-            </div>
-            <div className="settings-row settings-row-block" role="listitem">
-              <span className="settings-row-label">工廠</span>
-              <SettingsContent />
-            </div>
+          <div className="settings-row settings-popover-head">
+            <span className="settings-row-label">色彩</span>
+            <ThemeSwitch />
           </div>
+          <div className="settings-popover-body">
+            <SettingsContent />
+          </div>
+          <div className="settings-popover-foot" />
         </div>
       ) : null}
     </div>

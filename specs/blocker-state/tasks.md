@@ -30,8 +30,8 @@
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
   - _Boundary: 預覽初始資料_
 
-- [ ] 3. 產線圖卡片
-- [ ] 3.1 `Waiting` 每個 #N 前放狀態圖示
+- [x] 3. 產線圖卡片
+- [x] 3.1 `Waiting` 每個 #N 前放狀態圖示
   - `src/web/map/MapCard.tsx`：每個擋住者在連結前放 `StateIcon compact`；「＋N」的 title 列出每一筆 `#N 狀態字`
   - `src/web/styles.css`：圖示與編號同一行，換行或收成「＋N」，不撐開框
   - `src/web/map/MapCard.test.tsx` 補測試
@@ -40,13 +40,13 @@
   - _Requirements: 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 6.7, 6.8_
   - _Boundary: 產線圖卡片_
 
-- [ ] 4. 詳細頁
-- [ ] 4.1 「目前」每個擋住者圖示加字，與「也在等」
+- [x] 4. 詳細頁
+- [x] 4.1 「目前」每個擋住者圖示加字，與「也在等」
   - `src/web/detail/BlockedNow.tsx`：每個擋住者一行 `StateIcon`（圖示加字）、編號連結、所在的框、「主任務掛的」；`holding` 的底下多一行「也在等」加編號連結
   - 可觀察完成狀態：測試渲染下列情況並檢查輸出：待派工的擋住者有「待派工」字；`holding` 的擋住者有「也在等」且每個編號是連結；`unlinked` 的擋住者寫「關聯未知」仍列編號；「主任務掛的」仍在；輸出裡沒有 `<button`；擋住者的擋住者只出現編號，沒有再往下一層
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 詳細頁_
-- [ ] 4.2 「相關」的「在等」寫狀態，`LineView` 共用
+- [x] 4.2 「相關」的「在等」寫狀態，`LineView` 共用
   - `src/web/relations/Blocked.tsx`：多收 `relations?: RelationsState`，每個 #N 用 `blockerState` 畫 `StateIcon` 與「也在等」
   - `src/web/detail/DetailPage.tsx`、`src/web/line/LineView.tsx`：把 `relations` 傳進去
   - 可觀察完成狀態：`Blocked.test.tsx` 沒給 `relations` 時每個 #N 寫「關聯未知」；給了時狀態字與 `BlockedNow` 對同一筆 #N 相同；`holding` 的 #N 旁寫「也在等」；擋住者全部已關掉或不在清單時輸出是空字串（既有測試不改仍通過）；`DetailPage` 與 `LineView` 的渲染測試各有一個斷言看得到狀態字

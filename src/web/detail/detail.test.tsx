@@ -3,7 +3,8 @@ import { join, resolve } from "node:path";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Box, Console, Task } from "../../shared/model.ts";
+import type { Box, Console, RelationsResponse, Task } from "../../shared/model.ts";
+import type { RelationView } from "../relations/useRelations.ts";
 import { stepBackOf } from "../actions/StepBack.tsx";
 import { createApp } from "../../server/app.ts";
 import { loadDispatchTable } from "../../server/line/table.ts";
@@ -61,6 +62,21 @@ const names = (html: string): string[] =>
         !(m[1] as string).includes("data-body-toggle"),
     )
     .map((m) => (m[2] as string).replace(/<[^>]*>/g, ""));
+
+describe("擋住者的狀態（blocker-state 4.1、4.2）", () => {
+  it("詳細頁「目前」與「相關」都看得到擋住者的狀態字與「也在等」", async () => {
+    const body = (await (await get("/api/relations")).json()) as RelationsResponse;
+    const relations = { phase: "loaded" as const, status: body.status, relations: body.relations };
+    const me = tasks.find((t) => t.number === 332);
+    if (!me) throw new Error("seed 裡沒有 #332");
+    const relation = relations.relations[332];
+    const html = page(332, { relation: relation as RelationView, relations });
+    expect(html).toContain('data-block="blocked"');
+    expect(html).toContain("也在等");
+    expect(html).toContain('data-block="relations"');
+    expect(html.split("也在等").length - 1).toBeGreaterThanOrEqual(2);
+  });
+});
 
 describe("路由（R4.1、R4.2）", () => {
   it("#/task/107 是編號 107；不合法的編號是 null", () => {

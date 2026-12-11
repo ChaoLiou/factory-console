@@ -102,6 +102,38 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
     expect(out).not.toMatch(/<button(?![^>]*help-button)/);
   });
 
+  it("每個擋住者有狀態字：待派工寫「待派工」", () => {
+    const me = task(1);
+    const queued = task(10, { box: "實作", ps: "queued" });
+    const out = html(me, [me, queued], loaded({ 1: rel({ blocked_by: [10] }), 10: rel() }));
+    expect(out).toContain("待派工");
+  });
+
+  it("擋住者自己也在等：寫「也在等」，每個編號是連結，不再往下一層", () => {
+    const me = task(1);
+    const holding = task(10, { box: "實作", ps: "queued" });
+    const a = task(20, { box: "實作", ps: "running" });
+    const b = task(30, { box: "實作", ps: "queued" });
+    const out = html(
+      me,
+      [me, holding, a, b],
+      loaded({ 1: rel({ blocked_by: [10] }), 10: rel({ blocked_by: [30, 20] }), 30: rel({ blocked_by: [40] }) }),
+    );
+    expect(out).toContain("也在等");
+    expect(out).toMatch(/<a[^>]*href="#\/task\/20"[^>]*>#20</);
+    expect(out).toMatch(/<a[^>]*href="#\/task\/30"[^>]*>#30</);
+    expect(out.indexOf("#20")).toBeLessThan(out.indexOf("#30"));
+    expect(out).not.toContain("#40");
+  });
+
+  it("擋住者關聯未知：寫「關聯未知」，仍列編號", () => {
+    const me = task(1);
+    const queued = task(10, { box: "實作", ps: "queued" });
+    const out = html(me, [me, queued], loaded({ 1: rel({ blocked_by: [10] }) }));
+    expect(out).toContain("關聯未知");
+    expect(out).toContain('href="#/task/10"');
+  });
+
   it("決定頁的 Now：待裁決補來源", () => {
     const me = task(1, { box: "待裁決", ps: "waiting", stopped_from: "上線" });
     const out = renderToStaticMarkup(
