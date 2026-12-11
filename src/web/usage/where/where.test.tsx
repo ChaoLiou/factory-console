@@ -5,7 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Task, UsageResponse, WhereRange, WhereResponse } from "../../../shared/model.ts";
+import type { Task, WhereRange, WhereResponse } from "../../../shared/model.ts";
 import { UsagePage } from "../UsagePage.tsx";
 import { fetchWhere, SEED_WHERE_VALUES, whereUrl } from "./api.ts";
 import { absTime, cachePctText, multipleText, tokensText, turnsText } from "./format.ts";
@@ -342,24 +342,14 @@ describe("WhereSection", () => {
 });
 
 describe("UsagePage 掛上第三區", () => {
-  it("第三區失敗時第一區四張卡照常", async () => {
-    const usage = {
-      cooldown: { ok: true, minutes_left: 0 },
-      workers: { ok: true, runs: [], limit: 2 },
-      quota: { rest: { state: "none" }, graphql: { state: "none" } },
-      claude: { ok: false, today: { cost: 0, tokens: 0 }, avg7: null },
-    } as unknown as UsageResponse;
-    const { el } = await mount(
-      createElement(UsagePage, { state: { usage, stale: false }, tasks: [], active: true, tick: 1, whereFetcher: fetcherNull }),
-    );
-    expect(el.querySelector('[aria-label="工人"]')).not.toBeNull();
-    expect(el.textContent).toContain("動作紀錄讀取失敗");
+  it("第三區失敗時空狀態一行照常", async () => {
+    const { el } = await mount(createElement(UsagePage, { tasks: [], active: true, tick: 1, whereFetcher: fetcherNull }));
+    expect(el.textContent).toContain("沒有內容。即時用量在右上角的選單");
   });
-  it("第一區讀不到，第三區照樣在", async () => {
+  it("第三區讀得到就畫出來", async () => {
     const { el } = await mount(
-      createElement(UsagePage, { state: { usage: null, stale: true }, tasks: [], active: true, tick: 1, whereFetcher: (() => Promise.resolve(resp())) as never }),
+      createElement(UsagePage, { tasks: [], active: true, tick: 1, whereFetcher: (() => Promise.resolve(resp())) as never }),
     );
-    expect(el.textContent).toContain("用量讀取失敗");
     expect(el.textContent).toContain("用在哪裡");
     expect(el.textContent).toContain("832");
   });
