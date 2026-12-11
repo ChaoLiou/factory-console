@@ -2,14 +2,14 @@
 
 順序：1 → 2 → 3 → 4。第 2 塊等第 1 塊，第 3 塊等第 2 塊，第 4 塊等第 2、3 塊。
 
-- [ ] 1. 計算
-- [ ] 1.1 型別與報告的讀取
+- [x] 1. 計算
+- [x] 1.1 型別與報告的讀取
   - `src/shared/model.ts` 新增 `ReportsResponse`、`ReportBody`、`ReportNext`、`ReportMetric`（設計 6.2）
   - 新增 `src/server/local/reports.ts` 的 `listReports`、`readReport`：只收 `<日期>.md` 且日期是真的；新到舊；目錄不存在是 `ok: true` 空清單，其他錯是 `ok: false`；單檔符號連結出界、非一般檔、超過 `MAX_FILE_BYTES` 是 `null`，不快取失敗；用 `listDirCached`、`readTextCached`
   - 可觀察完成狀態：單元測試證明 `2026-02-30.md`、`.txt`、子目錄略過；清單由新到舊；目錄不存在回 `{ ok: true, dates: [] }`、目錄是檔案回 `{ ok: false }`；一份讀不到時別份照讀；同一份在簽名沒變時 `readFileSync` 只呼叫一次。`npm test` 與 `npm run build` 綠
   - _Requirements: 4.7, 5.1, 5.2, 5.3, 6.2, 7.2_
   - _Boundary: 計算_
-- [ ] 1.2 指標表與下一份
+- [x] 1.2 指標表與下一份
   - `parseMetrics(text)`：依設計 6.1 的規則回固定四筆；`computeNext(latest, everyDays, nowMs)`：回 `none`、`no-interval`、`ok`（含 `overdue_days`，0 是準時）
   - 可觀察完成狀態：單元測試證明：用測試內嵌的合成報告文字（不讀真實檔），四筆順序固定；缺一列、某列只有兩欄、標題沒有表、沒有標題，各自 `readable: false` 而其他列照常；「沒有來源」「沒有」與含 `<script>` 的值原樣回；剛好第 7 天是準時、第 8 天逾期 1 天；跨月、跨年、閏日；`everyDays` 為 0、負數、小數、字串、缺都是 `no-interval`；`latest` 為 `null` 是 `none`
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.4, 3.6_

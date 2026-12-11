@@ -261,6 +261,39 @@ export interface WhereResponse {
   monitor: WhereMonitor;
 }
 
+// GET /api/usage/reports：用量頁最後一區「監控報告」。只有日期、報告全文與四個指標的字，不含路徑。
+export const REPORT_METRIC_NAMES = ["交付量", "人的時間", "token 時間", "判準落差"] as const;
+export type ReportMetricName = (typeof REPORT_METRIC_NAMES)[number];
+
+export type ReportMetric =
+  | { name: ReportMetricName; readable: true; current: string; previous: string }
+  | { name: ReportMetricName; readable: false };
+
+export type ReportNext =
+  | { state: "none" }
+  | { state: "no-interval"; latest: string }
+  // overdue_days 0 是準時。
+  | { state: "ok"; latest: string; every_days: number; next: string; overdue_days: number };
+
+export type ReportsResponse =
+  | { ok: false }
+  | {
+      ok: true;
+      dates: string[]; // 新到舊，YYYY-MM-DD
+      next: ReportNext;
+      // content null：這一份讀不到。
+      latest: null | { date: string; content: string | null };
+      // latest 為 null 時是 null；content 為 null 時四筆都是 unreadable。
+      metrics: null | ReportMetric[];
+    };
+
+// GET /api/usage/reports/:date
+export interface ReportBody {
+  ok: boolean;
+  date: string;
+  content: string | null;
+}
+
 // 本機（WSL）的用量。百分比是整數，GB 一位小數，不含主機名稱與路徑。
 export type MachineUsage =
   | { ok: false }
