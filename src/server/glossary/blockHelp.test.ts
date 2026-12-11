@@ -142,6 +142,20 @@ describe("真實的 CONTEXT.md", () => {
     expect(shared).not.toMatch(/^### (在等|來源)/m);
   });
 
+  it("「來源」那一節有待開工為第三種字，分得開待派工，舊句拿掉", () => {
+    const start = text.indexOf("### 來源 (");
+    const sec = text.slice(start, text.indexOf("\n### ", start + 1));
+    expect(sec).toContain("待開工");
+    expect(sec).toContain("待派工");
+    expect(sec).toContain("內文第一行");
+    expect(text).not.toContain("來源不從內文的字推");
+    expect(text).not.toContain("「來源不明」兩種字");
+  });
+
+  it("待裁決卡片說明的來源那一行補待開工", () => {
+    expect(text).toMatch(/來源：某站」，.*待開工.*來源不明/);
+  });
+
   it("「這個產品」那一節沒有把「等廠主」當狀態名用", () => {
     const mine = text.slice(text.indexOf("## 這個產品"));
     expect(mine).not.toMatch(/等廠主/);
