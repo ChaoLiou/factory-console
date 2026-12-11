@@ -11,6 +11,7 @@ import { MainNav } from "./NavBar.tsx";
 import { navModel } from "./navModel.ts";
 import { RepoChip } from "./RepoChip.tsx";
 import { SettingsMenu } from "./SettingsMenu.tsx";
+import { useUsageMenuContext } from "../usage/UsageMenuContext.tsx";
 import { useVersionContext } from "../version/VersionContext.tsx";
 
 export interface PollView {
@@ -34,6 +35,7 @@ export function TopBar({
   feed?: BellFeed | undefined;
 }): ReactNode {
   const version = useVersionContext();
+  const menu = useUsageMenuContext();
   const dispatch = useDispatch();
   const v = navModel(route, tasks);
   const headerRef = useRef<HTMLElement>(null);
@@ -68,7 +70,7 @@ export function TopBar({
           <span data-top="settings">
             <SettingsMenu />
           </span>
-          <RepoChip info={info} version={version} />
+          <RepoChip info={info} version={version} usage={menu.state} onOpenChange={menu.onOpenChange} />
         </div>
       </header>
     </div>
