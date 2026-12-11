@@ -51,15 +51,16 @@
   - _Boundary: 路由與初始資料_
   - 驗證：沒有可操作的畫面（前端還不呼叫這條路由），證據指向測試
 
-- [ ] 4. 畫面
-- [ ] 4.1 資料層與顏色對照
+- [x] 4. 畫面
+- [x] 4.1 資料層與顏色對照
   - 新增 `web/usage/weekly/api.ts`（`fetchWeekly`，只放行 `seed-weekly` 的幾個值）、`useWeekly.ts`（`active` 時讀、跟 `tick`、不起計時器、失敗留上一次並標示重讀失敗）、`format.ts`（`verdict` 對到顏色與字樣；時間與時數寫法）
   - 可觀察完成狀態：前端測試：只有 `better` 用藍；`pass` 與連結是一般文字色；沒有超過標準的數字沒有色 class；重讀失敗保留上一次；`src/web/usage/weekly/` 沒有 `5`、`10`、`20` 的比較式（grep 式測試）
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.6, 9.4, 9.7_
   - _Boundary: 畫面_
-- [ ] 4.2 區塊、步驟列、追查面板、圖例
+- [x] 4.2 區塊、步驟列、追查面板、圖例
   - 新增 `WeeklySection`、`QuestionColumn`、`StepRow`、`TracePanel`、`Legend`；掛在 `UsagePage` 最上面並多收 `repo`；`App.tsx` 傳 `repo={state.info.repo}`；`WhereSection.tsx` 外框多一個 `id` 當錨點；樣式寫進 `styles.css`；展開狀態由 `WeeklySection` 持有
   - 可觀察完成狀態：前端測試：每一步兩行；`stopped_at` 之後不畫；一題 `ok: false` 只那一欄寫失敗；整條讀不到且沒有上一次時三欄各寫失敗；追查清單全部列出、沒有「另 N 筆」、在框內捲動；展開的追查重讀後沒收起；任務連到 `#/task/<編號>`、commit 連到 GitHub 的 commit 頁；沒有任何 `<button>` 改狀態；有「只給建議，不改任何東西」；標題與展開狀態有 `aria`
+  - _偏離原計畫：守門測試不准直接寫 `<button>`、`<ol>`、`<li>`，也不准 `→` 字元，所以展開鈕用 `UnstyledButton`，步驟清單用 `role="list"`／`role="listitem"` 的 `div`，「所以」前綴寫成「所以 」。_
   - 驗證站證據：預覽 `#/usage` 1280 × 720 一眼看到三句結論；預設、`thin`、`quiet`、`worse`、`fail-upgrade` 各錄一段，追查清單點得開並可捲動；窄螢幕三欄直排
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 5.1, 5.5, 5.6, 5.8, 5.9, 5.10, 7.4, 7.5, 8.2, 9.1, 9.2, 9.3, 9.6, 9.8, 9.9_
   - _Boundary: 畫面_
