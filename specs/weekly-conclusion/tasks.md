@@ -2,13 +2,13 @@
 
 順序：1 → 2 → 3 → 4。每一塊合併後 CI 都是綠的（見 design 第 10 節）。第 1、2 塊沒有畫面。初始資料在第 3 塊，排在第 4 塊（畫面）之前。
 
-- [ ] 1. 規則與型別
-- [ ] 1.1 門檻常數與白話原因表
+- [x] 1. 規則與型別
+- [x] 1.1 門檻常數與白話原因表
   - 新增 `src/shared/weekly-rules.ts`，內容照 design 6.1：`WINDOW_DAYS`、`COVER_MIN_DAYS`、`DONE_MIN_TASKS`、`ROUNDS_MIN`、`STOP_SHARE_PCT`、`CPU_WAIT_SHARE_PCT`、`CHANGE_PCT`、`ROW_GAP_MAX_MS`、`SEGMENT_GAP_MAX_MS`、`WINDOW_BUCKET_MS`、`REDO_STATIONS`、`REASON_TEXT`
   - 可觀察完成狀態：5、10、20、3 天、5 筆、20 輪這幾個數字在 `src/` 底下只出現在 `weekly-rules.ts` 一個檔案；有一個單元測試 import 它並檢查每個常數的值與 `REASON_TEXT` 三個鍵
   - _Requirements: 3.7, 7.6, 1.11_
   - _Boundary: 規則與型別_
-- [ ] 1.2 回應型別
+- [x] 1.2 回應型別
   - 在 `src/shared/model.ts` 新增 `Verdict`、`Seg`、`WeeklyTrace`、`WeeklyStep`、`WeeklyQuestion`、`WeeklyResponse`，形狀照 design 6.1
   - 可觀察完成狀態：`npm run typecheck`（或 `checks.json` 裡對應的型別檢查）通過；型別裡沒有任務標題、內文、路徑、動作紀錄指令與輸出、commit 訊息的欄位
   - _Requirements: 10.2, 10.3, 5.1_
