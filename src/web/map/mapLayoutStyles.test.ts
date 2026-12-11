@@ -169,6 +169,16 @@ describe("子任務的 of #N（subtask-of-parent）", () => {
     expect(m, "卡片的 container 規則").not.toBeNull();
     expect(m![2]).toMatch(/display:\s*none;/);
   });
+
+  it("門檻看卡片上有什麼：沒有等待時間與等級圖示的卡片 90px，有的 140px（#898）", () => {
+    const plain = /@container\s*\(max-width:\s*(\d+)px\)\s*\{\s*\.map-card \.of-parent\s*\{/.exec(css);
+    expect(plain, "一般卡片的規則").not.toBeNull();
+    expect(Number(plain![1])).toBe(89);
+    const busy = /@container\s*\(max-width:\s*(\d+)px\)\s*\{\s*\.map-card:has\(\.mc-sev,\s*\.mc-age\) \.of-parent\s*\{([^}]*)\}/.exec(css);
+    expect(busy, "帶等待時間或等級圖示的卡片的規則").not.toBeNull();
+    expect(Number(busy![1])).toBe(139);
+    expect(busy![2]).toMatch(/display:\s*none;/);
+  });
 });
 
 describe("站卡片與任務列（3.2）", () => {
