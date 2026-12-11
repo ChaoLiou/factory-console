@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { MantineProvider } from "@mantine/core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { act, type ReactNode } from "react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { Relations, Task } from "../../shared/model.ts";
+import { SubtaskProvider } from "../relations/SubtaskContext.tsx";
+import type { RelationsState } from "../relations/useRelations.ts";
+import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { MobileAnswer } from "./MobileAnswer.tsx";
+import { MobileHome } from "./MobileHome.tsx";
+
+const NOW = "2026-01-10T12:00:00Z";
+
+beforeAll(() => {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+afterEach(() => {
+  expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
+  document.body.innerHTML = "";
+});
+
+function task(number: number, title: string, waiting = true): Task {
+  const items = waiting ? [{ kind: "other" as const, text: "看證據，然後合併或退回" }] : [];
+  return {
+    number,
+    title,
+    body: "",
+    state: "open",
+    status_labels: ["fac-needs-info"],
+    kind_labels: [],
+    line: { waiting: items.map((i) => i.text), waiting_items: items, stations: [] },
+    label_events: [],
+    place: { box: "驗證關卡", state: "waiting", since: "2026-01-10T09:00:00Z" },
+    pulls: [],
+    severity: { level: null, labels: [], conflict: false },
+  } as unknown as Task;
+}
+
+const rel = (parent: number | null): Relations => ({
+  status: "ok",
+  parent,
+  children: [],
+  blocked_by: [],
+  blocked_by_unlisted: [],
+  blocks: [],
+  mentioned_by: [],
+});
+
+const parent = task(10, "主任務", false);
+const child = task(11, "demo-x 第 2 塊：手機版");
+const plain = task(12, "一般任務");
+const all = [parent, child, plain];
+const loaded: RelationsState = { phase: "loaded", status: "ok", relations: { 11: rel(10), 12: rel(null) } };
+const loading: RelationsState = { phase: "loading" };
+
+async function mount(relations: RelationsState, ui: ReactNode): Promise<HTMLElement> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createTestRoot(host);
+  await act(async () => {
+    root.render(
+      <MantineProvider>
+        <SubtaskProvider tasks={all} relations={relations}>
+          {ui}
+        </SubtaskProvider>
+      </MantineProvider>,
+    );
+  });
+  return host;
+}
+
+const home = <MobileHome tasks={all} now={NOW} failure={null} specs={[]} />;
+const titles = (h: HTMLElement): string[] => [...h.querySelectorAll(".m-card-title")].map((e) => e.textContent ?? "");
+
+describe("手機首頁：子任務", () => {
+  it("子任務是 #N of #M、標題不含英文代號；非子任務照舊", async () => {
+    const h = await mount(loaded, home);
+    expect(titles(h)).toEqual(["#11 of #10　手機版", "#12　一般任務"]);
+    expect(h.querySelector(".m-card-title a")).toBeNull();
+    expect(h.querySelector(".m-card-title span.of-parent")).not.toBeNull();
+  });
+  it("關係 loading：照原標題，卡片數量、「回電腦做」不變", async () => {
+    const h = await mount(loading, home);
+    expect(titles(h)).toEqual(["#11　demo-x 第 2 塊：手機版", "#12　一般任務"]);
+    expect(h.querySelectorAll("article")).toHaveLength(2);
+    expect(h.querySelectorAll(".m-card-desktop")).toHaveLength(2);
+  });
+});
+
+describe("手機回答畫面：子任務", () => {
+  const answer = (t: Task): ReactNode => <MobileAnswer task={t} failure={null} number={t.number} />;
+  it("標題行是 #N of #M、不含英文代號", async () => {
+    const h = await mount(loaded, answer(child));
+    expect(h.querySelector("h2")!.textContent).toBe("#11 of #10　手機版");
+  });
+  it("關係 loading：照原標題", async () => {
+    const h = await mount(loading, answer(child));
+    expect(h.querySelector("h2")!.textContent).toBe("#11　demo-x 第 2 塊：手機版");
+  });
+});
+
+describe("手機版樣式", () => {
+  it("mobile.css 的 .of-parent 可換行、不撐開", () => {
+    const css = readFileSync(join(import.meta.dirname, "mobile.css"), "utf8");
+    const block = /\.of-parent\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(block).toContain("overflow-wrap: anywhere");
+    expect(block).toContain("white-space: normal");
+  });
+});

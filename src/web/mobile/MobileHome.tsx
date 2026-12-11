@@ -4,6 +4,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import { ageOf } from "../state/AgeBadge.tsx";
+import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
 import { stoppedFromText } from "../stoppedFrom.ts";
 import { formatTime } from "../time.ts";
 
@@ -68,6 +69,24 @@ export function MobileHome(props: MobileHomeProps): ReactNode {
   );
 }
 
+// 編號後接不能點的 of #M，標題去掉英文代號。關係靠 context，不新增請求。
+function CardTitle({ task }: { task: Task }): ReactNode {
+  const v = useSubtask(task);
+  return (
+    <p className="m-card-title">
+      #{task.number}
+      {v.of === null ? null : (
+        <>
+          {" "}
+          <OfParent of={v.of} link={false} />
+        </>
+      )}
+      {"　"}
+      {v.shown}
+    </p>
+  );
+}
+
 function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactNode {
   const ctx = useHandlingCtx(tasks ?? EMPTY_TASKS);
   if (failure !== null) {
@@ -92,9 +111,7 @@ function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactN
               {ageOf(now, since).text}
               {since === null ? "" : `（${formatTime(since)} 起）`}
             </p>
-            <p className="m-card-title">
-              #{t.number}　{t.title}
-            </p>
+            <CardTitle task={t} />
             {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t.place.stopped_from)}</p> : null}
             <p className="m-card-what">{r.item.text}</p>
             {r.kind === "other" ? (

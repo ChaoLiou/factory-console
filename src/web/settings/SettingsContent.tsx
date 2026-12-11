@@ -1,10 +1,12 @@
-import { Button, List, TextInput } from "@mantine/core";
+import { Badge, Button, List, NumberInput, SegmentedControl, Switch } from "@mantine/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { EventResult, GateCell, GateSettings } from "../../shared/model.ts";
 import { sendAction } from "../api.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { LoosenDialog } from "./LoosenDialog.tsx";
+import { stationOf, type StationIcon } from "./stationOf.ts";
 
-export const NOT_EFFECTIVE_NOW = "下一次排任務起生效";
 const STALE_MARK = "別人先改了";
 
 export async function fetchSettings(): Promise<GateSettings> {
@@ -30,6 +32,8 @@ type Save = (body: unknown) => Promise<EventResult>;
 export function SettingsContent(props: {
   load?: () => Promise<GateSettings>;
   save?: Save;
+  // 儲存列畫進外框留的位置。沒給（undefined）就畫在內容底下；給了 null 是位置還沒掛上。
+  saveSlot?: HTMLElement | null;
 }): ReactNode {
   const load = props.load ?? fetchSettings;
   const save: Save = props.save ?? ((body) => sendAction("/api/settings", body));
@@ -79,6 +83,17 @@ export function SettingsContent(props: {
 
   const released = gates.filter((g) => settings.cells[g.id] === "stop" && cells[g.id] === "auto");
 
+  // 廠主下一次改動：清掉上一次的結果，儲存列才會收起來。
+  const touch = (): void => {
+    setDone(false);
+    setError(null);
+  };
+  const revert = (): void => {
+    setCells({ ...settings.cells });
+    setParallelText(original);
+    touch();
+  };
+
   const doSave = async (): Promise<void> => {
     if (parallel.value === null) return;
     setConfirming(false);
@@ -101,93 +116,117 @@ export function SettingsContent(props: {
     else void doSave();
   };
 
+  // 站分組：照 gates 的順序，相鄰同站的格歸一組。
+  const groups: { station: string; icon: StationIcon | null; gates: { id: string; label: string; name: string }[] }[] = [];
+  for (const g of gates) {
+    const s = stationOf(g.name);
+    const last = groups[groups.length - 1];
+    const item = { id: g.id, label: s.label, name: g.name };
+    if (last !== undefined && last.station === s.station) last.gates.push(item);
+    else groups.push({ station: s.station, icon: s.icon, gates: [item] });
+  }
+
+  const showSave = dirty || pending || error !== null || done;
+  const saveRow = showSave ? (
+    <div className="settings-save">
+      <span className="settings-save-status">
+        {pending ? <span role="status">送出中</span> : null}
+        {error !== null ? <span className="settings-error" role="alert">儲存失敗：{error}</span> : null}
+        {done && error === null && !pending ? <span role="status">已儲存</span> : null}
+      </span>
+      <span className="settings-save-actions">
+        <Button variant="default" disabled={pending} onClick={revert}>還原</Button>
+        <Button disabled={!canSave} onClick={onSave}>儲存</Button>
+      </span>
+    </div>
+  ) : null;
+
   return (
     <div className="settings-content">
-      {settings.legacy !== null ? (
-        <p className="settings-legacy" role="note">
-          現在用的是舊的 dispatch.autopilot。
-          {settings.legacy.when === "all"
-            ? "它對所有任務自動。"
-            : `舊設定只對帶這幾個標籤的任務自動：${settings.legacy.when.join("、")}。`}
-          儲存之後改用下面的五格，舊設定不再算。
-        </p>
-      ) : null}
-
-      <TextInput
-        className="settings-parallel"
-        label="最大工人數量"
-        type="text"
-        inputMode="numeric"
-        aria-label="最大工人數量"
-        aria-invalid={parallelReasonShown !== null}
-        value={parallelText}
-        placeholder={settings.parallel === null ? "沒有設定" : undefined}
-        onChange={(e) => {
-          setParallelText(e.currentTarget.value);
-          setDone(false);
-        }}
-      />
-      {settings.parallel === null ? <p className="settings-hint">沒有設定</p> : null}
+      <div className="settings-row settings-parallel-row">
+        <label htmlFor="settings-parallel-input" className="settings-row-label">最大工人數量</label>
+        <NumberInput
+          id="settings-parallel-input"
+          className="settings-parallel"
+          aria-label="最大工人數量"
+          aria-invalid={parallelReasonShown !== null}
+          min={1}
+          max={32}
+          w={120}
+          value={parallelText}
+          placeholder={settings.parallel === null ? "沒有設定" : undefined}
+          onChange={(v) => {
+            setParallelText(String(v));
+            touch();
+          }}
+        />
+      </div>
       {parallelReasonShown !== null ? <p className="settings-error" role="alert">{parallelReasonShown}</p> : null}
 
-      <div className="settings-presets" role="group" aria-label="套餐">
-        {settings.presets.map((p) => (
-          <Button
-            key={p.id}
-            variant="default"
-            aria-pressed={currentPreset === p.id}
-            onClick={() => {
-              setCells({ ...p.gates });
-              setDone(false);
-            }}
-          >
-            {p.name}
-          </Button>
-        ))}
-        <Button variant="default" aria-pressed={currentPreset === "custom"} disabled>
-          自訂
-        </Button>
+      <div className="settings-row settings-gates-head">
+        <h3 className="settings-title">關卡</h3>
+        {currentPreset === "custom" ? <Badge variant="light" className="settings-custom">自訂</Badge> : null}
       </div>
 
-      <List className="settings-gates" listStyleType="none">
-        {gates.map((g) => (
-          <List.Item key={g.id} data-gate={g.id}>
-            <span>{g.name}</span>
-            {cells[g.id] === "unreadable" ? (
-              <span className="settings-unreadable">讀不懂</span>
-            ) : (
-              <span role="radiogroup" aria-label={g.name}>
-                {(["stop", "auto"] as const).map((v) => (
-                  <Button
-                    key={v}
-                    variant="default"
-                    role="radio"
-                    aria-checked={cells[g.id] === v}
-                    onClick={() => {
-                      setCells({ ...cells, [g.id]: v });
-                      setDone(false);
-                    }}
-                  >
-                    {v === "stop" ? "停" : "自動"}
-                  </Button>
-                ))}
+      <SegmentedControl
+        className="settings-presets"
+        fullWidth
+        aria-label="套餐"
+        value={currentPreset === "custom" || currentPreset === "unreadable" ? "" : currentPreset}
+        data={settings.presets.map((p) => {
+          const n = gates.filter((g) => p.gates[g.id] === "stop").length;
+          return {
+            value: p.id,
+            label: (
+              <span className="settings-preset-label">
+                <span>{p.name}</span>
+                <small>{n === 0 ? "不停" : `停 ${n} 步`}</small>
               </span>
-            )}
-          </List.Item>
-        ))}
-      </List>
+            ),
+          };
+        })}
+        onChange={(id) => {
+          const p = settings.presets.find((x) => x.id === id);
+          if (p === undefined) return;
+          setCells({ ...p.gates });
+          touch();
+        }}
+      />
 
-      <p className="settings-always">
-        不論怎麼設，照樣停：{settings.always_stop.join("、")}
-      </p>
+      {groups.map((grp, i) => (
+        <section key={`${grp.station}-${i}`} className="settings-station" aria-label={grp.station || undefined}>
+          {grp.station !== "" ? (
+            <h4 className="settings-station-title">
+              {grp.icon !== null ? <Icon of={grp.icon} size={16} /> : null}
+              <span>{grp.station}</span>
+            </h4>
+          ) : null}
+          <List className="settings-gates" listStyleType="none">
+            {grp.gates.map((g) => (
+              <List.Item key={g.id} data-gate={g.id}>
+                <span>{g.label}</span>
+                {cells[g.id] === "unreadable" ? (
+                  <span className="settings-unreadable">讀不懂</span>
+                ) : (
+                  <span className="settings-switch">
+                    <span className="settings-switch-text">{cells[g.id] === "stop" ? "停" : "自動"}</span>
+                    <Switch
+                      aria-label={g.name}
+                      checked={cells[g.id] === "stop"}
+                      onChange={(e) => {
+                        setCells({ ...cells, [g.id]: e.currentTarget.checked ? "stop" : "auto" });
+                        touch();
+                      }}
+                    />
+                  </span>
+                )}
+              </List.Item>
+            ))}
+          </List>
+        </section>
+      ))}
 
-      <div className="settings-save">
-        <Button disabled={!canSave} onClick={onSave}>儲存</Button>
-        <span className="settings-effect">{NOT_EFFECTIVE_NOW}</span>
-        {pending ? <span role="status">送出中</span> : null}
-      </div>
-      {error !== null ? <p className="settings-error" role="alert">儲存失敗：{error}</p> : null}
-      {done && error === null ? <p role="status">已儲存，{NOT_EFFECTIVE_NOW}</p> : null}
+      {props.saveSlot === undefined ? saveRow : props.saveSlot === null ? null : createPortal(saveRow, props.saveSlot)}
 
       {confirming ? (
         <LoosenDialog
