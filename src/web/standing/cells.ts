@@ -30,7 +30,7 @@ export interface CardItem {
   pill: string;
   alert: boolean;
   href: string;
-  // 只有待決定卡的項目可能是 true：這一筆是代處理，要畫標記。
+  // 只有待決定卡的項目可能是 true：這一筆是自動決定，要畫標記。
   auto?: boolean;
 }
 export interface Card {
@@ -46,7 +46,7 @@ export interface Card {
   blocked: number;
   // 只有待派工卡可能是 true：擋住關係還沒讀，畫面不寫 blocked。
   blockedPending: boolean;
-  // 只有待決定卡有：要你介入、待開工、代處理各幾筆，合計等於 count。
+  // 只有待決定卡有：親自決定、待開工、自動決定各幾筆，合計等於 count。
   handling?: { owner: number; parked: number; auto: number };
   // 筆數下方補充行要的數字，只有該張卡有值（status-card-lines 6.1）。
   // 重大與重要卡：重大、重要各幾筆，相加等於 count。

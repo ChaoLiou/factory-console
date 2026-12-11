@@ -107,20 +107,20 @@ describe("待決定卡的畫面", () => {
   it("一種是 0 時仍寫出 0", async () => {
     const card = await row([task(2, "design")]);
     const t = card.querySelector("[data-handling]")?.textContent ?? "";
-    expect(t).toContain("要你介入");
+    expect(t).toContain("親自決定");
     expect(t).toContain("待開工");
-    expect(t).toContain("代處理");
+    expect(t).toContain("自動決定");
     expect(card.querySelector("[data-owner]")?.textContent).toBe("0");
     expect(card.querySelector("[data-parked]")?.textContent).toBe("0");
     expect(card.querySelector("[data-auto]")?.textContent).toBe("1");
   });
 
-  it("混合：三個數字都在，順序要你介入、待開工、代處理，「k/N」的 N 是合計", async () => {
+  it("混合：三個數字都在，順序親自決定、待開工、自動決定，「k/N」的 N 是合計", async () => {
     const card = await row([task(1, "requirements"), task(2, "design"), task(3, "design"), parked(4)]);
     expect(card.querySelector("[data-owner]")?.textContent).toBe("1");
     expect(card.querySelector("[data-parked]")?.textContent).toBe("1");
     expect(card.querySelector("[data-auto]")?.textContent).toBe("2");
-    expect(card.querySelector("[data-handling]")?.textContent).toMatch(/要你介入.*待開工.*代處理/);
+    expect(card.querySelector("[data-handling]")?.textContent).toMatch(/親自決定.*待開工.*自動決定/);
     expect(card.querySelector(".status-pos")?.textContent).toBe("1–2/4");
   });
 

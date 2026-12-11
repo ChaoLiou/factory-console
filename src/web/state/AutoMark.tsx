@@ -7,13 +7,21 @@ import { Refresh } from "../icons/index.ts";
 // 每一筆待決定右邊那一句說明：三種都畫。意思靠文字節點，不靠顏色。
 // 樣式的 flex-shrink: 0 在 styles.css 的 .auto-mark，標題截斷時說明不被擠掉，說明自己不截斷。
 // 檔名沿用 AutoMark，元件改名 HandlingNote。判法見 specs/decide-three-groups/design.md 6.3。
-export const PARKED_NOTE = "說開始就會跑，不急";
-
 export const HANDLING_NAME: Record<Handling, string> = {
-  owner: "要你介入",
+  owner: "親自決定",
   parked: "待開工",
-  auto: "代處理",
+  auto: "自動決定",
 };
+
+// 異常的說明：server 送來的整句是「異常：<名>（<意思>）」，卡上只寫最外層全形括號裡的字。
+// 意思的字由 server 送，前端原始碼不放。開頭是「異常：」而形狀對不上時，顯示整句。
+export function anomalyNote(sentence: string): string | undefined {
+  if (!sentence.startsWith("異常：")) return undefined;
+  const open = sentence.indexOf("（");
+  const close = sentence.lastIndexOf("）");
+  if (open < 0 || close <= open + 1) return sentence;
+  return sentence.slice(open + 1, close);
+}
 
 const CELL_NAME: Record<string, string> = {
   requirements: "需求",
@@ -36,11 +44,16 @@ export function noteText(task: Task): NoteText {
   const first = items[0];
   const box = task.place?.box ?? "";
   const gate = first?.cell !== undefined ? (CELL_NAME[first.cell] ?? box) : box;
+  const labels = task.status_labels;
+  const anomaly = anomalyNote((task.line?.waiting ?? [])[0] ?? "");
   let what: string;
-  if (task.status_labels.includes("fac-needs-info")) what = "補充資料";
-  else if (task.status_labels.includes("fac-needs-decision")) what = "裁決";
-  else if (first?.gate !== undefined) what = `核准${CELL_NAME[first.gate] ?? ""}`;
-  else if ((task.line?.waiting ?? []).length > 0) what = task.line.waiting.join("；");
+  if (labels.includes("fac-needs-info")) what = "回答分辨站的提問";
+  else if (labels.includes("fac-needs-decision")) what = "決定要做還是不做";
+  else if (labels.includes("fac-wont-do")) what = "確認不做，關掉任務";
+  else if (labels.includes("fac-evidence")) what = "看證據，合併或退回";
+  else if (first?.gate !== undefined) what = `看${CELL_NAME[first.gate] ?? ""}，核准或退回`;
+  else if (labels.includes("fac-review-flagged")) what = "看風險說明，決定要不要往下走";
+  else if (anomaly !== undefined) what = anomaly;
   else what = box === "" ? "要你處理" : `在${box}等你`;
   return { what, gate: gate === "" ? "關卡" : gate };
 }
@@ -54,10 +67,12 @@ export function HandlingNote({
   handling: Handling;
   what?: string;
   gate?: string;
-  // 待決定卡的輪播與頁內提示（第 4 塊才改）沒有關卡名，沿用「代處理」短標。
+  // 待決定卡的輪播沒有關卡名，寫短標。
   label?: string;
 }): ReactNode {
-  const text = label ?? (handling === "owner" ? what : handling === "parked" ? PARKED_NOTE : `卡在${gate}，派工會自動過`);
+  // 待開工不寫那一句，也不畫空的節點。
+  if (handling === "parked" && label === undefined) return null;
+  const text = label ?? (handling === "owner" ? what : `停在${gate}，等派工`);
   return (
     <span
       className={`auto-mark handling-note handling-note-${handling}`}
@@ -77,9 +92,9 @@ export function TaskHandlingNote({ task, handling }: { task: Task; handling: Han
 }
 
 export const SECTIONS: { handling: Handling; title: string }[] = [
-  { handling: "owner", title: "要你介入" },
-  { handling: "parked", title: "待開工，等你說開始" },
-  { handling: "auto", title: "代處理，不用管" },
+  { handling: "owner", title: HANDLING_NAME.owner },
+  { handling: "parked", title: HANDLING_NAME.parked },
+  { handling: "auto", title: HANDLING_NAME.auto },
 ];
 
 // 以同一個比較函式排好，再依三種分組。三組都在，沒有的是空陣列。

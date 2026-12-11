@@ -6,7 +6,7 @@ import { HELP_RETURN_ATTR } from "../help/HelpProvider.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
 import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
-import { HandlingNote } from "../state/AutoMark.tsx";
+import { HANDLING_NAME, HandlingNote } from "../state/AutoMark.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import { type Card, type CellKey, MULTI_LABEL, MULTI_PR, OFF_TABLE } from "./cells.ts";
 import { CAROUSEL_SPAN, useCarousel } from "./useCarousel.ts";
@@ -69,7 +69,7 @@ function ItemRow({ item, animate }: { item: Card["items"][number]; animate: bool
           </Text>
         </Tooltip>
       )}
-      {item.auto === true ? <HandlingNote handling="auto" label="代處理" /> : null}
+      {item.auto === true ? <HandlingNote handling="auto" label={HANDLING_NAME.auto} /> : null}
     </a>
   );
 }
@@ -191,9 +191,9 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
           {extra(card)}
           {card.handling === undefined ? null : (
             <div className="status-handling" data-handling="">
-              要你介入 <span className="num-tabular" data-owner="">{card.handling.owner}</span>
-              ・待開工 <span className="num-tabular" data-parked="">{card.handling.parked}</span>
-              ・代處理 <span className="num-tabular" data-auto="">{card.handling.auto}</span>
+              {HANDLING_NAME.owner} <span className="num-tabular" data-owner="">{card.handling.owner}</span>
+              ・{HANDLING_NAME.parked} <span className="num-tabular" data-parked="">{card.handling.parked}</span>
+              ・{HANDLING_NAME.auto} <span className="num-tabular" data-auto="">{card.handling.auto}</span>
             </div>
           )}
         </div>
