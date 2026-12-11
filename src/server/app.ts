@@ -19,6 +19,7 @@ import { registerQuotaRoutes } from "./routes/quota.ts";
 import type { QuotaTracker } from "./source/quota.ts";
 import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerStandingRoutes } from "./routes/standing.ts";
+import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
 
@@ -49,6 +50,8 @@ export interface AppOptions {
   docker?: DockerRun;
   // 派工記的 dispatch-running.json 與動作紀錄的目錄。由 main.ts 注入（seed 模式指到 seed/）；沒給就讀不到。
   standing?: { runningFile: string; traceDir: string; configFile?: string };
+  // 用量頁讀的檔案與目錄。由 main.ts 注入（seed 模式指到 seed/）；沒給就讀不到。
+  usage?: UsageDirs;
   // 區網模式。由 main.ts 注入；沒給就是關。
   lan?: LanGuard;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
@@ -136,6 +139,13 @@ export function createApp(opts: AppOptions): Hono {
   });
   // 站內時間：只讀 dispatch-running.json 與動作紀錄，不依賴 reader。
   registerStandingRoutes(app, { ...(opts.standing ? { dirs: opts.standing } : {}) });
+  // 用量：只讀記憶體與本機檔案，不依賴 reader，不打 GitHub。
+  registerUsageRoutes(app, {
+    source: opts.source,
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    ...(opts.usage ? { dirs: opts.usage } : {}),
+    ...(opts.quota ? { tracker: opts.quota } : {}),
+  });
   registerActionRoutes(app, {
     events: opts.events,
     reader: opts.reader,
