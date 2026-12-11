@@ -185,9 +185,11 @@ export function usageDirs(
           whereTraceDir: join(seedDir, "where-traces"),
           whereExtremeDir: join(seedDir, "where-extreme"),
           timelineDir: join(seedDir, "timeline"),
+          weeklySeedFile: join(seedDir, "weekly", "weekly.json"),
         }
       : {
           roundsFile: join(config.local_path, ".factory", "dispatch-rounds.jsonl"),
+          logFile: join(config.local_path, "docs", "factory-log.md"),
           localPath: config.local_path,
         }),
   };

@@ -53,7 +53,12 @@
       {"name": "用量：動作紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-where=fail", "from": "specs/usage-where/"},
       {"name": "用量：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-where=extreme（讀 seed/where-extreme/：很大的 token、缺 token 與缺金額、不帶站別的輪）", "from": "specs/usage-where/"},
       {"name": "版本讀不到", "how": "seed 模式，網址加 ?seed-version=none", "from": "specs/avatar-menu/"},
-      {"name": "有新版本", "how": "seed 模式，網址加 ?seed-version=newer：第一次回舊版，之後回新版", "from": "specs/avatar-menu/"}
+      {"name": "有新版本", "how": "seed 模式，網址加 ?seed-version=newer：第一次回舊版，之後回新版", "from": "specs/avatar-menu/"},
+      {"name": "每週結論：預設", "how": "seed 模式，開 #/usage（不加參數）：第一題指出 Claude、第二題變好、第三題指出一站", "from": "specs/weekly-conclusion/"},
+      {"name": "每週結論：資料不夠", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=thin：三題都停在第一步", "from": "specs/weekly-conclusion/"},
+      {"name": "每週結論：沒有明顯被擋", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=quiet：第一題寫「這週沒有明顯被擋」", "from": "specs/weekly-conclusion/"},
+      {"name": "每週結論：看不出來／變差", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=unclear 或 ?seed-weekly=worse", "from": "specs/weekly-conclusion/"},
+      {"name": "每週結論：一題讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=fail-upgrade（也可 fail-better、fail-focus）", "from": "specs/weekly-conclusion/"}
     ]
   },
   "seed": {
