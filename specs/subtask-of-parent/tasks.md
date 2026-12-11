@@ -47,11 +47,12 @@
   - _Requirements: 2.2, 2.5, 2.6, 2.7, 6.7_
   - _Boundary: 首頁各處_
 
-- [ ] 4. 任務頁與決定頁
-- [ ] 4.1 標題行
+- [x] 4. 任務頁與決定頁
+- [x] 4.1 標題行
   - `DetailPage.tsx` 的 `Top` 與 `decide/Header.tsx`：標題行寫 `#N 標題`，後面接 `<OfParent link showTitle>`；`title` 屬性放完整原標題；標題行不換行，主任務標題截斷。不動 `ParentLink` 與「關聯」區。
   - 可觀察完成狀態：元件測試：子任務的標題行含連到 `#/task/M` 的 `of #M 主任務標題`、標題不含英文代號、`title` 屬性是完整原標題；主任務全名讀不到時只寫 `of #M` 且仍是連結；非子任務與關係讀不到時標題行與改之前逐字相同；`ParentLink` 的既有測試不改就通過。
   - 驗證站證據：主任務標題很長時標題行不換行、不撐開；亮暗兩種色彩模式。
+  - _偏離原計畫：標題行抽成 `src/web/relations/TitleLine.tsx`，任務頁與決定頁共用。`.of-parent` 本身的 11px 灰字樣式屬第 3 塊，這一塊只加 `.title-line` 的不換行與截斷規則。_
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 任務頁與決定頁_
 
