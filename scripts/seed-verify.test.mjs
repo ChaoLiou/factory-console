@@ -29,6 +29,29 @@ describe("seed-verify", () => {
     expect(r.status).toBe(0);
   });
 
+  // 用量頁第二區的初始資料（usage-timeline 3.1）：每一條檢查改壞一處，要失敗並指出。
+  const timelineCases = [
+    ["派工紀錄沒有 usage-limit 停派", "timeline/rounds.jsonl", (t) => t.replaceAll('"halt":"usage-limit"', '"halt":"max-starts"'), "沒有 usage-limit"],
+    ["設定改動不到 2 次", "timeline/changes.json", (t) => JSON.stringify(JSON.parse(t).slice(0, 1)), "不到 2 次"],
+    ["樣本太少那一組兩邊都夠", "timeline/changes-few.json", (t) => t.replace("2026-12-03T12:00:00Z", "2026-12-02T09:00:00Z"), "changes-few.json 沒有一邊少於 3 筆"],
+    ["極端量改動不超過 12 次", "timeline/changes-extreme.json", (t) => JSON.stringify(JSON.parse(t).slice(0, 5)), "沒有超過 12 次"],
+    ["seed/dispatch-rounds.jsonl 被改", "dispatch-rounds.jsonl", (t) => t.replace("4893", "4892"), "dispatch-rounds.jsonl 的內容變了"],
+  ];
+  for (const [name, file, change, message] of timelineCases) {
+    it(`用量頁第二區：${name}就失敗並指出`, () => {
+      const dir = copySeed();
+      try {
+        const p = join(dir, file);
+        writeFileSync(p, change(readFileSync(p, "utf8")));
+        const r = run(dir);
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain(message);
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    });
+  }
+
   it("stale 紀錄檔的最後一行壞掉就失敗；最後一行沒有 github.graphql 也失敗", () => {
     const dir = copySeed();
     try {
@@ -193,7 +216,8 @@ describe("seed-verify", () => {
     ["衍生自一張開著的任務", [196]],
     ["只有一筆的脈絡", [197]],
     // #212、#230–#250 是 gate-related-tasks 補的關聯，也是已關的子單而主單還開著。
-    ["已關的子單而主單還開著", [117, 199, 212, ...Array.from({ length: 30 }, (_, k) => 130 + k), ...Array.from({ length: 21 }, (_, k) => 230 + k)]],
+    // #601–#612 是 usage-timeline 補的已關閉任務，掛在 #1201 底下（同 #516）。
+    ["已關的子單而主單還開著", [117, 199, 212, ...Array.from({ length: 30 }, (_, k) => 130 + k), ...Array.from({ length: 21 }, (_, k) => 230 + k), ...Array.from({ length: 12 }, (_, k) => 601 + k)]],
   ];
   for (const [name, numbers] of historyCases) {
     it(`缺已完成頁的「${name}」就失敗並指出缺哪一種`, () => {

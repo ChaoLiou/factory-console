@@ -1485,6 +1485,153 @@ if (nowOk) {
   }
 }
 
+// 用量頁第二區的初始資料（specs/usage-timeline design 6.7、第 8 節）：seed/timeline/。
+// 由 scripts/seed-timeline.mjs 產生；這裡只檢查結果。
+{
+  const DAY = 24 * 3600 * 1000;
+  const GAP_MS = 10 * 60 * 1000;
+  const tl = (rel) => join(seed, "timeline", rel);
+  const parse = (rel) => {
+    try {
+      return JSON.parse(readFileSync(tl(rel), "utf8"));
+    } catch {
+      need(false, `seed/timeline/${rel} 讀不到或不是合法的 JSON`);
+      return undefined;
+    }
+  };
+  const readRows = (rel, strict) => {
+    if (!existsSync(tl(rel))) {
+      need(false, `seed/timeline/${rel} 不存在`);
+      return [];
+    }
+    const out = [];
+    for (const [k, line] of readFileSync(tl(rel), "utf8").split("\n").entries()) {
+      if (line === "") continue;
+      try {
+        out.push(JSON.parse(line));
+      } catch {
+        need(!strict, `seed/timeline/${rel} 第 ${k + 1} 行不是合法的 JSON`);
+      }
+    }
+    return out;
+  };
+
+  // 停派段：連續同值的 halt 合成一段，相隔超過 GAP_MS 就斷開。
+  const timesOf = (rs) => rs.map((r) => ({ at: Date.parse(r?.at), halt: r?.halt ?? "" })).filter((r) => !Number.isNaN(r.at)).sort((a, b) => a.at - b.at);
+  const spansOfHalt = (rs) => {
+    const spans = [];
+    let cur = null;
+    let prev = null;
+    for (const r of timesOf(rs)) {
+      const broken = prev !== null && r.at - prev.at > GAP_MS;
+      if (cur !== null && (broken || r.halt !== cur.halt)) {
+        spans.push(cur);
+        cur = null;
+      }
+      if (r.halt !== "" && cur === null) cur = { halt: r.halt };
+      prev = r;
+    }
+    if (cur !== null) spans.push(cur);
+    return spans;
+  };
+
+  const main = readRows("rounds.jsonl", true);
+  const ts = timesOf(main);
+  need(main.length > 0 && ts.length === main.length, "seed/timeline/rounds.jsonl 沒有行，或有行缺合法的 at");
+  need(ts.length > 0 && ts.at(-1).at - ts[0].at >= 2 * DAY, "seed/timeline/rounds.jsonl 沒有跨至少 2 天");
+  need(ts.length > 0 && ts.at(-1).at <= now, "seed/timeline/rounds.jsonl 有行晚於 seed/now.txt");
+  const halts = spansOfHalt(main);
+  need(halts.length >= 3, `seed/timeline/rounds.jsonl 的停派只有 ${halts.length} 段，要至少 3 段`);
+  for (const reason of ["usage-limit", "github-quota"]) {
+    need(halts.some((h) => h.halt === reason), `seed/timeline/rounds.jsonl 的停派沒有 ${reason}`);
+  }
+  need(ts.some((r, k) => k > 0 && r.at - ts[k - 1].at > GAP_MS), "seed/timeline/rounds.jsonl 沒有斷開的那一段（相隔超過 10 分鐘）");
+
+  const ext = readRows("rounds-extreme.jsonl", false);
+  need(spansOfHalt(ext).length > 300, "seed/timeline/rounds-extreme.jsonl 的停派沒有超過 300 段");
+  need(
+    ext.some((r) => typeof r?.halt === "string" && r.halt !== "" && !["github-quota", "usage-limit", "code-changed", "max-starts", "docker-down"].includes(r.halt)),
+    "seed/timeline/rounds-extreme.jsonl 沒有不認得的 halt",
+  );
+  need(ext.some((r) => r?.github === undefined) && ext.some((r) => r?.machine === undefined), "seed/timeline/rounds-extreme.jsonl 沒有缺 github 與缺 machine 的行");
+  need(ext.some((r) => (r?.github?.graphql?.limit ?? 0) >= 1e12), "seed/timeline/rounds-extreme.jsonl 沒有很大的數字");
+
+  // 動作紀錄：補到七天以上，而且每一個檔都合法。
+  const traceDir = tl("traces");
+  const starts = [];
+  need(existsSync(traceDir), "seed/timeline/traces/ 不存在");
+  for (const f of existsSync(traceDir) ? readdirSync(traceDir).filter((x) => x.endsWith(".json")) : []) {
+    const doc = parse(`traces/${f}`);
+    for (const sp of (doc?.resourceSpans ?? []).flatMap((rs) => (rs.scopeSpans ?? []).flatMap((ss) => ss.spans ?? []))) {
+      starts.push(Number(BigInt(sp.startTimeUnixNano) / 1000000n));
+    }
+  }
+  need(starts.length > 0 && now - Math.min(...starts) >= 7 * DAY, "seed/timeline/traces/ 的動作紀錄沒有補到 7 天以上");
+
+  // 設定改動：至少 2 次；一組前後各至少 3 筆已關閉任務（changes.json），一組有一邊少於 3 筆（changes-few.json）。
+  // 兩邊的算法照 design 6.4：長度取到下一次改動（最多 7 天），不跨過再前一次。
+  const closedAt = allIssues.filter((i) => i.state === "closed" && typeof i.closed_at === "string").map((i) => Date.parse(i.closed_at));
+  const sides = (changes) => {
+    const cs = changes.map((c) => Date.parse(c?.at)).filter((t) => !Number.isNaN(t)).sort((a, b) => a - b);
+    return cs.map((c, k) => {
+      const next = cs[k + 1] ?? now;
+      const prev = cs[k - 1] ?? -Infinity;
+      const len = Math.min(next - c, 7 * DAY, c - prev);
+      const count = (a, b) => closedAt.filter((t) => t >= a && t < b).length;
+      return { at: c, before: count(c - len, c), after: count(c, c + len) };
+    });
+  };
+  const changes = parse("changes.json");
+  need(Array.isArray(changes) && changes.length >= 2, "seed/timeline/changes.json 的設定改動不到 2 次");
+  if (Array.isArray(changes)) {
+    need(sides(changes).some((x) => x.before >= 3 && x.after >= 3), "seed/timeline/changes.json 沒有一次改動前後各至少 3 筆已關閉任務");
+    need(changes.some((c) => Array.isArray(c.items) && c.items.length === 0), "seed/timeline/changes.json 沒有解析不出（items 空）的一次");
+  }
+  const few = parse("changes-few.json");
+  if (Array.isArray(few)) {
+    need(few.length > 0 && sides(few).some((x) => x.before < 3 || x.after < 3), "seed/timeline/changes-few.json 沒有一邊少於 3 筆已關閉任務的改動");
+  }
+  const extChanges = parse("changes-extreme.json");
+  if (Array.isArray(extChanges)) {
+    need(extChanges.length > 12, "seed/timeline/changes-extreme.json 的改動沒有超過 12 次");
+    need(extChanges.some((c) => (c.items ?? []).length >= 20), "seed/timeline/changes-extreme.json 沒有一次改很多項的");
+    need(extChanges.some((c) => (c.items ?? []).some((i) => typeof i.to === "string" && i.to.length > 100)), "seed/timeline/changes-extreme.json 沒有很長的值");
+  }
+
+  // 停派原因文字表：dispatch.py 的 HALT_REASONS 與 src/shared/timeline.ts 同五個 key 與同一組字。
+  const keysOf = (text, re) => {
+    const m = re.exec(text);
+    return m ? [...m[1].matchAll(/"([a-z-]+)":\s*"([^"]*)"/g)].map((x) => `${x[1]}=${x[2]}`).sort() : null;
+  };
+  const py = join(root, ".factory", "dispatch.py");
+  const shared = join(root, "src", "shared", "timeline.ts");
+  if (existsSync(py) && existsSync(shared)) {
+    const a = keysOf(readFileSync(py, "utf8"), /HALT_REASONS\s*=\s*\{([^}]*)\}/);
+    const b = keysOf(readFileSync(shared, "utf8"), /HALT_REASON_TEXT\s*=\s*\{([^}]*)\}/);
+    need(a !== null && b !== null && a.length === 5 && JSON.stringify(a) === JSON.stringify(b), "dispatch.py 的 HALT_REASONS 與 src/shared/timeline.ts 的 HALT_REASON_TEXT 不是同五個 key 與同一組字");
+  }
+
+  // seed/dispatch-rounds*.jsonl 沒有改：內容的雜湊釘在這裡。seed/traces/、seed/where-traces/ 已在上面釘過。
+  const PINNED_FILES = {
+    "dispatch-rounds.jsonl": "187ddb1cb2587de8384695e97b05cbc1a2b98aa2aed8c969e2514f78c518bc6c",
+    "dispatch-rounds-stale.jsonl": "5c1b096e83af09f299b39a3121fe620696f2bfa1bef97b841ddcab4dbae05edf",
+  };
+  for (const [name, want] of Object.entries(PINNED_FILES)) {
+    const got = existsSync(join(seed, name)) ? createHash("sha256").update(readFileSync(join(seed, name))).digest("hex") : "(沒有這個檔)";
+    need(got === want, `seed/${name} 的內容變了（雜湊 ${got}）。這一塊不該改它`);
+  }
+
+  // contract.json 的八個情境：from 是 specs/usage-timeline/，how 的值是路由認得的八個。
+  const cfile = join(root, ".factory", "contract.json");
+  if (existsSync(cfile)) {
+    const mine = (JSON.parse(readFileSync(cfile, "utf8")).preview?.scenarios ?? []).filter((x) => x.from === "specs/usage-timeline/");
+    need(mine.length >= 8, `contract.json 的 preview.scenarios 只有 ${mine.length} 條 from 是 specs/usage-timeline/ 的（要 8 條）`);
+    for (const v of ["empty", "single", "no-rounds-file", "fail-traces", "fail-dispatch", "fail-changes", "few-samples", "extreme"]) {
+      need(mine.some((x) => typeof x.how === "string" && x.how.includes(`seed-timeline=${v}`)), `contract.json 沒有 seed-timeline=${v} 的情境`);
+    }
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。
 // 例外：子任務的標題必須以英文代號開頭（subtask-of-parent），合成的代號一律是 demo-
 const SYNTHETIC_SUBTASK = /^demo-[\w-]+ 第 \d+ 塊：/;

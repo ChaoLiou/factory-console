@@ -1,0 +1,276 @@
+{
+ "resourceSpans": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "factory"
+      }
+     },
+     {
+      "key": "fac.repo",
+      "value": {
+       "stringValue": "example-factory"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "fac.trace",
+      "version": "1"
+     },
+     "spans": [
+      {
+       "traceId": "a0000000000000000000000000000043",
+       "spanId": "c000000000000043",
+       "name": "fac-triage",
+       "kind": 1,
+       "startTimeUnixNano": "1796317200000000000",
+       "endTimeUnixNano": "1796317440000000000",
+       "attributes": [
+        {
+         "key": "fac.task",
+         "value": {
+          "intValue": "611"
+         }
+        },
+        {
+         "key": "fac.skill",
+         "value": {
+          "stringValue": "fac-triage"
+         }
+        },
+        {
+         "key": "fac.result",
+         "value": {
+          "stringValue": "success"
+         }
+        },
+        {
+         "key": "fac.exit_code",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "fac.blocked",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "llm.model_name",
+         "value": {
+          "stringValue": "example-model-a"
+         }
+        },
+        {
+         "key": "llm.token_count.total",
+         "value": {
+          "intValue": "28943"
+         }
+        },
+        {
+         "key": "llm.cost.total",
+         "value": {
+          "doubleValue": 0.246
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "a0000000000000000000000000000044",
+       "spanId": "c000000000000044",
+       "name": "fac-implement",
+       "kind": 1,
+       "startTimeUnixNano": "1796324400000000000",
+       "endTimeUnixNano": "1796326200000000000",
+       "attributes": [
+        {
+         "key": "fac.task",
+         "value": {
+          "intValue": "611"
+         }
+        },
+        {
+         "key": "fac.skill",
+         "value": {
+          "stringValue": "fac-implement"
+         }
+        },
+        {
+         "key": "fac.result",
+         "value": {
+          "stringValue": "success"
+         }
+        },
+        {
+         "key": "fac.exit_code",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "fac.blocked",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "llm.model_name",
+         "value": {
+          "stringValue": "example-model-a"
+         }
+        },
+        {
+         "key": "llm.token_count.total",
+         "value": {
+          "intValue": "228921"
+         }
+        },
+        {
+         "key": "llm.cost.total",
+         "value": {
+          "doubleValue": 1.946
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "a0000000000000000000000000000045",
+       "spanId": "c000000000000045",
+       "name": "fac-review",
+       "kind": 1,
+       "startTimeUnixNano": "1796335200000000000",
+       "endTimeUnixNano": "1796335740000000000",
+       "attributes": [
+        {
+         "key": "fac.task",
+         "value": {
+          "intValue": "611"
+         }
+        },
+        {
+         "key": "fac.skill",
+         "value": {
+          "stringValue": "fac-review"
+         }
+        },
+        {
+         "key": "fac.result",
+         "value": {
+          "stringValue": "success"
+         }
+        },
+        {
+         "key": "fac.exit_code",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "fac.blocked",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "llm.model_name",
+         "value": {
+          "stringValue": "example-model-a"
+         }
+        },
+        {
+         "key": "llm.token_count.total",
+         "value": {
+          "intValue": "56277"
+         }
+        },
+        {
+         "key": "llm.cost.total",
+         "value": {
+          "doubleValue": 0.478
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      },
+      {
+       "traceId": "a0000000000000000000000000000046",
+       "spanId": "c000000000000046",
+       "name": "fac-verify",
+       "kind": 1,
+       "startTimeUnixNano": "1796342400000000000",
+       "endTimeUnixNano": "1796343000000000000",
+       "attributes": [
+        {
+         "key": "fac.task",
+         "value": {
+          "intValue": "611"
+         }
+        },
+        {
+         "key": "fac.skill",
+         "value": {
+          "stringValue": "fac-verify"
+         }
+        },
+        {
+         "key": "fac.result",
+         "value": {
+          "stringValue": "success"
+         }
+        },
+        {
+         "key": "fac.exit_code",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "fac.blocked",
+         "value": {
+          "intValue": "0"
+         }
+        },
+        {
+         "key": "llm.model_name",
+         "value": {
+          "stringValue": "example-model-a"
+         }
+        },
+        {
+         "key": "llm.token_count.total",
+         "value": {
+          "intValue": "41055"
+         }
+        },
+        {
+         "key": "llm.cost.total",
+         "value": {
+          "doubleValue": 0.349
+         }
+        }
+       ],
+       "status": {
+        "code": 1
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

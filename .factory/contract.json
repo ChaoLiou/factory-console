@@ -64,7 +64,15 @@
       {"name": "每週結論：資料不夠", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=thin：三題都停在第一步", "from": "specs/weekly-conclusion/"},
       {"name": "每週結論：沒有明顯被擋", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=quiet：第一題寫「這週沒有明顯被擋」", "from": "specs/weekly-conclusion/"},
       {"name": "每週結論：看不出來／變差", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=unclear 或 ?seed-weekly=worse", "from": "specs/weekly-conclusion/"},
-      {"name": "每週結論：一題讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=fail-upgrade（也可 fail-better、fail-focus）", "from": "specs/weekly-conclusion/"}
+      {"name": "每週結論：一題讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-weekly=fail-upgrade（也可 fail-better、fail-focus）", "from": "specs/weekly-conclusion/"},
+      {"name": "用量變化：這段時間沒有紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=empty", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：只有一筆", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=single", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：沒有派工紀錄檔", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=no-rounds-file", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：動作紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=fail-traces", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：派工紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=fail-dispatch", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：設定歷史讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=fail-changes", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：樣本太少", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=few-samples", "from": "specs/usage-timeline/"},
+      {"name": "用量變化：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=extreme", "from": "specs/usage-timeline/"}
     ]
   },
   "seed": {

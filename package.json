@@ -11,6 +11,7 @@
     "start": "node dist/server/main.js",
     "test": "tsc --noEmit && vitest run",
     "seed:verify": "node scripts/seed-verify.mjs",
+    "seed:timeline": "node scripts/seed-timeline.mjs",
     "check:secrets": "node scripts/check-secrets.mjs dist",
     "check:node": "node scripts/check-node.mjs",
     "check:lockfile": "node scripts/check-lockfile.mjs",

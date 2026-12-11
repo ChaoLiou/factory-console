@@ -281,6 +281,46 @@ describe("GET /api/usage/timeline", () => {
   }, 30_000);
 });
 
+// 真的 seed/（usage-timeline 3.1）：seed 模式讀得到 seed/timeline/，八個情境各自生效。
+describe("seed/timeline 初始資料", () => {
+  const seedDir = join(__dirname, "..", "..", "..", "seed");
+  const seedApp = () =>
+    build("seed", {
+      traceDir: join(seedDir, "traces"),
+      timelineDir: join(seedDir, "timeline"),
+    }, { cache: createFsCache() });
+  const q = (v = "") => `/api/usage/timeline?range=7d${v ? `&seed-timeline=${v}` : ""}`;
+
+  it("預設：7 天以上的用量、3 段以上停派、2 次以上改動、比較選最近一次", async () => {
+    const { body } = await get(seedApp(), q());
+    expect(body.sources.traces.state).toBe("ok");
+    expect(body.sources.dispatch.state).toBe("ok");
+    expect(body.usage.state).toBe("ok");
+    expect(body.usage.points.filter((p) => p.tokens !== null).length).toBeGreaterThanOrEqual(7);
+    expect(body.workers.halts.length).toBeGreaterThanOrEqual(3);
+    expect(body.workers.points).toContain(null);
+    expect(body.changes.marks.length).toBeGreaterThanOrEqual(2);
+    expect(body.compare.state).toBe("ok");
+  });
+
+  it("八個情境：各自讀到該有的結果", async () => {
+    const app = seedApp();
+    const of = async (v: string) => (await get(app, q(v))).body;
+    expect((await of("empty")).usage.state).toBe("empty");
+    expect((await of("single")).usage.points.filter((p) => p.tokens !== null).length).toBe(1);
+    expect((await of("no-rounds-file")).sources.dispatch.state).toBe("none");
+    expect((await of("fail-traces")).sources.traces.state).toBe("failed");
+    expect((await of("fail-dispatch")).sources.dispatch.state).toBe("failed");
+    expect((await of("fail-changes")).sources.changes.state).toBe("failed");
+    const few = await of("few-samples");
+    expect(few.changes.marks.length).toBe(1);
+    const ext = await of("extreme");
+    expect(ext.changes.marks.length).toBeGreaterThan(12);
+    expect(ext.workers.halt_truncated).toBe(true);
+    expect(ext.workers.halts.length).toBeLessThanOrEqual(300);
+  });
+});
+
 describe("請求預算", () => {
   it("120 秒、每 30 秒一次：動作紀錄檔 ≤ 1 次、派工紀錄沒變讀 0 位元組、git ≤ 2 次、三條路由共用動作紀錄", async () => {
     for (let i = 0; i < 5; i += 1) writeTrace(`t${i}.json`, NOW - (i + 1) * HOUR);
