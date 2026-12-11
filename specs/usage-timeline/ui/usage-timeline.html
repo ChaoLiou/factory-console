@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>用量頁第二區：怎麼變化（草圖）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --fg:#161616; --dim:#6f6f6f; --line:#e0e0e0; --blue:#1c7ed6; --yellow:#f08c00; --red:#e03131; --gray:#868e96; --green:#2f9e44; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --card:#262626; --fg:#f4f4f4; --dim:#a8a8a8; --line:#393939; --blue:#74c0fc; --yellow:#ffd43b; --red:#ff8787; --gray:#adb5bd; --green:#8ce99a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,"Noto Sans TC",sans-serif; }
+  .num { font-variant-numeric:tabular-nums; }
+  code { font:12px ui-monospace,monospace; background:var(--line); padding:0 4px; border-radius:3px; }
+  header.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  h2 { font-size:18px; margin:0; }
+  h3 { font-size:16px; font-weight:600; margin:0 0 4px; }
+  .sub { color:var(--dim); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:12px; }
+  .seg button, .seg select, select { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); padding:4px 12px; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:600; }
+  .seg button[aria-pressed="true"]::before { content:"✓ "; }
+  .seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  .grow { flex:1; }
+  .chart { width:100%; height:auto; display:block; }
+  .chart text { fill:var(--dim); font-size:11px; }
+  .legend { display:flex; flex-wrap:wrap; gap:16px; font-size:12px; color:var(--dim); margin-top:6px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  .msg { padding:24px; text-align:center; color:var(--dim); border:1px dashed var(--line); border-radius:6px; }
+  .msg.err { color:var(--red); border-color:var(--red); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; color:var(--dim); font-weight:500; }
+  td.n, th.n { text-align:right; }
+  .better { color:var(--green); } .worse { color:var(--red); }
+  .tag { display:inline-block; border:1px solid currentColor; border-radius:10px; padding:0 8px; font-size:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:760px) { .grid2 { grid-template-columns:1fr; } }
+  .big { font-size:24px; font-weight:700; }
+  .field { font-size:12px; color:var(--dim); }
+  .trunc { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; display:inline-block; vertical-align:bottom; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div>
+    <h2>用量　<span class="sub">第二區：怎麼變化（草圖，假資料）</span></h2>
+    <div class="sub">下面是第三區「用在哪裡」，這張草圖只畫第二區。第一區（即時用量）若還在頁面上，第二區接在它後面；#925 搬走它之後，第二區就是頁面最上面的一區。</div>
+  </div>
+  <label class="sub">情境
+    <select id="scn">
+      <option value="normal">正常</option>
+      <option value="none">這段時間沒有紀錄</option>
+      <option value="one">只有一筆紀錄</option>
+      <option value="norounds">沒有派工紀錄檔（2026-12-10 之前）</option>
+      <option value="fail">讀取失敗</option>
+      <option value="extreme">極端量（很大的數字、很長的說明）</option>
+    </select>
+  </label>
+</header>
+
+<section aria-labelledby="t-title" class="card">
+  <div class="row">
+    <div class="grow"><h3 id="t-title">看哪一段時間</h3><div class="sub">這一區的所有圖與比較共用。第一區與第三區各有自己的切換，互不影響。</div></div>
+    <div class="seg" role="group" aria-label="看哪一段時間" id="range">
+      <button aria-pressed="false" data-v="24h">24 小時</button><button aria-pressed="true" data-v="7d">7 天</button><button aria-pressed="false" data-v="all">全部</button>
+    </div>
+  </div>
+  <div class="sub" id="rangeNote" style="margin-top:6px"></div>
+</section>
+
+<section aria-labelledby="u-title" class="card">
+  <div class="row">
+    <div class="grow"><h3 id="u-title">用量有沒有變多</h3><div class="sub" id="uSub"></div></div>
+    <div class="seg" role="group" aria-label="看哪一種量" id="metric">
+      <button aria-pressed="true" data-v="cost">換算金額</button><button aria-pressed="false" data-v="token">token</button>
+    </div>
+  </div>
+  <div id="uBody"></div>
+  <div class="sub">金額依 API 定價換算，非帳單，也不是剩餘量。</div>
+</section>
+
+<section aria-labelledby="w-title" class="card">
+  <h3 id="w-title">工廠什麼時候忙、什麼時候停</h3>
+  <div class="sub">階梯是同時有幾個工人；底色是停派的時段，顏色加文字寫原因。</div>
+  <div id="wBody"></div>
+</section>
+
+<div class="grid2">
+  <section aria-labelledby="q-title" class="card">
+    <h3 id="q-title">額度會不會用完</h3>
+    <div class="sub">GitHub GraphQL 已使用量，虛線是 4500（超過它派工就不起新的工人）。</div>
+    <div id="qBody"></div>
+  </section>
+  <section aria-labelledby="m-title" class="card">
+    <h3 id="m-title">機器有沒有比較擠</h3>
+    <div class="sub">CPU 平均忙幾成與記憶體已用幾成。</div>
+    <div id="mBody"></div>
+  </section>
+</div>
+
+<section aria-labelledby="l-title" class="card">
+  <h3 id="l-title">Claude 的 5 小時上限</h3>
+  <div id="lBody"></div>
+</section>
+
+<section aria-labelledby="c-title" class="card">
+  <div class="row">
+    <div class="grow"><h3 id="c-title">改了設定之後有沒有變好</h3><div class="sub" id="cSub"></div></div>
+    <label class="sub">比較哪一次改動 <select id="chg"></select></label>
+  </div>
+  <div id="cBody"></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("en-US");
+const state = { range: "7d", metric: "cost", scn: "normal", chg: 0 };
+const NOW = Date.UTC(2026, 11, 11, 9, 0);
+const H = 3600e3, D = 24 * H;
+const CHANGES = [
+  { at: NOW - 5.5 * D, text: "parallel 4 → 6", file: ".factory/factory.json" },
+  { at: NOW - 2.2 * D, text: "limit_cooldown_minutes 15 → 30", file: ".factory/factory.json" },
+];
+const LONGCH = { at: NOW - 3 * D, text: "dispatch.gates 從「PM」改成「工程師」，並把 github_min_remaining 500 → 1200、parallel 6 → 8，再加上一段很長很長很長的說明文字", file: ".factory/factory.json" };
+
+function span() { return state.range === "24h" ? 24 * H : state.range === "7d" ? 7 * D : 8 * D; }
+function bucket() { return state.range === "24h" ? H : D; }
+function seeded(i) { const x = Math.sin(i * 9301 + 49297) * 233280; return x - Math.floor(x); }
+
+function usageSeries() {
+  const n = Math.round(span() / bucket()); const out = [];
+  for (let i = 0; i < n; i++) {
+    let v = 20 + seeded(i + (state.range === "24h" ? 100 : 0)) * 60 + i * (state.range === "24h" ? 0.8 : 6);
+    if (state.scn === "extreme" && i === 2) v = 4800;
+    out.push({ at: NOW - (n - i) * bucket(), cost: v, token: v * 52000 });
+  }
+  return out;
+}
+function frame(w, h) { return { w, h, l: 44, r: 10, t: 10, b: 24 }; }
+function xOf(f, at) { return f.l + (at - (NOW - span())) / span() * (f.w - f.l - f.r); }
+function yOf(f, v, max) { return f.h - f.b - (v / max) * (f.h - f.t - f.b); }
+function axis(f, max, unit) {
+  let s = "";
+  for (let i = 0; i <= 2; i++) { const y = yOf(f, max * i / 2, max); s += `<line x1="${f.l}" x2="${f.w - f.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${f.l - 4}" y="${y + 4}" text-anchor="end" class="num">${unit(max * i / 2)}</text>`; }
+  const ticks = state.range === "24h" ? 4 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const at = NOW - span() + span() * i / ticks; const d = new Date(at);
+    const lab = state.range === "24h" ? `${String(d.getUTCHours()).padStart(2, "0")}:00` : `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+    s += `<text x="${xOf(f, at)}" y="${f.h - 6}" text-anchor="middle" class="num">${lab}</text>`;
+  }
+  return s;
+}
+function markers(f) {
+  const list = state.scn === "extreme" ? [LONGCH, ...CHANGES] : CHANGES;
+  return list.filter(c => c.at > NOW - span()).map((c, i) => {
+    const x = xOf(f, c.at);
+    return `<g><line x1="${x}" x2="${x}" y1="${f.t}" y2="${f.h - f.b}" stroke="var(--fg)" stroke-dasharray="2 3"/><title>${c.text}</title><text x="${x + 3}" y="${f.t + 10 + (i % 2) * 12}" style="fill:var(--fg)">⚑ ${c.text.length > 22 ? c.text.slice(0, 22) + "…" : c.text}</text></g>`;
+  }).join("");
+}
+
+function msgFor(kind, extra) {
+  if (kind === "fail") return `<div class="msg err" role="alert">● 讀取失敗：${extra}。這不是沒有紀錄。</div>`;
+  if (kind === "none") return `<div class="msg">這段時間沒有${extra}</div>`;
+  return "";
+}
+
+function renderUsage() {
+  const el = $("uBody");
+  if (state.scn === "fail") { el.innerHTML = msgFor("fail", "動作紀錄"); $("uSub").textContent = ""; return; }
+  if (state.scn === "none") { el.innerHTML = msgFor("none", "動作紀錄"); $("uSub").textContent = ""; return; }
+  let s = usageSeries(); if (state.scn === "one") s = s.slice(-1);
+  const key = state.metric; const max = Math.max(...s.map(x => x[key])) * 1.1;
+  const f = frame(900, 220); const bw = (f.w - f.l - f.r) / Math.max(s.length, 1) * 0.7;
+  const unit = key === "cost" ? v => "$" + Math.round(v) : v => (v / 1e6).toFixed(0) + "M";
+  const bars = s.map(x => { const y = yOf(f, x[key], max), cx = xOf(f, x.at + bucket() / 2); return `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${f.h - f.b - y}" fill="var(--blue)"><title>${new Date(x.at).toISOString().slice(0, state.range === "24h" ? 13 : 10)}　${key === "cost" ? "$" + x.cost.toFixed(1) : fmt(Math.round(x.token)) + " token"}</title></rect>`; }).join("");
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="每${state.range === "24h" ? "小時" : "天"}的${key === "cost" ? "換算金額" : "token"}長條圖">${axis(f, max, unit)}${bars}${markers(f)}</svg>`;
+  const tot = s.reduce((a, x) => a + x[key], 0);
+  $("uSub").innerHTML = `每${state.range === "24h" ? "小時" : "天"}一條。範圍內合計 <b class="num">${key === "cost" ? "$" + fmt(Math.round(tot)) : fmt(Math.round(tot / 1e6)) + "M token"}</b>。動作紀錄從 2026-12-03 起${state.scn === "one" ? "；這段時間只有一筆" : ""}。`;
+}
+
+function haltBands() {
+  return [
+    { from: NOW - 3.1 * D, to: NOW - 3.0 * D, why: "撞到用量上限，冷卻中", c: "var(--red)" },
+    { from: NOW - 1.6 * D, to: NOW - 1.55 * D, why: "GitHub 額度低於門檻", c: "var(--yellow)" },
+    { from: NOW - 0.7 * D, to: NOW - 0.62 * D, why: "撞到用量上限，冷卻中", c: "var(--red)" },
+  ];
+}
+function renderWorkers() {
+  const el = $("wBody");
+  if (state.scn === "fail") { el.innerHTML = msgFor("fail", "派工紀錄"); return; }
+  if (state.scn === "norounds") { el.innerHTML = `<div class="msg">派工紀錄從 2026-12-10 才開始記，這段時間之前沒有。</div>`; return; }
+  if (state.scn === "none") { el.innerHTML = msgFor("none", "派工紀錄"); return; }
+  const f = frame(900, 160); const max = state.scn === "extreme" ? 12 : 6; const t0 = NOW - span();
+  const from = Math.max(t0, NOW - 1.8 * D); let pts = ""; let x0 = xOf(f, from);
+  let path = `M${x0},${yOf(f, 0, max)}`;
+  const steps = 40; for (let i = 0; i <= steps; i++) { const at = from + (NOW - from) * i / steps; const v = Math.round(seeded(i + 7) * (max - 1)) + (state.scn === "one" ? 0 : 1); path += ` L${xOf(f, at)},${yOf(f, v, max)}`; }
+  const bands = haltBands().filter(b => b.to > t0).map(b => `<rect x="${xOf(f, Math.max(b.from, t0))}" y="${f.t}" width="${Math.max(3, xOf(f, b.to) - xOf(f, Math.max(b.from, t0)))}" height="${f.h - f.t - f.b}" fill="${b.c}" opacity=".25"><title>${b.why}</title></rect>`).join("");
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="工人數階梯圖，停派時段有底色">${axis(f, max, v => Math.round(v))}${bands}<path d="${path}" fill="none" stroke="var(--blue)" stroke-width="2"/>${markers(f)}</svg>
+  <div class="legend"><span><i class="dot" style="background:var(--blue)"></i>工人數</span><span><i class="dot" style="background:var(--red)"></i>撞到用量上限，冷卻中</span><span><i class="dot" style="background:var(--yellow)"></i>GitHub 額度低於門檻</span></div>
+  <div class="sub">${state.range === "all" ? "全部 = 派工紀錄留的 30 天，這裡只有 2026-12-10 起的。" : ""}</div>`;
+}
+
+function renderQuota() {
+  const el = $("qBody");
+  if (state.scn === "fail") { el.innerHTML = msgFor("fail", "派工紀錄"); return; }
+  if (state.scn === "norounds" || state.scn === "none") { el.innerHTML = `<div class="msg">這段時間沒有額度紀錄</div>`; return; }
+  const f = frame(440, 170); const max = 5000; const t0 = NOW - span(); const from = Math.max(t0, NOW - 1.8 * D);
+  let path = ""; for (let i = 0; i <= 60; i++) { const at = from + (NOW - from) * i / 60; const v = ((i * 83) % 4300) + (state.scn === "extreme" && i > 50 ? 700 : 0); path += `${i ? "L" : "M"}${xOf(f, at)},${yOf(f, Math.min(5000, v), max)} `; }
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="GraphQL 已使用量折線，門檻 4500">${axis(f, max, v => fmt(Math.round(v)))}<line x1="${f.l}" x2="${f.w - f.r}" y1="${yOf(f, 4500, max)}" y2="${yOf(f, 4500, max)}" stroke="var(--red)" stroke-dasharray="5 4"/><text x="${f.w - f.r}" y="${yOf(f, 4500, max) - 4}" text-anchor="end" style="fill:var(--red)">門檻 4500</text><path d="${path}" fill="none" stroke="var(--blue)" stroke-width="2"/></svg>
+  <div class="sub">每小時重設，所以是鋸齒。最高 <b class="num">${state.scn === "extreme" ? "5,000" : "4,288"}</b>，${state.scn === "extreme" ? "超過門檻 2 次" : "沒有超過門檻"}。</div>`;
+}
+
+function renderMachine() {
+  const el = $("mBody");
+  if (state.scn === "fail") { el.innerHTML = msgFor("fail", "派工紀錄"); return; }
+  if (state.scn === "norounds" || state.scn === "none") { el.innerHTML = `<div class="msg">這段時間沒有機器紀錄</div>`; return; }
+  const f = frame(440, 170); const t0 = NOW - span(); const from = Math.max(t0, NOW - 1.8 * D);
+  const line = (k, off) => { let p = ""; for (let i = 0; i <= 60; i++) { const at = from + (NOW - from) * i / 60; const v = Math.min(100, 30 + off + seeded(i + off) * 40); p += `${i ? "L" : "M"}${xOf(f, at)},${yOf(f, v, 100)} `; } return p; };
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="CPU 與記憶體折線">${axis(f, 100, v => Math.round(v) + "%")}<path d="${line("c", 0)}" fill="none" stroke="var(--blue)" stroke-width="2"/><path d="${line("m", 20)}" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-dasharray="6 3"/>${markers(f)}</svg>
+  <div class="legend"><span><i class="dot" style="background:var(--blue)"></i>CPU（實線）</span><span><i class="dot" style="background:var(--yellow)"></i>記憶體（虛線）</span></div>`;
+}
+
+function renderLimit() {
+  const el = $("lBody");
+  if (state.scn === "fail") { el.innerHTML = msgFor("fail", "派工紀錄"); return; }
+  if (state.scn === "norounds") { el.innerHTML = `<div class="msg">派工紀錄從 2026-12-10 才開始記，這段時間之前沒有。</div>`; return; }
+  if (state.scn === "none") { el.innerHTML = `<div class="msg">這段時間沒有撞到 5 小時上限</div>`; return; }
+  const n = state.range === "24h" ? 1 : 2;
+  el.innerHTML = `<div class="row"><div><div class="field">撞到幾次</div><div class="big num">${n}</div></div><div><div class="field">一共停了多久</div><div class="big num">${n === 1 ? "1 小時 12 分" : "2 小時 34 分"}</div></div></div>
+  <table><thead><tr><th>開始（本機時間）</th><th class="n">停了多久</th></tr></thead><tbody><tr><td><code>2026-12-10 08:14</code></td><td class="n num">1 小時 12 分</td></tr>${n > 1 ? `<tr><td><code>2026-12-08 21:40</code></td><td class="n num">1 小時 22 分</td></tr>` : ""}</tbody></table>`;
+}
+
+function renderChange() {
+  const sel = $("chg"); const list = state.scn === "extreme" ? [LONGCH, ...CHANGES] : CHANGES;
+  sel.innerHTML = list.map((c, i) => `<option value="${i}" ${i === state.chg ? "selected" : ""}>${new Date(c.at).toISOString().slice(0, 10)}　${c.text.slice(0, 30)}${c.text.length > 30 ? "…" : ""}</option>`).join("");
+  const el = $("cBody");
+  if (state.scn === "fail") { el.innerHTML = msgFor("fail", "設定的改動歷史"); $("cSub").textContent = ""; return; }
+  if (state.scn === "none") { el.innerHTML = `<div class="msg">這段時間沒有改過設定</div>`; $("cSub").textContent = ""; return; }
+  const c = list[Math.min(state.chg, list.length - 1)];
+  const days = Math.min(7, ((NOW - c.at) / D)).toFixed(1);
+  $("cSub").innerHTML = `<b class="trunc" title="${c.text}">${c.text}</b>　<code>${new Date(c.at).toISOString().slice(0, 16).replace("T", " ")}</code>　兩邊各取 <b class="num">${days}</b> 天（改之前也往前取同樣長），中位數不看總數，因為兩邊任務大小不一樣。`;
+  const few = state.scn === "one";
+  const rows = [
+    ["完成幾筆任務", "9", "14", "up"], ["每筆任務花的 token（中位數）", "2.1M", "2.4M", "flat"],
+    ["規格站一輪的時間（中位數）", "14 分", "9 分", "down"], ["實作站一輪的時間（中位數）", "31 分", "33 分", "flat"],
+    ["驗證站一輪的時間（中位數）", "22 分", "—", "none"], ["停派一共多久", "2 小時 10 分", "5 小時 40 分", "worse"],
+  ];
+  if (few) { el.innerHTML = `<div class="msg">改了之後只有 1 筆任務完成，樣本太少，不比。（少於 3 筆不比）</div>`; return; }
+  el.innerHTML = `<table><thead><tr><th>量</th><th class="n">改之前</th><th class="n">改之後</th><th>變化</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td class="n num">${r[1]}</td><td class="n num">${r[2] === "—" ? "沒有紀錄" : r[2]}</td><td>${r[3] === "up" ? '<span class="better">▲ 變多</span>' : r[3] === "down" ? '<span class="better">▼ 變短</span>' : r[3] === "worse" ? '<span class="worse">▲ 變長</span>' : r[3] === "none" ? '<span class="sub">—</span>' : '<span class="sub">■ 差不多</span>'}</td></tr>`).join("")}</tbody></table>
+  <div class="sub">「變多、變短、變長」只描述數字怎麼動，不判斷好壞：停派變長不一定是設定的錯。</div>`;
+}
+
+function render() {
+  document.querySelectorAll("#range button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.range));
+  document.querySelectorAll("#metric button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.metric));
+  $("rangeNote").textContent = state.range === "all" ? "「全部」：用量從動作紀錄 2026-12-03 起；工人數、額度、機器從派工紀錄 2026-12-10 起（最多留 30 天）。" : "";
+  renderUsage(); renderWorkers(); renderQuota(); renderMachine(); renderLimit(); renderChange();
+}
+$("range").onclick = e => { if (e.target.dataset.v) { state.range = e.target.dataset.v; render(); } };
+$("metric").onclick = e => { if (e.target.dataset.v) { state.metric = e.target.dataset.v; render(); } };
+$("scn").onchange = e => { state.scn = e.target.value; state.chg = 0; render(); };
+$("chg").onchange = e => { state.chg = +e.target.value; render(); };
+render();
+</script>
+</body>
+</html>

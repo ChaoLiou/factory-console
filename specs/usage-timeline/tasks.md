@@ -1,0 +1,61 @@
+# 實作任務 — usage-timeline
+
+- [ ] 1. 計算
+- [ ] 1.1 輪的長度、中位數匯出、共用常數與型別
+  - `traces.ts` 匯出 `durationOf`；`where-stats.ts` 匯出 `medianOf`；`WhereRound` 加 `duration_ms`，`readWhereRounds` 填它。三處都不改現有函式的行為
+  - 新增 `src/shared/timeline.ts`：停派原因文字表（五個 key 與 `dispatch.py` 的 `HALT_REASONS` 同字）、最少完成幾筆 3、「差不多」的比例 5%、`GAP_MS`（10 分鐘）
+  - `src/shared/model.ts` 新增 `TimelineResponse` 與子型別（設計 6.5）
+  - 可觀察完成狀態：第三區與第一區現有的測試一個都不用改就過；`WhereRound` 在測試裡讀得到 `duration_ms`，缺結束時間是 `null`
+  - _Requirements: 2.6, 3.3, 6.3_
+  - _Boundary: 計算_
+- [ ] 1.2 派工紀錄與設定歷史的讀取
+  - `timeline-rounds.ts`：`readDispatchRows`，`running` 數字與陣列兩種都收，缺欄位只缺那一格，壞行略過，增量讀（變大只讀新增段、變小或第一行變了整份重讀、沒變不開檔），超過 64 MB 是 `failed`，檔案不存在是 `none`
+  - `factory-changes.ts`：`readConfigChanges`，注入 `runGit`，指令參數寫死、不經 shell、逾時 5 秒、輸出上限 4 MB，60 秒內不再跑 `git`，失敗不快取；解析 `-`／`+` 行成 `items`，`note` 等不放，長字串不放值，解析不出 `items` 是空陣列並帶 `title`
+  - 可觀察完成狀態：單元測試涵蓋設計第 9 節「派工紀錄讀取」與「設定歷史」那兩列的每一項；假的 `runGit` 在 120 秒內被呼叫 ≤ 2 次；`none` 與 `failed` 不是同一個結果
+  - _Requirements: 3.1, 3.4, 3.6, 4.1, 4.4, 4.5, 4.6, 7.1, 7.2, 7.3, 7.6, 7.7, 8.3, 9.3, 10.6_
+  - _Boundary: 計算_
+- [ ] 1.3 統計純函式
+  - `timeline-stats.ts`：`computeTimeline`，照設計 6.4 的每一列：範圍、長條的桶、階梯與折線降點（≤ 240 點）、斷開、停派時段（≤ 300 段）、已使用量與門檻、5 小時上限、設定改動標線、比較（選哪一次、兩邊同長、不跨過再前一次、縮短、太短）、中位數
+  - 可觀察完成狀態：單元測試涵蓋設計第 9 節「統計」那一列的每一項；餵 4 萬行派工紀錄，每張圖的點數 ≤ 240、停派段 ≤ 300；沒有輪的桶是 `null` 不是 0；範圍內沒有輪、沒有改動、沒有派工紀錄各有明確的結果；純函式不讀檔、不看時鐘
+  - _Requirements: 1.3, 1.4, 2.1, 2.2, 2.3, 2.6, 2.7, 2.8, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 6.1, 6.2, 6.3, 6.4, 6.6, 6.9, 6.10, 7.1, 7.2, 9.4_
+  - _Boundary: 計算_
+  - 驗證：沒有可操作的畫面，證據指向測試
+
+- [ ] 2. 路由
+- [ ] 2.1 `GET /api/usage/timeline`
+  - `usage-timeline.ts` 註冊路由；`app.ts` 註冊並傳 `usage.timelineDir`、`usage.roundsFile`；`main.ts` 在 seed 模式給 `timelineDir`（`seed/timeline`），github 模式給 `config.local_path` 供 `git` 用；讀 `factory.json` 的 `dispatch.github_min_remaining`（缺、壞用 500）與 `dispatch.round_log_days`（缺用 30）
+  - 每一塊自己 try／catch，`sources` 回各來源狀態，整條仍 HTTP 200；`Cache-Control: no-store`；只有 GET；`range` 其他值當 7d、`compare` 不合法丟掉
+  - seed 情境 `?seed-timeline=` 八個值（設計第 8 節），github 模式不看
+  - 可觀察完成狀態：路由測試涵蓋設計第 9 節「路由」那一列；請求預算測試（假的 `FsOps` 與 `runGit`）在 120 秒、每 30 秒一次內：動作紀錄檔內容 ≤ 1 次、派工紀錄沒變時讀 0 位元組、`git` ≤ 2 次、octokit `request` = 0；回應整份小於 200 KB；三條用量路由連呼叫時動作紀錄檔內容仍 ≤ 1 次；沒有 seed 檔時回得出 `none` 與空狀態
+  - _Requirements: 1.7, 4.5, 4.6, 8.1, 8.2, 8.6, 9.3, 9.4, 9.7, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6_
+  - _Boundary: 路由_
+  - 驗證：沒有可操作的畫面，證據指向測試
+
+- [ ] 3. 預覽初始資料
+- [ ] 3.1 `seed/timeline/` 與 `seed-verify`
+  - 新增 `seed/timeline/rounds.jsonl`、`rounds-extreme.jsonl`、`traces/*.json`、`changes.json`、`changes-few.json`、`changes-extreme.json`，時間全部相對 `seed/now.txt`（設計 6.7）
+  - `scripts/seed-verify.mjs` 加：檔案合法、派工紀錄跨至少 2 天、停派至少 3 段含 `usage-limit` 與 `github-quota`、有一段斷開、設定改動至少 2 次、一組改動點前後各至少 3 筆已關閉任務與一組有一邊少於 3 筆、`dispatch.py` 的 `HALT_REASONS` 五個 key 與 `src/shared/timeline.ts` 的表一致；且 `seed/dispatch-rounds*.jsonl`、`seed/traces/`、`seed/where-*` 沒有改
+  - `.factory/contract.json` 的 `preview.scenarios` 加八條（設計第 8 節），`from` 都寫 `specs/usage-timeline/`
+  - 可觀察完成狀態：`npm run seed:verify` 通過；第 2 塊的路由在 seed 模式讀得到這些檔，預設回應有 ≥ 7 天用量、≥ 3 段停派、≥ 2 次改動；`seed/traces/`、`seed/where-traces/`、`seed/dispatch-rounds*.jsonl` 的檔一個字不變；第一區、第三區、任務頁與各輪表的現有測試不改仍然過
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
+  - _Boundary: 預覽初始資料_
+  - 驗證：沒有可操作的畫面，證據指向 `seed:verify` 與路由測試
+
+- [ ] 4. 畫面
+- [ ] 4.1 第二區的資料層與框
+  - `useTimeline`、`api.ts`（`range`、`compare`、`seed-timeline` 只放行已知的值）、`format.ts`、`chart.ts`、`TimelineSection`（標題列的切換、各來源從哪天起、更新中、重讀失敗保留上一次）；`UsagePage` 與 `App.tsx` 把 `active`、`tick`、`tasks` 傳下去，第二區掛在 `WhereSection` 之前
+  - 可觀察完成狀態：切換鈕帶 `aria-pressed`；切換立即重讀並中止上一次；失敗保留舊結果並寫出失敗；沒有計時器；第二區失敗時第一區與第三區照常；元件測試涵蓋設計第 9 節「畫面」那一列對應的部分
+  - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 8.5, 8.6, 9.2, 9.5, 9.6_
+  - _Boundary: 畫面_
+- [ ] 4.2 四張圖與 5 小時上限
+  - `UsageBars`（金額與 token 切換）、`WorkersStep`（階梯、停派底色、原因與「其他原因」加原值）、`QuotaLine`（已使用量、門檻線、最高、超過幾次）、`MachineLine`（CPU 與記憶體兩條，線型加圖例區分）、`LimitHits`；每張圖有 `role="img"` 與 `aria-label`、Tooltip、空狀態與讀取失敗；設定改動標線疊在用量、工人數、機器三張圖，標籤截斷加 Tooltip，超過 12 條只畫線
+  - 可觀察完成狀態：元件測試看得到每一塊的空狀態、一筆、缺值斷開、讀取失敗、沒有紀錄檔各自的字樣；額度圖的座標是已使用量、門檻線是 `threshold`；工人數與機器的顏色之外還有文字或線型；沒有任何會送出動作的元素
+  - 驗證站證據：預設（7 天）、24 小時、全部各一張；各圖的空狀態、讀取失敗、極端量各一張；亮色與暗色各一張
+  - _Requirements: 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 3.2, 3.5, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.3, 5.4, 5.5, 5.6, 7.1, 7.2, 7.4, 7.5, 7.6, 8.1, 8.2, 8.4, 9.1, 9.8, 10.1_
+  - _Boundary: 畫面_
+- [ ] 4.3 前後比較表
+  - `CompareTable`：下拉換比較哪一次改動；完成幾筆用 `tasks` 的 `closed_at` 在前端數；任一邊少於 3 筆整張寫「樣本太少，不比」；變化欄只用箭頭與文字（變多、變少、變長、變短、差不多），不用好壞的色；範圍內沒有改動、縮短了、兩邊起訖與改動內容、站沒有輪寫「沒有紀錄」
+  - 可觀察完成狀態：元件測試：完成筆數取自 `tasks`、少於 3 筆不顯示中位數、變化欄沒有「變好」「變差」字樣也沒有綠紅色、換下拉會帶 `compare` 再讀一次、`no-change` 與 `shortened` 各有文字
+  - 驗證站證據：預設比較、換一次改動、樣本太少、範圍內沒有改動各一張
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
+  - _Boundary: 畫面_
