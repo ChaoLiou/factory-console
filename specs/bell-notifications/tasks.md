@@ -15,14 +15,14 @@
 
 **給其他任務：** 沒有。
 
-- [ ] 1. A 通知的型別與判斷
-- [ ] 1.1 共用型別與「未讀」判斷
+- [x] 1. A 通知的型別與判斷
+- [x] 1.1 共用型別與「未讀」判斷
   - 新增 `src/shared/notify.ts`：`NotifyKind`、`Where`、`NotificationItem`、`NotificationPage`、`ReadState`、`NOTIFY_PAGE_SIZE`（20）、`NOTIFY_WINDOW_DAYS`（30）、`READ_IDS_MAX`（200）、`idPattern`、`parseCursor`、`isUnread`
   - 新增 `src/shared/notify.test.ts`
   - 可觀察完成狀態：`isUnread` 的測試涵蓋「已處理不是未讀」「`at` 等於 `base` 不是未讀」「編號在已讀裡不是未讀」「其餘是未讀」四種；`parseCursor` 對不合格的字串回 `null`；`idPattern` 擋掉缺段與多餘字元的編號；三個常數的值寫在測試裡
   - _Requirements: 3.3, 4.4, 5.1_
   - _Boundary: A 通知的型別與判斷_
-- [ ] 1.2 把任務算成通知
+- [x] 1.2 把任務算成通知
   - 新增 `src/server/notify/derive.ts`：`deriveNotifications`，規則照 `design.md` 6.1 的表
   - 新增 `src/server/notify/derive.test.ts`
   - 狀態標籤對 `Box` 用 `labelStation(table, label)` 與 `table.nodeOf`（`src/server/line/table.ts`），不另抄派工表
@@ -30,42 +30,47 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.6_
   - _Boundary: A 通知的型別與判斷_
 
-- [ ] 2. B 通知讀取路由
-- [ ] 2.1 通知暫存與關係、設定的讀取
+- [x] 2. B 通知讀取路由
+- [x] 2.1 通知暫存與關係、設定的讀取
   - 新增 `src/server/notify/cache.ts`：`NotifyCache`（`feed`、`fresh`，超過 30 秒回 `null`，同時兩個過期請求共用一個進行中的讀取）
   - 新增 `src/server/notify/context.ts`：設定讀取（5 分鐘暫存，失敗當 `null`）與主任務讀取（只問需要的任務；關掉的存到重啟，開著的存 5 分鐘；失敗回 `"unknown"`），只用 `reader` 既有的方法與 `readSettings`、`readRelations`
   - 新增 `src/server/notify/cache.test.ts`
   - 可觀察完成狀態：測試顯示 `feed` 之後 `fresh` 有值、30 秒後回 `null`、失敗的輪詢不餵、兩個同時過期的請求只觸發一次讀取；`context` 的測試顯示關掉的任務的關係只讀一次、設定 5 分鐘內只讀一次、讀失敗時 `parentOf` 回 `"unknown"`，設定失敗時每個關卡都算要介入
   - _Requirements: 1.4, 1.6, 7.2_
   - _Boundary: B 通知讀取路由_
-- [ ] 2.2 路由與 `/api/poll` 餵暫存
+  - _偏離原計畫：規格寫主任務讀取用 `readRelations`。它收 `IssueRef[]`，`relate` 只認清單裡的編號，只傳「需要的任務」會讓不在清單裡的主任務被丟掉，子任務就判成獨立任務。改成對需要的任務直接呼叫 `reader.getRelations`，取 `parent`。仍然只用 `reader` 既有的方法，沒有新增出站連線。_
+  - _偏離原計畫：`NotifyCache` 多一個 `load(now, read)`，同時兩個過期請求共用進行中的讀取放在這裡，路由只呼叫它。`feed`、`fresh` 照規格。_
+- [x] 2.2 路由與 `/api/poll` 餵暫存
   - 新增 `src/server/routes/notifications.ts`：`GET /api/notifications`，參數與回應照 `design.md` 6.2；改 `src/server/routes/poll.ts` 成功時呼叫 `feed`（回應不變）；改 `src/server/app.ts` 建 `NotifyCache` 並傳給兩條路由
   - 新增 `src/server/routes/notifications.test.ts`
   - 可觀察完成狀態：`/api/poll` 的回應本文與改之前逐位元組相同（既有的 `poll-size` 與 `poll.route` 測試照過）；`tab` 不合法、`after` 不合格、`base` 讀不懂、`read` 超過 200 筆或有不合格的編號都回 400，查詢字串超過 8 KB 回 414；`tab=unread` 的每一頁都只有未讀；`tab=count` 的 `items` 是空陣列；在清單最上面多一筆通知之後，用舊游標讀的下一頁不重複也不遺漏；`total` 與 `unread` 算全部；讀取失敗回 502，文字開頭是「讀取失敗：」且不含路徑；路由檔沒有 `app.post`；**請求預算**：暫存新鮮時連打 20 次 `count`，假的 `reader` 被呼叫 0 次；暫存過期時連打 20 次只讀 1 次
   - _Requirements: 3.3, 3.5, 3.6, 5.1, 5.3, 5.7, 5.8, 7.3_
   - _Boundary: B 通知讀取路由_
-- [ ] 2.3 預覽情境與初始資料
+- [x] 2.3 預覽情境與初始資料
   - 新增 `src/server/notify/seed-scenario.ts`：`seed-notify` 的 `empty`、`many`、`fail`、`fail-next`，只有 `source === "seed"` 才讀；路由呼叫它
   - 先用 `deriveNotifications` 對 `seed/` 算算看。四類（等廠主決定、待補充、出問題、做完了）缺哪一類，就在 `seed/` 補任務與標籤時間，時間落在 `seed/now.txt` 往前 30 天內；`seed:verify`（`scripts/` 底下它現在的檔案）多檢查四類通知各至少一筆
   - 可觀察完成狀態：測試顯示 `seed-notify=empty` 回空、`unread` 與 `total` 是 0；`many` 回的 `total` 大於 `NOTIFY_PAGE_SIZE` 的三倍，而且每次請求內容相同；`fail` 對每個 `tab` 回 502，`fail-next` 只有帶 `after` 的請求回 502；github 模式帶 `seed-notify` 也被忽略；不加參數時用 `seed/` 算出的清單四類各至少一筆；`npm run seed:verify` 通過
   - _Requirements: 8.1_
   - _Boundary: B 通知讀取路由_
+  - _偏離原計畫：`seed/` 算出來缺「做完了」，補了 #522（獨立任務，三十天內關掉）與它的子任務 #523。#523 讓 #522 有子單，已完成頁既有的兩種初始資料檢查（沒有子單的主單、只有一筆的脈絡）才不會被 #522 頂替。_
 
-- [ ] 3. C 瀏覽器端資料層
-- [ ] 3.1 已讀的儲存
+- [x] 3. C 瀏覽器端資料層
+- [x] 3.1 已讀的儲存
   - 新增 `src/web/notify/readStore.ts`：`readState`、`writeState`、`markRead`、`markAllRead`、`dropOldKeys`，key 是 `console-bell-read-v2`，規則照 `design.md` 6.3
   - 新增 `src/web/notify/readStore.test.ts`
   - 可觀察完成狀態：沒有值、壞 JSON、形狀不對、`getItem` 丟錯，四種情況都回 `base` 等於傳進來的 `now`、`ids` 是空；`setItem` 丟錯不丟出去；`markRead` 去重、超過 200 筆切掉最舊的、丟掉超過 30 天的編號；`markAllRead` 的 `base` 是傳進來的 server 時間且 `ids` 清空；`dropOldKeys` 對 `console-skipped-gates` 與 `console-bell-seen` 只呼叫 `removeItem`，沒有任何 `getItem`；整個 `localStorage` 只多一個 key，值裡沒有 `token` 之類的字；新檔案原始碼沒有 `Date.now()` 與無參數 `new Date()`
   - _Requirements: 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 4.8, 4.9, 7.1, 7.4_
   - _Boundary: C 瀏覽器端資料層_
-- [ ] 3.2 視窗與分組的純函式
+- [x] 3.2 視窗與分組的純函式
   - 新增 `src/web/notify/pagesWindow.ts`：`ROW_H`、`HEAD_H`、`FOOT_H`、`pageOffsets`、`windowFor`、`anchorDelta`；新增 `src/web/notify/groupByDay.ts`：`dayKey`、`dayLabel`；各加測試
   - 可觀察完成狀態：`pageOffsets` 的頁高等於列數乘 `ROW_H` 加標題數乘 `HEAD_H`，跨頁時標題照上一頁最後一筆判；零頁回空陣列；任何捲動位置 `windowFor` 回的 `render` 長度不超過 3 而且含 `current`；`viewportH` 為 0 時 `current` 是 0；把任一頁換成空白，其他每一頁的 `top` 不變；`windowFor` 的「要讀下一頁」判斷在視窗下緣離最後一頁底端不到 5 列時成立、且 `next` 為 `null` 時不成立；`dayLabel` 對今天、昨天、更早各回「今天」「昨天」「M 月 D 日」，跨午夜的兩筆分在兩組；新檔案原始碼沒有 `Date.now()` 與無參數 `new Date()`
+  - _偏離原計畫：`windowFor` 多收第四個參數 `next`，回傳多一個 `wantNext`，「要讀下一頁」的判斷放在這裡；`design.md` 6.3 的簽名只有三個參數。_
   - _Requirements: 3.2, 5.2, 5.4, 5.5, 5.6_
   - _Boundary: C 瀏覽器端資料層_
-- [ ] 3.3 分頁讀取的 hook
+- [x] 3.3 分頁讀取的 hook
   - 新增 `src/web/notify/useBellFeed.ts` 與 `src/web/notify/useBellFeed.test.tsx`：`BellFeed` 與 `PageState`，規則照 `design.md` 6.3；`fetch` 只出現在這個檔案
   - 可觀察完成狀態：測試用假的 `fetch` 與假的計時器顯示：鈴鐺關著時走 N 個輪詢間隔，恰好送 N 次 `tab=count`，每次都帶 `base` 與 `read`；打開之後停送 `count`，只送當下分頁的第一頁；捲過 5 頁恰好 5 次頁請求；`next` 是 `null` 時 `loadNext` 不送；下一頁失敗時已讀進來的頁還在、`more` 是 `failed`，`retry` 只重送失敗的那一頁；第一頁失敗時 `phase` 是 `failed`；關掉時進行中的請求被中斷，舊回應不覆蓋新的；`mark` 讓 `unread` 先減一且最少 0；`markAll` 讓 `unread` 變 0 並用最近一次回應的 `now` 當 `base`；打開、切分頁、`loadNext` 都沒有寫儲存
+  - _偏離原計畫：`BellFeed` 多了 `tab` 與 `setTab`（當下分頁要有地方放，切過去才送另一個分頁的第一頁）；`useBellFeed` 收 `{ info, search? }`，seed 模式把網址的 `seed-notify` 帶給 server。_
   - _Requirements: 3.1, 3.6, 4.1, 4.2, 4.3, 5.2, 5.8, 6.3, 6.4, 6.5_
   - _Boundary: C 瀏覽器端資料層_
 

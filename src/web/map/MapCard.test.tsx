@@ -129,32 +129,22 @@ describe("MapCard", () => {
     }
   });
 
-  it("第一行依序是狀態圖示、#編號、等級符號、等待時間", () => {
+  it("第一行依序是狀態圖示、#編號、等待時間", () => {
     const a = card(task(42, null));
     const head = a.querySelector(".mc-head")!;
     const kids = [...head.children];
-    expect(kids).toHaveLength(4);
+    expect(kids).toHaveLength(3);
     expect(kids[0]!.classList.contains("state-icon")).toBe(true);
     expect(kids[1]!.textContent).toBe("#42");
-    expect(kids[2]!.classList.contains("mc-sev")).toBe(true);
-    expect(kids[2]!.querySelector("svg.tabler-icon")).not.toBeNull();
-    expect(kids[2]!.textContent).toBe("");
-    expect(kids[3]!.textContent).toBe("9時");
+    expect(kids[2]!.textContent).toBe("9時");
     expect(a.querySelector("[data-title]")!.textContent).toBe("任務 42");
   });
 
-  it("只有還沒分級有圖示（問號）；重大、重要、留意、一般沒有 .mc-sev", () => {
-    for (const l of ["major", "important", "notice", "normal"] as const) {
+  it("任何等級（含還沒分級）都沒有 .mc-sev 圖示；還沒分級靠 bar-unrated 色條", () => {
+    for (const l of ["major", "important", "notice", "normal", null] as const) {
       expect(card(task(1, l)).querySelector(".mc-sev")).toBeNull();
     }
-    const icon = card(task(1, null)).querySelector(".mc-sev svg.tabler-icon");
-    expect(icon?.getAttribute("class")).toContain("tabler-icon-help-circle");
-  });
-
-  it("mc-sev 的 data-severity 是 unrated，圖示是裝飾", () => {
-    const sev = card(task(1, null)).querySelector(".mc-sev")!;
-    expect(sev.getAttribute("data-severity")).toBe("unrated");
-    expect(sev.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(card(task(1, null)).classList.contains("bar-unrated")).toBe(true);
   });
 
   it("等級名在 aria-label", () => {

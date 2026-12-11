@@ -48,6 +48,21 @@ describe("seed-verify", () => {
     }
   });
 
+  it("通知四類缺一類就失敗（拿掉三十天內關掉的獨立任務，「做完了」就沒了）", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", (d) => {
+        d.issues = d.issues.filter((i) => i.number !== 522);
+        return d;
+      });
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("沒有「做完了」這一類");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it("刪掉帶兩個狀態標籤的那一筆就失敗", () => {
     const dir = copySeed();
     try {
@@ -227,12 +242,12 @@ describe("seed-verify", () => {
   const ADDED_BBW_QUEUED = [301, 302, 303, 304, 305, 306, 307, 312, 313, 314];
   const ADDED_BBW_DECIDE = [308, 309, 310];
   const ADDED_BBW_OTHER = [311, 321, 322, 323, 324, 325, 326];
-  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 259, ...ADDED_BBW_DECIDE]; // 待決定
+  const ADDED_DECIDE = [164, 165, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 259, 262, 263, 264, ...ADDED_BBW_DECIDE]; // 待決定
   // #211–#219 是 gate-related-tasks 補的關聯任務：帶 fac-ready 的在實作框。
   const ADDED_RELATED_QUEUED = [211, 213, 214, 215, 216, 217, 219];
   // #251–#257 是 layout-overflow-fix 補的極端資料：全在實作框，讓同一站超過 30 筆。
   const ADDED_EXTREME_QUEUED = [251, 252, 253, 254, 255, 256, 257];
-  const ADDED_ALL = [...ADDED_BBW_QUEUED, ...ADDED_BBW_DECIDE, ...ADDED_BBW_OTHER, ...ADDED_QUEUED,...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+  const ADDED_ALL = [...ADDED_BBW_QUEUED, ...ADDED_BBW_DECIDE, ...ADDED_BBW_OTHER, ...ADDED_QUEUED,...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207, 262, 263, 264];
   // subtask-of-parent 補的主任務與子任務。它們也帶關卡與長標題，各種「缺一種」的測試要把它們一起拿掉。
   const ADDED_SUBTASK = [501, 1201, ...Array.from({ length: 11 }, (_, k) => 511 + k)];
   const dropIssues = (numbers) => (d) => {
@@ -481,7 +496,8 @@ describe("seed-verify", () => {
       }
       failsWith(() => ({ rows: [] }), `${NAME} 的形狀不合法`, FILE);
       failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, reveal: "yes" } : e)) }), `${NAME} 的形狀不合法`, FILE);
-    });
+      // 一次跑三遍 seed-verify，每遍多了算通知那一步（讀一次 seed/），預設的 5 秒不夠。
+    }, 30_000);
 
     it("reveal 的編號不在 issues.json 就失敗並指出", () => {
       failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, number: 99999 } : e)) }), `${NAME} 的 reveal #99999 不在 seed/issues.json 裡`, FILE);
@@ -680,6 +696,27 @@ describe("seed-verify", () => {
     const r = run();
     expect(r.status).toBe(0);
     for (const [name] of bbwCases) expect(r.stdout).toContain(`✓ ${name}`);
+  });
+
+  // decide-three-groups 1.1：待決定的三種。
+  const threeCases = [
+    ["先放著（fac-needs-decision、內文第一行是先放著那一句）", dropIssues([262, 264])],
+    ["要介入的待裁決（fac-needs-decision、內文第一行不是先放著那一句）", (d) => {
+      d.issues = d.issues.filter((i) => !(i.labels.includes("fac-needs-decision") && !String(i.body ?? "").startsWith("先放著，等廠主說開始。")));
+      return d;
+    }],
+    ["先放著而且是 fac-sev-major", dropIssues([264])],
+  ];
+  for (const [name, mutate] of threeCases) {
+    it(`缺待決定三種的「${name}」就失敗並指出`, () => {
+      failsWith(mutate, `待決定的三種初始資料沒有「${name}」這一種`);
+    });
+  }
+
+  it("通過時輸出列出待決定的三種", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    for (const [name] of threeCases) expect(r.stdout).toContain(`✓ ${name}`);
   });
 
   it("relations_fail 放在不是關卡上的任務就失敗", () => {

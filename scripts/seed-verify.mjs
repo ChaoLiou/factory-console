@@ -1180,6 +1180,73 @@ for (const name of ["dispatch-rounds.jsonl", "dispatch-rounds-stale.jsonl"]) {
   );
 }
 
+// decide-three-groups 1.1：待決定的三種各至少一筆，而且有一筆先放著同時是 fac-sev-major。
+// 先放著 ＝ 帶 fac-needs-decision 而內文第一行是那一句（照 specs/decide-three-groups design，一個字都不差）。
+// 代處理與要介入是現有的：設定讓它自動的那幾格（見 seed/factory/）與 ALWAYS_OWNER；這裡只釘先放著與真的要裁決這兩種。
+const PARKED_LINE = "先放著，等廠主說開始。";
+const threeGroupsCases = [];
+{
+  const decide = issues.filter((i) => i.state === "open" && i.labels.includes("fac-needs-decision"));
+  const parked = (i) => String(i.body ?? "").split("\n")[0] === PARKED_LINE;
+  const cases = [
+    ["先放著（fac-needs-decision、內文第一行是先放著那一句）", decide.some(parked)],
+    ["要介入的待裁決（fac-needs-decision、內文第一行不是先放著那一句）", decide.some((i) => !parked(i))],
+    ["先放著而且是 fac-sev-major", decide.some((i) => parked(i) && i.labels.includes("fac-sev-major"))],
+    [
+      "代處理（審查關卡或驗證關卡上、不是重大的任務）",
+      placed.some((p) => ["審查關卡", "驗證關卡"].includes(p.box) && p.state === "waiting" && !byNumber.get(p.number).labels.includes("fac-sev-major")),
+    ],
+  ];
+  for (const [name, ok] of cases) {
+    need(ok, `待決定的三種初始資料沒有「${name}」這一種`);
+    if (ok) threeGroupsCases.push(name);
+  }
+}
+
+// bell-notifications（Requirement 8.1）：用 seed/ 算出的通知，四類各至少一筆。
+// 算法與 /api/notifications 同一條：lightRead 讀任務，createNotifyContext 補設定與主任務，deriveNotifications 算。
+if (nowOk) {
+  try {
+    const [{ createSeedSource }, { lightRead }, { loadDispatchTable }, { dispatchStatePath, readDispatchState }, { createNotifyContext }, { deriveNotifications }] =
+      await Promise.all([
+        import("../src/server/source/seed.ts"),
+        import("../src/server/poll/light-read.ts"),
+        import("../src/server/line/table.ts"),
+        import("../src/server/local/dispatch-state.ts"),
+        import("../src/server/notify/context.ts"),
+        import("../src/server/notify/derive.ts"),
+      ]);
+    const source = createSeedSource(seed);
+    const table = loadDispatchTable(root);
+    const line = {
+      table,
+      account: "seed-owner",
+      dispatchRecords: () => readDispatchState(dispatchStatePath({ source: "seed", local_path: root, seedDir: seed })),
+      traces: () => ({ get: () => [] }),
+    };
+    const { tasks } = await lightRead(source, line, nowText);
+    const ctx = createNotifyContext(source);
+    const items = deriveNotifications({
+      tasks,
+      now: nowText,
+      table,
+      parentOf: await ctx.parentOf(tasks, nowText),
+      handling: await ctx.handling(tasks, nowText),
+    });
+    const NOTIFY_KINDS = [
+      ["decision", "等廠主決定"],
+      ["info", "待補充"],
+      ["problem", "出問題"],
+      ["done", "做完了"],
+    ];
+    for (const [kind, name] of NOTIFY_KINDS) {
+      need(items.some((n) => n.kind === kind), `用 seed/ 算出的通知沒有「${name}」這一類（要在 seed/now.txt 往前 30 天內）`);
+    }
+  } catch (e) {
+    need(false, `算不出 seed/ 的通知：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。
 // 例外：子任務的標題必須以英文代號開頭（subtask-of-parent），合成的代號一律是 demo-
 const SYNTHETIC_SUBTASK = /^demo-[\w-]+ 第 \d+ 塊：/;
@@ -1197,3 +1264,5 @@ console.log(`關卡上的任務的關聯 ${gateRelCases.length} 種各至少一�
 for (const name of gateRelCases) console.log(`  ✓ ${name}`);
 console.log(`blocked-by-who 的情況 ${blockedByWhoCases.length} 種各至少一筆：`);
 for (const name of blockedByWhoCases) console.log(`  ✓ ${name}`);
+console.log(`待決定的三種 ${threeGroupsCases.length} 項各至少一筆：`);
+for (const name of threeGroupsCases) console.log(`  ✓ ${name}`);

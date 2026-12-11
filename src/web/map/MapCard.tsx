@@ -3,9 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { SEVERITY, type SeverityLevel } from "../../shared/severity.ts";
 import { type BlockView, type RelationsInput, sourceText } from "../../shared/waiting-on.ts";
-import { Icon } from "../icons/Icon.tsx";
 import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
-import { SeverityUnrated, type IconComponent } from "../icons/index.ts";
 import { ageOf, ageShort } from "../state/AgeBadge.tsx";
 import { StateIcon, stateText } from "../state/StateIcon.tsx";
 import { cardState } from "./cardState.ts";
@@ -18,15 +16,6 @@ export const BAR: Record<SeverityLevel | "unrated", string> = {
   notice: "bar-notice",
   normal: "bar-normal",
   unrated: "bar-unrated",
-};
-
-// 等級圖示：只有還沒分級有（問號圈）。四級靠色條與 Tooltip／aria-label 的等級名。
-const MARK: Record<SeverityLevel | "unrated", IconComponent | null> = {
-  major: null,
-  important: null,
-  notice: null,
-  normal: null,
-  unrated: SeverityUnrated,
 };
 
 // 卡片上最多列幾個擋住者，其餘收成「＋N」。
@@ -66,7 +55,7 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
 }
 
 // 產線圖框裡的任務卡。整張是連到詳細頁的連結。
-// 左邊 4px 色條是等級；第一行：狀態圖示、#編號、等級圖示、等待時間；第二行是標題（Mantine truncate 一行截斷，Tooltip 顯示 #編號 標題 全文）。
+// 左邊 4px 色條是等級（還沒分級是虛線色條，不再有圖示）；第一行：狀態圖示、#編號、等待時間；第二行是標題（Mantine truncate 一行截斷，Tooltip 顯示 #編號 標題 全文）。
 // view 是這一筆排隊任務的分類（classifyQueued）：在等的多一行「在等 #N」，擋住者的編號是連結，
 // 所以在等的卡片外層不是 <a>（連結不能套連結），主體仍是連到這一筆的連結。
 // 待裁決的卡片多一行來源，只用固定站名。
@@ -85,7 +74,6 @@ export function MapCard({
 }): ReactNode {
   const place = task.place;
   const level = task.severity.level ?? "unrated";
-  const mark = MARK[level];
   const levelName = task.severity.level === null ? "還沒分級" : SEVERITY[task.severity.level].name;
   const full = task.title.trim() === "" ? `#${task.number}` : `#${task.number} ${task.title}`;
   const shown = cardState(task, view);
@@ -105,11 +93,6 @@ export function MapCard({
           #{task.number}
         </Code>
         {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
-        {mark === null ? null : (
-          <span className="mc-sev" data-severity={level}>
-            <Icon of={mark} size={14} />
-          </span>
-        )}
         {place?.state === "waiting" ? (
           <span className={`mc-age tabular-nums age-${ageOf(now, place.since).tone}`}>{ageShort(now, place.since)}</span>
         ) : null}
