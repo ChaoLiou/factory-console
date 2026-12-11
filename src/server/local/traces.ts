@@ -97,7 +97,7 @@ function nanoOf(raw: unknown): bigint | null {
 
 // 根 span 結束減開始，毫秒向下取整。用 BigInt 算，避開 19 位數奈秒的浮點誤差。
 // 缺、壞值、結束早於開始都是 null。結束等於開始是 0。不丟錯。
-function durationOf(span: Json): number | null {
+export function durationOf(span: Json): number | null {
   const start = nanoOf(span.startTimeUnixNano);
   const end = nanoOf(span.endTimeUnixNano);
   if (start === null || end === null || end < start) return null;
