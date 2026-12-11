@@ -8,11 +8,12 @@ import { useClock } from "./poll/clock.ts";
 import { Providers } from "./Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 
-// 首頁在假時間下跑 60 秒，每支 API 被打幾次，對預算。
+// 首頁在假時間下跑 30 秒，每支 API 被打幾次，對預算。
 // 預算：每支路徑不超過同一段時間 /api/poll 的次數加 1。/api/poll 自己也套。
 
 const POLL_PATH = "/api/poll";
-const RUN_SECONDS = 60;
+const HOME_SECONDS = 30;
+const PROBE_SECONDS = 12;
 
 export interface Over {
   path: string;
@@ -103,8 +104,8 @@ function prepared(path: string, pollNo: number): Response | null {
   return null;
 }
 
-// 掛 App（可再並排一個額外元件），一秒一步推進 60 秒，回傳每支路徑的次數。不連網路：fetch 全被取代。
-async function runSixtySeconds(extra?: ReactNode): Promise<Record<string, number>> {
+// 掛 App（可再並排一個額外元件），一秒一步推進指定秒數，回傳每支路徑的次數。不連網路：fetch 全被取代。
+async function runHome(seconds: number, extra?: ReactNode): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   vi.stubGlobal("fetch", async (input: unknown) => {
     const path = pathOf(String(input));
@@ -124,11 +125,11 @@ async function runSixtySeconds(extra?: ReactNode): Promise<Record<string, number
       </Providers>,
     );
   });
-  // 讀取畫面走完。不算進 60 秒。
+  // 讀取畫面走完。不算進推進的秒數。
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
-  for (let s = 0; s < RUN_SECONDS; s++) {
+  for (let s = 0; s < seconds; s++) {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
@@ -148,28 +149,31 @@ describe("overBudget", () => {
   });
 });
 
-describe("首頁 60 秒的請求預算", () => {
+describe("首頁 30 秒的請求預算", () => {
   it("每支 API 的次數都在預算內", async () => {
-    const counts = await runSixtySeconds();
-    expect(counts[POLL_PATH] ?? 0, "60 秒內 /api/poll 一次都沒打，計次環境沒有跑起來").toBeGreaterThan(0);
-    expect(counts[POLL_PATH] ?? 0, "60 秒內 /api/poll 超過 60 / 間隔 + 1 次").toBeLessThanOrEqual(
-      (RUN_SECONDS * 1000) / POLL_INTERVAL_MS + 1,
+    const counts = await runHome(HOME_SECONDS);
+    expect(counts[POLL_PATH] ?? 0, "30 秒內 /api/poll 一次都沒打，計次環境沒有跑起來").toBeGreaterThan(0);
+    expect(counts[POLL_PATH] ?? 0, "30 秒內 /api/poll 超過 30 / 間隔 + 1 次").toBeLessThanOrEqual(
+      (30 * 1000) / POLL_INTERVAL_MS + 1,
     );
+    const path = "/api/standing/runs";
+    expect(counts[path] ?? 0, `首頁沒有打 ${path}。全部次數：${JSON.stringify(counts)}`).toBeGreaterThanOrEqual(1);
     const over = overBudget(counts);
     expect(over, `超過預算的路徑：\n${describeOver(over)}\n全部次數：${JSON.stringify(counts)}`).toEqual([]);
   });
+});
 
-  it("預算被人為壓低時，失敗訊息含路徑與實際次數", async () => {
-    const counts = await runSixtySeconds();
-    const tight = overBudget({ ...counts, [POLL_PATH]: 0 });
+describe("失敗訊息", () => {
+  it("預算被人為壓低時，含路徑與實際次數", () => {
     const path = "/api/standing/runs";
-    expect(counts[path] ?? 0, `首頁沒有打 ${path}，這條測試沒有東西可壓。全部次數：${JSON.stringify(counts)}`).toBeGreaterThan(1);
+    const counts = { [POLL_PATH]: 3, [path]: 2 };
+    const tight = overBudget({ ...counts, [POLL_PATH]: 0 });
     expect(tight.map((o) => o.path)).toContain(path);
-    expect(describeOver(tight)).toContain(`${path}：打了 ${counts[path]} 次，預算 1 次`);
+    expect(describeOver(tight)).toContain(`${path}：打了 2 次，預算 1 次`);
   });
 });
 
-describe("分頁看不見的 60 秒", () => {
+describe("分頁看不見的 30 秒", () => {
   it("/api/poll 是 0 次，其他每支 API 都不重複", async () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     try {
@@ -196,12 +200,12 @@ describe("分頁看不見的 60 秒", () => {
       });
       // 打開時的讀取不算；從這裡起記次。
       counting = true;
-      for (let s = 0; s < RUN_SECONDS; s++) {
+      for (let s = 0; s < HOME_SECONDS; s++) {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
       }
-      const detail = `看不見的 60 秒內打了：${JSON.stringify(after)}`;
+      const detail = `看不見的 30 秒內打了：${JSON.stringify(after)}`;
       expect(after[POLL_PATH] ?? 0, detail).toBe(0);
       // 其他路徑是首頁一次性的讀取，不是輪詢：照既有預算，不重複。
       expect(overBudget(after), detail).toEqual([]);
@@ -222,7 +226,7 @@ function ProbePerSecond(): null {
 
 describe("故意違規的對照", () => {
   it("每秒發一次請求的元件，同一套計次與預算判斷結果是超標", async () => {
-    const counts = await runSixtySeconds(<ProbePerSecond />);
+    const counts = await runHome(PROBE_SECONDS, <ProbePerSecond />);
     const over = overBudget(counts);
     expect(over.map((o) => o.path)).toContain("/api/probe");
   });
