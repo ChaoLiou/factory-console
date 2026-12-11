@@ -42,6 +42,7 @@ function settings(over: Partial<GateSettings> = {}): GateSettings {
     legacy: null,
     factory_sha: "sha1",
     always_stop: ["外迴圈"],
+    reviewed_label: "fac-gate-reviewed",
     saveable: true,
     ...over,
   };
