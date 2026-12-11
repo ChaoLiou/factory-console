@@ -13,14 +13,14 @@
   - _Requirements: 1.4, 1.5, 1.6_
   - _Boundary: 初始資料_
 
-- [ ] 2. 判斷與排序
-- [ ] 2.1 `isParked` 與三值的 `taskHandling`
+- [x] 2. 判斷與排序
+- [x] 2.1 `isParked` 與三值的 `taskHandling`
   - `src/shared/handling.ts`：`Handling` 加 `parked`；新增 `PARKED_LINE` 常數與 `isParked`；`taskHandling` 先判 `isParked`，成立回 `parked`，其餘照現有
   - 現有的使用處（`cells.ts`、`StatusCard.tsx`、`title.ts`、`gate-notify.ts`、`useGateWatch.ts`、`AutoMark.tsx` 等）只做到編譯與測試維持綠：`parked` 暫時當要介入處理，畫面與通知的完整改法在第 3、4 塊
   - 可觀察完成狀態：測試涵蓋 design 第 9 節 `isParked` 與 `taskHandling` 每一條案例（含：先放著且 `fac-sev-major` 仍是 `parked`、在異常框仍是 `parked`、設定 `null` 時先放著仍是 `parked`、開頭有空行不算、`body` 缺欄位不丟錯、半形逗號不算）；#811 原有的 `handlingOf` 案例不變仍綠
   - _Requirements: 1.1, 1.4, 1.5, 1.6_
   - _Boundary: 判斷與排序_
-- [ ] 2.2 `compareWaiting` 三段與 `countByHandling`
+- [x] 2.2 `compareWaiting` 三段與 `countByHandling`
   - `compareWaiting` 順位 `owner`、`parked`、`auto`，段內沿用等級、等最久、編號
   - `countByHandling` 回 `{ owner, parked, auto }`，沒有的是 0
   - 輪播、區、手機首頁、決定頁導覽用到的比較函式都是這一個，照現有的接法

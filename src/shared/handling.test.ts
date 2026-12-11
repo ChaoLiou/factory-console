@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareWaiting, countByHandling, handlingOf, NO_HANDLING_CTX, taskHandling, type HandlingCtx } from "./handling.ts";
+import { compareWaiting, countByHandling, handlingOf, isParked, NO_HANDLING_CTX, PARKED_LINE, taskHandling, type HandlingCtx } from "./handling.ts";
 import type { GateSettings, Task, WaitingItem } from "./model.ts";
 
 const settings = {
@@ -18,9 +18,11 @@ interface Over {
   level?: "major" | "important" | "notice" | "normal" | null;
   since?: string | null;
   items?: WaitingItem[];
+  body?: string | undefined;
 }
 function task(o: Over = {}): Task {
   return {
+    ...("body" in o ? { body: o.body } : {}),
     number: o.number ?? 1,
     title: "t",
     state: "open",
@@ -125,8 +127,101 @@ describe("compareWaiting", () => {
 });
 
 describe("countByHandling", () => {
-  it("兩種各幾筆", () => {
-    expect(countByHandling([task({ number: 1, items: autoItems }), task({ number: 2 }), task({ number: 3, items: autoItems })], ctx)).toEqual({ owner: 1, auto: 2 });
-    expect(countByHandling([], ctx)).toEqual({ owner: 0, auto: 0 });
+  it("三種各幾筆", () => {
+    expect(countByHandling([task({ number: 1, items: autoItems }), task({ number: 2 }), task({ number: 3, items: autoItems })], ctx)).toEqual({ owner: 1, parked: 0, auto: 2 });
+    expect(countByHandling([], ctx)).toEqual({ owner: 0, parked: 0, auto: 0 });
+  });
+  it("三個欄位都在，合計等於輸入長度", () => {
+    const ts = [
+      task({ number: 1, items: autoItems }),
+      task({ number: 2, labels: ["fac-needs-decision"], body: PARKED }),
+      task({ number: 3, labels: ["fac-needs-decision"], body: "要裁決" }),
+      task({ number: 4, labels: ["fac-needs-decision"], body: PARKED }),
+    ];
+    const c = countByHandling(ts, ctx);
+    expect(c).toEqual({ owner: 1, parked: 2, auto: 1 });
+    expect(c.owner + c.parked + c.auto).toBe(ts.length);
+  });
+  it("只有先放著，其餘是 0", () => {
+    expect(countByHandling([task({ labels: ["fac-needs-decision"], body: PARKED })], ctx)).toEqual({ owner: 0, parked: 1, auto: 0 });
+  });
+});
+
+const PARKED = "先放著，等廠主說開始。";
+const parkedTask = (o: Over = {}): Task => task({ labels: ["fac-needs-decision"], body: PARKED, ...o });
+
+describe("isParked", () => {
+  it("帶 fac-needs-decision 且第一行吻合", () => {
+    expect(isParked(parkedTask())).toBe(true);
+    expect(isParked(parkedTask({ body: `${PARKED}\n其餘內文` }))).toBe(true);
+    expect(isParked(parkedTask({ body: ` ${PARKED}\r\n其餘` }))).toBe(true);
+  });
+  it("PARKED_LINE 就是那一句", () => {
+    expect(PARKED_LINE).toBe(PARKED);
+  });
+  it("沒有 fac-needs-decision 不算", () => {
+    expect(isParked(task({ labels: ["fac-ready"], body: PARKED }))).toBe(false);
+  });
+  it("開頭有空行不算", () => {
+    expect(isParked(parkedTask({ body: `\n${PARKED}` }))).toBe(false);
+  });
+  it("body 缺欄位或不是字串不丟錯", () => {
+    expect(isParked(task({ labels: ["fac-needs-decision"] }))).toBe(false);
+    expect(isParked(task({ labels: ["fac-needs-decision"], body: undefined }))).toBe(false);
+  });
+  it("半形逗號不算", () => {
+    expect(isParked(parkedTask({ body: "先放著,等廠主說開始。" }))).toBe(false);
+  });
+  it("第一行不是這句不算", () => {
+    expect(isParked(parkedTask({ body: "要裁決" }))).toBe(false);
+  });
+});
+
+describe("taskHandling：parked", () => {
+  it("先放著回 parked", () => {
+    expect(taskHandling(parkedTask(), ctx)).toBe("parked");
+  });
+  it("fac-sev-major 仍是 parked", () => {
+    expect(taskHandling(parkedTask({ level: "major" }), ctx)).toBe("parked");
+  });
+  it("在異常框仍是 parked", () => {
+    expect(taskHandling(parkedTask({ box: "異常" }), ctx)).toBe("parked");
+  });
+  it("設定 null 時仍是 parked", () => {
+    expect(taskHandling(parkedTask(), NO_HANDLING_CTX)).toBe("parked");
+  });
+  it("真的要裁決的是 owner", () => {
+    expect(taskHandling(task({ labels: ["fac-needs-decision"], body: "要裁決" }), ctx)).toBe("owner");
+  });
+});
+
+describe("compareWaiting：三段", () => {
+  const sorted = (ts: Task[], c: HandlingCtx = ctx) => [...ts].sort(compareWaiting(c)).map((t) => t.number);
+  const a = () => task({ number: 1, items: autoItems, level: "important" });
+  const p = (n: number, o: Over = {}) => parkedTask({ number: n, ...o });
+  const o = (n: number) => task({ number: n, items: [{ kind: "other", text: "x", cell: "requirements" }] });
+  it("owner、parked、auto 的順序，不管等級", () => {
+    expect(sorted([a(), p(2, { level: "major" }), o(3)])).toEqual([3, 2, 1]);
+  });
+  it("段內等級再等最久", () => {
+    expect(sorted([p(1, { level: "normal", since: "2025-01-01T00:00:00Z" }), p(2, { level: "important" }), p(3, { level: "normal", since: "2024-01-01T00:00:00Z" })])).toEqual([2, 3, 1]);
+  });
+  it("沒有 since 排同級最後，再編號", () => {
+    expect(sorted([p(5, { since: null }), p(4, { since: null }), p(9)])).toEqual([9, 4, 5]);
+  });
+  it("某一段 0 筆直接略過", () => {
+    expect(sorted([a(), o(2)])).toEqual([2, 1]);
+    expect(sorted([a(), p(2)])).toEqual([2, 1]);
+    expect(sorted([p(2), o(3)])).toEqual([3, 2]);
+  });
+  it("只有先放著", () => {
+    expect(sorted([p(2), p(1)])).toEqual([1, 2]);
+  });
+  it("沒有要介入", () => {
+    expect(sorted([a(), p(2)])).toEqual([2, 1]);
+  });
+  it("128 筆", () => {
+    const many = Array.from({ length: 128 }, (_, i) => p(128 - i));
+    expect(sorted(many)).toEqual(Array.from({ length: 128 }, (_, i) => i + 1));
   });
 });

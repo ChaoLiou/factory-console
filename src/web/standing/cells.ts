@@ -140,7 +140,9 @@ export function computeCards(
     ...itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`),
     auto: taskHandling(x, handling) === "auto",
   }));
-  const waitingCount = countByHandling(waiting, handling);
+  // 先放著暫時當要介入處理，畫面完整改法在 decide-three-groups 第 3、4 塊。
+  const counted = countByHandling(waiting, handling);
+  const waitingCount = { owner: counted.owner + counted.parked, auto: counted.auto };
   const majorItems = [...major]
     .sort((a, b) => {
       if (isMajor(a) !== isMajor(b)) return isMajor(a) ? -1 : 1;
