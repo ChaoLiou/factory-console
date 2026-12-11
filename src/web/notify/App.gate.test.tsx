@@ -2,6 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Console, LoadEvent, PollResponse, Task } from "../../shared/model.ts";
+import type { NotificationPage } from "../../shared/notify.ts";
 import { App } from "../App.tsx";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
@@ -44,6 +45,7 @@ const task = (n: number, label: string | null): Task =>
   }) as unknown as Task;
 
 let polls: string[] = [];
+let notifyCalls: string[] = [];
 let pollAnswers: (() => Response)[] = [];
 
 function stub(initial: Task[]): void {
@@ -59,6 +61,32 @@ function stub(initial: Task[]): void {
       polls.push(url);
       return (pollAnswers.shift() ?? (() => new Response("x", { status: 502 })))();
     }
+    if (url.startsWith("/api/notifications")) {
+      notifyCalls.push(url);
+      const body: NotificationPage = {
+        now: "2026-01-01T03:21:00Z",
+        items: url.includes("tab=all")
+          ? [
+              {
+                id: "2.decide.1",
+                number: 2,
+                title: "任務2",
+                kind: "decision",
+                level: null,
+                from: { type: "box", box: "分辨" },
+                to: { type: "box", box: "規格關卡" },
+                reason: null,
+                at: "2026-01-01T03:20:30Z",
+                handled: null,
+              },
+            ]
+          : [],
+        next: null,
+        unread: 1,
+        total: 1,
+      };
+      return new Response(JSON.stringify(body));
+    }
     return new Response("nope", { status: 500 });
   });
 }
@@ -68,6 +96,7 @@ const good = (tasks: Task[]): (() => Response) => () =>
 
 beforeEach(() => {
   polls = [];
+  notifyCalls = [];
   pollAnswers = [];
   mobile = false;
   document.title = "";
@@ -110,6 +139,11 @@ describe("通知接線", () => {
     const tip = host.querySelector(".gate-tip")!;
     expect(tip.textContent).toContain("#2");
     expect(tip.textContent).toContain("規格關卡");
+    expect(tip.textContent).toContain("新通知");
+    expect(tip.querySelector(".bell-row")).not.toBeNull();
+    expect(tip.querySelector(".is-unread")).toBeNull();
+    // 新批一到只取一次第一頁。
+    expect(notifyCalls.filter((u) => u.includes("tab=all"))).toHaveLength(1);
   });
 
   it("0 筆：標題只有「Fac Console」", async () => {

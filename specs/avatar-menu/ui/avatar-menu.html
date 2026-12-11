@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>avatar-menu 草圖（寫死的假資料）</title>
+<style>
+  :root { --bg:#f4f4f4; --card:#fff; --text:#161616; --dim:#6f6f6f; --line:#e0e0e0; --blue:#0f62fe; --yellow:#b28600; --red:#da1e28; --green:#198038; --track:#e5e5e5; }
+  body { font-family: system-ui, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); margin: 0; font-size: 14px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  code, .code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background:#eee; padding: 0 4px; border-radius: 3px; }
+  .ctl { padding: 12px 16px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .ctl button { border:1px solid var(--line); background:#fff; padding:4px 10px; border-radius:4px; cursor:pointer; }
+  .ctl button[aria-pressed="true"] { background:var(--text); color:#fff; }
+  .top { display:flex; justify-content:flex-end; align-items:center; gap:12px; padding:10px 16px; background:#fff; border-bottom:1px solid var(--line); position:relative; }
+  .wordmark { margin-right:auto; font-weight:700; font-size:18px; }
+  .round { width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:#fff; position:relative; cursor:pointer; font-weight:600; }
+  .dot { position:absolute; top:-2px; right:-2px; width:10px; height:10px; border-radius:50%; border:2px solid #fff; }
+  .dot.red { background:var(--red); } .dot.blue { background:var(--blue); }
+  .wrap { position:relative; }
+  .menu { position:absolute; right:0; top:44px; width:360px; background:var(--card); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.15); padding:12px 16px; z-index:5; box-sizing:border-box; }
+  .menu[hidden] { display:none; }
+  .head { display:flex; gap:10px; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .avatar { width:36px; height:36px; border-radius:50%; background:#d0e2ff; display:flex; align-items:center; justify-content:center; font-weight:600; flex:none; }
+  .head .names { min-width:0; flex:1; }
+  .trunc { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .repo { font-weight:600; font-size:15px; }
+  .sub { color:var(--dim); font-size:13px; }
+  .ext { flex:none; width:28px; height:28px; border:1px solid var(--line); border-radius:4px; background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:var(--text); }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .newver { background:#edf5ff; border-radius:6px; padding:8px 10px; margin-top:10px; }
+  .btn { border:1px solid var(--blue); color:var(--blue); background:#fff; border-radius:4px; padding:3px 10px; cursor:pointer; }
+  .sec-title { display:flex; justify-content:space-between; align-items:baseline; margin-top:12px; font-weight:600; }
+  .badge { font-size:12px; font-weight:500; padding:1px 8px; border-radius:10px; background:#eee; }
+  .badge.run { background:#d0e2ff; color:#0043ce; } .badge.cool { background:#fcf4d6; color:var(--yellow); } .badge.err { background:#ffd7d9; color:var(--red); }
+  .meter { margin-top:8px; }
+  .meter .line { display:flex; justify-content:space-between; font-size:13px; gap:8px; }
+  .meter .name { color:var(--dim); flex:none; }
+  .meter .val { min-width:0; text-align:right; }
+  .bar { height:6px; background:var(--track); border-radius:3px; margin-top:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--blue); }
+  .meter.warn .bar i { background:#f1c21b; } .meter.warn .val { color:var(--yellow); }
+  .meter.full .bar i { background:var(--red); } .meter.full .val { color:var(--red); }
+  .meter.stale .val { color:var(--yellow); }
+  .claude { display:flex; justify-content:space-between; font-size:13px; margin-top:8px; }
+  .alert { margin-top:10px; padding:8px 10px; border-radius:6px; background:#fff1f1; color:var(--red); font-size:13px; }
+  .foot { margin-top:10px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; }
+  .foot a { color:var(--dim); text-decoration:none; }
+  .foot a:hover { text-decoration:underline; }
+  .tip { position:relative; }
+  .tip:hover::after, .tip:focus::after { content:attr(data-tip); position:absolute; right:0; top:100%; white-space:pre; background:#262626; color:#fff; padding:6px 8px; border-radius:4px; font-size:12px; z-index:9; text-align:left; }
+  .page { padding:24px 16px; color:var(--dim); }
+  .mobile { display:none; width:320px; margin:16px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 16px; }
+  body.is-mobile .mobile { display:block; } body.is-mobile .top { display:none; }
+  .mobile .m-title { font-weight:600; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div class="ctl">
+  <span>情境：</span>
+  <button data-s="normal" aria-pressed="true">平常</button>
+  <button data-s="newver" aria-pressed="false">有新版本</button>
+  <button data-s="both" aria-pressed="false">新版本＋未登入</button>
+  <button data-s="warn" aria-pressed="false">額度快用完</button>
+  <button data-s="full" aria-pressed="false">額度用完、GraphQL 過舊</button>
+  <button data-s="cool" aria-pressed="false">冷卻中</button>
+  <button data-s="fail" aria-pressed="false">讀取失敗</button>
+  <button data-s="extreme" aria-pressed="false">極端量</button>
+  <button data-s="empty" aria-pressed="false">閒置、全是零</button>
+  <button data-s="mobile" aria-pressed="false">手機版</button>
+</div>
+
+<div class="top">
+  <span class="wordmark">Fac Console</span>
+  <span>鈴鐺</span><span>動作</span><span>⚙</span>
+  <div class="wrap">
+    <button class="round" id="chip" aria-expanded="false" aria-controls="menu" aria-label="repo 選單"><span id="chipText">FC</span><span class="dot" id="chipDot" hidden></span></button>
+    <div class="menu" id="menu" hidden role="group" aria-label="repo 選單"></div>
+  </div>
+</div>
+<div class="page">（頁面內容。點圓鈕才開選單；點選單外或按 Esc 收起；滑鼠移上去不開。）</div>
+
+<div class="mobile" id="mobile">
+  <div class="m-title">更多</div>
+  <div class="row"><span>設定</span><span>›</span></div>
+  <div class="row"><span>版本</span><span class="code tabular">12-11 19:01</span></div>
+  <div class="row" id="mNew" hidden><span>新版本 <span class="code tabular">12-11 19:30</span></span><button class="btn" onclick="alert('重新整理這個分頁')">重新整理</button></div>
+  <div class="sub" style="margin-top:8px">手機版不含用量</div>
+</div>
+
+<script>
+const S = {
+  normal:  { repo:'chaols-factory-kit/factory-console', acct:'chaols-factory-kit', cred:true, status:['run','執行中'], w:[2,4], rest:[400,5000], gql:[100,5000], cpu:37, mem:[4,16], claude:['$145','374M tokens'], ver:'12-11 19:01', commit:'51dc11a', fresh:false },
+  newver:  { newer:'12-11 19:30' },
+  both:    { newer:'12-11 19:30', cred:false },
+  warn:    { rest:[4600,5000], gql:[4700,5000] },
+  full:    { rest:[5000,5000], gql:[3000,5000], gqlStale:true },
+  cool:    { status:['cool','冷卻中 12 分'], w:[0,4] },
+  fail:    { status:['err','讀取失敗'] },
+  extreme: { repo:'a-very-long-organization-name-for-testing/an-extremely-long-repository-name-that-keeps-going', acct:'a-very-long-organization-name-for-testing', w:[48,64], rest:[4999,5000], gql:[12345,15000], cpu:100, mem:[15.9,16], claude:['$12,408','3.2B tokens'] },
+  empty:   { status:['idle','閒置'], w:[0,4], rest:[0,5000], gql:[0,5000], cpu:0, mem:[0.3,16], claude:['$0','0 tokens'] }
+};
+let cur = Object.assign({}, S.normal), open = false;
+const abbr = n => n>=1e9 ? (n/1e9).toFixed(1)+'B' : n>=1e6 ? Math.round(n/1e6)+'M' : n>=1e3 ? (n/1e3).toFixed(1).replace(/\.0$/,'')+'K' : String(n);
+function meter(name, used, limit, tip, extra) {
+  const pct = Math.min(100, used/limit*100);
+  const cls = used>=limit ? 'full' : (limit>=5000 && used>4500) ? 'warn' : '';
+  return `<div class="meter ${cls} ${extra||''}"><div class="line"><span class="name">${name}</span><span class="val tabular tip" tabindex="0" data-tip="${tip}">${abbr(used)} / ${abbr(limit)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+}
+function render() {
+  const d = cur, fail = d.status && d.status[0]==='err';
+  document.getElementById('chipText').textContent = d.repo.split('/')[1].slice(0,2).toUpperCase();
+  const dot = document.getElementById('chipDot');
+  // 紅點優先於藍點；兩個同時成立只畫紅點，新版本那一列照樣在選單裡
+  dot.hidden = d.cred && !d.newer;
+  dot.className = 'dot ' + (!d.cred ? 'red' : 'blue');
+  dot.setAttribute('aria-label', !d.cred ? '沒有憑證' : '有新版本');
+  const m = document.getElementById('menu');
+  m.innerHTML = `
+    <div class="head"><div class="avatar">${document.getElementById('chipText').textContent}</div>
+      <div class="names"><div class="repo trunc" title="${d.repo}">${d.repo}</div><div class="sub trunc">${d.acct}</div></div>
+      <a class="ext" href="#" onclick="return false" aria-label="在 GitHub 開啟 repo（新分頁）" title="在 GitHub 開啟">↗</a></div>
+    ${d.cred ? '' : `<div class="alert">GitHub 未登入<br><span class="code">gh auth login</span></div>`}
+    ${d.newer ? `<div class="newver row" style="border:0"><span>新版本 <span class="code tabular">${d.newer}</span></span><button class="btn" onclick="alert('重新整理這個分頁')">重新整理</button></div>` : ''}
+    <div class="sec-title"><span>即時用量</span><span class="badge ${d.status[0]}">${d.status[1]}</span></div>
+    ${meter('工人', d.w[0], d.w[1], '正在跑 '+d.w[0]+'，上限 '+d.w[1])}
+    ${meter('REST', d.rest[0], d.rest[1], '已用 '+d.rest[0]+' / '+d.rest[1]+'\n重置 19:40')}
+    ${meter('GraphQL', d.gql[0], d.gql[1], '已用 '+d.gql[0]+' / '+d.gql[1]+'\n截至 19:12', d.gqlStale?'stale':'')}
+    ${meter('CPU', d.cpu, 100, d.cpu+'%').replace(/(\d+)(?:\.\d+)? \/ 100/, d.cpu+'%')}
+    ${meter('記憶體', d.mem[0], d.mem[1], d.mem[0]+' / '+d.mem[1]+' GB').replace(/[\d.K]+ \/ [\d.K]+/, d.mem[0]+' / '+d.mem[1]+' GB')}
+    <div class="claude"><span class="name sub">Claude 今日</span><span class="tabular tip" tabindex="0" data-tip="依 API 定價換算，非帳單\ntoken 含重讀">${d.claude[0]} · ${d.claude[1]}</span></div>
+    <div class="foot"><a href="#" onclick="return false" class="tip" tabindex="0" data-tip="commit ${d.commit||'51dc11a'}">版本 <span class="code tabular">${d.ver||'12-11 19:01'}</span></a></div>`;
+  m.hidden = !open;
+  document.getElementById('mNew').hidden = !d.newer;
+}
+function pick(k) {
+  cur = Object.assign({}, S.normal, k==='both'||k==='newver' ? {} : {}, S[k]==null?{}:S[k]);
+  if (k==='both') cur.cred = false;
+  if (k==='newver'||k==='both') cur.newer = '12-11 19:30'; else delete cur.newer;
+  if (k==='newver') cur.cred = true;
+  document.body.classList.toggle('is-mobile', k==='mobile');
+  if (k==='mobile') cur.newer='12-11 19:30';
+  document.querySelectorAll('.ctl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s===k));
+  render();
+}
+document.querySelectorAll('.ctl button').forEach(b => b.onclick = () => pick(b.dataset.s));
+document.getElementById('chip').onclick = () => { open = !open; document.getElementById('chip').setAttribute('aria-expanded', open); render(); };
+document.addEventListener('pointerdown', e => { if (open && !e.target.closest('.wrap')) { open=false; render(); } });
+document.addEventListener('keydown', e => { if (e.key==='Escape' && open) { open=false; render(); } });
+pick('normal');
+</script>
+</body>
+</html>

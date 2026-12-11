@@ -38,8 +38,9 @@
   - _Requirements: 1.1, 1.2, 5.1, 5.3, 5.4_
   - _Boundary: A 提示的資料_
 
-- [ ] 2. B 提示的畫面
-- [ ] 2.1 重寫頁內提示、接線、樣式與合約宣告
+- [x] 2. B 提示的畫面
+- [x] 2.1 重寫頁內提示、接線、樣式與合約宣告
+  - _偏離原計畫：`seed-script` 只有 `/api/poll` 吃，`/api/notifications` 在 seed 模式讀不到輪詢腳本的變化，提示配不到那一批。廠主 2026-12-11 回「好」，選：讓 `/api/notifications` 在 seed 模式也吃 `seed-script` 與 `step`（`src/server/routes/notifications.ts`、`app.ts`），`useBellFeed.latest()` 把兩者帶上，新增 `seed/poll/single.json`、`seed/poll/problem.json`，`scripts/seed-verify.mjs` 加對應檢查。github 模式不讀這些參數。_
   - 新增 `src/web/notify/openBell.ts`（事件名與 `requestOpenBell()`）；改 `Bell.tsx` 聽它，收到等於按了鈴鐺，已經開著不動
   - 改 `BellRow.tsx` 加選用屬性 `fresh`（預設 `false`，為真時不加 `is-unread`、畫一個空的 `<i />`）
   - 改寫 `GateTip.tsx`：吃 `toast`、`feed`，新批一到取一次 `latest()` 並 `matchToast`，最多三筆 `BellRow`、標題列、叉、「還有 N 筆」、最下面一行，規則照 `design.md` 6.2

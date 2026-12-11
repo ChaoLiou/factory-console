@@ -1,0 +1,11 @@
+{
+  "issues": [
+    {
+      "number": 112,
+      "labels": ["fac-ready", "fac-in-pr", "fac-kind-feature"],
+      "timeline_add": [
+        { "type": "labeled", "label": "fac-in-pr", "at": "2026-12-04T11:59:00Z", "actor": "seed-owner" }
+      ]
+    }
+  ]
+}

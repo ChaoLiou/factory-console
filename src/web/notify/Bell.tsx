@@ -8,6 +8,7 @@ import { Icon } from "../icons/Icon.tsx";
 import { createClock } from "../poll/clock.ts";
 import { BellRow } from "./BellRow.tsx";
 import { dayKey, dayLabel } from "./groupByDay.ts";
+import { OPEN_BELL_EVENT } from "./openBell.ts";
 import { pageOffsets, windowFor } from "./pagesWindow.ts";
 import type { BellFeed, BellTab, PageState } from "./useBellFeed.ts";
 
@@ -175,6 +176,19 @@ export function Bell({ feed }: { feed: BellFeed }): ReactNode {
     setOpened(false);
     feed.close();
   };
+
+  // 頁內提示的「還有 N 筆」：收到訊號等於按了鈴鐺，已經開著不動。
+  const openedRef = useRef(false);
+  openedRef.current = opened;
+  const openRef = useRef(openIt);
+  openRef.current = openIt;
+  useEffect(() => {
+    const onSignal = (): void => {
+      if (!openedRef.current) openRef.current();
+    };
+    window.addEventListener(OPEN_BELL_EVENT, onSignal);
+    return () => window.removeEventListener(OPEN_BELL_EVENT, onSignal);
+  }, []);
 
   useEffect(() => {
     if (!opened) return;

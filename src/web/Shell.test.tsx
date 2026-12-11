@@ -4,10 +4,11 @@ import { resolve } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
-import type { PendingGate } from "../shared/gate-notify.ts";
 import type { Console } from "../shared/model.ts";
+import type { NotificationItem } from "../shared/notify.ts";
 import { Home } from "./Home.tsx";
 import { IDLE_FEED } from "./notify/Bell.tsx";
+import type { ToastBatch } from "./notify/matchToast.ts";
 import type { BellFeed } from "./notify/useBellFeed.ts";
 import { Providers } from "./Providers.tsx";
 import type { Route } from "./route.ts";
@@ -57,13 +58,31 @@ async function render(i: Console, scheme?: "light" | "dark", route: Route = { pa
 }
 
 describe("右上的通知提示（gate-notify）", () => {
-  async function renderGate(gate?: PendingGate[]): Promise<void> {
+  const PAGE_ITEM: NotificationItem = {
+    id: "7.decide.1",
+    number: 7,
+    title: "範例",
+    kind: "decision",
+    level: null,
+    from: { type: "box", box: "審查" },
+    to: { type: "box", box: "驗證關卡" },
+    reason: null,
+    at: "2026-01-02T03:00:00.000Z",
+    handled: null,
+  };
+  const tipFeed: BellFeed = { ...IDLE_FEED, latest: async () => ({ items: [PAGE_ITEM], now: "2026-01-02T03:04:05.000Z" }) };
+  const ONE: ToastBatch = {
+    gates: [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }],
+    problems: [],
+  };
+
+  async function renderGate(toast?: ToastBatch | null, feed: BellFeed | undefined = tipFeed): Promise<void> {
     const host = document.createElement("div");
     document.body.append(host);
     await act(async () => {
       createTestRoot(host).render(
         <Providers forceColorScheme="light">
-          <Shell info={info} route={{ page: "home" }} gate={gate}>
+          <Shell info={info} route={{ page: "home" }} toast={toast} feed={feed}>
             <Home tasks={[]} />
           </Shell>
         </Providers>,
@@ -71,11 +90,10 @@ describe("右上的通知提示（gate-notify）", () => {
     });
   }
 
-  it("「知道了」按了就收起這一批提示", async () => {
-    const batch: PendingGate[] = [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }];
-    await renderGate(batch);
-    const ok = [...document.querySelectorAll("button")].find((b) => b.textContent === "知道了")!;
-    await act(async () => ok.click());
+  it("按叉就收起這一批提示", async () => {
+    await renderGate(ONE);
+    const close = document.querySelector<HTMLElement>('.gate-tip button[aria-label="關閉"]')!;
+    await act(async () => close.click());
     expect(document.querySelector(".gate-tip")).toBeNull();
   });
 
@@ -128,16 +146,16 @@ describe("右上的通知提示（gate-notify）", () => {
     expect(list.textContent).toContain("待裁決");
   });
 
-  it("batch 是空的或沒給：不畫提示", async () => {
-    await renderGate([]);
+  it("toast 是 null 或沒給：不畫提示", async () => {
+    await renderGate(null);
     expect(document.querySelector(".gate-tip")).toBeNull();
     document.body.innerHTML = "";
     await renderGate();
     expect(document.querySelector(".gate-tip")).toBeNull();
   });
 
-  it("有 batch：畫出 GateTip，寫編號、標題、關卡", async () => {
-    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }]);
+  it("有 toast：畫出 GateTip，寫編號、標題、到哪裡", async () => {
+    await renderGate(ONE);
     const tip = document.querySelector<HTMLElement>('main .gate-tip[role="status"]')!;
     expect(tip.textContent).toContain("#7");
     expect(tip.textContent).toContain("範例");
@@ -145,11 +163,11 @@ describe("右上的通知提示（gate-notify）", () => {
   });
 
   it("GateTip 外面沒有 .shell-tip；沒有提示時 main 裡沒有空的包裝層", async () => {
-    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }]);
+    await renderGate(ONE);
     expect(document.querySelector(".shell-tip")).toBeNull();
     expect(document.querySelector(".gate-tip")!.parentElement!.tagName).toBe("MAIN");
     document.body.innerHTML = "";
-    await renderGate([]);
+    await renderGate(null);
     expect(document.querySelector(".shell-tip")).toBeNull();
     expect(document.querySelector("main")!.querySelector(":scope > div:empty")).toBeNull();
   });
