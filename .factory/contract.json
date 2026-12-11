@@ -48,7 +48,9 @@
       {"name": "用量：這段時間沒有紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-where=empty", "from": "specs/usage-where/"},
       {"name": "用量：還沒有監控紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-where=no-monitor", "from": "specs/usage-where/"},
       {"name": "用量：動作紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-where=fail", "from": "specs/usage-where/"},
-      {"name": "用量：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-where=extreme（讀 seed/where-extreme/：很大的 token、缺 token 與缺金額、不帶站別的輪）", "from": "specs/usage-where/"}
+      {"name": "用量：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-where=extreme（讀 seed/where-extreme/：很大的 token、缺 token 與缺金額、不帶站別的輪）", "from": "specs/usage-where/"},
+      {"name": "版本讀不到", "how": "seed 模式，網址加 ?seed-version=none", "from": "specs/avatar-menu/"},
+      {"name": "有新版本", "how": "seed 模式，網址加 ?seed-version=newer：第一次回舊版，之後回新版", "from": "specs/avatar-menu/"}
     ]
   },
   "seed": {

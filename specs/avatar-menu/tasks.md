@@ -2,22 +2,23 @@
 
 順序：1 → 2 → 3 → 4，5 等 2（`App.tsx` 持有版本的那一份由 2 接上，5 只往下傳）。
 
-- [ ] 1. 版本介面
-- [ ] 1.1 伺服器 `GET /api/version` 與 `VersionInfo`
+- [x] 1. 版本介面
+- [x] 1.1 伺服器 `GET /api/version` 與 `VersionInfo`
   - `src/shared/model.ts` 新增 `VersionInfo`；新增 `src/server/routes/version.ts`，在 `src/server/app.ts` 掛 `registerVersionRoutes`，掛在 guard 之後，唯讀
+  - _偏離原計畫：design 沒說 GitHub 時間從哪注入。`createApp` 新增選項 `fetchCommitTime`，由 `main.ts` 在有 octokit 時接 `GET /repos/{owner}/{repo}/commits/{ref}`；seed 的舊版與新版放同一份 `seed/version.json`（`old`、`new` 兩個鍵）。讀檔走 `readJsonCached`，因為 `check:fs-reads` 擋直接讀檔_
   - `commit` 讀 `CONSOLE_COMMIT`，沒有就取 `process.cwd()` 的 `realpath` 最後一段，要 40 位十六進位；都沒有回 `{ commit: null }`
   - `merged_at` 用 GitHub 讀那個 commit 的 committer 時間，成功才存記憶體；失敗不快取，回 `{ commit: null }`
   - seed 模式回 `seed/version.json`，`?seed-version=none` 回 `{ commit: null }`，`?seed-version=newer` 第一次回舊版、之後回新版；不打 GitHub
   - 可觀察完成狀態：路由測試涵蓋有 commit、沒有 commit、GitHub 讀不到、seed 模式三種、失敗後下一次請求會重試；`commands.test` 全過
   - _Requirements: 2.1, 2.2, 2.6, 3.1_
   - _Boundary: 版本介面_
-- [ ] 1.2 前端 `useVersion` 與 `versionLabel`
+- [x] 1.2 前端 `useVersion` 與 `versionLabel`
   - 新增 `src/web/version/api.ts`、`useVersion.ts`、`versionLabel.ts`；`useVersion(active, tick)` 回 `loaded` 與 `current`，`loaded` 只在第一次讀到時設，之後不變
   - `versionLabel(iso)` 輸出 `MM-DD HH:mm`，時區規則與 `formatClock` 相同
   - 可觀察完成狀態：單元測試涵蓋 `versionLabel` 的輸出格式、`loaded` 不隨後續讀取改變、`loaded.commit` 與 `current.commit` 不同才判新版本、任一邊 `commit` 是 `null` 不判新版本
   - _Requirements: 2.1, 3.1, 3.4_
   - _Boundary: 版本介面_
-- [ ] 1.3 登記預覽情境
+- [x] 1.3 登記預覽情境
   - 改 `.factory/contract.json` 的 `preview.scenarios`，加 `版本讀不到`（`?seed-version=none`）與 `有新版本`（`?seed-version=newer`），`from` 都是 `specs/avatar-menu/`
   - 可觀察完成狀態：`contract.json` 的 `preview.scenarios` 有那兩筆，`name`、`how`、`from` 齊全，合約檢查通過
   - _Requirements: 3.1, 2.6_

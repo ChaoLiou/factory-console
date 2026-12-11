@@ -270,6 +270,16 @@ async function main(): Promise<void> {
     ...(cache ? { cache } : {}),
     ...(events ? { events } : {}),
     ...(quota ? { quota } : {}),
+    ...(octokit
+      ? {
+          fetchCommitTime: async (commit: string): Promise<string> => {
+            const res = await octokit.request("GET /repos/{owner}/{repo}/commits/{ref}", { owner, repo: name, ref: commit });
+            const at = (res.data as { commit?: { committer?: { date?: unknown } } }).commit?.committer?.date;
+            if (typeof at !== "string") throw new Error("沒有 committer 時間");
+            return at;
+          },
+        }
+      : {}),
     ...(monitorLogWriter ? { monitorLog: monitorLogWriter } : {}),
     line,
     standing: standingDirs(config, root),

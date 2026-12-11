@@ -1,0 +1,12 @@
+{
+  "old": {
+    "commit": "1111111111111111111111111111111111111111",
+    "merged_at": "2026-12-10T08:00:00.000Z",
+    "url": "https://github.com/chaols-factory-kit/factory-console/commit/1111111111111111111111111111111111111111"
+  },
+  "new": {
+    "commit": "2222222222222222222222222222222222222222",
+    "merged_at": "2026-12-11T09:30:00.000Z",
+    "url": "https://github.com/chaols-factory-kit/factory-console/commit/2222222222222222222222222222222222222222"
+  }
+}

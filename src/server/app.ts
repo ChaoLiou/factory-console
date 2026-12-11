@@ -25,6 +25,7 @@ import { registerStandingRoutes } from "./routes/standing.ts";
 import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
 import { registerUsageWhereRoutes } from "./routes/usage-where.ts";
+import { registerVersionRoutes } from "./routes/version.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
 
@@ -67,6 +68,8 @@ export interface AppOptions {
   quota?: QuotaTracker;
   // 機器取樣器。由 main.ts 在 github 模式注入並 start；startServer 關閉時 stop。沒給機器那一塊是 ok: false。
   machine?: MachineSampler;
+  // 讀一個 commit 的 committer 時間。由 main.ts 在 github 模式注入；沒給 /api/version 回 { commit: null }。
+  fetchCommitTime?: (commit: string) => Promise<string>;
 }
 
 // design B1「路由」那張表裡全部的 POST。表外的路徑回 404。
@@ -125,6 +128,14 @@ export function createApp(opts: AppOptions): Hono {
     source: opts.source,
     ...(opts.quota ? { tracker: opts.quota } : {}),
     now: () => (opts.now ? opts.now() : new Date().toISOString()),
+  });
+
+  // 版本：唯讀，seed 模式不打 GitHub。
+  registerVersionRoutes(app, {
+    source: opts.source,
+    repo: opts.repo,
+    ...(opts.seedDir ? { seedDir: opts.seedDir } : {}),
+    ...(opts.fetchCommitTime ? { fetchCommitTime: opts.fetchCommitTime } : {}),
   });
 
   registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source, opts.seedDir);
