@@ -27,6 +27,8 @@ export interface BellFeed {
   retry(tab: BellTab, scope: "first" | "next"): void;
   mark(id: string): void;
   markAll(): void;
+  // 取 tab=all 的第一頁，給頁內提示用。不寫分頁狀態、不動 unread 與已讀。失敗與中斷都 reject。
+  latest(signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }>;
 }
 
 const LOADING: PageState = { phase: "loading" };
@@ -242,6 +244,16 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     [fetchPage],
   );
 
+  // 頁內提示用：一次取 tab=all 的第一頁。不寫分頁狀態、不動 unread 與已讀。
+  const latest = useCallback(async (signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }> => {
+    const res = await fetch(urlFor("all", null), { signal });
+    if (!res.ok) throw new Error(`讀取失敗（${res.status}）`);
+    const body = (await res.json()) as NotificationPage;
+    if (signal?.aborted === true) throw new DOMException("aborted", "AbortError");
+    return { items: body.items, now: body.now };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const mark = useCallback((id: string): void => {
     const cur = readRef.current;
     if (cur.ids.includes(id) || nowRef.current === null) return;
@@ -263,5 +275,5 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { unread, now: serverNow, read, tab, tabs, open, close, setTab, loadNext, retry, mark, markAll };
+  return { unread, now: serverNow, read, tab, tabs, open, close, setTab, loadNext, retry, mark, markAll, latest };
 }

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>用量頁：監控報告與四個量測指標</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --fg:#161616; --dim:#6f6f6f; --line:#e0e0e0; --blue:#1c7ed6; --yellow:#f08c00; --red:#e03131; --green:#2f9e44; }
+  body { margin:0; font:14px/1.5 system-ui,"Noto Sans TC",sans-serif; background:var(--bg); color:var(--fg); }
+  .bar { display:flex; gap:12px; align-items:center; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .bar b { font-family:ui-monospace,monospace; font-size:18px; }
+  .ctl { margin-left:auto; }
+  select, button { font:inherit; padding:3px 8px; }
+  main { max-width:1100px; margin:16px auto; padding:0 16px; }
+  .above { background:var(--card); border:1px dashed var(--line); border-radius:8px; padding:10px 16px; color:var(--dim); font-size:13px; margin-bottom:12px; }
+  h2 { font-size:16px; margin:20px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0; margin-bottom:12px; }
+  .lab { font-size:12px; font-weight:500; color:var(--dim); }
+  .big { font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+  .num { font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+  .sub { font-size:13px; color:var(--dim); }
+  code { font-size:12px; background:#eceef1; padding:0 4px; border-radius:3px; }
+  .badge { font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; display:inline-flex; gap:5px; align-items:center; }
+  .badge i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .ok { background:#e6f4ea; } .ok i { background:var(--green); }
+  .late { background:#ffe3e3; } .late i { background:var(--red); }
+  .none { background:#eceef1; } .none i { background:#868e96; }
+  .head { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .m { border:1px solid var(--line); border-radius:8px; padding:10px 12px; min-width:0; }
+  .m .none-txt { color:var(--dim); font-size:13px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#fff; flex-wrap:wrap; }
+  .seg button { border:0; background:none; padding:3px 12px; cursor:pointer; }
+  .seg button[aria-pressed=true] { background:var(--blue); color:#fff; }
+  pre { white-space:pre-wrap; word-break:break-word; background:#fafafa; border:1px solid #f0f0f0; border-radius:6px; padding:10px 12px; font:13px/1.6 ui-monospace,monospace; max-height:420px; overflow:auto; margin:8px 0 0; }
+  .err { color:var(--red); font-weight:600; }
+  .empty { color:var(--dim); padding:8px 0; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Console</b><span class="sub">用量</span>
+  <div class="ctl">
+    <label>情境
+      <select id="scn">
+        <option value="normal">正常（報告準時）</option>
+        <option value="late">逾期</option>
+        <option value="one">只有一份報告</option>
+        <option value="none">還沒有任何報告</option>
+        <option value="fail">報告讀取失敗</option>
+        <option value="extreme">極端：很長、很多份、指標缺值</option>
+      </select>
+    </label>
+  </div>
+</div>
+<main>
+  <div class="above">（上面是 #733 的四張卡，與 #735 的「用在哪裡」。位置與大小不變。下面是這一筆新增的「監控報告」一區，接在最後。）</div>
+  <h2>監控報告</h2>
+  <div id="zone"></div>
+</main>
+<script>
+const longTxt = Array.from({length:60},(_,i)=>`第 ${i+1} 行：一段很長很長的說明文字，用來測試換行與捲動不會撐破版面。`).join("\n");
+const body = `# 監控報告 — 沒有上一份 到 2026-12-11\n\n這是第一份。事件範圍是 2026-12-09 起。\n\n## 上線了什麼\n- 12-09 關掉 71 筆、12-10 關掉 92 筆，共 163 筆。\n\n## 離群的動作紀錄\n- 離群共 236 筆，失敗 0 筆。\n\n## 沒有來源的\n- 人的時間、判準落差：沒有來源。`;
+const M = [["交付量","163 筆","沒有（這是第一份）"],["人的時間","沒有來源","沒有"],["token 時間","832 輪，約 5.92 億 token","沒有"],["判準落差","沒有來源","沒有"]];
+const D = {
+  normal: { latest:"2026-12-11", next:"2026-12-18", state:"ok", days:["2026-12-11","2026-12-04","2026-11-27"], metrics:M, body },
+  late:   { latest:"2026-12-01", next:"2026-12-08", state:"late", over:3, days:["2026-12-01"], metrics:M, body },
+  one:    { latest:"2026-12-11", next:"2026-12-18", state:"ok", days:["2026-12-11"], metrics:M, body },
+  none:   { empty:true },
+  fail:   { fail:true },
+  extreme:{ latest:"2026-12-11", next:"2026-12-18", state:"ok", days:Array.from({length:30},(_,i)=>`2026-${i<11?"12":"11"}-${String(i<11?11-i:41-i).padStart(2,"0")}`), metrics:M.map((m,i)=>i==0?["交付量","1,234,567 筆","1,200,000 筆"]:i==2?["token 時間","123,456 輪，約 12,345.6 億 token，span 合計約 9,999 時 59 分","沒有"]:m), body: body + "\n\n" + longTxt }
+};
+function render(k){
+  const s = D[k], z = document.getElementById("zone");
+  if (s.fail) { z.innerHTML = `<div class="card"><div class="err">監控報告讀取失敗</div></div>`; return; }
+  if (s.empty) { z.innerHTML = `<div class="card"><div class="head"><span class="badge none"><i></i>還沒有報告</span></div><div class="empty">docs/reports/ 裡還沒有任何一份報告</div></div>`; return; }
+  const st = s.state==="late" ? `<span class="badge late"><i></i>逾期 ${s.over} 天</span>` : `<span class="badge ok"><i></i>準時</span>`;
+  z.innerHTML = `
+  <div class="card"><div class="lab">下一份報告</div>
+    <div class="head"><span class="big">${s.next}</span>${st}<span class="sub">最新一份是 <code>${s.latest}</code>，每 7 天一份</span></div></div>
+  <div class="card"><div class="lab">四個量測指標（取自最新一份：${s.latest}）</div>
+    <div class="grid" style="margin-top:8px">${s.metrics.map(m=>`<div class="m"><div class="lab">${m[0]}</div>
+      ${m[1].startsWith("沒有來源")?`<div class="none-txt">沒有來源</div>`:`<div class="num" style="font-weight:700">${m[1]}</div>`}
+      <div class="sub">上一段：${m[2]}</div></div>`).join("")}</div></div>
+  <div class="card"><div class="head"><div class="lab">報告內容</div>
+    <span class="seg" role="group" aria-label="看哪一份報告">${s.days.map((d,i)=>`<button aria-pressed="${i===0}">${d}</button>`).join("")}</span></div>
+    <pre tabindex="0">${s.body.replace(/</g,"&lt;")}</pre></div>`;
+}
+document.addEventListener("click", e => { const r = e.target.closest(".seg button"); if (r) document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed", String(x===r))); });
+const sel = document.getElementById("scn");
+sel.addEventListener("change", () => render(sel.value));
+render("normal");
+</script>
+</body>
+</html>

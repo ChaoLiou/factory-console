@@ -3268,6 +3268,141 @@ svg.tabler-icon {
 .usage-grid > * {
   min-width: 0;
 }
+/* 用量頁第三區「用在哪裡」：四張卡整寬直排，窄視窗不橫向捲動。顏色走 Mantine 變數，亮暗色跟著換。 */
+.where-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.where-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+.where-mon {
+  margin-left: auto;
+}
+.where-seg {
+  display: inline-flex;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.where-seg button {
+  border: 0;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  padding: 3px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.where-seg button[aria-pressed="true"] {
+  background: var(--mantine-color-blue-7);
+  color: #fff;
+  font-weight: 600;
+}
+.where-card {
+  min-width: 0;
+}
+.where-trio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.where-bar-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 56px 180px;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+.where-track {
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--mantine-color-default-border);
+}
+.where-fill {
+  height: 100%;
+  background: var(--mantine-color-blue-6);
+}
+.where-pct {
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .where-bar-row {
+    grid-template-columns: 64px 1fr 56px;
+  }
+  .where-med {
+    grid-column: 1 / -1;
+  }
+}
+.where-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.where-table th {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+}
+.where-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
+.where-table .r {
+  text-align: right;
+}
+.where-det td {
+  white-space: normal;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+.where-tog {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--mantine-color-anchor);
+  cursor: pointer;
+}
+.where-miss {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+.where-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.where-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mantine-color-yellow-6);
+}
+.where-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 /* 機器卡：外框顏色跟結論走（blue／yellow／red），圓點只是裝飾，結論是文字。 */
 .machine-card {
   border-width: 2px;
