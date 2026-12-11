@@ -2,23 +2,23 @@
 
 來源任務：#735。需求見 `requirements.md`，設計見 `design.md`。順序 1 → 2 → 3 → 4，每一塊合併後 CI 都是綠的。
 
-- [ ] 1. 計算
-- [ ] 1.1 輪的讀取與簽名快取
+- [x] 1. 計算
+- [x] 1.1 輪的讀取與簽名快取
   - `src/server/local/traces.ts` 匯出 `taskOf`、`resultOf`、`str`，函式本體不動
   - 新增 `src/server/local/where-rounds.ts`：`readWhereRounds(dirs, cache?)`，根 span 讀成 `WhereRound`，缺的欄位是 `null`，沒有開始時間的略過，同一 `spanId` 只算一次，用 `readableFile` 與 `MAX_FILE_BYTES`
   - 任何一個目錄讀不到回 `ok: false` 且不快取失敗；空目錄回 `ok: true`；簽名沒變回上次的清單
   - 可觀察完成狀態：單元測試涵蓋缺 token、缺金額、缺站別、缺任務編號的輪都被收；`fac-monitor` 的輪被收；無開始時間的輪被略過；重複 `spanId` 只算一次；目錄讀不到時 `ok: false` 且下一次重讀；簽名不變時第二次呼叫不再讀檔；`traces.ts` 現有測試一個字沒改仍通過
   - _Requirements: 2.5, 3.4, 7.1, 7.3, 7.4, 8.3, 9.3_
   - _Boundary: 計算_
-- [ ] 1.2 統計純函式與共用型別
+- [x] 1.2 統計純函式與共用型別
   - `src/shared/model.ts` 新增 `WhereResponse` 與子型別
   - 新增 `src/server/local/where-stats.ts`：`computeWhere(rounds, { range, nowMs, ratio })`，規則照 `design.md` 6.2
   - 可觀察完成狀態：單元測試涵蓋三個範圍在 24 小時前一毫秒與後一毫秒的邊界；總量含無任務編號的輪；缺值只計入缺了幾輪、全缺時是 `null` 不是 0；占比分母是總量、四捨五入、`unknown_rounds`；各站中位數含無任務編號的輪、偶數輪取平均、全缺是 `null`；最重的任務同數取編號小、`null` 排最後、不到 10 筆不湊；特別重剛好 2 倍算、不到不算、中位數 0 或 `null` 整站不判斷、不要求同任務 3 輪、`ratio` 改 3 結果跟著變；來回次數與重讀占幾成的輪與任務算法、缺值是 `null`；沒有輪時各欄是空而不是 0；`trace-stats.ts` 與任務頁「偏高」的現有測試不改仍通過，這一區的字樣不含「偏高」
   - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.5, 4.8, 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.3, 6.4, 6.5_
   - _Boundary: 計算_
 
-- [ ] 2. 路由
-- [ ] 2.1 `GET /api/usage/where`
+- [x] 2. 路由
+- [x] 2.1 `GET /api/usage/where`
   - 新增 `src/server/routes/usage-where.ts`，`src/server/app.ts` 註冊，`src/server/main.ts` 在 seed 模式多給 `seed/where-traces` 與 `seed/where-extreme` 目錄
   - `range` 只放行 `24h`、`7d`、`all`，其他當 7d；`Cache-Control: no-store`；只有 GET；讀取失敗回 HTTP 200 與 `ok: false`
   - `ratio` 讀 `factory.json` 的 `monitor.outliers.ratio_to_median`（走 `readJsonCached`），缺或壞用 2
@@ -28,8 +28,8 @@
   - _Requirements: 1.6, 2.5, 5.1, 7.1, 7.2, 7.3, 7.4, 7.5, 8.2, 9.3, 9.6, 10.1, 10.2, 10.3, 10.5, 10.6_
   - _Boundary: 路由_
 
-- [ ] 3. 預覽初始資料
-- [ ] 3.1 第三區的初始資料與情境
+- [x] 3. 預覽初始資料
+- [x] 3.1 第三區的初始資料與情境
   - 新增 `seed/where-traces/where-*.json`：時間相對 `seed/now.txt`，一部分在 24 小時內、一部分在 24 小時到 7 天之間、一部分更早；至少 8 站、10 筆以上任務、至少一輪達同站中位數 2 倍、一筆 `fac-monitor`；任務編號多數取自 `seed/issues.json`，另放幾筆沒有的；一個「特別重」的輪屬於只有 1 到 2 輪的任務，另用現有 `t102` 當「偏高」的例子
   - 新增 `seed/where-extreme/where-*.json`：很大的 token、缺 token 與缺金額的輪、不帶站別的輪
   - 改 `.factory/contract.json` 的 `preview.scenarios` 加四條：這段時間沒有紀錄（`empty`）、還沒有監控紀錄（`no-monitor`）、動作紀錄讀取失敗（`fail`）、極端量（`extreme`），`from` 都寫 `specs/usage-where/`

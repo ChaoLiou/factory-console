@@ -3,8 +3,7 @@ import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { SEVERITY } from "../../shared/severity.ts";
 import { BAR } from "../map/MapCard.tsx";
-import { compareWaiting, taskHandling } from "../../shared/handling.ts";
-import { AutoMark } from "../state/AutoMark.tsx";
+import { groupWaiting, SECTIONS, SectionHead, TaskHandlingNote } from "../state/AutoMark.tsx";
 import { waitingTasks } from "../map/PipelineMap.tsx";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
@@ -13,7 +12,8 @@ import { subtaskView } from "../../shared/subtask.ts";
 import { OfParent, ofNote, useSubtaskContext } from "../relations/SubtaskContext.tsx";
 import { relationLine } from "./relationLine.ts";
 
-// 右欄：等你決定的任務，等級高的在最上面，同級等最久的在前，還沒分級的在已分級之後。
+// 右欄：等你決定的任務，分三段：要你介入、待開工、代處理。每段標題帶筆數，0 筆也寫。
+// 段內等級高的在最上面，同級等最久的在前，還沒分級的在已分級之後（同一個 compareWaiting）。
 // 只收 tasks 與 now，沒有函式 prop，沒有按鈕；「處理」是連到詳細頁的連結。
 // 標題與說明是別人寫的，一律當文字節點放。
 export function WaitingList({
@@ -25,45 +25,55 @@ export function WaitingList({
   now: string;
   relations?: RelationsState | undefined;
 }): ReactNode {
-  // waitingTasks 回新陣列。等級排序用框內同一個比較，不另寫一份。
   const ctx = useHandlingCtx(tasks);
-  const list = waitingTasks(tasks).sort(compareWaiting(ctx));
+  const list = waitingTasks(tasks);
+  const groups = groupWaiting(list, ctx);
   const sub = useSubtaskContext();
+  const card = (t: Task, handling: (typeof SECTIONS)[number]["handling"]): ReactNode => {
+    const place = t.place!;
+    const view = subtaskView(t, sub.index, sub.relations);
+    const level = t.severity.level;
+    const levelName = level === null ? "還沒分級" : SEVERITY[level].name;
+    return (
+      <article
+        key={t.number}
+        data-card=""
+        data-handling-of={handling}
+        className={`waiting-card waiting-card-${handling} ${BAR[level ?? "unrated"]}`}
+        title={view.of === null ? levelName : `${levelName}\n${view.full}\n${ofNote(view.of)}`}
+      >
+        <div className="waiting-card-head">
+          <span className="waiting-box">{place.box}</span>
+          <span className="task-no">#{t.number}</span>
+          {view.of === null ? null : <OfParent of={view.of} link={false} />}
+          <AgeBadge now={now} since={place.since} />
+        </div>
+        <p className="waiting-title" title={view.shown}>{view.shown}</p>
+        <p className="waiting-what">
+          <TaskHandlingNote task={t} handling={handling} />
+        </p>
+        <div className="waiting-foot">
+          <span className="waiting-rel">{relationLine(t, relations, tasks)}</span>
+          <a className="waiting-go" href={`#/decide/${t.number}`}>
+            決定
+          </a>
+        </div>
+      </article>
+    );
+  };
   return (
     <section aria-label="待決定" className="waiting-col">
       <div className="waiting-scroll">
       <Heading title="待決定" sub={`${list.length} 筆`} help="待決定" />
-      {list.map((t) => {
-        const place = t.place!;
-        const what = t.line.waiting.length > 0 ? t.line.waiting.join("；") : `在${place.box}等你`;
-        const view = subtaskView(t, sub.index, sub.relations);
-        const level = t.severity.level;
-        const levelName = level === null ? "還沒分級" : SEVERITY[level].name;
-        return (
-          <article
-            key={t.number}
-            data-card=""
-            className={`waiting-card ${BAR[level ?? "unrated"]}`}
-            title={view.of === null ? levelName : `${levelName}\n${view.full}\n${ofNote(view.of)}`}
-          >
-            <div className="waiting-card-head">
-              <span className="waiting-box">{place.box}</span>
-              <span className="task-no">#{t.number}</span>
-              {view.of === null ? null : <OfParent of={view.of} link={false} />}
-              <AgeBadge now={now} since={place.since} />
-              <AutoMark handling={taskHandling(t, ctx)} />
+      {list.length === 0 ? <p className="waiting-empty">沒有</p> : null}
+      {list.length === 0
+        ? null
+        : SECTIONS.map(({ handling }) => (
+            <div key={handling} className="handling-group" data-handling-group={handling}>
+              <SectionHead handling={handling} count={groups[handling].length} />
+              {groups[handling].map((t) => card(t, handling))}
             </div>
-            <p className="waiting-title">{view.shown}</p>
-            <p className="waiting-what">{what}</p>
-            <div className="waiting-foot">
-              <span className="waiting-rel">{relationLine(t, relations, tasks)}</span>
-              <a className="waiting-go" href={`#/decide/${t.number}`}>
-                決定
-              </a>
-            </div>
-          </article>
-        );
-      })}
+          ))}
       </div>
     </section>
   );

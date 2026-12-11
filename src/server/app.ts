@@ -14,6 +14,9 @@ import { registerDispatchRoutes } from "./routes/dispatch.ts";
 import { ACTION_ROUTES, NO_CREDENTIAL, registerActionRoutes } from "./routes/actions.ts";
 import type { Console } from "../shared/model.ts";
 import { registerLoadRoutes } from "./routes/load.ts";
+import { createNotifyCache } from "./notify/cache.ts";
+import { createMemo } from "./poll/memo.ts";
+import { registerNotificationRoutes } from "./routes/notifications.ts";
 import { registerPollRoutes } from "./routes/poll.ts";
 import { registerQuotaRoutes } from "./routes/quota.ts";
 import type { QuotaTracker } from "./source/quota.ts";
@@ -21,6 +24,7 @@ import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerStandingRoutes } from "./routes/standing.ts";
 import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
+import { registerUsageWhereRoutes } from "./routes/usage-where.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
 
@@ -126,12 +130,26 @@ export function createApp(opts: AppOptions): Hono {
   registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source, opts.seedDir);
   registerRefreshRoutes(app, { reader: opts.reader, cache: opts.cache });
   registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo, source: opts.source });
+  // 通知：poll 餵暫存，通知路由讀它；兩條共用一份輪詢暫存。
+  const notifyCache = createNotifyCache();
+  const pollMemo = createMemo();
+  const nowFn = () => (opts.now ? opts.now() : new Date().toISOString());
   registerPollRoutes(app, {
     reader: opts.reader,
     line: opts.line,
     source: opts.source,
-    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    now: nowFn,
     ...(opts.seedDir ? { seedDir: opts.seedDir } : {}),
+    cache: notifyCache,
+    memo: pollMemo,
+  });
+  registerNotificationRoutes(app, {
+    reader: opts.reader,
+    line: opts.line,
+    source: opts.source,
+    now: nowFn,
+    cache: notifyCache,
+    memo: pollMemo,
   });
   // 容器：不依賴 reader，沒有 GitHub 憑證也註冊。掛在 guard 之後。
   registerContainerRoutes(app, {
@@ -149,6 +167,21 @@ export function createApp(opts: AppOptions): Hono {
     ...(opts.usage ? { dirs: opts.usage } : {}),
     ...(opts.quota ? { tracker: opts.quota } : {}),
     ...(opts.machine ? { machine: opts.machine } : {}),
+  });
+  // 用量頁第三區：同樣只讀本機檔案。失敗只影響自己，所以是另一條路由。
+  registerUsageWhereRoutes(app, {
+    source: opts.source,
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    ...(opts.usage
+      ? {
+          dirs: {
+            traceDir: opts.usage.traceDir,
+            ...(opts.usage.configFile ? { configFile: opts.usage.configFile } : {}),
+            ...(opts.usage.whereTraceDir ? { whereTraceDir: opts.usage.whereTraceDir } : {}),
+            ...(opts.usage.whereExtremeDir ? { whereExtremeDir: opts.usage.whereExtremeDir } : {}),
+          },
+        }
+      : {}),
   });
   registerActionRoutes(app, {
     events: opts.events,

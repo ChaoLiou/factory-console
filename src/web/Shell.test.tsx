@@ -7,6 +7,8 @@ import { cleanupTestRoots, createTestRoot } from "./testRoots.ts";
 import type { PendingGate } from "../shared/gate-notify.ts";
 import type { Console } from "../shared/model.ts";
 import { Home } from "./Home.tsx";
+import { IDLE_FEED } from "./notify/Bell.tsx";
+import type { BellFeed } from "./notify/useBellFeed.ts";
 import { Providers } from "./Providers.tsx";
 import type { Route } from "./route.ts";
 import { Shell } from "./Shell.tsx";
@@ -69,47 +71,61 @@ describe("右上的通知提示（gate-notify）", () => {
     });
   }
 
-  it("onDismiss 被 GateTip 的「知道了」呼叫，帶那一批", async () => {
-    const batch: PendingGate[] = [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", auto: false }];
-    const fn = vi.fn();
-    const host = document.createElement("div");
-    document.body.append(host);
-    await act(async () => {
-      createTestRoot(host).render(
-        <Providers forceColorScheme="light">
-          <Shell info={info} route={{ page: "home" }} gate={batch} onDismiss={fn}>
-            <Home tasks={[]} />
-          </Shell>
-        </Providers>,
-      );
-    });
+  it("「知道了」按了就收起這一批提示", async () => {
+    const batch: PendingGate[] = [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }];
+    await renderGate(batch);
     const ok = [...document.querySelectorAll("button")].find((b) => b.textContent === "知道了")!;
     await act(async () => ok.click());
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(fn.mock.calls[0]![0]).toBe(batch);
+    expect(document.querySelector(".gate-tip")).toBeNull();
   });
 
-  it("skipped 有給：鈴鐺下拉列出來；沒給也有鈴鐺", async () => {
+  it("feed 有給：紅點與清單來自它；沒給也有鈴鐺", async () => {
     const host = document.createElement("div");
     document.body.append(host);
+    const feed: BellFeed = {
+      ...IDLE_FEED,
+      unread: 2,
+      now: "2026-01-02T03:04:05.000Z",
+      tabs: {
+        unread: {
+          phase: "ready",
+          pages: [
+            [
+              {
+                id: "9.decide.1767323045",
+                number: 9,
+                title: "被通知",
+                kind: "decision",
+                level: null,
+                from: { type: "box", box: "分辨" },
+                to: { type: "box", box: "待裁決" },
+                reason: null,
+                at: "2026-01-02T03:00:00.000Z",
+                handled: null,
+              },
+            ],
+          ],
+          next: null,
+          more: "idle",
+        },
+        all: { phase: "loading" },
+      },
+    };
     await act(async () => {
       createTestRoot(host).render(
         <Providers forceColorScheme="light">
-          <Shell
-            info={info}
-            route={{ page: "home" }}
-            skipped={[{ number: 9, title: "被跳過", gate: "待裁決", reason: "被新的取代", at: "2026-01-02T03:04:05.000Z" }]}
-          >
+          <Shell info={info} route={{ page: "home" }} feed={feed}>
             <Home tasks={[]} />
           </Shell>
         </Providers>,
       );
     });
-    await act(async () => document.querySelector<HTMLElement>('button[aria-label="跳過的通知"]')!.click());
+    expect(document.querySelector(".bell-dot")).not.toBeNull();
+    await act(async () => document.querySelector<HTMLElement>('button[aria-label="通知"]')!.click());
     const list = document.querySelector(".bell-list")!;
     expect(list.textContent).toContain("#9");
-    expect(list.textContent).toContain("被新的取代");
-    expect(list.querySelector(".bell-time")!.textContent).toBe("01/02 03:04");
+    expect(list.textContent).toContain("被通知");
+    expect(list.textContent).toContain("待裁決");
   });
 
   it("batch 是空的或沒給：不畫提示", async () => {
@@ -121,7 +137,7 @@ describe("右上的通知提示（gate-notify）", () => {
   });
 
   it("有 batch：畫出 GateTip，寫編號、標題、關卡", async () => {
-    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", auto: false }]);
+    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }]);
     const tip = document.querySelector<HTMLElement>('main .gate-tip[role="status"]')!;
     expect(tip.textContent).toContain("#7");
     expect(tip.textContent).toContain("範例");
@@ -129,7 +145,7 @@ describe("右上的通知提示（gate-notify）", () => {
   });
 
   it("GateTip 外面沒有 .shell-tip；沒有提示時 main 裡沒有空的包裝層", async () => {
-    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", auto: false }]);
+    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }]);
     expect(document.querySelector(".shell-tip")).toBeNull();
     expect(document.querySelector(".gate-tip")!.parentElement!.tagName).toBe("MAIN");
     document.body.innerHTML = "";

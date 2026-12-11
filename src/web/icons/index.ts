@@ -13,6 +13,7 @@ import {
   IconBell,
   IconBolt,
   IconCheck,
+  IconChecks,
   IconChevronDown,
   IconChevronRight,
   IconCircleDashed,
@@ -48,6 +49,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import type { Box } from "../../shared/model.ts";
+import type { Where } from "../../shared/notify.ts";
 
 export type { Icon as IconComponent } from "@tabler/icons-react";
 
@@ -82,7 +84,15 @@ export const TabDone = IconCheck;
 export const TabSpecs = IconFileText;
 export const TabMore = IconDots;
 
-export const SkippedBell = IconBell;
+export const BellIcon = IconBell;
+export const MarkAllRead = IconChecks;
+// 「做完了」：任務關掉，不在產線圖的任何一框。
+export const ClosedIcon = IconCheck;
+
+// 通知的「從哪裡、到哪裡」：框用產線圖那一框的圖示，關掉用做完了。
+export function whereIcon(w: Where): typeof IconFlag {
+  return w.type === "box" ? BoxIcon[w.box] : ClosedIcon;
+}
 
 export const Settings = IconSettings;
 

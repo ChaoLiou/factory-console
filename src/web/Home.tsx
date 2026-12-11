@@ -107,7 +107,7 @@ export function Home({
   const kinds = classifyQueued(tasks, relations ?? { phase: "loading" });
 
   return (
-    <Stack gap="md">
+    <Stack gap="md" className="home-page">
       <QuotaBanner quota={quota} readAt={pollAt} />
       <LoadGapBanner gaps={gaps} />
       <StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={gaps} {...(relations === undefined ? {} : { relations })} />

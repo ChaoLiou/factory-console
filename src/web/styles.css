@@ -339,7 +339,7 @@
   background: var(--mantine-primary-color-filled);
   color: var(--mantine-color-white);
 }
-/* 跳過的通知鈴鐺：浮在內容上，不改頁面其他東西的寬高。沒有動畫。 */
+/* 通知鈴鐺：浮在內容上，不改頁面其他東西的寬高。沒有動畫。 */
 .bell {
   position: relative;
 }
@@ -387,37 +387,302 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* 通知清單。一列、一個日期標題、底端一格的高度是固定值，pagesWindow.ts 用同樣的數字算每一頁多高。 */
 .bell-list {
+  --bell-row-h: 56px;
+  --bell-head-h: 28px;
+  --bell-foot-h: 40px;
+  --bell-fg: #1a1b1e;
+  --bell-dim: #6b737c;
+  --bell-line: #e3e6ea;
+  --bell-chip: #f1f3f5;
+  --bell-un: #f7f5ff;
+  --bell-p: #7048e8;
+  --bell-pbg: #ebe4ff;
+  --bell-r: #c92a2a;
+  --bell-rbg: #ffe3e3;
+  --bell-g: #237b3a;
+  --bell-gbg: #dcf5e2;
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
   z-index: 300;
   box-sizing: border-box;
-  width: min(380px, calc(100vw - 32px));
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 4px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
+  width: min(440px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--bell-line);
+  border-radius: 14px;
   background: var(--mantine-color-body);
+  color: var(--bell-fg);
   box-shadow: var(--mantine-shadow-md);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:root[data-mantine-color-scheme="dark"] .bell-list {
+  --bell-fg: #e9ecef;
+  --bell-dim: #9aa2ab;
+  --bell-line: #3a3c42;
+  --bell-chip: #34363c;
+  --bell-un: #2b2839;
+  --bell-p: #c3adff;
+  --bell-pbg: #43356f;
+  --bell-r: #ffa8a8;
+  --bell-rbg: #5c2327;
+  --bell-g: #8ce99a;
+  --bell-gbg: #204a2c;
+}
+.bell-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 6px;
+}
+.bell-head b {
+  margin-right: auto;
+  font-size: 17px;
+}
+.bell-markall,
+.bell-close,
+.bell-retry,
+.bell-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bell-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.bell-markall {
+  font-size: 12.5px;
+}
+.bell-markall:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.bell-tabs {
+  display: flex;
+  margin: 0 16px;
+  border-bottom: 1px solid var(--bell-line);
+}
+.bell-tab {
+  flex: 1;
+  justify-content: center;
+  margin-bottom: -1px;
+  padding: 9px 0;
+  border-bottom: 2px solid transparent;
+}
+.bell-tab.is-on {
+  border-bottom-color: var(--bell-fg);
+  color: var(--bell-fg);
+  font-weight: 600;
+}
+.bell-tab em {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--bell-fg);
+  color: var(--mantine-color-body);
+  font-size: 11.5px;
+  font-style: normal;
+}
+.bell-scroll {
+  box-sizing: border-box;
+  height: min(560px, calc(100vh - 96px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+}
+.bell-day {
+  box-sizing: border-box;
+  height: var(--bell-head-h);
+  padding: 8px 16px 0;
+  color: var(--bell-dim);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.bell-row {
+  box-sizing: border-box;
+  display: flex;
+  gap: 12px;
+  height: var(--bell-row-h);
+  padding: 6px 16px 6px 12px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--bell-line);
+  border-left: 4px solid var(--bell-bar, var(--sev-sub));
+  color: inherit;
+  text-decoration: none;
+}
+.bell-row.is-unread {
+  background: var(--bell-un);
+}
+.bell-row.bar-major {
+  --bell-bar: var(--sev-s3);
+}
+.bell-row.bar-important {
+  --bell-bar: var(--sev-s2);
+}
+.bell-row.bar-notice {
+  --bell-bar: var(--sev-s1);
+}
+.bell-row.bar-normal,
+.bell-row.bar-none {
+  --bell-bar: var(--sev-sub);
+}
+.bell-row:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+.bell-kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.bell-row.kind-wait .bell-kind,
+.bell-row.kind-wait .bell-to {
+  background: var(--bell-pbg);
+  color: var(--bell-p);
+}
+.bell-row.kind-fail .bell-kind,
+.bell-row.kind-fail .bell-to {
+  background: var(--bell-rbg);
+  color: var(--bell-r);
+}
+.bell-row.kind-done .bell-kind,
+.bell-row.kind-done .bell-to {
+  background: var(--bell-gbg);
+  color: var(--bell-g);
+}
+.bell-row.is-past .bell-kind,
+.bell-row.is-past .bell-to {
+  background: var(--bell-chip);
+  color: var(--bell-dim);
+}
+.bell-mid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.bell-route {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bell-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 8px 1px 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bell-chip);
+  color: var(--bell-dim);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bell-to {
+  font-weight: 700;
+}
+.bell-row.is-past .bell-to {
+  font-weight: 400;
+}
+.bell-arrow {
+  display: inline-flex;
+  flex: none;
+  color: var(--bell-dim);
+}
+.bell-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
   font-size: 13px;
-  line-height: 1.5;
+  white-space: nowrap;
+}
+.bell-line .of-parent {
+  color: var(--bell-dim);
+  font-size: 11px;
+}
+.bell-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bell-row.is-past .bell-line {
+  color: var(--bell-dim);
+}
+.bell-end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.bell-unread-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--bell-p);
+}
+.bell-time {
+  color: var(--bell-dim);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.bell-spacer {
+  flex: none;
+}
+.bell-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--bell-foot-h);
+  color: var(--bell-dim);
+  font-size: 12.5px;
+}
+.bell-skeleton {
+  display: flex;
+  flex-direction: column;
+}
+.bell-skel-row {
+  box-sizing: border-box;
+  height: var(--bell-row-h);
+  border-bottom: 1px solid var(--bell-line);
+  background: var(--bell-chip);
+  opacity: 0.5;
+}
+.bell-empty,
+.bell-fail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 16px;
+  color: var(--bell-dim);
   overflow-wrap: anywhere;
 }
-.bell-item {
-  padding: 6px 8px;
-  overflow-wrap: anywhere;
-}
-.bell-item + .bell-item {
-  border-top: 1px solid var(--mantine-color-default-border);
-}
-.bell-meta {
-  opacity: 0.75;
-}
-.bell-empty {
-  padding: 6px 8px;
-  overflow-wrap: anywhere;
+.bell-retry {
+  color: var(--bell-p);
+  text-decoration: underline;
 }
 .nav-count {
   min-width: 18px;
@@ -1314,6 +1579,34 @@
   border-radius: 999px;
   background: var(--mantine-color-default-hover);
 }
+/* 說明不截斷：長了就換行，不縮、不省略。 */
+.handling-note {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.handling-note-owner {
+  color: #6741d9;
+  background: transparent;
+  padding-left: 0;
+}
+.handling-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding-bottom: 2px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.handling-sec-owner { color: #6741d9; }
+.handling-sec-parked { color: var(--mantine-color-dimmed); }
+.handling-sec-auto { color: #868e96; }
+.handling-sec-title, .handling-sec-count, .handling-kind { font-weight: 700; }
+.waiting-card-parked,
+.waiting-card-auto {
+  opacity: 0.85;
+}
 .status-handling {
   font-size: 12px;
   color: var(--mantine-color-dimmed);
@@ -1399,6 +1692,11 @@ button.status-pos {
 .waiting-col {
   min-width: 0;
   position: relative;
+  border: 1px solid var(--map-idle-border);
+  border-radius: 10px;
+}
+.waiting-empty {
+  margin: 0;
 }
 .waiting-scroll {
   position: absolute;
@@ -1472,6 +1770,35 @@ button.status-pos {
     position: static;
     min-height: 0;
     overflow-y: auto;
+  }
+}
+/* 寬視窗：首頁兩個外框下緣到視窗底部，內容更高就一起往下長，右欄不內捲。 */
+@media (min-width: 1100px) {
+  .shell-main.is-home {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-page {
+    flex: 1;
+  }
+  .standing-grid {
+    flex: 1 0 auto;
+  }
+  .pipeline-map {
+    display: flex;
+    flex-direction: column;
+  }
+  .map-frame {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .map-foot {
+    margin-top: auto;
+  }
+  .waiting-scroll {
+    position: static;
+    overflow: visible;
   }
 }
 /* 產線圖：三條帶，每條八欄等寬。欄寬是 minmax(0, 1fr)，內容再長也不撐開。 */
@@ -1774,15 +2101,17 @@ button.status-pos {
   text-decoration: none;
 }
 /* 卡片內容寬不到門檻就整個藏起 of #N，編號與等待時間照留（提示與 aria-label 仍帶主任務）。
-   門檻 140px 是內容寬，約等於卡片 154px；1440px 與 1024px 兩個寬度由驗證站的證據對著原稿再調。 */
-@container (max-width: 139px) {
+   門檻看卡片上有什麼（#898）：只有狀態圖示、編號、of #N 需要約 88px，門檻 90px；
+   帶等待時間或等級圖示的卡片維持 140px（內容寬，約等於卡片 154px）。 */
+@container (max-width: 89px) {
   .map-card .of-parent {
     display: none;
   }
 }
-.mc-sev {
-  flex: none;
-  font-weight: 700;
+@container (max-width: 139px) {
+  .map-card:has(.mc-sev, .mc-age) .of-parent {
+    display: none;
+  }
 }
 .mc-age {
   flex: none;

@@ -2,7 +2,7 @@ import { Badge, Group } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { Handling } from "../../shared/handling.ts";
 import type { Task } from "../../shared/model.ts";
-import { AutoMark } from "../state/AutoMark.tsx";
+import { HANDLING_NAME, TaskHandlingNote } from "../state/AutoMark.tsx";
 import { STATE_TEXT } from "../detail/Now.tsx";
 import { Walked } from "../detail/Walked.tsx";
 import { Heading } from "../heading/Heading.tsx";
@@ -45,7 +45,8 @@ export function Header({
             {task.kind_labels.map((l) => (
               <Badge key={l} className="label kind" variant="outline" color="grape" tt="none">{l}</Badge>
             ))}
-            <AutoMark handling={handling} />
+            <span className="handling-kind" data-handling-kind={handling}>{HANDLING_NAME[handling]}</span>
+            <TaskHandlingNote task={task} handling={handling} />
             <SeverityBadge severity={task.severity} />
             {place === null ? <span className="age-badge age-gray">{NO_DATA}</span> : <AgeBadge now={now} since={place.since} />}
           </Group>

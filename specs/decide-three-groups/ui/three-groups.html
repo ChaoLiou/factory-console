@@ -36,7 +36,7 @@
   <select id="scene">
     <option value="mix">混合</option>
     <option value="none">沒有任何待決定</option>
-    <option value="only-hold">只有先放著</option>
+    <option value="only-hold">只有待開工</option>
     <option value="no-need">沒有要介入（其他兩段有）</option>
     <option value="many">很多筆（128）</option>
   </select>
@@ -70,7 +70,7 @@ function data(s) {
 }
 const SECTIONS = [
   {g: "need", name: "要你介入", hint: ""},
-  {g: "hold", name: "先放著，等你說開始", hint: ""},
+  {g: "hold", name: "待開工，等你說開始", hint: ""},
   {g: "auto", name: "代處理，不用管", hint: ""},
 ];
 function row(x) {
