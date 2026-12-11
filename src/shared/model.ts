@@ -174,7 +174,15 @@ export interface Quota {
 // 用量頁的額度一條線。none 是還沒有資料或重置時間已過；failed 追蹤器自己不產生。
 export type QuotaLine =
   | { state: "none" }
-  | { state: "ok"; remaining: number; limit: number; reset_at: string }
+  | {
+      state: "ok";
+      remaining: number;
+      limit: number;
+      reset_at: string;
+      // GraphQL 那一條才有：派工紀錄那一行的 at，與是否超過 10 分鐘。
+      as_of?: string;
+      stale?: boolean;
+    }
   | { state: "failed" };
 
 // GET /api/usage：四塊各自帶 ok，一塊壞不影響其他塊。只有數字與時間。

@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import type { QuotaLine, UsageResponse } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
+import { readGraphqlFromRounds } from "../local/dispatch-rounds-tail.ts";
 import { readJsonCached } from "../local/fs-cache.ts";
 import { readLimitCooldown } from "../local/limit-hits.ts";
 import { readRuns } from "../local/runs.ts";
@@ -15,6 +16,8 @@ export interface UsageDirs {
   configFile?: string;
   // seed 模式的額度初始值、冷卻、極端量的工人清單。github 模式不讀。
   seedUsageFile?: string;
+  // github 模式的 GraphQL 額度來源：派工紀錄 .factory/dispatch-rounds.jsonl。沒給就是 none。
+  roundsFile?: string;
 }
 
 export interface UsageRouteOptions {
@@ -183,7 +186,16 @@ export function registerUsageRoutes(app: Hono, opts: UsageRouteOptions): void {
           graphql: seedQuotaLine(seedUsage.quota.graphql, nowMs),
         };
       }
-      return opts.tracker ? opts.tracker.snapshot() : { rest: NONE, graphql: NONE };
+      // github 模式：REST 來自追蹤器，GraphQL 來自派工紀錄的最後一行。兩條各自 try／catch。
+      const tracker = opts.tracker;
+      const roundsFile = dirs?.roundsFile;
+      const restOf = (): QuotaLine => (tracker ? tracker.snapshot().rest : NONE);
+      // 沒有紀錄檔的來源（沒有 dirs 的呼叫端）：追蹤器丟錯照舊讓整塊 failed。
+      if (roundsFile === undefined) return { rest: restOf(), graphql: NONE };
+      return {
+        rest: guarded(restOf, FAILED),
+        graphql: guarded(() => readGraphqlFromRounds(roundsFile, nowMs), FAILED),
+      };
     };
 
     const claude = (): UsageResponse["claude"] => {
