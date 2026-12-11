@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Box, Task } from "../../shared/model.ts";
 import { deriveSeverity } from "../../shared/severity.ts";
-import { diffMoves, positionsOf, resetLastSeen, takeMoves, visibleNumbers } from "./moves.ts";
+import { diffMoves, positionsOf, reportPerRow, resetLastSeen, takeMoves, visibleNumbers } from "./moves.ts";
 
 function task(number: number, box: Box | null, state: "open" | "closed" = "open"): Task {
   return {
@@ -34,6 +34,27 @@ describe("positionsOf", () => {
 describe("visibleNumbers", () => {
   it("每一框只收前 rows 張（量不到一排幾張，取每排一張的下限）；rows 是 0 的框不收", () => {
     const ts = [task(1, "實作"), task(2, "實作"), task(3, "實作"), task(4, "實作"), task(5, "不處理")];
+    expect([...visibleNumbers(ts)].sort()).toEqual([1, 2]);
+  });
+});
+
+describe("visibleNumbers：一排多張", () => {
+  it("框回報一排 3 張，實作（rows 2）收前 6 張", () => {
+    const ts = [1, 2, 3, 4, 5, 6, 7].map((n) => task(n, "實作"));
+    reportPerRow("實作", 3);
+    expect([...visibleNumbers(ts)].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("換進框內第 3 張（一排 3 張）：閃", () => {
+    const ts = [task(1, "審查"), task(2, "審查"), task(3, "審查")];
+    reportPerRow("審查", 3);
+    expect(diffMoves(new Map<number, Box>([[1, "審查"], [2, "審查"], [3, "實作"]]), ts).moved).toEqual([3]);
+  });
+
+  it("resetLastSeen 清掉回報，回到每排一張", () => {
+    reportPerRow("實作", 3);
+    resetLastSeen();
+    const ts = [1, 2, 3].map((n) => task(n, "實作"));
     expect([...visibleNumbers(ts)].sort()).toEqual([1, 2]);
   });
 });

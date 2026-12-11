@@ -9,6 +9,7 @@ import { classifyQueued, countsOf } from "./classify.ts";
 import { BANDS, CELLS, type Cell, type Row, weightOf } from "./layout.ts";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
+import { reportPerRow } from "./moves.ts";
 import { useCardsPerRow } from "./useCardsPerRow.ts";
 import { useMoveFlash } from "./useMoveFlash.ts";
 
@@ -80,6 +81,8 @@ function BoxCards({
 }): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
   const perRow = useCardsPerRow(ref);
+  // 先回報再讓 useMoveFlash 比對：子層的 layout effect 比父層的 effect 早跑。
+  reportPerRow(cell.box, perRow);
   const shown = tasks.slice(0, perRow * cell.rows);
   const more = tasks.length - shown.length;
   return (
