@@ -41,8 +41,18 @@ const tasks = ((await (await get("/api/tasks")).json()) as { tasks: Task[] }).ta
 const now = info.now;
 
 const render = (el: ReactNode): string => renderToStaticMarkup(<TestShell>{el}</TestShell>);
-const page = (n: number | null, extra: Partial<Parameters<typeof DetailPage>[0]> = {}): string =>
+const renderPage = (n: number | null, extra: Partial<Parameters<typeof DetailPage>[0]>): string =>
   render(<DetailPage number={n} raw={String(n)} tasks={tasks} now={now} {...extra} />);
+// 沒帶額外屬性的詳細頁只畫一次：好幾條測試都對每一筆開著的任務各畫一遍，畫的結果一樣。
+const pageCache = new Map<number | null, string>();
+const page = (n: number | null, extra: Partial<Parameters<typeof DetailPage>[0]> = {}): string => {
+  if (Object.keys(extra).length > 0) return renderPage(n, extra);
+  const hit = pageCache.get(n);
+  if (hit !== undefined) return hit;
+  const html = renderPage(n, extra);
+  pageCache.set(n, html);
+  return html;
+};
 const inBox = (box: Box): Task[] => tasks.filter((t) => t.place?.box === box);
 const pick = (box: Box): Task => {
   const t = inBox(box)[0];
