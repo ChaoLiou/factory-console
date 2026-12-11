@@ -24,6 +24,7 @@ import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerStandingRoutes } from "./routes/standing.ts";
 import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
+import { registerUsageWhereRoutes } from "./routes/usage-where.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
 
@@ -166,6 +167,21 @@ export function createApp(opts: AppOptions): Hono {
     ...(opts.usage ? { dirs: opts.usage } : {}),
     ...(opts.quota ? { tracker: opts.quota } : {}),
     ...(opts.machine ? { machine: opts.machine } : {}),
+  });
+  // 用量頁第三區：同樣只讀本機檔案。失敗只影響自己，所以是另一條路由。
+  registerUsageWhereRoutes(app, {
+    source: opts.source,
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    ...(opts.usage
+      ? {
+          dirs: {
+            traceDir: opts.usage.traceDir,
+            ...(opts.usage.configFile ? { configFile: opts.usage.configFile } : {}),
+            ...(opts.usage.whereTraceDir ? { whereTraceDir: opts.usage.whereTraceDir } : {}),
+            ...(opts.usage.whereExtremeDir ? { whereExtremeDir: opts.usage.whereExtremeDir } : {}),
+          },
+        }
+      : {}),
   });
   registerActionRoutes(app, {
     events: opts.events,

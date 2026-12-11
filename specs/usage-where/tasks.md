@@ -17,8 +17,8 @@
   - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.5, 4.8, 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.3, 6.4, 6.5_
   - _Boundary: 計算_
 
-- [ ] 2. 路由
-- [ ] 2.1 `GET /api/usage/where`
+- [x] 2. 路由
+- [x] 2.1 `GET /api/usage/where`
   - 新增 `src/server/routes/usage-where.ts`，`src/server/app.ts` 註冊，`src/server/main.ts` 在 seed 模式多給 `seed/where-traces` 與 `seed/where-extreme` 目錄
   - `range` 只放行 `24h`、`7d`、`all`，其他當 7d；`Cache-Control: no-store`；只有 GET；讀取失敗回 HTTP 200 與 `ok: false`
   - `ratio` 讀 `factory.json` 的 `monitor.outliers.ratio_to_median`（走 `readJsonCached`），缺或壞用 2
