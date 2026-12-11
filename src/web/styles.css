@@ -2939,6 +2939,13 @@ svg.tabler-icon {
 .usage-grid > * {
   min-width: 0;
 }
+/* 額度卡：GraphQL 那一條的「截至」與「資料過舊」。 */
+.quota-as-of {
+  margin-top: 2px;
+}
+.quota-stale {
+  margin-top: 2px;
+}
 /* 懸浮視窗的滑入。減少動態時沒有 transition。放在檔尾，loadingStyles.test.ts 取的是檔裡第一條 prefers-reduced-motion。 */
 @media (prefers-reduced-motion: reduce) {
   .station-drawer {
