@@ -1,0 +1,43 @@
+# 實作任務 — usage-machine
+
+順序：1 → 2 → 3。每一塊合併之後 `npm test`、`npm run build`、`npm run seed:verify`、`npm run check:fs-reads` 都要是綠的。
+
+- [ ] 1. 機器取樣
+- [ ] 1.1 型別與判結論
+  - `src/shared/model.ts` 新增 `MachineUsage`，`UsageResponse` 多 `machine`
+  - 新增 `src/shared/machine-level.ts`：`MACHINE_WARN_PERCENT = 80`、`MACHINE_FULL_PERCENT = 95`、`machineLevel()`
+  - 可觀察完成狀態：單元測試證明 (a) 79 是 `ok`、80 是 `warn`、94 是 `warn`、95 是 `full`，CPU 與記憶體各測一次；(b) 兩個都達到時 `causes` 有兩個；(c) `cpu.avg` 是 `null` 時結論只依記憶體；(d) `ok` 時 `causes` 為空；(e) `grep` 80 與 95 這兩個門檻，只在 `machine-level.ts` 出現，`src/server/` 沒有；(f) `npm run build` 通過，既有 `UsageResponse` 的測試一條都不改
+  - _Requirements: 2.6, 3.1, 3.2, 3.3, 3.4, 3.6, 4.4_
+  - _Boundary: 機器取樣_
+- [ ] 1.2 CPU 取樣器與記憶體讀取
+  - 新增 `src/server/local/machine-sampler.ts`：`createMachineSampler()`（`start`、`stop`、`snapshot`）與 `readMemory()`
+  - 預設每 10 秒一筆、留 30 筆；第一次只存基準；失敗略過；計時器 `unref`；不讀 `/proc`、不叫外部程式、不寫檔
+  - 可觀察完成狀態：單元測試（注入假的 `cpus`、假的計時）證明 (a) 第一次取樣不產生一筆；(b) 一筆等於 `1 − Δidle / Δtotal`；(c) 第 31 筆進來時最舊的被丟掉；(d) `cpus()` 丟錯與 `Δtotal ≤ 0` 時緩衝筆數不變、基準不動；(e) 少於 6 筆 `avg` 是 `null`，6 筆以上有值，`minutes` 是 `floor(筆數 × 10 / 60)` 且最多 5；(f) `start` 重複呼叫只有一個計時器，`stop` 之後不再取樣；(g) `snapshot()` 不呼叫 `cpus`；(h) `readMemory` 的 `used` 是 `total − free`、百分比四捨五入到整數、GB 一位小數，`total` 為 0 或 `free > total` 丟錯；(i) `npm run check:fs-reads` 通過
+  - _Requirements: 2.6, 2.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
+  - _Boundary: 機器取樣_
+- [ ] 2. 機器讀取路由與初始資料
+- [ ] 2.1 `GET /api/usage` 多回 `machine`，`main.ts` 起取樣器
+  - `src/server/routes/usage.ts` 組 `machine`：取樣器的 `snapshot()` 加當下的 `readMemory()`；沒給取樣器是 `{ ok: false }`；自己 try／catch
+  - `app.ts` 把取樣器傳給用量路由；`main.ts` 在 github 模式建立並 `start`，關閉伺服器時 `stop`；seed 模式不建立
+  - 可觀察完成狀態：路由測試證明 (a) `machine` 的來源丟錯時那一塊是 `{ ok: false }`，其他四塊照回、HTTP 200；(b) 沒給取樣器時是 `{ ok: false }`；(c) 回應 JSON 的字串值不含 `/` 開頭的路徑與主機名稱；(d) 既有 `/api/usage` 的測試一條都不改且全過；(e) 啟動測試證明 github 模式有呼叫 `start`、關閉時有呼叫 `stop`，seed 模式沒有建立；(f) **請求預算**：注入計數的假 `os` 與假計時器，模擬 60 秒、每 30 秒呼叫一次路由，路由裡 `cpus()` 呼叫數 = 0、取樣器 `cpus()` 呼叫數 ≤ 7、`readFileSync` = 0、octokit `request` = 0，上限寫死在測試裡，把「路由裡呼叫 `cpus()`」加回去測試會紅
+  - _Requirements: 1.4, 4.6, 4.8, 5.3, 5.6, 6.1, 6.2, 6.3, 6.4_
+  - _Boundary: 機器讀取路由與初始資料_
+- [ ] 2.2 seed 模式的機器數字與預覽情境，`seed-verify`，`contract.json`
+  - `seed/usage.json` 多一格 `machine`（形狀見 design 第 7 節，預設是有餘裕）
+  - 路由在 seed 模式讀它，**不呼叫 `os`**；`?seed-usage=` 多四個值：`machine-warn`、`machine-full`、`machine-warming`、`fail-machine`（數字見 design 6.3）；`src/web/usage/api.ts` 的 `SEED_USAGE_VALUES` 同步多這四個
+  - `scripts/seed-verify.mjs` 檢查 `machine` 的欄位
+  - `.factory/contract.json` 的 `preview.scenarios` 多四條：機器快滿、機器滿了、機器剛啟動、機器讀取失敗。`how` 寫網址參數，`from` 是 `specs/usage-machine/`
+  - 任務內文要寫明「改 `contract.json` 的 `preview.scenarios`」
+  - 可觀察完成狀態：測試證明 (a) seed 模式預設回有餘裕的 `machine`（兩個百分比 < 80、`cpu.avg` 有值）；(b) 四個新值各產生 design 6.3 描述的效果，`machine-warming` 的 `cpu.avg` 是 `null`；(c) seed 模式不呼叫 `os`；(d) github 模式帶 `?seed-usage=machine-full` 的回應與不帶的相同；(e) `npm run seed:verify` 通過，把 `seed/usage.json` 的 `machine` 拿掉再跑會紅並說出缺什麼；(f) `contract.json` 是合法 JSON，新增每一條 `how` 裡的值都是 design 列的
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
+  - _Boundary: 機器讀取路由與初始資料_
+- [ ] 3. 機器卡
+- [ ] 3.1 機器卡元件與版面
+  - 新增 `src/web/usage/MachineCard.tsx`，`UsagePage.tsx` 把它放進 `.usage-grid`（第四格）；`styles.css` 加樣式
+  - 結論一句話加圓點與原因；記憶體與 CPU 主數字加進度條；CPU 下面「近 5 分鐘平均」；記憶體旁 `用掉 / 共 GB` 與「分給 WSL 的那一份」；`avg` 為 `null` 寫「還在量」並說明結論只依記憶體；`minutes` 小於 5 寫「只有 N 分鐘的資料」
+  - 外框顏色照 `docs/design-system.md`：有餘裕 blue、快滿 yellow、滿了 red、讀不到 red。數字用等寬數字的樣式類別。沒有按鈕、沒有計時器
+  - `machine.ok` 為假或回應沒有 `machine`：寫「機器用量讀取失敗」，不畫百分比。`stale` 為真：保留上一次的數字並寫出重讀失敗
+  - 可觀察完成狀態：元件測試證明 (a) 三種結論各自的字與顏色類別；(b) `avg` 是 `null` 時 CPU 寫「還在量」、結論依記憶體；(c) `minutes` 是 3 時寫「只有 3 分鐘的資料」；(d) `ok: false` 與缺 `machine` 時寫失敗，不出現 `%`、不出現「有餘裕」；(e) `stale` 為真時仍畫上一次的百分比並寫出失敗；(f) 一塊失敗時另外四張卡照畫；(g) 卡不含 `<button>`，原始碼沒有 `setInterval`、`setTimeout`；(h) 數字元素套用等寬類別；(i) 卡有可被螢幕閱讀器讀到的標題，結論是文字
+  - 驗證站證據：預設、`machine-warn`、`machine-full`、`machine-warming`、`fail-machine` 五張截圖；亮色與暗色各一張；1280 × 720 視窗下五塊不用捲動；窄視窗直排不橫向捲動
+  - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.8, 3.5, 4.4, 4.5, 5.1, 5.2, 5.4, 5.5, 5.6, 5.7, 6.5_
+  - _Boundary: 機器卡_
