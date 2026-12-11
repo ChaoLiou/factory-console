@@ -34,7 +34,7 @@ export function Shell({
   return (
     <div className="shell">
       <TopBar info={info} route={route} tasks={tasks} poll={poll} skipped={skipped} />
-      <main className="shell-main">
+      <main className={route.page === "home" ? "shell-main is-home" : "shell-main"}>
         {gate !== undefined && gate.length > 0 ? (
           <GateTip batch={gate} {...(onDismiss === undefined ? {} : { onDismiss })} />
         ) : null}
