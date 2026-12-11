@@ -13,6 +13,7 @@ import { Children } from "../relations/Children.tsx";
 import { MentionedBy } from "../relations/MentionedBy.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
+import { TitleLine } from "../relations/TitleLine.tsx";
 import type { RelationsState, RelationView } from "../relations/useRelations.ts";
 import { GateCard } from "../settings/GateCard.tsx";
 import { useGateSettingsContext } from "../settings/GateSettingsContext.tsx";
@@ -40,7 +41,7 @@ export function Top({ task, now, onReloaded }: { task: Task; now: string; onRelo
       {place === null ? null : <StateIcon state={place.state} large />}
       <div>
         <Heading
-          title={`#${task.number}　${task.title}`}
+          title={<TitleLine number={task.number} title={task.title} />}
           sub={place === null ? "已關掉" : `${place.box} · ${STATE_TEXT[place.state]}`}
           help="摘要"
         />

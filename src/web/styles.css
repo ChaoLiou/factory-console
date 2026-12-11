@@ -722,6 +722,30 @@
   align-items: center;
   gap: 6px;
 }
+/* 任務頁與決定頁的標題行：不換行，主任務標題截斷。 */
+.heading-title:has(> .title-line) {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.title-line-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.title-line .of-parent {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* 區塊問號：與 #78 的 i 圖示並存，各自獨立。 */
 .help-button {
   display: inline-flex;
