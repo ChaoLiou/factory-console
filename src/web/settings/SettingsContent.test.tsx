@@ -138,6 +138,8 @@ describe("SettingsContent", () => {
     const press = async (dir: "up" | "down"): Promise<void> => {
       await act(async () => {
         input.dispatchEvent(new KeyboardEvent("keydown", { key: dir === "up" ? "ArrowUp" : "ArrowDown", bubbles: true }));
+        // Mantine 按上下鍵之後用 setTimeout(0) 移游標。等它跑完，不然收尾時偶爾還剩一個計時器。
+        await new Promise((r) => setTimeout(r, 0));
       });
     };
     await typeParallel("5");

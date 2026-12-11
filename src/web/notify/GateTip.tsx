@@ -1,9 +1,26 @@
 import { UnstyledButton } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import type { PendingGate } from "../../shared/gate-notify.ts";
+import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
 import { desktopState, type DesktopState } from "./desktop.ts";
 
 const MAX_SHOWN = 3;
+
+function TipRow({ g }: { g: PendingGate }): ReactNode {
+  const v = useSubtask(g);
+  return (
+    <div className="gate-tip-row">
+      <a href={`#/task/${g.number}`}>#{g.number}</a>
+      {v.of === null ? null : (
+        <>
+          {" "}
+          <OfParent of={v.of} link={false} />
+        </>
+      )}{" "}
+      {v.shown === "" ? "（沒有標題）" : v.shown} · {g.gate}
+    </div>
+  );
+}
 
 // 頁內提示。一批新到的任務，最多列三筆。「知道了」與「允許桌面通知」只動這個畫面，不改任務。
 export function GateTip(props: {
@@ -26,9 +43,7 @@ export function GateTip(props: {
     <div className="gate-tip" role="status">
       <div className="gate-tip-head">新的：</div>
       {batch.slice(0, MAX_SHOWN).map((g) => (
-        <div className="gate-tip-row" key={g.key}>
-          <a href={`#/task/${g.number}`}>#{g.number}</a> {g.title === "" ? "（沒有標題）" : g.title} · {g.gate}
-        </div>
+        <TipRow key={g.key} g={g} />
       ))}
       {more > 0 ? <div className="gate-tip-more">另外 {more} 筆</div> : null}
       {perm === "denied" ? (

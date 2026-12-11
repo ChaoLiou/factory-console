@@ -2,6 +2,7 @@ import { Table } from "@mantine/core";
 import type { ReactNode } from "react";
 import { GoBack } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { Mark } from "./Mark.tsx";
 import type { HistoryTask, Thread } from "./threads.ts";
@@ -26,12 +27,45 @@ function range(th: Thread): string {
   return `${dayOf(th.first)} – ${dayOf(th.last)}`;
 }
 
-function Link({ t, query }: { t: HistoryTask; query: string }): ReactNode {
+// 編號後緊接 of #M，標題用去代號的那一份。搜尋與過濾仍讀原標題（在 filterThreads）。
+export function NumberOf({ t }: { t: { number: number; title: string } }): ReactNode {
+  const v = useSubtask(t);
   return (
     <>
-      <a href={`#/task/${t.number}`}>#{t.number}</a> <SeverityBadge severity={t.severity} />{" "}
-      <Mark text={t.title} query={query} />
+      <a href={`#/task/${t.number}`}>#{t.number}</a>
+      {v.of === null ? null : (
+        <>
+          {" "}
+          <OfParent of={v.of} link={false} />
+        </>
+      )}
     </>
+  );
+}
+
+function Link({ t, query }: { t: HistoryTask; query: string }): ReactNode {
+  const v = useSubtask(t);
+  return (
+    <>
+      <NumberOf t={t} /> <SeverityBadge severity={t.severity} /> <Mark text={v.shown} query={query} />
+    </>
+  );
+}
+
+function Head({ t }: { t: { number: number; title: string } }): ReactNode {
+  const v = useSubtask(t);
+  return (
+    <span className="history-head">
+      {" "}
+      #{t.number}
+      {v.of === null ? null : (
+        <>
+          {" "}
+          <OfParent of={v.of} link={false} />
+        </>
+      )}{" "}
+      {v.shown}
+    </span>
   );
 }
 
@@ -78,12 +112,7 @@ export function ThreadTable({ threads, query, isOpen, onPick }: Props): ReactNod
             <span>
               {th.masters} 筆主任務 · {th.children_count} 筆子任務
             </span>
-            {th.entries[0] !== undefined && (
-              <span className="history-head">
-                {" "}
-                #{th.entries[0].task.number} {th.entries[0].task.title}
-              </span>
-            )}
+            {th.entries[0] !== undefined && <Head t={th.entries[0].task} />}
             <span className="history-range">{range(th)}</span>
           </summary>
           <Table>

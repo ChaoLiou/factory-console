@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { dayOf } from "./ThreadTable.tsx";
+import { useSubtask } from "../relations/SubtaskContext.tsx";
+import { dayOf, NumberOf } from "./ThreadTable.tsx";
 import type { HistoryEntry, Thread } from "./threads.ts";
 
 // 每一列「為什麼」只由編號與標題組出來，不放任何內文的字。
@@ -23,6 +24,15 @@ const oldestFirst = (a: HistoryEntry, b: HistoryEntry): number => {
   return a.task.number - b.task.number;
 };
 
+function StepTitle({ t }: { t: { number: number; title: string } }): ReactNode {
+  const v = useSubtask(t);
+  return (
+    <div>
+      <NumberOf t={t} /> {v.shown}
+    </div>
+  );
+}
+
 export function Context({ thread }: { thread: Thread | null }): ReactNode {
   if (thread === null) return <p>沒有符合的已完成任務</p>;
   const titles = new Map<number, string>();
@@ -38,9 +48,7 @@ export function Context({ thread }: { thread: Thread | null }): ReactNode {
           <div className="history-why">
             {dayOf(e.task.closed_at)} 關閉 · {why(e, titles)}
           </div>
-          <div>
-            <a href={`#/task/${e.task.number}`}>#{e.task.number}</a> {e.task.title}
-          </div>
+          <StepTitle t={e.task} />
         </div>
       ))}
     </div>

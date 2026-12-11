@@ -1,0 +1,47 @@
+# 實作任務 — usage-graphql-rounds
+
+順序 1 → 2 → 3。第 2 塊等 usage-page 的 #749，第 3 塊等 #750（見 design 第 10 節）。
+
+- [ ] 1. 讀取與路由
+- [ ] 1.1 紀錄尾端讀取模組
+  - 新增 `src/server/local/dispatch-rounds-tail.ts` 的 `readGraphqlFromRounds(path, nowMs)`，`STALE_AFTER_MIN = 10`
+  - 只讀檔尾 64 KB，取最後一個非空白行，不往前找別行
+  - 以 `size` 加 `mtimeMs` 快取解析結果，`none`／`stale` 每次用新的 `nowMs` 重算
+  - 可觀察完成狀態：測試涵蓋 design 第 9 節「尾端讀取」那一列的每一種情況；一個 10 MB 的假檔，讀取總位元組 ≤ 64 KB；檔案沒變時連呼叫 N 次，`readSync` ≤ 1 次；輸出物件只有 `state`、`remaining`、`limit`、`reset_at`、`as_of`、`stale` 這幾個鍵
+  - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 2.1, 2.3, 4.3, 4.4_
+  - _Boundary: 讀取與路由_
+- [ ] 1.2 型別與路由接上
+  - `src/shared/model.ts` 的 `QuotaLine` 的 `ok` 加選填 `as_of`、`stale`
+  - `UsageDirs` 加 `roundsFile`；`main.ts` 的 `usageDirs` 填它
+  - github 模式 `quota.graphql` 改讀 1.1，`rest` 照舊；各自 try／catch
+  - 可觀察完成狀態：路由測試顯示 github 模式 GraphQL 來自紀錄檔、REST 來自追蹤器；紀錄檔壞掉時 REST 照回、追蹤器丟錯時 GraphQL 照回；回應 JSON 裡找不到路徑，也找不到 `running`、`started`、`halt`；假 octokit 的 `request` 呼叫數 = 0；`usage-page` 與 `/api/quota` 既有測試一條都不改且全過
+  - _Requirements: 1.1, 1.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2_
+  - _Boundary: 讀取與路由_
+- [ ] 1.3 請求預算測試
+  - 呼叫路由 N 次（模擬 60 秒、每 30 秒一次）檔案沒變，數 `readSync`、`statSync`、octokit `request`
+  - 可觀察完成狀態：測試在 `commands.test` 裡跑；`readSync` 總共 ≤ 1、`statSync` ≤ N、octokit `request` = 0；把快取拿掉測試會變紅
+  - _Requirements: 1.3, 1.4_
+  - _Boundary: 讀取與路由_
+- [ ] 2. 預覽初始資料
+- [ ] 2.1 seed 紀錄檔與情境
+  - 新增 `seed/dispatch-rounds.jsonl`（最後一行 `now` 前 2 分鐘）與 `seed/dispatch-rounds-stale.jsonl`（`now` 前 45 分鐘），兩個檔最後一行的 `github.graphql` 都有值
+  - `usage.json` 拿掉 `quota.graphql`（有的話）
+  - seed 模式 GraphQL 走 1.1；`?seed-usage=` 加 `graphql-stale`、`graphql-no-file`、`graphql-unreadable`；`api.ts` 放行清單加這三個值
+  - 可觀察完成狀態：seed 模式不加參數時 `/api/usage` 的 `quota.graphql` 是 `ok`、`as_of` 是 `now` 前 2 分鐘、沒有 `stale`；加 `graphql-stale` 是 `ok` 且 `stale: true`；加 `graphql-no-file` 是 `none`；加 `graphql-unreadable` 是 `failed`，三種情況 REST 都照常；github 模式忽略這三個值
+  - _Requirements: 5.1, 5.2_
+  - _Boundary: 預覽初始資料_
+- [ ] 2.2 contract 與 seed-verify
+  - `.factory/contract.json` 的 `preview.scenarios` 加三條，`from` 寫 `specs/usage-graphql-rounds/`（任務內文寫明改 `preview.scenarios`）
+  - `scripts/seed-verify.mjs` 檢查兩個紀錄檔每一行合法、最後一行有 `github.graphql`
+  - 可觀察完成狀態：`contract.json` 的 `preview.scenarios` 多出三條，名稱與 design 第 8 節三個值一一對上；`npm run seed:verify` 通過；把 stale 檔最後一行改壞，`seed:verify` 變紅
+  - _Requirements: 5.3, 5.4_
+  - _Boundary: 預覽初始資料_
+- [ ] 3. 額度卡的時間標示
+- [ ] 3.1 GraphQL 那一條的「截至」與「資料過舊」
+  - `QuotaCard.tsx` 的 GraphQL 那一條用 `as_of` 畫「截至 HH:mm」（`hhmm()`），`stale` 時多畫「資料過舊」文字加黃色
+  - REST 那一條不畫；`as_of` 沒有時不畫
+  - `styles.css` 加樣式
+  - 可觀察完成狀態：元件測試顯示 GraphQL 有「截至 HH:mm」而 REST 沒有；`stale` 時有「資料過舊」文字且數字與「截至」仍在；`stale` 時剩餘量 499 變黃、0 變紅；`none`、`failed` 時沒有「截至」
+  - 驗證站證據：預設畫面（有「截至」）、`graphql-stale`、`graphql-no-file`、`graphql-unreadable` 各一張
+  - _Requirements: 1.2, 2.1, 2.2, 2.4, 3.1, 5.1, 5.2_
+  - _Boundary: 額度卡的時間標示_
