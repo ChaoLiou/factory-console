@@ -88,6 +88,7 @@ function makeFeed(over: Partial<BellFeed> = {}): BellFeed {
     retry: vi.fn(),
     mark: vi.fn(),
     markAll: vi.fn(),
+    latest: vi.fn(),
     ...over,
   };
 }

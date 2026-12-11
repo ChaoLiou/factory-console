@@ -28,6 +28,7 @@ export const IDLE_FEED: BellFeed = {
   retry() {},
   mark() {},
   markAll() {},
+  latest: () => Promise.reject(new Error("讀取失敗")),
 };
 
 const EMPTY_TEXT: Record<BellTab, string> = { unread: "沒有未讀的通知", all: "沒有任何通知" };

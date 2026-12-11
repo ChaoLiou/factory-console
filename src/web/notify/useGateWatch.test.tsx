@@ -205,9 +205,9 @@ describe("不再記跳過的通知", () => {
 
   afterEach(() => window.localStorage.clear());
 
-  it("回傳只有 pendingCount、pendingByHandling、batch；沒有 skipped 與 dismiss", async () => {
+  it("回傳只有 pendingCount、pendingByHandling、batch、toast；沒有 skipped 與 dismiss", async () => {
     await mount({ homeTasks: [ev(1)] });
-    expect(Object.keys(view).sort()).toEqual(["batch", "pendingByHandling", "pendingCount"]);
+    expect(Object.keys(view).sort()).toEqual(["batch", "pendingByHandling", "pendingCount", "toast"]);
   });
 
   it("下一批新到取代上一批，batch 與桌面通知照舊，什麼都沒寫進 localStorage", async () => {
@@ -220,6 +220,72 @@ describe("不再記跳過的通知", () => {
     expect(sent).toHaveLength(2);
     expect(setItem).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
+  });
+});
+
+describe("出問題的提示（toast）", () => {
+  const broken = (n: number): Task => ({ ...mk(n, null), place: { box: "異常", state: "waiting", since: null } }) as unknown as Task;
+  const closedBroken = (n: number): Task => ({ ...broken(n), state: "closed" }) as unknown as Task;
+  const ev = (n: number): Task => mk(n, "fac-evidence");
+
+  it("沒有新批時 toast 是 null", async () => {
+    await mount({ homeTasks: [mk(1, null)] });
+    expect(view.toast).toBeNull();
+  });
+
+  it("第一次讀到的異常不通知", async () => {
+    await mount({ homeTasks: [broken(1)] });
+    expect(view.toast).toBeNull();
+  });
+
+  it("之後新進異常有 toast.problems；離開再進再通知", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [broken(1)] });
+    expect(view.toast).toEqual({ gates: [], problems: [1] });
+    await set({ homeTasks: [broken(1), mk(2, null)] });
+    expect(view.toast).toEqual({ gates: [], problems: [1] });
+    await set({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [broken(1)] });
+    expect(view.toast).toEqual({ gates: [], problems: [1] });
+  });
+
+  it("同一個異常沒離開不重複通知", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [broken(1)] });
+    const t = view.toast;
+    await set({ homeTasks: [broken(1), mk(2, null)] });
+    expect(view.toast).toBe(t);
+  });
+
+  it("已關閉的任務不算出問題", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [closedBroken(1)] });
+    expect(view.toast).toBeNull();
+  });
+
+  it("關卡與異常同一輪出現時在同一個 toast", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [mk(1, null), ev(2), broken(3)] });
+    expect(view.toast?.gates.map((g) => g.key)).toEqual(["2:驗證關卡"]);
+    expect(view.toast?.problems).toEqual([3]);
+    expect(view.batch.map((g) => g.key)).toEqual(["2:驗證關卡"]);
+  });
+
+  it("只有異常新到的那一輪：筆數、batch、桌面通知都與沒有它時相同", async () => {
+    const set = await mount({ homeTasks: [ev(1)] });
+    const before = { count: view.pendingCount, by: view.pendingByHandling, batch: view.batch };
+    await set({ homeTasks: [ev(1), broken(2)] });
+    expect(view.toast).not.toBeNull();
+    expect(view.pendingCount).toBe(before.count);
+    expect(view.pendingByHandling).toEqual(before.by);
+    expect(view.batch).toBe(before.batch);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("關卡新到時 toast.gates 與 batch 一致", async () => {
+    const set = await mount({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [mk(1, null), ev(2)] });
+    expect(view.toast).toEqual({ gates: view.batch, problems: [] });
   });
 });
 
