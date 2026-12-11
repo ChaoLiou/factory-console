@@ -26,11 +26,7 @@ function TipRow({ g }: { g: PendingGate }): ReactNode {
 }
 
 // 頁內提示。一批新到的任務，最多列三筆。「知道了」與「允許桌面通知」只動這個畫面，不改任務。
-export function GateTip(props: {
-  batch: PendingGate[];
-  permission?: DesktopState;
-  onDismiss?: (batch: PendingGate[]) => void;
-}): ReactNode {
+export function GateTip(props: { batch: PendingGate[]; permission?: DesktopState }): ReactNode {
   const [perm, setPerm] = useState<DesktopState>(props.permission ?? desktopState());
   // 記下被關掉的那一批；下一批新到是另一個陣列，會取代它。
   const [dismissed, setDismissed] = useState<PendingGate[] | null>(null);
@@ -59,10 +55,7 @@ export function GateTip(props: {
             允許桌面通知
           </UnstyledButton>
         ) : null}
-        <UnstyledButton type="button" className="gate-tip-btn" onClick={() => {
-            props.onDismiss?.(batch);
-            setDismissed(batch);
-          }}>
+        <UnstyledButton type="button" className="gate-tip-btn" onClick={() => setDismissed(batch)}>
           知道了
         </UnstyledButton>
       </div>

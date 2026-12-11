@@ -139,6 +139,25 @@ describe("計數輪詢", () => {
     expect(feed.unread).toBe(4);
   });
 
+  it("分頁看不見時不送 count；看得見之後恢復", async () => {
+    auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 0, total: 0 });
+    let state = "hidden";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+    try {
+      mount();
+      await tick(POLL_INTERVAL_MS * 4);
+      expect(counts().length).toBe(0);
+      state = "visible";
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await tick(POLL_INTERVAL_MS * 2);
+      expect(counts().length).toBe(2);
+    } finally {
+      delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+
   it("沒有已讀編號時不帶 read，base 照帶", async () => {
     auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 0, total: 0 });
     mount();

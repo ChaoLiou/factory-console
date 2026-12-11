@@ -68,7 +68,7 @@ describe("seed/poll 的變化檔", () => {
     expect(pendingGates(await poll("change:change,arrivals", 1)).map((g) => g.key)).toEqual(base);
   });
 
-  it("change:change,change:arrivals（bell-skipped）：第 1 次一批、第 2 次另一批，兩批的 key 不同", async () => {
+  it("change:change,change:arrivals：第 1 次一批、第 2 次另一批，兩批的 key 不同", async () => {
     const script = "change:change,change:arrivals";
     const known = new Set(pendingGates(await poll()).map((g) => g.key));
     const first = arrivals(pendingGates(await poll(script, 1)), known);

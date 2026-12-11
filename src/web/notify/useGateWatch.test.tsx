@@ -6,7 +6,6 @@ import type { HandlingCtx } from "../../shared/handling.ts";
 import type { Console, GateSettings, PollResponse, Task } from "../../shared/model.ts";
 import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import * as desktop from "./desktop.ts";
-import { SKIPPED_KEY } from "./skipStore.ts";
 import { useGateWatch, type GateWatch } from "./useGateWatch.ts";
 
 beforeAll(() => {
@@ -187,117 +186,26 @@ describe("代處理", () => {
   });
 });
 
-describe("跳過的紀錄", () => {
-  const stored = (): unknown => JSON.parse(window.localStorage.getItem(SKIPPED_KEY) ?? "null");
-  const gateOf = (n: number): string => `${n}:驗證關卡`;
+describe("不再記跳過的通知", () => {
   const ev = (n: number): Task => mk(n, "fac-evidence");
 
   afterEach(() => window.localStorage.clear());
 
-  // 先有基準，再來第一批（任務 2）。
-  async function withFirst(extra: Partial<Props> = {}): Promise<(next: Partial<Props>) => Promise<void>> {
-    const set = await mount({ homeTasks: [mk(1, null)], ...extra });
-    await set({ homeTasks: [mk(1, null), ev(2)] });
-    return set;
-  }
-
-  it("第一次載入與第一批新到都不記", async () => {
-    const set = await mount({ homeTasks: [ev(1)] });
-    expect(view.skipped).toEqual([]);
-    await set({ homeTasks: [ev(1), ev(2)] });
-    expect(view.batch).toHaveLength(1);
-    expect(view.skipped).toEqual([]);
-    expect(window.localStorage.getItem(SKIPPED_KEY)).toBeNull();
+  it("回傳只有 pendingCount、pendingByHandling、batch；沒有 skipped 與 dismiss", async () => {
+    await mount({ homeTasks: [ev(1)] });
+    expect(Object.keys(view).sort()).toEqual(["batch", "pendingByHandling", "pendingCount"]);
   });
 
-  it("按知道了記一次，原因「按了知道了」，時間來自 info.now", async () => {
-    await withFirst();
-    const b = view.batch;
-    await act(async () => view.dismiss(b));
-    expect(view.skipped).toHaveLength(1);
-    expect(view.skipped[0]).toMatchObject({ number: 2, gate: "驗證關卡", reason: "按了知道了", at: "2026-01-01T00:00:00.000Z" });
-    expect(stored()).toEqual(view.skipped);
-  });
-
-  it("同一批 dismiss 兩次只記一次；空批次不記", async () => {
-    await withFirst();
-    const b = view.batch;
-    await act(async () => view.dismiss(b));
-    await act(async () => view.dismiss(b));
-    await act(async () => view.dismiss([]));
-    expect(view.skipped).toHaveLength(1);
-  });
-
-  it("沒按、下一批新到：記上一批，原因「被新的取代」", async () => {
-    const set = await withFirst();
-    await set({ homeTasks: [mk(1, null), ev(2), ev(3)] });
-    expect(view.batch.map((g) => g.key)).toEqual([gateOf(3)]);
-    expect(view.skipped.map((s) => [s.number, s.reason])).toEqual([[2, "被新的取代"]]);
-  });
-
-  it("按掉之後下一批新到，不重記", async () => {
-    const set = await withFirst();
-    await act(async () => view.dismiss(view.batch));
-    await set({ homeTasks: [mk(1, null), ev(2), ev(3)] });
-    expect(view.skipped.map((s) => [s.number, s.reason])).toEqual([[2, "按了知道了"]]);
-  });
-
-  it("一批 5 筆，5 筆都在紀錄裡", async () => {
+  it("下一批新到取代上一批，batch 與桌面通知照舊，什麼都沒寫進 localStorage", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
     const set = await mount({ homeTasks: [mk(1, null)] });
-    await set({ homeTasks: [mk(1, null), ev(2), ev(3), ev(4), ev(5), ev(6)] });
-    expect(view.batch).toHaveLength(5);
-    await act(async () => view.dismiss(view.batch));
-    expect(view.skipped.map((s) => s.number)).toEqual([2, 3, 4, 5, 6]);
-  });
-
-  it("連續兩批取代各記一次", async () => {
-    const set = await withFirst();
-    await set({ homeTasks: [mk(1, null), ev(2), ev(3)] });
-    await set({ homeTasks: [mk(1, null), ev(2), ev(3), ev(4)] });
-    expect(view.skipped.map((s) => [s.number, s.reason])).toEqual([
-      [3, "被新的取代"],
-      [2, "被新的取代"],
-    ]);
-  });
-
-  it("重新掛上之後紀錄還在", async () => {
-    const set = await withFirst();
-    await set({ homeTasks: [mk(1, null), ev(2), ev(3)] });
-    act(() => root?.unmount());
-    host?.remove();
-    await mount({ homeTasks: [mk(1, null)] });
-    expect(view.skipped.map((s) => s.number)).toEqual([2]);
-    expect(view.batch).toEqual([]);
-  });
-
-  it("localStorage 壞了不丟錯，這個分頁照樣記", async () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("no");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("full");
-    });
-    await withFirst();
-    expect(view.skipped).toEqual([]);
-    await act(async () => view.dismiss(view.batch));
-    expect(view.skipped).toHaveLength(1);
-  });
-
-  it("讀取失敗不記", async () => {
-    await mount({ onHome: false, homeTasks: [mk(1, null)] });
-    answers.push(ok([ev(2)]));
-    await advance(POLL_INTERVAL_MS);
-    answers.push(bad());
-    await advance(POLL_INTERVAL_MS);
-    expect(view.skipped).toEqual([]);
-  });
-
-  it("seed 模式的時鐘用 seed-speed 往前走", async () => {
-    const set = await mount({ info: seedInfo, homeTasks: [mk(1, null)], search: "?seed-speed=60" });
     await set({ homeTasks: [mk(1, null), ev(2)] });
-    await advance(1000);
-    await act(async () => view.dismiss(view.batch));
-    expect(view.skipped[0]?.at).toBe("2026-01-01T00:01:00.000Z");
+    expect(view.batch.map((g) => g.key)).toEqual(["2:驗證關卡"]);
+    await set({ homeTasks: [mk(1, null), ev(2), ev(3)] });
+    expect(view.batch.map((g) => g.key)).toEqual(["3:驗證關卡"]);
+    expect(sent).toHaveLength(2);
+    expect(setItem).not.toHaveBeenCalled();
+    expect(window.localStorage.length).toBe(0);
   });
 });
 

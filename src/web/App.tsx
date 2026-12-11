@@ -22,6 +22,7 @@ import { parseRoute, type Route } from "./route.ts";
 import { relationOf, useRelationsFollowPoll, type RelationsState } from "./relations/useRelations.ts";
 import { SubtaskProvider } from "./relations/SubtaskContext.tsx";
 import { pageTitle } from "./notify/title.ts";
+import { useBellFeed } from "./notify/useBellFeed.ts";
 import { useGateWatch } from "./notify/useGateWatch.ts";
 import { useHandlingCtx } from "./state/useHandlingCtx.ts";
 import { Shell } from "./Shell.tsx";
@@ -175,6 +176,8 @@ function AppBody(): ReactNode {
     tasks: ready?.tasks ?? null,
     handling,
   });
+  // 鈴鐺的資料只在這裡讀一次，電腦與手機外殼共用，不會各打一次請求。
+  const feed = useBellFeed({ info: ready?.info ?? null });
   const { owner: titleOwner, auto: titleAuto } = watch.pendingByHandling;
   useEffect(() => {
     document.title = pageTitle({ owner: titleOwner, auto: titleAuto });
@@ -187,7 +190,7 @@ function AppBody(): ReactNode {
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
     const pending = ready === null || tasksFailed ? null : waitingCards(ready.tasks).length;
     const shell = (page: ReactNode): ReactNode => (
-      <MobileShell info={ready?.info ?? null} route={rawRoute} skipped={watch.skipped} pending={pending}>
+      <MobileShell info={ready?.info ?? null} route={rawRoute} feed={feed} pending={pending}>
         {page}
       </MobileShell>
     );
@@ -215,7 +218,7 @@ function AppBody(): ReactNode {
   // 還沒 ready，或讀失敗：停在讀取畫面。
   if (ready === null) {
     return (
-      <Shell info={null} route={route} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={null} route={route} feed={feed}>
         <LoadingScreen state={load} />
       </Shell>
     );
@@ -226,7 +229,7 @@ function AppBody(): ReactNode {
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
@@ -238,7 +241,8 @@ function AppBody(): ReactNode {
         info={state.info}
         route={route}
         tasks={homeTasks}
-        gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}
+        gate={watch.batch}
+        feed={feed}
         poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
       >
         <Home
@@ -254,14 +258,14 @@ function AppBody(): ReactNode {
   }
   if (route.page === "done") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
         <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }
   if (route.page === "learn") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
         <LearnPage lesson={route.lesson} />
       </Shell>
     );
@@ -269,27 +273,27 @@ function AppBody(): ReactNode {
   if (route.page === "usage") {
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
     return (
-      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
         <UsagePage state={usage} tasks={tasksFailed ? null : pageTasks} />
       </Shell>
     );
   }
   if (route.page === "decide") {
     return (
-      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
         <DecideRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} repo={state.info.repo} loading={pageLoading} pollAt={poll.polled ? poll.lastOk : null} seedQuery={poll.seedQuery} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
         <TaskRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} loading={pageLoading} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+    <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );
