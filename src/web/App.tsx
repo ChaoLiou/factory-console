@@ -35,6 +35,8 @@ import { MobileShell } from "./mobile/MobileShell.tsx";
 import { MobileSpec } from "./mobile/MobileSpec.tsx";
 import { MobileSpecs, MobileSpecView } from "./mobile/MobileSpecs.tsx";
 import { useIsMobile } from "./useIsMobile.ts";
+import { UsagePage } from "./usage/UsagePage.tsx";
+import { useUsage } from "./usage/useUsage.ts";
 
 function TaskRoute(props: {
   number: number | null;
@@ -146,7 +148,7 @@ function AppBody(): ReactNode {
   // 首頁、任務頁、決定頁共用同一個重讀，也自己算現在。其他頁不用。
   // 兩頁重讀不會洗掉輸入框的字：頁面不重掛，只是 tasks 換成新陣列。
   const onHome = ready !== null && route.page === "home" && !isMobile;
-  const polling = ready !== null && !isMobile && (route.page === "home" || route.page === "task" || route.page === "decide");
+  const polling = ready !== null && !isMobile && (route.page === "home" || route.page === "task" || route.page === "decide" || route.page === "usage");
   const needsPoll =
     ready !== null && (route.page === "task" || route.page === "decide") && route.number !== null && !ready.tasks.some((t) => t.number === route.number);
   const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll, tasks: ready?.tasks ?? null });
@@ -156,6 +158,8 @@ function AppBody(): ReactNode {
   // 輪詢帶了額度就用它，同一條橫幅；沒帶（預覽的 seed 模式）才用 /api/quota 讀到的。
   const fetchedQuota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
   const quota = poll.rate ? quotaFromRate(poll.rate, Date.now()) : fetchedQuota;
+  // 用量頁：跟著同一條重讀，每一輪結束讀一次，不另起計時器。
+  const usage = useUsage(route.page === "usage" && polling && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];
@@ -255,6 +259,14 @@ function AppBody(): ReactNode {
     return (
       <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
         <LearnPage lesson={route.lesson} />
+      </Shell>
+    );
+  }
+  if (route.page === "usage") {
+    const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
+    return (
+      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
+        <UsagePage state={usage} tasks={tasksFailed ? null : pageTasks} />
       </Shell>
     );
   }

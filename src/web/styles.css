@@ -2863,6 +2863,20 @@ svg.tabler-icon {
   --nav-pill: #000000;
   --nav-pill-fg: #ffffff;
 }
+/* 用量頁：狀態卡整寬，下面三張並排，窄到放不下改直排。 */
+.usage-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.usage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.usage-grid > * {
+  min-width: 0;
+}
 /* 懸浮視窗的滑入。減少動態時沒有 transition。放在檔尾，loadingStyles.test.ts 取的是檔裡第一條 prefers-reduced-motion。 */
 @media (prefers-reduced-motion: reduce) {
   .station-drawer {
