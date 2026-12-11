@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Console } from "../../shared/model.ts";
+import type { Console, VersionInfo } from "../../shared/model.ts";
+import type { VersionState } from "../version/useVersion.ts";
+import { VersionProvider } from "../version/VersionContext.tsx";
 import { Providers } from "../Providers.tsx";
 import type { Route } from "../route.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
@@ -155,25 +157,84 @@ describe("手機樣式（外殼）", () => {
   });
 });
 
-async function renderMore(): Promise<HTMLElement> {
+const COMMIT_A = "a".repeat(40);
+const COMMIT_B = "b".repeat(40);
+const verInfo = (commit: string | null): VersionInfo =>
+  commit === null
+    ? { commit: null }
+    : { commit, merged_at: "2026-12-10T08:05:00Z", url: `https://github.com/acme/widgets/commit/${commit}` };
+
+async function renderMore(version?: VersionState, onReload?: () => void): Promise<HTMLElement> {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createTestRoot(host);
   await act(async () => {
     root.render(
       <Providers forceColorScheme="light">
-        <MobileMore />
+        <VersionProvider value={version ?? { loaded: null, current: null }}>
+          <MobileMore {...(onReload ? { onReload } : {})} />
+        </VersionProvider>
       </Providers>,
     );
   });
   return host;
 }
 
+describe("更多頁的版本", () => {
+  it("有版本：一列 `版本 MM-DD HH:mm`，連到 commit 頁，提示前 7 碼", async () => {
+    const v = verInfo(COMMIT_A);
+    const host = await renderMore({ loaded: v, current: v });
+    const a = host.querySelector<HTMLAnchorElement>('a[href^="https://github.com/acme/widgets/commit/"]')!;
+    expect(a.textContent).toMatch(/^版本\s*\d\d-\d\d \d\d:\d\d$/);
+    expect(a.getAttribute("title")).toBe("aaaaaaa");
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(host.textContent).not.toContain("新版本");
+    expect(host.querySelectorAll(".m-more-item")).toHaveLength(4);
+  });
+
+  it("版本讀不到：寫 `版本未知`，不可點", async () => {
+    const host = await renderMore({ loaded: verInfo(null), current: verInfo(null) });
+    const row = [...host.querySelectorAll(".m-more-item")].find((i) => i.textContent?.includes("版本未知"))!;
+    expect(row).toBeDefined();
+    expect(row.querySelector("a")).toBeNull();
+  });
+
+  it("有新版本：多一列新版本與重新整理，按了只呼叫 reload，沒有請求", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    const reload = vi.fn();
+    const host = await renderMore({ loaded: verInfo(COMMIT_A), current: verInfo(COMMIT_B) }, reload);
+    const row = [...host.querySelectorAll(".m-more-item")].find((i) => i.textContent?.includes("新版本"))!;
+    expect(row).toBeDefined();
+    const btn = [...row.querySelectorAll("button")].find((b) => b.textContent === "重新整理")!;
+    expect(btn).toBeDefined();
+    await act(async () => btn.click());
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(f).not.toHaveBeenCalled();
+    expect(host.querySelectorAll(".m-more-item")).toHaveLength(5);
+  });
+
+  it("沒有新版本：沒有那一列；任何情況都沒有用量文字", async () => {
+    const v = verInfo(COMMIT_A);
+    const host = await renderMore({ loaded: v, current: v });
+    expect(host.textContent).not.toContain("重新整理");
+    for (const w of ["用量", "REST", "GraphQL", "CPU", "記憶體", "Claude", "tokens"]) expect(host.textContent).not.toContain(w);
+    const host2 = await renderMore({ loaded: verInfo(COMMIT_A), current: verInfo(COMMIT_B) });
+    for (const w of ["用量", "REST", "GraphQL", "CPU", "記憶體", "Claude", "tokens"]) expect(host2.textContent).not.toContain(w);
+  });
+
+  it("每列至少 44px，沿用 .m-more-item", () => {
+    const css = readFileSync(join(process.cwd(), "src/web/mobile/mobile.css"), "utf8");
+    expect(css).toMatch(/\.m-more-item\s*\{[^}]*min-height:\s*44px/);
+  });
+});
+
 describe("更多頁", () => {
-  it("剛好三項：前情知識、亮暗切換、電腦版", async () => {
+  it("前三項：前情知識、亮暗切換、電腦版", async () => {
     const host = await renderMore();
     const items = [...host.querySelectorAll(".m-more-item")];
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     expect(items[0]!.textContent).toContain("前情知識");
     expect(items[1]!.textContent).toContain("亮暗切換");
     expect(items[2]!.textContent).toContain("電腦版");

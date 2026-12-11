@@ -74,9 +74,10 @@
   - _Requirements: 8.1, 8.2, 8.3_
   - _Boundary: 用量頁移除即時區_
 
-- [ ] 5. 手機版更多
-- [ ] 5.1 `MobileMore` 加版本與新版本一列
+- [x] 5. 手機版更多
+- [x] 5.1 `MobileMore` 加版本與新版本一列
   - `MobileShell` 從 `App.tsx` 收 `VersionInfo`，`MobileMore` 加兩列：版本（同選單的值）、有新版本才出現的 `新版本` 與 `重新整理`；每列至少 44px，沿用 `.m-more-item`；不放用量
+  - _偏離原計畫：`MobileShell` 不收版本。2.2 已經用 `VersionProvider` 包住整個畫面，`MobileMore` 直接讀 `useVersionContext()`，不多一個 prop；`MobileMore` 多一個 `onReload` 屬性（預設 `window.location.reload()`）給測試用_
   - 可觀察完成狀態：元件測試涵蓋有版本、`版本未知`、有新版本時有新版本列與 `重新整理` 並呼叫 `reload`、沒有新版本時沒有那一列、沒有任何用量文字
   - 驗證站證據：預覽手機寬度（`?seed-version=newer`）錄到「更多」裡的版本、新版本列與重新整理
   - _Requirements: 6.3, 6.4, 6.5, 7.1, 7.2_

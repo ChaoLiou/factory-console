@@ -205,9 +205,9 @@ describe("不再記跳過的通知", () => {
 
   afterEach(() => window.localStorage.clear());
 
-  it("回傳只有 pendingCount、pendingByHandling、batch、toast；沒有 skipped 與 dismiss", async () => {
+  it("回傳只有 pendingCount、pendingByHandling、batch、toast、reads；沒有 skipped 與 dismiss", async () => {
     await mount({ homeTasks: [ev(1)] });
-    expect(Object.keys(view).sort()).toEqual(["batch", "pendingByHandling", "pendingCount", "toast"]);
+    expect(Object.keys(view).sort()).toEqual(["batch", "pendingByHandling", "pendingCount", "reads", "toast"]);
   });
 
   it("下一批新到取代上一批，batch 與桌面通知照舊，什麼都沒寫進 localStorage", async () => {
@@ -302,6 +302,20 @@ describe("非首頁：自己讀 /api/poll", () => {
     await advance(90_000);
     expect(calls).toHaveLength(2);
     release(new Response("x", { status: 502 }));
+  });
+
+  it("reads：每讀成功一次加一，失敗不加（手機版的版本靠它重讀）", async () => {
+    await mount({ onHome: false, homeTasks: [mk(1, null)] });
+    expect(view.reads).toBe(0);
+    answers.push(ok([mk(1, null)]));
+    await advance(POLL_INTERVAL_MS);
+    expect(view.reads).toBe(1);
+    answers.push(bad());
+    await advance(POLL_INTERVAL_MS);
+    expect(view.reads).toBe(1);
+    answers.push(ok([mk(1, null)]));
+    await advance(POLL_INTERVAL_MS);
+    expect(view.reads).toBe(2);
   });
 
   it("第二次讀到新的：通知並設 batch；第一次的清單是基準", async () => {
