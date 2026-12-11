@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>待決定：三段（草圖）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; max-width: 720px; }
+  label { font-size: 13px; color: #666; }
+  select { margin: 0 12px 12px 6px; }
+  h3 { margin: 20px 0 4px; font-size: 14px; color: #555; }
+  .top { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .small { font-size: 13px; color: #666; }
+  .sec { margin: 12px 0 4px; display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid #ddd; padding-bottom: 2px; }
+  .sec b { font-size: 14px; }
+  .sec .cnt { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .sec.need b, .sec.need .cnt { color: #6741d9; }
+  .sec.hold b, .sec.hold .cnt { color: #666; }
+  .sec.auto b, .sec.auto .cnt { color: #868e96; }
+  .sec .hint { font-size: 12px; color: #888; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; margin: 6px 0; display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .card.hold { background: #f8f8f8; }
+  .card.auto { background: #fafafa; }
+  .num { font-family: ui-monospace, monospace; font-size: 12px; background: #eee; padding: 1px 6px; border-radius: 4px; }
+  .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .what { font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+  .what.need { color: #6741d9; }
+  .what.hold, .what.auto { color: #666; }
+  .wait { font-size: 12px; color: #666; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .empty { color: #888; font-size: 13px; padding: 4px 0 8px; }
+</style>
+</head>
+<body>
+<h2>待決定：三段</h2>
+<label>情況
+  <select id="scene">
+    <option value="mix">混合</option>
+    <option value="none">沒有任何待決定</option>
+    <option value="only-hold">只有先放著</option>
+    <option value="no-need">沒有要介入（其他兩段有）</option>
+    <option value="many">很多筆（128）</option>
+  </select>
+</label>
+
+<h3>待決定卡（上段）</h3>
+<div id="topcard"></div>
+<h3>待決定清單（桌面首頁右欄）</h3>
+<div id="list"></div>
+
+<script>
+const long = "這是一筆標題非常非常長的任務，用來看標題被截斷的時候右邊那一句還在不在";
+const WHAT = {
+  need: (x) => x.what,
+  hold: () => "說開始就會跑，不急",
+  auto: (x) => "卡在" + x.gate + "，派工會自動過",
+};
+const base = [
+  {n: 734, t: "放著的任務", g: "hold", sev: "一般", w: "3 天"},
+  {n: 868, t: "待補充：缺少設計稿", g: "need", what: "補充資料", sev: "重要", w: "5 小時"},
+  {n: 877, t: long, g: "need", what: "核准 design", sev: "一般", w: "2 小時"},
+  {n: 790, t: "審查風險說明", g: "auto", gate: "審查", sev: "一般", w: "1 小時"},
+  {n: 878, t: "另一筆放著的", g: "hold", sev: "一般", w: "20 分"},
+];
+function data(s) {
+  if (s === "none") return [];
+  if (s === "only-hold") return base.filter(x => x.g === "hold");
+  if (s === "no-need") return base.filter(x => x.g !== "need");
+  if (s === "many") return Array.from({length: 128}, (_, i) => ({n: 900 + i, t: "任務 " + i, g: ["need", "hold", "auto"][i % 3], what: "裁決", gate: "驗證", sev: "一般", w: (i + 1) + " 分"}));
+  return base;
+}
+const SECTIONS = [
+  {g: "need", name: "要你介入", hint: ""},
+  {g: "hold", name: "先放著，等你說開始", hint: ""},
+  {g: "auto", name: "代處理，不用管", hint: ""},
+];
+function row(x) {
+  return `<div class="card ${x.g}"><span class="num">#${x.n}</span><span class="title" title="${x.t}">${x.t}</span><span class="what ${x.g}">${WHAT[x.g](x)}</span><span class="wait">${x.sev}・等 ${x.w}</span></div>`;
+}
+function render() {
+  const d = data(document.getElementById("scene").value);
+  const by = g => d.filter(x => x.g === g);
+  document.getElementById("topcard").innerHTML =
+    `<div class="top">` + SECTIONS.map(s => `<span><span class="big">${by(s.g).length}</span> <span class="small">${s.name.split("，")[0]}</span></span>`).join("") + `</div>` +
+    (d.length ? `<div class="small">1/${d.length}</div>` : `<div class="empty">沒有</div>`);
+  document.getElementById("list").innerHTML = SECTIONS.map(s => {
+    const items = by(s.g);
+    return `<div class="sec ${s.g}"><b>${s.name}</b><span class="cnt">${items.length}</span></div>` +
+      (items.length ? items.slice(0, 5).map(row).join("") + (items.length > 5 ? `<div class="small">＋${items.length - 5} 筆</div>` : "") : `<div class="empty">0 筆</div>`);
+  }).join("");
+}
+document.getElementById("scene").onchange = render;
+render();
+</script>
+</body>
+</html>
