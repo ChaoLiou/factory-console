@@ -5,12 +5,15 @@ import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { mergeSlim } from "../poll/mergeSlim.ts";
 import { sendDesktop } from "./desktop.ts";
+import type { ToastBatch } from "./matchToast.ts";
 
 export interface GateWatch {
   pendingCount: number;
   // 分頁標題用：要介入與代處理各幾筆，合計等於 pendingCount。
   pendingByHandling: { owner: number; parked: number; auto: number };
   batch: PendingGate[];
+  // 頁內提示用：這一批新到的關卡加新進異常的任務。每一批一個新物件；還沒有新批是 null。
+  toast: ToastBatch | null;
 }
 
 // 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 10 秒讀 /api/poll，
@@ -37,7 +40,9 @@ export function useGateWatch(input: {
 
   const [own, setOwn] = useState<Task[] | null>(null);
   const [batch, setBatch] = useState<PendingGate[]>([]);
+  const [toast, setToast] = useState<ToastBatch | null>(null);
   const known = useRef<Set<string> | null>(null);
+  const knownProblems = useRef<Set<string> | null>(null);
   const step = useRef(0);
 
   useEffect(() => {
@@ -103,16 +108,30 @@ export function useGateWatch(input: {
 
   useEffect(() => {
     if (tasks === null) return;
-    if (known.current === null) {
+    // 出問題：任務開著而且在異常框。已知集合與關卡的分開，離開異常框就拿掉，再進來算新到。
+    const brokenKeys = new Map<string, number>();
+    for (const t of tasks) if (t.state === "open" && t.place?.box === "異常") brokenKeys.set(`${t.number}:異常`, t.number);
+    if (known.current === null || knownProblems.current === null) {
       known.current = new Set(pending.map((g) => g.key));
+      knownProblems.current = new Set(brokenKeys.keys());
       return;
     }
+    for (const k of knownProblems.current) if (!brokenKeys.has(k)) knownProblems.current.delete(k);
+    const freshProblems: number[] = [];
+    for (const [k, n] of brokenKeys) {
+      if (knownProblems.current.has(k)) continue;
+      knownProblems.current.add(k);
+      freshProblems.push(n);
+    }
     const fresh = arrivals(pending, known.current);
-    if (fresh.length === 0) return;
-    for (const g of fresh) known.current.add(g.key);
-    setBatch(fresh);
-    sendDesktop(fresh);
+    if (fresh.length === 0 && freshProblems.length === 0) return;
+    if (fresh.length > 0) {
+      for (const g of fresh) known.current.add(g.key);
+      setBatch(fresh);
+      sendDesktop(fresh);
+    }
+    setToast({ gates: fresh, problems: freshProblems });
   }, [tasks, pending]);
 
-  return { pendingCount: pending.length, pendingByHandling, batch };
+  return { pendingCount: pending.length, pendingByHandling, batch, toast };
 }

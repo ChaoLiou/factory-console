@@ -15,20 +15,22 @@
 
 **依賴的東西哪一塊新增：** A 新增 `matchToast`、`ToastBatch`、`toast` 欄位、`BellFeed.latest`；B 用它們，所以 B 等 A。`openBell.ts` 與 `BellRow` 的 `fresh` 是 B 自己新增的，沒有別塊用到。
 
-- [ ] 1. A 提示的資料
-- [ ] 1.1 `matchToast` 與 `ToastBatch`
+- [x] 1. A 提示的資料
+- [x] 1.1 `matchToast` 與 `ToastBatch`
   - 新增 `src/web/notify/matchToast.ts`：`ToastBatch`（`gates`、`problems`）與 `matchToast`，規則照 `design.md` 6.1 的表
   - 新增 `src/web/notify/matchToast.test.ts`
   - 可觀察完成狀態：測試顯示：待補充配 `info`、其他關卡配 `decision`、出問題配 `problem`；`handled` 不是 `null` 的不配；同一個編號有兩個關卡時各配一個、一個候選只配一次；配不到的（自動通過、第一頁之外）不列；結果順序照 `items`；`batch` 空與 `items` 空都回 `[]`；輸入沒被改；新檔案原始碼沒有 `Date.now()` 與無參數 `new Date()`
   - _Requirements: 1.1, 1.2, 1.4_
   - _Boundary: A 提示的資料_
-- [ ] 1.2 `useGateWatch` 多回 `toast`
+- [x] 1.2 `useGateWatch` 多回 `toast`
   - 改 `src/web/notify/useGateWatch.ts`：回傳多 `toast: ToastBatch | null`；出問題的已知集合與關卡的分開，key 是 `${number}:異常`，規則照 `design.md` 6.1；其餘欄位一個字不動
   - 改 `src/web/notify/useGateWatch.test.tsx`：加出問題的案例，既有案例不改
+  - _偏離原計畫：既有案例「回傳只有 pendingCount、pendingByHandling、batch」逐一比對回傳的鍵，多了 `toast` 就會紅。只改那一條的鍵清單與案例名稱，其餘既有案例沒動。_
+  - _偏離原計畫：`Bell.test.tsx` 的 `makeFeed` 補一行 `latest: vi.fn()`，否則 `BellFeed` 型別多了 `latest` 之後 `tsc --noEmit` 過不了。只有型別，行為沒變。_
   - 可觀察完成狀態：測試顯示：第一次讀到的異常不通知；之後新進異常有 `toast.problems`；離開異常再進再通知；關卡與異常同一輪出現時在同一個 `toast`；只有異常新到的那一輪，`pendingCount`、`pendingByHandling`、`batch`、桌面通知、分頁標題都與沒有它時相同；沒有新批時 `toast` 是 `null` 或沿用同一個物件
   - _Requirements: 1.1, 1.2, 5.1_
   - _Boundary: A 提示的資料_
-- [ ] 1.3 `BellFeed.latest`
+- [x] 1.3 `BellFeed.latest`
   - 改 `src/web/notify/useBellFeed.ts`：`BellFeed` 加 `latest(signal?)`，一次 `GET /api/notifications?tab=all`，帶 `base`、`read` 與 `seed-notify`，不帶 `after`；改 `src/web/notify/Bell.tsx` 的 `IDLE_FEED` 補 `latest`（只為型別過關，`Bell` 的行為不變）
   - 改 `src/web/notify/useBellFeed.test.tsx`：加 `latest` 的案例
   - 可觀察完成狀態：測試顯示：呼叫一次恰好一個請求，是 `tab=all` 且沒有 `after`；不改 `tabs`、`unread`、已讀；非 2xx 與網路錯誤都 reject；`signal` 中斷時 reject 且不寫任何狀態；**請求預算**：假計時器走 N 個間隔而沒有呼叫 `latest`，`latest` 的請求 0 次；`fetch` 仍只出現在 `useBellFeed.ts`；`npm test`、`npm run build`、`npm run check:secrets`、`npm run seed:verify` 通過，畫面沒有變
