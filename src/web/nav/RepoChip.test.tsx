@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Console } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import type { Route } from "../route.ts";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
@@ -215,16 +216,16 @@ describe("RepoChip 浮層內容", () => {
   });
 
   it("首頁給 poll：用 UpdatedAt 的文字", async () => {
-    const h = await mount({ route: { page: "home" }, poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: null } });
+    const h = await mount({ route: { page: "home" }, poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
     await act(async () => button(h).click());
-    expect(pop(h)!.textContent).toContain("03:20 UTC 更新 · 每 30 秒重讀");
+    expect(pop(h)!.textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
   });
 
   it("首頁 stale 有值：浮層含警告文字，元件上只有紅點、沒有另外的記號", async () => {
     const h = await mount({
       info: { ...info, has_credential: true },
       route: { page: "home" },
-      poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: { at: "2026-01-01T03:20:00Z", reason: "額度用完" } as PollView["stale"] },
+      poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: { at: "2026-01-01T03:20:00Z", reason: "額度用完" } as PollView["stale"] },
     });
     expect(button(h).textContent).toBe("O/");
     expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
@@ -233,7 +234,7 @@ describe("RepoChip 浮層內容", () => {
   });
 
   it("浮層裡沒有按鈕、連結或表單，也沒有任何送出", async () => {
-    const h = await mount({ route: { page: "home" }, poll: { lastOk: null, intervalMs: 30000, stale: null } });
+    const h = await mount({ route: { page: "home" }, poll: { lastOk: null, intervalMs: POLL_INTERVAL_MS, stale: null } });
     await act(async () => button(h).click());
     expect(pop(h)!.querySelector("button, a, form, input")).toBeNull();
   });

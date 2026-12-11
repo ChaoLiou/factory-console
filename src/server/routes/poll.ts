@@ -26,7 +26,7 @@ export function simulatedReader(
   return { fail: false, reader: closeSpecGates(applyChange(reader, sim.change), gatesToClose(sim.change)) };
 }
 
-// 首頁每 30 秒重讀。只有 GET，不送任何 GitHub 事件，不寫檔。
+// 首頁每 10 秒重讀。只有 GET，不送任何 GitHub 事件，不寫檔。
 // 暫存只在這個行程的記憶體裡；seed 模式讀檔，不暫存。見 specs/pipeline-standing/design.md 6.1。
 export function registerPollRoutes(
   app: Hono,

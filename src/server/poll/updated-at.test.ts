@@ -17,8 +17,8 @@ function fakeOctokit(handlers: Record<string, (p: Record<string, unknown>) => un
 }
 
 describe("updated_at（A 輪詢讀取 1.1）", () => {
-  it("輪詢間隔是 30 秒", () => {
-    expect(POLL_INTERVAL_MS).toBe(30000);
+  it("輪詢間隔是 10 秒", () => {
+    expect(POLL_INTERVAL_MS).toBe(10000);
   });
 
   it("GitHub 來源的任務帶 updated_at", async () => {

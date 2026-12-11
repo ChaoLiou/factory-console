@@ -2,6 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Console } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { Providers } from "../Providers.tsx";
 import type { Route } from "../route.ts";
 import { Shell } from "../Shell.tsx";
@@ -39,7 +40,7 @@ const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: 
 async function render(opts: { route?: Route; stale?: Stale | null; scheme?: "light" | "dark"; poll?: boolean }): Promise<HTMLElement> {
   const host = document.createElement("div");
   document.body.append(host);
-  const poll = opts.poll === false ? undefined : { lastOk: "2026-01-01T03:20:00Z", intervalMs: 30000, stale: opts.stale ?? null };
+  const poll = opts.poll === false ? undefined : { lastOk: "2026-01-01T03:20:00Z", intervalMs: POLL_INTERVAL_MS, stale: opts.stale ?? null };
   await act(async () => {
     createTestRoot(host).render(
       <Providers forceColorScheme={opts.scheme}>
@@ -58,7 +59,7 @@ describe("頂端的更新時間", () => {
   it("fresh：有最後更新時間與間隔，沒有橫幅", async () => {
     const host = await render({});
     const top = host.querySelector(".updated-at")!;
-    expect(top.textContent).toContain("03:20 UTC 更新 · 每 30 秒重讀");
+    expect(top.textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
     expect(host.querySelector(".stale-banner")).toBeNull();
     expect(host.querySelector(".updated-at-stale")).toBeNull();
   });

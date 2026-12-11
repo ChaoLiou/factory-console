@@ -1,5 +1,5 @@
 // 首頁重讀的間隔。server 的額度估算（specs/pipeline-standing/design.md 第 4 節）以它為準。
-export const POLL_INTERVAL_MS = 30000;
+export const POLL_INTERVAL_MS = 10000;
 
 // 預覽（seed 模式）才讀的網址參數。見 specs/pipeline-standing/design.md 6.3。
 // seed-poll-ms：重讀間隔，500 到 60000。seed-poll-script：照 server 的 seed-script 原樣帶過去。
