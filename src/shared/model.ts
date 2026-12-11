@@ -370,6 +370,39 @@ export interface TimelineResponse {
   compare: TimelineCompare;
 }
 
+// GET /api/usage/reports：用量頁最後一區「監控報告」。只有日期、報告全文與四個指標的字，不含路徑。
+export const REPORT_METRIC_NAMES = ["交付量", "人的時間", "token 時間", "判準落差"] as const;
+export type ReportMetricName = (typeof REPORT_METRIC_NAMES)[number];
+
+export type ReportMetric =
+  | { name: ReportMetricName; readable: true; current: string; previous: string }
+  | { name: ReportMetricName; readable: false };
+
+export type ReportNext =
+  | { state: "none" }
+  | { state: "no-interval"; latest: string }
+  // overdue_days 0 是準時。
+  | { state: "ok"; latest: string; every_days: number; next: string; overdue_days: number };
+
+export type ReportsResponse =
+  | { ok: false }
+  | {
+      ok: true;
+      dates: string[]; // 新到舊，YYYY-MM-DD
+      next: ReportNext;
+      // content null：這一份讀不到。
+      latest: null | { date: string; content: string | null };
+      // latest 為 null 時是 null；content 為 null 時四筆都是 unreadable。
+      metrics: null | ReportMetric[];
+    };
+
+// GET /api/usage/reports/:date
+export interface ReportBody {
+  ok: boolean;
+  date: string;
+  content: string | null;
+}
+
 // 本機（WSL）的用量。百分比是整數，GB 一位小數，不含主機名稱與路徑。
 export type MachineUsage =
   | { ok: false }
@@ -596,4 +629,60 @@ export interface EffectiveGates {
   source: "own" | "parent" | "default";
   // 帶了兩個以上的套餐標籤（不該發生）。
   multiple: boolean;
+}
+
+// 每週結論（specs/weekly-conclusion design 6.1）。
+// pass：過關；over：超過標準或變差；watch：要注意；better：變好；
+// worse：變差（顏色同 over）；unknown：沒有資料；plain：沒有判斷。
+export type Verdict = "pass" | "over" | "watch" | "better" | "worse" | "unknown" | "plain";
+
+// 一句話拆成片段：num 用等寬粗，verdict 上色。
+export interface Seg {
+  t: string;
+  num?: true;
+  verdict?: Verdict;
+}
+
+export type WeeklyTrace =
+  | { kind: "tasks"; label: string; rows: { task: number; value: string }[] }
+  | {
+      kind: "spans";
+      label: string;
+      rows: { from: string; to: string; reason: "usage-limit" | "github-quota" | "cpu"; share_pct: number | null }[];
+    }
+  | {
+      kind: "changes";
+      label: string;
+      log: { date: string; title: string }[];
+      commits: { sha: string; at: string }[] | null;
+    }
+  | { kind: "where"; label: string }
+  | { kind: "none"; label: string };
+
+export interface WeeklyStep {
+  key: string;
+  seen: Seg[];
+  standard: string;
+  so: { verdict: Verdict; text: string };
+  trace: WeeklyTrace;
+}
+
+export type WeeklyQuestion =
+  | {
+      ok: true;
+      conclusion: Seg[];
+      verdict: Verdict;
+      steps: WeeklyStep[];
+      stopped_at: string | null;
+      skipped_why: string | null;
+    }
+  | { ok: false };
+
+export interface WeeklyResponse {
+  now: string;
+  week: { from: string; to: string };
+  prev: { from: string; to: string };
+  upgrade: WeeklyQuestion;
+  better: WeeklyQuestion;
+  focus: WeeklyQuestion;
 }

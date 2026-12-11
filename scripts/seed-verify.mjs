@@ -319,7 +319,7 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
 
   // 兩個變化檔：存在、合法、每個編號都在 issues.json 裡。
   const numbers = new Set(allIssues.map((i) => i.number));
-  for (const name of ["change", "clear", "arrivals", "move-three", "task-refresh"]) {
+  for (const name of ["change", "clear", "arrivals", "move-three", "task-refresh", "single", "problem"]) {
     const rel = `poll/${name}.json`;
     if (!existsSync(join(seed, rel))) {
       need(false, `seed/${rel} 不存在`);
@@ -445,6 +445,26 @@ for (const [box, name] of [["規格關卡", "規格關卡"], ["審查關卡", "�
     need(
       visible.some((p) => Array.from(titleOf.get(p.number) ?? "").length > LONG_MOVE_TITLE),
       `seed/poll/move-three.json 換框的任務裡要有一筆標題超過 ${LONG_MOVE_TITLE} 個字元`,
+    );
+  }
+  // toast-bell-style：single 套用後待決定恰好多 1 筆；problem 套用後多一筆在異常框的任務，待決定不變。
+  const singleDoc = loadChange("single");
+  if (singleDoc) {
+    const n = pendingGates(tasksAfter(singleDoc)).length;
+    need(n === before.length + 1, `seed/poll/single.json 套用後待決定要比套用前多 1 筆（前 ${before.length}、後 ${n}）`);
+  }
+  const problemDoc = loadChange("problem");
+  if (problemDoc && Array.isArray(problemDoc.issues)) {
+    const byNum = new Map(problemDoc.issues.map((e) => [e.number, e]));
+    const after = placeAll(issues.map((i) => ({ ...i, labels: byNum.get(i.number)?.labels ?? i.labels })));
+    const beforeBox = new Map(placed.map((p) => [p.number, p.box]));
+    need(
+      after.some((p) => p.box === "異常" && beforeBox.get(p.number) !== "異常"),
+      "seed/poll/problem.json 套用後要有一筆新進異常框的任務",
+    );
+    need(
+      pendingGates(tasksAfter(problemDoc)).length === before.length,
+      "seed/poll/problem.json 套用後待決定的筆數要不變（只有出問題，沒有新關卡）",
     );
   }
   const arrivalsDoc = loadChange("arrivals");

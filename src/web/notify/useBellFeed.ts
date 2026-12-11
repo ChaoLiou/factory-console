@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Console } from "../../shared/model.ts";
 import type { NotificationItem, NotificationPage, ReadState } from "../../shared/notify.ts";
-import { parseSeedPollMs, POLL_INTERVAL_MS } from "../../shared/poll.ts";
+import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { usePageVisible } from "../poll/visibility.ts";
 import { markAllRead, markRead, readState, writeState } from "./readStore.ts";
 
@@ -31,6 +31,7 @@ export interface BellFeed {
   latest(signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }>;
 }
 
+const LATEST_STEP = 9999;
 const LOADING: PageState = { phase: "loading" };
 const EMPTY_READ: ReadState = { base: "1970-01-01T00:00:00.000Z", ids: [] };
 
@@ -66,6 +67,9 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
   const ctlRef = useRef<AbortController | null>(null);
   const seedNotifyRef = useRef<string | null>(seedNotify);
   seedNotifyRef.current = seedNotify;
+  const seedScript = seed ? parseSeedPollScript(search) : null;
+  const seedScriptRef = useRef<string | null>(seedScript);
+  seedScriptRef.current = seedScript;
 
   // 掛上時讀一次儲存。沒有值就用 info.now 當 base：此刻以前的通知都算已讀。
   useEffect(() => {
@@ -246,7 +250,9 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
 
   // 頁內提示用：一次取 tab=all 的第一頁。不寫分頁狀態、不動 unread 與已讀。
   const latest = useCallback(async (signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }> => {
-    const res = await fetch(urlFor("all", null), { signal });
+    // seed 預覽：頁內提示的那一批來自輪詢腳本的變化，所以把腳本帶過去（step 取腳本最後的狀態）。
+    const sim = seedScriptRef.current === null ? "" : `&seed-script=${encodeURIComponent(seedScriptRef.current)}&step=${LATEST_STEP}`;
+    const res = await fetch(`${urlFor("all", null)}${sim}`, { signal });
     if (!res.ok) throw new Error(`讀取失敗（${res.status}）`);
     const body = (await res.json()) as NotificationPage;
     if (signal?.aborted === true) throw new DOMException("aborted", "AbortError");

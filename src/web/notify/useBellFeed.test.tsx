@@ -474,6 +474,34 @@ describe("latest：頁內提示一次取第一頁", () => {
     expect(calls[calls.length - 1]!.url.searchParams.get("seed-notify")).toBe("abc");
   });
 
+  it("seed 預覽帶輪詢腳本時，latest 也帶 seed-script 與 step", async () => {
+    mount({ ...info, source: "seed" }, "?seed-poll-script=change:single");
+    await flush();
+    void fire().catch(() => {});
+    const u = calls[calls.length - 1]!.url;
+    expect(u.searchParams.get("tab")).toBe("all");
+    expect(u.searchParams.get("seed-script")).toBe("change:single");
+    expect(u.searchParams.has("step")).toBe(true);
+  });
+
+  it("seed 預覽沒帶腳本：latest 不帶 seed-script 與 step", async () => {
+    mount({ ...info, source: "seed" }, "");
+    await flush();
+    void fire().catch(() => {});
+    const u = calls[calls.length - 1]!.url;
+    expect(u.searchParams.has("seed-script")).toBe(false);
+    expect(u.searchParams.has("step")).toBe(false);
+  });
+
+  it("不是 seed 模式：帶了腳本也不送", async () => {
+    mount(info, "?seed-poll-script=change:single");
+    await flush();
+    void fire().catch(() => {});
+    const u = calls[calls.length - 1]!.url;
+    expect(u.searchParams.has("seed-script")).toBe(false);
+    expect(u.searchParams.has("step")).toBe(false);
+  });
+
   it("不改 tabs、unread、已讀、儲存", async () => {
     mount();
     await flush();
