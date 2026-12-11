@@ -4,6 +4,7 @@ import type { Task } from "../../shared/model.ts";
 import { SEVERITY, type SeverityLevel } from "../../shared/severity.ts";
 import { type BlockView, type RelationsInput, sourceText } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
 import { SeverityUnrated, type IconComponent } from "../icons/index.ts";
 import { ageOf, ageShort } from "../state/AgeBadge.tsx";
 import { StateIcon, stateText } from "../state/StateIcon.tsx";
@@ -89,7 +90,9 @@ export function MapCard({
   const full = task.title.trim() === "" ? `#${task.number}` : `#${task.number} ${task.title}`;
   const shown = cardState(task, view);
   const suffix = shown === "holding" ? "，在等" : shown === "unlinked" ? "，關聯未知" : "";
-  const label = `${full}，${levelName}${suffix}`;
+  const sub = useSubtask(task);
+  const note = sub.of === null ? "" : `，${ofNote(sub.of)}`;
+  const label = `${full}，${levelName}${suffix}${note}`;
   const source = place?.box === "待裁決" ? sourceText(place.stopped_from) : null;
   const className = `map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`;
   const flashAttr = flash ? { "data-flash": "" } : {};
@@ -98,9 +101,10 @@ export function MapCard({
     <>
       <span className="mc-head">
         {shown === null ? null : <StateIcon state={shown} compact />}
-        <Code className="mc-no" fz="xs">
+        <Code className="mc-no" fz="xs" bg="transparent" px={0}>
           #{task.number}
         </Code>
+        {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
         {mark === null ? null : (
           <span className="mc-sev" data-severity={level}>
             <Icon of={mark} size={14} />
@@ -112,7 +116,7 @@ export function MapCard({
       </span>
       <Tooltip label={label}>
         <Text span truncate miw={0} fz={13} data-title="">
-          {task.title}
+          {sub.shown}
         </Text>
       </Tooltip>
     </>
