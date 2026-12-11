@@ -59,6 +59,7 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
   const tabRef = useRef<BellTab>("unread");
   const tabsRef = useRef<{ unread: PageState; all: PageState }>({ unread: LOADING, all: LOADING });
   const requested = useRef<Set<BellTab>>(new Set());
+  const pendingOpen = useRef(false);
   const genRef = useRef(0);
   const ctlRef = useRef<AbortController | null>(null);
   const seedNotifyRef = useRef<string | null>(seedNotify);
@@ -172,7 +173,11 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
   }, [inited, isOpen, visible, intervalMs]);
 
   const open = useCallback((): void => {
-    if (!inited) return;
+    if (!inited) {
+      pendingOpen.current = true; // info 還沒到：記下來，inited 之後補送第一頁
+      return;
+    }
+    pendingOpen.current = false;
     genRef.current += 1;
     ctlRef.current?.abort();
     ctlRef.current = new AbortController();
@@ -183,7 +188,12 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inited, fetchPage]);
 
+  useEffect(() => {
+    if (inited && pendingOpen.current) open();
+  }, [inited, open]);
+
   const close = useCallback((): void => {
+    pendingOpen.current = false;
     genRef.current += 1;
     ctlRef.current?.abort();
     ctlRef.current = null;

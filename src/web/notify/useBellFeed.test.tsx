@@ -417,6 +417,34 @@ describe("已讀", () => {
   });
 });
 
+describe("info 還沒到就打開（#889 退回）", () => {
+  const rerender = (i: Console | null): void => {
+    act(() => root!.render(<Probe info={i} search="" />));
+  };
+
+  it("打開時 info 是 null，info 到了補送一次第一頁並離開骨架", async () => {
+    mount(null);
+    act(() => feed.open());
+    await tick(10);
+    expect(pagesOnly().length).toBe(0);
+    rerender(info);
+    await flush();
+    expect(pagesOnly().length).toBe(1);
+    expect(pagesOnly()[0]!.url.searchParams.get("tab")).toBe("unread");
+    await answer(pagesOnly()[0]!, json(pageOf(1, null)));
+    expect(feed.tabs.unread.phase).toBe("ready");
+  });
+
+  it("打開、關掉、info 才到：不補送頁請求", async () => {
+    mount(null);
+    act(() => feed.open());
+    act(() => feed.close());
+    rerender(info);
+    await flush();
+    expect(pagesOnly().length).toBe(0);
+  });
+});
+
 describe("原始碼", () => {
   const src = readFileSync(join(import.meta.dirname, "useBellFeed.ts"), "utf8");
   it("沒有 Date.now() 與無參數 new Date()", () => {
