@@ -8,7 +8,7 @@
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "design": {
       "generated": false,
@@ -19,5 +19,5 @@
       "approved": false
     }
   },
-  "updated_at": "2026-12-11T13:00:59Z"
+  "updated_at": "2026-12-11T13:14:27Z"
 }
