@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>每週結論（草圖 第二版）</title>
+<title>每週結論（草圖 第三版）</title>
 <style>
   :root { color-scheme: light dark; font-family: system-ui, sans-serif;
     --red:#e03131; --yellow:#b8860b; --blue:#1c7ed6; --gray:#868e96; --dim:#6c757d; --line:rgba(128,128,128,.3); }
@@ -17,23 +17,28 @@
   .q { min-width: 0; border-top: 1px solid var(--line); padding-top: 8px; }
   .qlbl { font-size: 12px; color: var(--dim); font-weight: 500; }
   .concl { font-size: 18px; font-weight: 700; margin: 2px 0 8px; line-height: 1.35; }
-  .concl .j { font-weight: 700; }
   .ps { list-style: none; margin: 0; padding: 0; }
   .ps > li { border-top: 1px dashed var(--line); padding: 6px 0; font-size: 13px; min-width: 0; }
-  .sn { color: var(--dim); font-size: 12px; margin-right: 4px; }
+  .l1 { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+  .l1 .look { flex: 1; min-width: 0; }
+  .l2 { display: flex; gap: 8px; align-items: baseline; margin: 2px 0 0 18px; font-size: 12px; min-height: 1.4em; }
+  .l2 .std { flex: 0 0 38%; }
+  .sn { color: var(--dim); font-size: 12px; flex: 0 0 12px; }
   .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; font-weight: 600; }
   .std { font-size: 12px; color: var(--dim); }
-  .so { font-weight: 600; }
+  .so { font-weight: 600; font-size: 13px; }
+  .j { font-weight: 700; }
   .red { color: var(--red); } .yellow { color: var(--yellow); } .blue { color: var(--blue); } .gray { color: var(--gray); }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 4px; }
-  button.lnk { font: inherit; font-size: 12px; background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; cursor: pointer; }
-  .tr { display: none; margin: 4px 0 0 0; padding: 4px 8px; border-left: 2px solid var(--line); font-size: 12px; }
+  button.lnk { font: inherit; font-size: 12px; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+  .tr { display: none; margin: 4px 0 0 18px; padding: 4px 8px; border-left: 2px solid var(--line); font-size: 12px;
+    max-height: 120px; overflow-y: auto; }
   .tr.open { display: block; }
-  .tr a { color: var(--blue); font-family: ui-monospace, monospace; }
+  .tr a { color: inherit; text-decoration: underline; font-family: ui-monospace, monospace; }
   .tr div { padding: 1px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stop { color: var(--gray); font-size: 12px; padding: 6px 0; }
   .note { font-size: 12px; color: var(--dim); margin-top: 8px; }
-  .legend { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .legend { font-size: 12px; color: var(--dim); margin-top: 6px; }
   .ph { opacity: .5; border-style: dashed; }
 </style>
 </head>
@@ -47,77 +52,81 @@
     <option value="bad">變差</option>
     <option value="fail">一題讀取失敗</option>
   </select>
-  （草圖，假資料。每一步旁的「N 筆」「N 段」「看那一列」可點開；任務編號是連結）
+  （草圖，假資料。每一步第一行的底線連結可展開全部名單，名單在框裡捲動；任務編號是連結）
 </div>
 
 <div class="panel" aria-labelledby="pt">
   <h2 id="pt">每週結論</h2>
   <div class="range" id="range"></div>
   <div class="cols" id="qs"></div>
-  <div class="legend">顏色：<span class="red"><span class="dot"></span>紅＝超過標準或變差</span>　<span class="yellow"><span class="dot"></span>黃＝要注意</span>　<span class="blue"><span class="dot"></span>藍＝變好或正常</span>　<span class="gray"><span class="dot"></span>灰＝沒有資料或不能判斷</span>。沒有超過標準的數字不上色。</div>
+  <div class="legend">字的意思：<span class="red"><span class="dot"></span>紅＝超過標準或變差</span>　<span class="yellow"><span class="dot"></span>黃＝要注意</span>　<span class="blue"><span class="dot"></span>藍＝變好</span>　<span class="gray"><span class="dot"></span>灰＝沒有資料或不能判斷</span>　一般文字（粗）＝過關。有底線的能點。沒有超過標準的數字不上色。</div>
   <div class="note">只給建議，不改任何東西。要不要升級、要不要跑外迴圈，由你決定。</div>
 </div>
 <div class="panel ph">用量頁原有的各卡（狀態、工人、GitHub 額度、Claude、機器）。可以捲動才看得到</div>
 
 <script>
 const T = (n) => '<a href="#/task/' + n + '">#' + n + '</a>';
-const list = (rows) => rows.map(r => '<div>' + r + '</div>').join('');
+const tasks = (from, count, fmt) => Array.from({ length: count }, (_, i) => T(from + i) + (fmt ? '　' + fmt(i) : ''));
 const N = (t, c) => '<span class="num' + (c ? ' ' + c : '') + '">' + t + '</span>';
-const J = (t, c) => '<span class="j ' + c + '">' + t + '</span>';
+const J = (t, c) => '<span class="j' + (c ? ' ' + c : '') + '">' + t + '</span>';
+const pad = (n) => String(n).padStart(2, '0');
+const spans = (count, why) => Array.from({ length: count }, (_, i) => '12-' + pad(5 + (i % 6)) + ' ' + pad(1 + (i % 5)) + ':10 至 ' + pad(5 + (i % 5)) + ':40　' + why);
 
 const FULL = {
   range: '2026-12-04 15:00 至 2026-12-11 15:00（過去 7 天）。上週：2026-11-27 15:00 至 2026-12-04 15:00',
-  q1: { c: J('先看 Claude', 'red') + '：停在用量上限 ' + N('37%', 'red') + '；CPU 其次，偏擠但沒有停', steps: [
-    { look: '紀錄涵蓋 ' + N('7 天') + '，工廠有事做 ' + N('169.0 小時'), std: '至少 3 天', so: J('夠，往下', 'blue'),
-      tr: { n: '7 天', rows: ['12-04 至 12-10，每天一份派工紀錄', '分母：running &gt; 0 或 halt 不是空的的時間'] } },
-    { look: '停在 Claude 用量上限 ' + N('62.5 小時') + '，占 ' + N('37%', 'red'), std: '5%', so: J('超過，Claude 擋住了', 'red'),
-      tr: { n: '9 段', rows: ['12-05 03:10–09:40　claude_limit', '12-06 01:00–08:25　claude_limit', '12-07 02:30–06:15　claude_limit', '…另 6 段'] } },
-    { look: 'GitHub 額度低而停派 ' + N('0 小時'), std: '5%', so: J('沒有擋', 'blue'), tr: { n: '0 段', rows: ['沒有這一類的時段'] } },
+  q1: { c: J('先看 Claude', 'red') + '：撞到用量上限 ' + N('37%', 'red') + '；CPU 其次，偏擠但沒有停', steps: [
+    { look: '紀錄涵蓋 ' + N('7 天') + '，工廠有事做 ' + N('169.0 小時'), std: '至少 3 天', so: J('夠，往下'),
+      tr: { n: '7 天', rows: ['12-04 至 12-10，每天一份派工紀錄', '有事做＝有工人在跑，或被擋住'] } },
+    { look: '撞到用量上限 ' + N('62.5 小時') + '，占 ' + N('37%', 'red'), std: '5%', so: J('超過，Claude 擋住了', 'red'),
+      tr: { n: '9 段', rows: spans(9, '撞到用量上限') } },
+    { look: '額度低而停派 ' + N('0 小時'), std: '5%', so: J('沒有擋'), tr: { n: '0 段', rows: ['沒有這一類的時段'] } },
     { look: '有工作在等 CPU，占 ' + N('21%', 'yellow') + '（紀錄有機器資料的 6 天）', std: '20%（偏擠）', so: J('偏擠，會變慢，但沒有停', 'yellow'),
       tr: { n: '6 天', rows: ['12-05 至 12-10 有機器資料；12-04 沒有，不算'] } }
   ] },
   q2: { c: J('比上週變好', 'blue') + '：每筆 token 少 ' + N('22%', 'blue') + '，每筆跑的時間少 ' + N('40%', 'blue'), steps: [
-    { look: '做完的任務：本週 ' + N('71') + ' 筆，上週 ' + N('92') + ' 筆', std: '各至少 5 筆', so: J('夠，往下', 'blue'),
-      tr: { n: '163 筆', rows: [T(870) + '　' + T(871) + '　' + T(872) + '　' + T(873), '…另 159 筆'] } },
+    { look: '做完的任務：本週 ' + N('71') + ' 筆，上週 ' + N('92') + ' 筆', std: '各至少 5 筆', so: J('夠，往下'),
+      tr: { n: '163 筆', rows: tasks(700, 163) } },
     { look: '每筆 token 中位數 ' + N('1.8M') + ' → ' + N('1.4M') + '（' + N('-22%', 'blue') + '）', std: '變動超過 10% 才算', so: J('少用了，好', 'blue'),
-      tr: { n: '71 + 92 筆', rows: ['本週中位數落在 ' + T(868) + '（1.4M）', '上週中位數落在 ' + T(851) + '（1.8M）'] } },
-    { look: '每筆跑多久中位數 ' + N('10 分') + ' → ' + N('6 分') + '（' + N('-40%', 'blue') + '）', std: '10%', so: J('變快，好', 'blue'), tr: { n: '71 + 92 筆', rows: ['同上一步的名單，改看時間'] } },
+      tr: { n: '71 + 92 筆', rows: ['本週 71 筆，中位數落在 ' + T(868) + '（1.4M）'].concat(tasks(800, 71, i => (1.0 + i / 100).toFixed(1) + 'M'), ['上週 92 筆，中位數落在 ' + T(851) + '（1.8M）'], tasks(600, 92, i => (1.2 + i / 100).toFixed(1) + 'M')) } },
+    { look: '每筆跑多久中位數 ' + N('10 分') + ' → ' + N('6 分') + '（' + N('-40%', 'blue') + '）', std: '10%', so: J('變快，好', 'blue'),
+      tr: { n: '71 + 92 筆', rows: tasks(800, 71, i => (3 + i / 10).toFixed(1) + ' 分').concat(tasks(600, 92, i => (5 + i / 10).toFixed(1) + ' 分')) } },
     { look: '重做率 ' + N('31%') + ' → ' + N('30%') + '（持平）', std: '10%', so: J('沒有明顯變化', 'gray'),
-      tr: { n: '實作、審查、驗證', rows: ['規格站不算：本來就分好幾輪寫', '本週重做的任務：' + T(860) + '　' + T(862) + '　…'] } },
+      tr: { n: '實作、審查、驗證', rows: ['規格站不算：本來就分好幾輪寫', '本週重做的任務（共 21 筆）：'].concat(tasks(860, 21)) } },
     { look: '兩個指標往好的方向、都超過 10%，沒有指標反方向超過 10%', std: '兩個以上同方向', so: J('變好', 'blue'), tr: null },
     { look: '那週改了什麼（只列，不下因果）', std: '', so: '', tr: { n: '2 項', rows: ['12-08　帳：外迴圈 fac-implement 改一條　<a href="#/ledger/2026-12-08">看那一列</a>', '12-09　commit <a href="#commit/3d9e438">3d9e438</a>　改 factory.json'] } }
   ] },
   q3: { c: J('先看規格站', 'yellow') + '：特別重的輪多花掉全部 token 的 ' + N('14%'), steps: [
-    { look: '本週共 ' + N('412') + ' 輪', std: '至少 20 輪', so: J('夠，往下', 'blue'), tr: { n: '412 輪', rows: ['來自動作紀錄，每一輪屬於一站'] } },
-    { look: '特別重的輪：比同一站中位數多 ' + N('2') + ' 倍以上（讀 monitor 設定）', std: '同一站至少 3 輪才比', so: J('共 38 輪', 'gray'),
-      tr: { n: '38 輪', rows: [T(866) + ' 規格 第 3 輪　4.2M（中位數 0.9M）', T(861) + ' 實作 第 2 輪　3.1M（中位數 1.2M）', '…另 36 輪'] } },
-    { look: '實作：多花 ' + N('9%') + '（中位數 1.2M）', std: '', so: '', tr: { n: '21 輪', rows: [T(861) + '　' + T(863) + '　…'] } },
-    { look: '規格：多花 ' + N('14%', 'yellow') + '（中位數 0.9M）', std: '多花最多的那一站', so: J('排第一', 'yellow'), tr: { n: '7 輪', rows: [T(866) + '　' + T(864) + '　…'] } },
-    { look: '審查：多花 ' + N('3%') + '。驗證：多花 ' + N('4%'), std: '', so: '', tr: null },
-    { look: '上週同一站多花 ' + N('9%') + '，本週 ' + N('14%'), std: '只並排，不當理由', so: J('規格站變重', 'yellow'), tr: null }
+    { look: '本週共 ' + N('412') + ' 輪', std: '至少 20 輪', so: J('夠，往下'), tr: { n: '412 輪', rows: ['來自動作紀錄，每一輪屬於一站'].concat(tasks(500, 120, i => '第 ' + (1 + i % 3) + ' 輪')) } },
+    { look: '特別重的輪：達中位數的 ' + N('2') + ' 倍以上', std: '同一站至少 3 輪才比', so: J('共 38 輪', 'gray'),
+      tr: { n: '38 輪', rows: tasks(840, 38, i => ['規格', '實作', '審查', '驗證'][i % 4] + ' 第 ' + (2 + i % 3) + ' 輪') } },
+    { look: '規格：多花 ' + N('14%', 'yellow') + '（中位數 0.9M）', std: '多花最多', so: J('排第一', 'yellow'), tr: { n: '7 輪', rows: tasks(860, 7, i => '第 ' + (2 + i % 3) + ' 輪　4.2M') } },
+    { look: '實作：多花 ' + N('9%') + '（中位數 1.2M）', std: '', so: '', tr: { n: '21 輪', rows: tasks(830, 21, i => '第 ' + (2 + i % 3) + ' 輪　3.1M') } },
+    { look: '驗證：多花 ' + N('4%') + '（中位數 0.6M）', std: '', so: '', tr: { n: '6 輪', rows: tasks(880, 6, i => '第 2 輪　1.9M') } },
+    { look: '審查：多花 ' + N('3%') + '（中位數 0.5M）', std: '', so: '', tr: { n: '4 輪', rows: tasks(890, 4, i => '第 2 輪　1.6M') } },
+    { look: '上週同一站多花 ' + N('9%') + '，本週 ' + N('14%'), std: '只並排，不當理由', so: J('規格站變重', 'yellow'), tr: { n: '上週 5 輪', rows: tasks(780, 5, i => '第 2 輪　3.0M') } }
   ] }
 };
 const D = {
   full: FULL,
   thin: { range: '2026-12-04 15:00 至 2026-12-11 15:00（只有 2 天有紀錄）',
     q1: { c: J('還不能判斷', 'gray'), steps: [{ look: '紀錄涵蓋 ' + N('2 天'), std: '至少 3 天', so: J('不夠，停在這裡', 'gray'), tr: { n: '2 天', rows: ['紀錄從 2026-12-10 才有，只留 30 天'] } }], stop: '後面三步沒有畫：要先有 3 天的紀錄。' },
-    q2: { c: J('還不能判斷', 'gray'), steps: [{ look: '做完的任務：本週 ' + N('12') + ' 筆，上週 ' + N('4', 'red') + ' 筆', std: '各至少 5 筆', so: J('上週不夠，停在這裡', 'gray'), tr: { n: '16 筆', rows: [T(870) + '　' + T(871) + '　…'] } }], stop: '後面的指標沒有畫。' },
+    q2: { c: J('還不能判斷', 'gray'), steps: [{ look: '做完的任務：本週 ' + N('12') + ' 筆，上週 ' + N('4', 'red') + ' 筆', std: '各至少 5 筆', so: J('上週不夠，停在這裡', 'gray'), tr: { n: '16 筆', rows: tasks(700, 16) } }], stop: '後面的指標沒有畫：上週要有 5 筆做完的任務。' },
     q3: FULL.q3 },
   nochg: { range: FULL.range,
-    q1: { c: J('這週沒有明顯被擋', 'blue') + '：三項都低於 5%', steps: [
-      { look: '紀錄涵蓋 ' + N('7 天'), std: '至少 3 天', so: J('夠，往下', 'blue'), tr: null },
-      { look: 'Claude 停 ' + N('2%') + '　GitHub 停 ' + N('0%') + '　等 CPU ' + N('3%'), std: '5%／5%／20%', so: J('都沒超過', 'blue'), tr: { n: '2 段', rows: ['12-06 04:00–08:30　claude_limit', '12-09 02:00–03:40　claude_limit'] } }] },
+    q1: { c: J('這週沒有明顯被擋') + '：三項都低於標準', steps: [
+      { look: '紀錄涵蓋 ' + N('7 天') + '，工廠有事做 ' + N('150.2 小時'), std: '至少 3 天', so: J('夠，往下'), tr: { n: '7 天', rows: ['12-04 至 12-10，每天一份派工紀錄'] } },
+      { look: '撞到用量上限 ' + N('2%') + '　額度低而停派 ' + N('0%') + '　等 CPU ' + N('3%'), std: '5%／5%／20%', so: J('都沒超過'), tr: { n: '2 段', rows: ['12-06 04:00 至 08:30　撞到用量上限', '12-09 02:00 至 03:40　撞到用量上限'] } }] },
     q2: { c: J('看不出來', 'gray') + '：token 少 ' + N('4%') + '，時間多 ' + N('3%') + '，都在 10% 以內', steps: [
-      { look: '做完的任務：本週 ' + N('64') + ' 筆，上週 ' + N('70') + ' 筆', std: '各至少 5 筆', so: J('夠，往下', 'blue'), tr: null },
-      { look: '每筆 token ' + N('-4%') + '，每筆時間 ' + N('+3%') + '，重做率 ' + N('持平'), std: '10%', so: J('都沒超過，看不出來', 'gray'), tr: { n: '134 筆', rows: [T(850) + '　' + T(852) + '　…'] } }] },
+      { look: '做完的任務：本週 ' + N('64') + ' 筆，上週 ' + N('70') + ' 筆', std: '各至少 5 筆', so: J('夠，往下'), tr: { n: '134 筆', rows: tasks(700, 134) } },
+      { look: '每筆 token ' + N('-4%') + '，每筆時間 ' + N('+3%') + '，重做率 ' + N('持平'), std: '10%', so: J('都沒超過，看不出來', 'gray'), tr: { n: '64 + 70 筆', rows: tasks(700, 134) } }] },
     q3: FULL.q3 },
   bad: { range: FULL.range,
     q1: FULL.q1,
     q2: { c: J('比上週變差', 'red') + '：每筆 token 多 ' + N('31%', 'red') + '，重做率高 ' + N('45%', 'red'), steps: [
-      { look: '做完的任務：本週 ' + N('58') + ' 筆，上週 ' + N('77') + ' 筆', std: '各至少 5 筆', so: J('夠，往下', 'blue'), tr: null },
-      { look: '每筆 token ' + N('1.4M') + ' → ' + N('1.8M') + '（' + N('+31%', 'red') + '）', std: '10%', so: J('多用了，差', 'red'), tr: { n: '58 + 77 筆', rows: [T(868) + '　' + T(851) + '　…'] } },
-      { look: '每筆跑多久 ' + N('6 分') + ' → ' + N('6.3 分') + '（+5%）', std: '10%', so: J('沒有明顯變化', 'gray'), tr: null },
-      { look: '重做率 ' + N('20%') + ' → ' + N('29%', 'red') + '（' + N('+45%', 'red') + '）', std: '10%', so: J('重做變多，差', 'red'), tr: { n: '17 筆', rows: [T(860) + '　' + T(862) + '　…'] } },
+      { look: '做完的任務：本週 ' + N('58') + ' 筆，上週 ' + N('77') + ' 筆', std: '各至少 5 筆', so: J('夠，往下'), tr: { n: '135 筆', rows: tasks(700, 135) } },
+      { look: '每筆 token ' + N('1.4M') + ' → ' + N('1.8M') + '（' + N('+31%', 'red') + '）', std: '10%', so: J('多用了，差', 'red'), tr: { n: '58 + 77 筆', rows: tasks(700, 135, i => '1.' + (i % 9) + 'M') } },
+      { look: '每筆跑多久 ' + N('6 分') + ' → ' + N('6.3 分') + '（+5%）', std: '10%', so: J('沒有明顯變化', 'gray'), tr: { n: '58 + 77 筆', rows: tasks(700, 135, i => (5 + i % 4) + ' 分') } },
+      { look: '重做率 ' + N('20%') + ' → ' + N('29%', 'red') + '（' + N('+45%', 'red') + '）', std: '10%', so: J('重做變多，差', 'red'), tr: { n: '17 筆', rows: tasks(860, 17) } },
       { look: '兩個指標往差的方向、都超過 10%', std: '兩個以上同方向', so: J('變差', 'red'), tr: null },
       { look: '那週改了什麼（只列，不下因果）', std: '', so: '', tr: { n: '1 項', rows: ['12-09　commit <a href="#commit/9a1c2d4">9a1c2d4</a>　改 factory.json'] } }] },
     q3: FULL.q3 },
@@ -136,10 +145,10 @@ function render(k) {
     h += '<section class="q" aria-labelledby="l' + i + '"><div class="qlbl" id="l' + i + '">' + LBL[i] + '</div><div class="concl">' + x.c + '</div><ol class="ps">';
     x.steps.forEach((s, j) => {
       const id = 't' + (uid++);
-      h += '<li><span class="sn">' + (j + 1) + '</span>' + s.look +
-        (s.std ? '　<span class="std">標準 ' + s.std + '</span>' : '') +
-        (s.so ? '　→ <span class="so">' + s.so + '</span>' : '') +
-        (s.tr ? '　<button class="lnk" aria-expanded="false" aria-controls="' + id + '">' + s.tr.n + '</button><div class="tr" id="' + id + '">' + list(s.tr.rows) + '</div>' : '') + '</li>';
+      h += '<li><div class="l1"><span class="sn">' + (j + 1) + '</span><span class="look">' + s.look + '</span>' +
+        (s.tr ? '<button class="lnk" aria-expanded="false" aria-controls="' + id + '">' + s.tr.n + '</button>' : '') + '</div>' +
+        '<div class="l2"><span class="std">' + (s.std ? '標準 ' + s.std : '') + '</span><span class="so">' + (s.so ? '→ ' + s.so : '') + '</span></div>' +
+        (s.tr ? '<div class="tr" id="' + id + '" tabindex="0">' + s.tr.rows.map(r => '<div>' + r + '</div>').join('') + '</div>' : '') + '</li>';
     });
     h += '</ol>' + (x.stop ? '<div class="stop">' + x.stop + '</div>' : '') + '</section>';
   });
