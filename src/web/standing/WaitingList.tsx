@@ -3,7 +3,8 @@ import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { SEVERITY } from "../../shared/severity.ts";
 import { BAR } from "../map/MapCard.tsx";
-import { compareWaiting } from "../../shared/handling.ts";
+import { compareWaiting, taskHandling } from "../../shared/handling.ts";
+import { AutoMark } from "../state/AutoMark.tsx";
 import { waitingTasks } from "../map/PipelineMap.tsx";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
@@ -50,6 +51,7 @@ export function WaitingList({
               <span className="task-no">#{t.number}</span>
               {view.of === null ? null : <OfParent of={view.of} link={false} />}
               <AgeBadge now={now} since={place.since} />
+              <AutoMark handling={taskHandling(t, ctx)} />
             </div>
             <p className="waiting-title">{view.shown}</p>
             <p className="waiting-what">{what}</p>

@@ -1,5 +1,5 @@
 import type { StandingRuns, Station, Task } from "../../shared/model.ts";
-import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
+import { compareWaiting, countByHandling, type HandlingCtx, NO_HANDLING_CTX, taskHandling } from "../../shared/handling.ts";
 import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
 import type { RelationsInput } from "../../shared/waiting-on.ts";
 import { classifyQueued, countsOf } from "../map/classify.ts";
@@ -30,6 +30,8 @@ export interface CardItem {
   pill: string;
   alert: boolean;
   href: string;
+  // 只有待決定卡的項目可能是 true：這一筆是代處理，要畫標記。
+  auto?: boolean;
 }
 export interface Card {
   key: CellKey;
@@ -44,6 +46,8 @@ export interface Card {
   blocked: number;
   // 只有待派工卡可能是 true：擋住關係還沒讀，畫面不寫 blocked。
   blockedPending: boolean;
+  // 只有待決定卡有：要介入與代處理各幾筆，合計等於 count。
+  handling?: { owner: number; auto: number };
 }
 
 // 膠囊的時間長度：持續時間，不是時間戳。小於 0 當 0，只寫一個單位，無條件捨去。
@@ -132,7 +136,11 @@ export function computeCards(
   const anomaly = tasksInBox(tasks, "異常");
   const isMajor = (x: Task): boolean => x.severity.level === "major";
 
-  const waitingItems = [...waiting].sort(compareWaiting(handling)).map((x) => itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`));
+  const waitingItems = [...waiting].sort(compareWaiting(handling)).map((x) => ({
+    ...itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`),
+    auto: taskHandling(x, handling) === "auto",
+  }));
+  const waitingCount = countByHandling(waiting, handling);
   const majorItems = [...major]
     .sort((a, b) => {
       if (isMajor(a) !== isMajor(b)) return isMajor(a) ? -1 : 1;
@@ -149,7 +157,17 @@ export function computeCards(
     .map((x) => itemOf(x, anomalyReasons(x), `#/task/${x.number}`));
 
   return [
-    { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false, max: null, blocked: 0, blockedPending: false },
+    {
+      key: "waiting",
+      label: "待決定",
+      count: waiting.length,
+      items: waitingItems,
+      failed: false,
+      max: null,
+      blocked: 0,
+      blockedPending: false,
+      handling: waitingCount,
+    },
     { key: "major", label: "重大與重要", count: major.length, items: majorItems, failed: false, max: null, blocked: 0, blockedPending: false },
     {
       key: "running",

@@ -1,5 +1,6 @@
 import { Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
+import { taskHandling } from "../../shared/handling.ts";
 import type { GateSettings, PullRequest, Task } from "../../shared/model.ts";
 import { useGateSettingsContext } from "../settings/GateSettingsContext.tsx";
 import { Reviewed } from "./Reviewed.tsx";
@@ -194,7 +195,12 @@ export function DecidePage({
   }
   return (
     <article className="decide" data-decide={task.number}>
-      <Header task={task} now={now} pager={<Pager queue={queue} number={task.number} />} />
+      <Header
+        task={task}
+        now={now}
+        pager={<Pager queue={queue} number={task.number} />}
+        handling={taskHandling(task, { settings, parent: () => parent })}
+      />
       <DecisionLayout
         left={<Related task={task} tasks={tasks} relation={relation} relations={relations} repo={repo} />}
         middle={<Material task={task} repo={repo} parent={parent} settings={settings} />}

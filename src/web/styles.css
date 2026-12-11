@@ -1301,6 +1301,23 @@
   font-weight: 700;
   color: var(--card-red);
 }
+/* 代處理標記：灰色，不可被縮；標題才截斷。 */
+.auto-mark {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+  border-radius: 999px;
+  background: var(--mantine-color-default-hover);
+}
+.status-handling {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
 .status-no {
   flex: none;
   min-width: 5ch;

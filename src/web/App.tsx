@@ -23,6 +23,7 @@ import { relationOf, useRelationsFollowPoll, type RelationsState } from "./relat
 import { SubtaskProvider } from "./relations/SubtaskContext.tsx";
 import { pageTitle } from "./notify/title.ts";
 import { useGateWatch } from "./notify/useGateWatch.ts";
+import { useHandlingCtx } from "./state/useHandlingCtx.ts";
 import { Shell } from "./Shell.tsx";
 import { SpecIndex } from "./specs/SpecIndex.tsx";
 import { SpecPage } from "./specs/SpecPage.tsx";
@@ -166,15 +167,18 @@ function AppBody(): ReactNode {
   // 網址的編號不是正整數的，重讀也不會讓它出現，直接寫找不到。
   const pageLoading = !poll.polled && poll.stale === null && (route.page === "task" || route.page === "decide") && route.number !== null;
   // 待決定的通知。首頁用 usePoll 的輸出；其他頁（含手機）自己讀，不換掉頁面的 tasks。
+  const handling = useHandlingCtx(pageTasks, relations);
   const watch = useGateWatch({
     info: ready?.info ?? null,
     onHome,
     homeTasks: onHome ? (poll.tasks ?? ready?.tasks ?? null) : (ready?.tasks ?? null),
     tasks: ready?.tasks ?? null,
+    handling,
   });
+  const { owner: titleOwner, auto: titleAuto } = watch.pendingByHandling;
   useEffect(() => {
-    document.title = pageTitle(watch.pendingCount);
-  }, [watch.pendingCount]);
+    document.title = pageTitle({ owner: titleOwner, auto: titleAuto });
+  }, [titleOwner, titleAuto]);
   // hook 都在這一行前面，順序才不會變。後面各路徑照舊 return，外面統一包 SubtaskProvider。
   const render = (): ReactNode => {
   // 手機外殼。回答畫面（F 塊）還沒有，先放建置中；現有外殼與行為不動。
