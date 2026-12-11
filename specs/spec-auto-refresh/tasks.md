@@ -12,13 +12,13 @@
   - 可觀察完成狀態：seed 的任務列表含這一筆，其位置是規格關卡，首頁有連到 `#/decide/<編號>`；`contract.json` 的 `preview.scenarios` 有一條對到這份腳本；現有的 seed 一致性測試仍綠
   - _Requirements: 3.1, 3.2_
   - _Boundary: 預覽規格跟著 step_
-- [ ] 2. 前端規格重讀
-- [ ] 2.1 `usePoll` 回 `seedQuery`
+- [x] 2. 前端規格重讀
+- [x] 2.1 `usePoll` 回 `seedQuery`
   - `PollView` 加 `seedQuery`：上一次成功那次請求的 seed 參數；GitHub 模式與還沒成功過是空字串
   - 可觀察完成狀態：測試中，seed 模式第 2 次成功後 `seedQuery` 含 `step=2`；GitHub 模式永遠是空字串
   - _Requirements: 3.1_
   - _Boundary: 前端規格重讀_
-- [ ] 2.2 `useSpec` 跟著輪詢重讀
+- [x] 2.2 `useSpec` 跟著輪詢重讀
   - 依 `wanted` 與時間戳重讀；重讀不回 `loading`、失敗保留舊的、序號擋舊回應、內容相同不換物件；記住功能名只打 `/api/specs/<名>`，404 才重走列表
   - `DecideRoute` 收 `pollAt` 與 `seedQuery` 傳給它
   - 可觀察完成狀態：hook 與元件測試涵蓋 R1.1–1.6、R2.1–2.5（含輸入框的值與焦點在重讀前後不變）；請求預算測試：10 次輪詢成功內，列表請求至多 1 次、單一功能請求至多 11 次，全是 GET

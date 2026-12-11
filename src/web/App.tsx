@@ -66,6 +66,8 @@ function DecideRoute(props: {
   relations: RelationsState;
   repo: string;
   loading: boolean;
+  pollAt: string | null;
+  seedQuery: string;
 }): ReactNode {
   // 網址不帶編號而且有任務在等：用等最久那一筆（導覽列連的同一筆），並把網址換成帶編號的。
   const settings = useGateSettingsContext();
@@ -75,7 +77,7 @@ function DecideRoute(props: {
   const number = oldest === null ? props.number : oldest.number;
   const raw = oldest === null ? props.raw : String(oldest.number);
   const task = number === null ? undefined : props.tasks.find((t) => t.number === number);
-  const spec = useSpec(task);
+  const spec = useSpec(task, props.pollAt, props.seedQuery);
   const replaceTo = oldest === null ? null : oldest.number;
   useEffect(() => {
     if (replaceTo !== null) window.location.replace(`#/decide/${replaceTo}`);
@@ -257,7 +259,7 @@ function AppBody(): ReactNode {
   if (route.page === "decide") {
     return (
       <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
-        <DecideRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} repo={state.info.repo} loading={pageLoading} />
+        <DecideRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} repo={state.info.repo} loading={pageLoading} pollAt={poll.polled ? poll.lastOk : null} seedQuery={poll.seedQuery} />
       </Shell>
     );
   }

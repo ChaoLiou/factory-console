@@ -363,6 +363,36 @@ describe("預覽模擬參數", () => {
   });
 });
 
+describe("seedQuery", () => {
+  it("seed 模式：還沒成功過是空字串，第 2 次成功後含 step=2 與 seed-script", async () => {
+    await mount({ search: "?seed-poll-ms=2000&seed-poll-script=ok,ok" });
+    expect(view.seedQuery).toBe("");
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")), ok(okBody("2026-01-01T00:01:00Z")));
+    await advance(2_000);
+    expect(view.seedQuery).toBe("step=1&seed-script=ok%2Cok");
+    await advance(2_000);
+    expect(view.seedQuery).toContain("step=2");
+    expect(view.seedQuery).toContain("seed-script=");
+  });
+
+  it("失敗那一次不換：仍是上一次成功的", async () => {
+    await mount({ search: "?seed-poll-ms=2000" });
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")), bad());
+    await advance(2_000);
+    await advance(2_000);
+    expect(view.stale).not.toBeNull();
+    expect(view.seedQuery).toBe("step=1");
+  });
+
+  it("GitHub 模式永遠是空字串", async () => {
+    await mount({ info: ghInfo, search: "?seed-poll-ms=2000&seed-poll-script=ok" });
+    answers.push(ok(okBody("2026-01-01T00:00:30Z")));
+    await advance(30_000);
+    expect(view.polled).toBe(true);
+    expect(view.seedQuery).toBe("");
+  });
+});
+
 describe("背景分頁暫停", () => {
   const setVisibility = (state: string | undefined): void => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });

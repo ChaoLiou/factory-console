@@ -25,6 +25,8 @@ export interface PollView {
   polled: boolean;
   // 最後一次成功回應帶的額度；失敗時是 X-GitHub-Reset 的重置時間（remaining 0）。沒有就是 null。
   rate: RateInfo | null;
+  // 上一次成功那次請求的 seed 參數（`step=…&seed-script=…`）。GitHub 模式與還沒成功過是空字串。
+  seedQuery: string;
 }
 
 // 壞的額度丟掉，不丟整個回應。
@@ -76,7 +78,7 @@ export function usePoll(input: {
   const ready = info !== null;
   const openedNow = info === null ? null : asPollStamp(info.now);
 
-  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: PollStamp } | null>(null);
+  const [data, setData] = useState<{ tasks: Task[]; gaps: PollResponse["gaps"]; now: PollStamp; seedQuery: string } | null>(null);
   const [rate, setRate] = useState<RateInfo | null>(null);
   const [stale, setStale] = useState<Stale | null>(null);
   const [reading, setReading] = useState(false);
@@ -105,9 +107,8 @@ export function usePoll(input: {
       step.current += 1;
       setReading(true);
       try {
-        const url = seed
-          ? `/api/poll?step=${step.current}${script === null ? "" : `&seed-script=${encodeURIComponent(script)}`}`
-          : "/api/poll";
+        const query = seed ? `step=${step.current}${script === null ? "" : `&seed-script=${encodeURIComponent(script)}`}` : "";
+        const url = seed ? `/api/poll?${query}` : "/api/poll";
         const res = await fetch(url, { signal: mine.signal });
         if (!res.ok) {
           const reset = res.headers.get("X-GitHub-Reset");
@@ -128,7 +129,7 @@ export function usePoll(input: {
         const stamp = asPollStamp(body.now);
         lastOk.current = stamp;
         known.current ??= new Map((initialRef.current ?? []).map((t) => [t.number, t]));
-        setData({ tasks: mergeSlim(body.tasks, known.current), gaps: body.gaps, now: stamp });
+        setData({ tasks: mergeSlim(body.tasks, known.current), gaps: body.gaps, now: stamp, seedQuery: query });
         setRate(body.rate ?? null);
         setStale(null);
       } catch (e) {
@@ -190,5 +191,6 @@ export function usePoll(input: {
     intervalMs,
     polled: data !== null,
     rate,
+    seedQuery: data?.seedQuery ?? "",
   };
 }
