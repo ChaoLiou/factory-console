@@ -1,0 +1,14 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000d04", "spanId": "d040000000000001", "name": "monitor-round", "kind": 1, "startTimeUnixNano": "1796040000000000000", "endTimeUnixNano": "1796040300000000000", "attributes": [{"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "55000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.5}}], "status": {"code": 1}}
+   ]
+  }]
+ }]
+}

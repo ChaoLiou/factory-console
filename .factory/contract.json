@@ -29,7 +29,13 @@
       {"name": "GitHub 額度用完", "how": "seed 模式，網址加 ?seed-quota=out", "from": "specs/disk-read-cache/"},
       {"name": "設定：factory.json 還是舊的 dispatch.autopilot", "how": "seed 模式，網址加 ?seed-factory=legacy（不加也是這一種）。檔在 seed/factory/factory-legacy.json", "from": "specs/factory-settings/"},
       {"name": "設定：dispatch.gates 等於某個套餐", "how": "seed 模式，網址加 ?seed-factory=preset。檔在 seed/factory/factory-preset.json", "from": "specs/factory-settings/"},
-      {"name": "設定：dispatch.gates 不等於任何套餐", "how": "seed 模式，網址加 ?seed-factory=custom。檔在 seed/factory/factory-custom.json，沒有 dispatch.parallel", "from": "specs/factory-settings/"}
+      {"name": "設定：dispatch.gates 不等於任何套餐", "how": "seed 模式，網址加 ?seed-factory=custom。檔在 seed/factory/factory-custom.json，沒有 dispatch.parallel", "from": "specs/factory-settings/"},
+      {"name": "用量：冷卻中", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=cooldown", "from": "specs/usage-page/"},
+      {"name": "用量：沒工人而有人在等", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=no-workers", "from": "specs/usage-page/"},
+      {"name": "用量：GitHub 額度低（REST）", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=quota-low", "from": "specs/usage-page/"},
+      {"name": "用量：GitHub 額度用完（REST）", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=quota-out", "from": "specs/usage-page/"},
+      {"name": "用量：一塊讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=fail-workers（也可用 fail-cooldown、fail-quota、fail-claude）", "from": "specs/usage-page/"},
+      {"name": "用量：很多工人", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=many-workers", "from": "specs/usage-page/"}
     ]
   },
   "seed": {
