@@ -20,6 +20,7 @@ import { neededKeys } from "./load/pageNeeds.ts";
 import { useLoad, type LoadState } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, useRelationsFollowPoll, type RelationsState } from "./relations/useRelations.ts";
+import { SubtaskProvider } from "./relations/SubtaskContext.tsx";
 import { pageTitle } from "./notify/title.ts";
 import { useGateWatch } from "./notify/useGateWatch.ts";
 import { Shell } from "./Shell.tsx";
@@ -170,8 +171,9 @@ function AppBody(): ReactNode {
   useEffect(() => {
     document.title = pageTitle(watch.pendingCount);
   }, [watch.pendingCount]);
+  // hook 都在這一行前面，順序才不會變。後面各路徑照舊 return，外面統一包 SubtaskProvider。
+  const render = (): ReactNode => {
   // 手機外殼。回答畫面（F 塊）還沒有，先放建置中；現有外殼與行為不動。
-  // hook 都在它前面，順序才不會變。
   if (isMobile) {
     // 待決定筆數：與電腦版首頁同一個過濾。還沒讀完或 tasks 那一類失敗就傳 null，不當 0。
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
@@ -274,5 +276,11 @@ function AppBody(): ReactNode {
     <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} skipped={watch.skipped} onDismiss={watch.dismiss}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
+  );
+  };
+  return (
+    <SubtaskProvider tasks={pageTasks} relations={relations}>
+      {render()}
+    </SubtaskProvider>
   );
 }
