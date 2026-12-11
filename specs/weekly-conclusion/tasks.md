@@ -14,24 +14,25 @@
   - _Requirements: 10.2, 10.3, 5.1_
   - _Boundary: 規則與型別_
 
-- [ ] 2. 計算
-- [ ] 2.1 讀取器與既有函式的匯出
+- [x] 2. 計算
+- [x] 2.1 讀取器與既有函式的匯出
   - `where-rounds.ts`：`WhereRound` 多 `ms: number | null`（根 span 結束減開始），其他欄位不動；`traces.ts` 匯出 `durationOf`；`where-stats.ts` 匯出 `medianOf` 與 `isHeavy(tokens, median, ratio)`，`computeWhere` 改呼叫它
   - 新增 `dispatch-rounds-full.ts`（`readDispatchRows`，壞行略過，簽名沒變回上次的清單；`running` 數字與編號陣列都收；`halt` 空字串當 `null`）、`factory-log.ts`（`readLogRows`，解析「## 帳」底下的表）、`factory-commits.ts`（`readFactoryCommits`，唯讀 `git log`、路徑只有 `.factory/factory.json`、只取 sha 與時間，失敗回 `null`）
   - 可觀察完成狀態：`/api/usage/where` 既有測試全部照舊通過、回應不變；讀取器單元測試涵蓋壞行、簽名沒變不重讀、帳本沒有那一節或日期壞、`git log` 失敗回 `null` 不丟錯
   - _Requirements: 3.6, 4.3, 10.5, 10.6_
   - _Boundary: 計算_
-- [ ] 2.2 `computeUpgrade`
+- [x] 2.2 `computeUpgrade`
   - 新增 `weekly-upgrade.ts`，照 design 6.2 第一題：窗口、列的時間、四步、結論、`spans` 追查
   - 可觀察完成狀態：單元測試涵蓋 剛好 5%、剛好 20%、剛好 3 天的邊界；不夠時停在第一步且 `steps` 沒有後面的步驟、`stopped_at` 與 `skipped_why` 有值；沒有機器資料的列不進 CPU 的分母；Claude 與 GitHub 兩項都達標時結論兩項都寫；三項都沒達標寫「這週沒有明顯被擋」；追查名單全部帶，由新到舊
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 5.2, 7.1, 7.3, 7.4_
   - _Boundary: 計算_
-- [ ] 2.3 `computeBetter`
+  - _偏離原計畫：三個函式共用的窗口與格式化多了 `weekly-common.ts`（File Structure Plan 沒列），避免三份重複。_
+- [x] 2.3 `computeBetter`
   - 新增 `weekly-better.ts`，照 design 6.2 第二題：做完的任務算在最早上線那一週、中位數、重做率只算實作審查驗證、變化與指標判斷、綜合、第 6 步 `changes`
   - 可觀察完成狀態：單元測試涵蓋 剛好 10%、上週 0、兩週都 0、一個指標沒有資料不用它判斷、兩好一壞是「看不出來」、兩個以上同向且沒有反向才下結論、任何一週不足 5 筆停在第一步、commit 為 `null` 時第 6 步仍有帳本列且整題不失敗
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8, 5.3, 7.2_
   - _Boundary: 計算_
-- [ ] 2.4 `computeFocus`
+- [x] 2.4 `computeFocus`
   - 新增 `weekly-focus.ts`，照 design 6.2 第三題：用 `isHeavy`、`ratio` 與 `min_runs` 讀 `monitor.outliers`（缺或壞用預設）、多花、占比、每一站一步並由多到少排、平手三層、上週對照只並排
   - 可觀察完成狀態：單元測試涵蓋 `ratio` 讀設定、少於 `min_runs` 整站不比、多花加總、平手規則三層並在步驟寫明用了哪一條、沒有任何特別重的輪時結論「這週沒有特別重的輪」且不指一站、全部缺 token、本週少於 20 輪停在第一步
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.10, 5.4, 5.6, 7.3_

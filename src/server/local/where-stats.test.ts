@@ -12,6 +12,7 @@ function r(o: Partial<WhereRound> = {}): WhereRound {
   return {
     id: `r${seq}`,
     at: NOW - H,
+    ms: null,
     task: 1,
     station: "實作",
     skill: "fac-implement",
