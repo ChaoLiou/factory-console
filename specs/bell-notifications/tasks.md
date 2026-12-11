@@ -74,8 +74,8 @@
   - _Requirements: 3.1, 3.6, 4.1, 4.2, 4.3, 5.2, 5.8, 6.3, 6.4, 6.5_
   - _Boundary: C 瀏覽器端資料層_
 
-- [ ] 4. D 清單畫面
-- [ ] 4.1 清單畫面、接線與拿掉舊的
+- [x] 4. D 清單畫面
+- [x] 4.1 清單畫面、接線與拿掉舊的
   - 重寫 `src/web/notify/Bell.tsx`，新增 `src/web/notify/BellRow.tsx`，欄位與規則照 `design.md` 6.4；`App` 呼叫一次 `useBellFeed`，經 `Shell` 傳給 `TopBar` 與 `MobileShell`；`src/web/icons/index.ts` 加「做完了」的圖示
   - 改 `src/web/styles.css` 的 `.bell-*`（亮暗兩套）與 `src/web/mobile/mobile.css` 的 `.m-header .bell-list`（占滿寬）；`--bell-row-h`、`--bell-head-h`、`--bell-foot-h` 的值與 `pagesWindow.ts` 的三個常數相同
   - 刪 `src/shared/skipped.ts`、`src/shared/skipped.test.ts`、`src/web/notify/skipStore.ts`、`src/web/notify/skipStore.test.ts`；`useGateWatch` 拿掉 `skipped`、`dismiss`、`record` 與時鐘；`GateTip` 拿掉 `onDismiss`；`Shell`、`App` 拿掉 `skipped`、`onDismiss` 的傳遞；其餘行為（`pendingCount`、`batch`、桌面通知、分頁標題）不動
@@ -87,5 +87,9 @@
   - 驗證站證據：網址加 `?seed-notify=many`，在「全部」分頁捲到底再捲回頂端，錄影裡捲動位置沒有跳，`data-pages` 最多 3
   - 驗證站證據：網址加 `?seed-notify=fail` 與 `?seed-notify=fail-next`，各看到失敗與「重試」
   - 驗證站證據：窄螢幕（手機寬度）展開鈴鐺，占滿螢幕寬
+  - _偏離原計畫：`BellFeed` 多一個 `now`（最近一次 server 回應的時間）。設計 6.4 的「多久以前」要最近一次回應的 now，但 6.3 的 `BellFeed` 沒有放它，`Bell` 拿不到。_
+  - _偏離原計畫：`useBellFeed` 的計數輪詢在分頁看不見時也停（用既有的 `usePageVisible`）。設計 6.3 只寫「鈴鐺關著每個間隔送一次」，但 `home-request-budget.test.tsx` 要求分頁看不見的 60 秒內，除 `/api/poll` 外每支 API 都不超過 1 次；接上 `App` 之後計數輪詢撞到這條。看得見之後從下一個間隔恢復。_
+  - _偏離原計畫：`TopBar`、`Shell`、`MobileShell` 的 `feed` 是選填，沒給用 `Bell.tsx` 匯出的 `IDLE_FEED`（鈴鐺不亮、打開是骨架）。設計寫「經 `Shell` 傳給」，沒說沒給時怎麼辦；既有測試大量直接掛 `TopBar` 與 `Shell`，`App` 一律會給。_
+  - _偏離原計畫：點一列之後鈴鐺不自己收起，而是監聽 `hashchange` 收起。點的是 `<a href>`，收起要拆掉這個元素，怕在瀏覽器做預設導覽之前它就不在了；換網址之後收起效果相同。_
   - _Requirements: 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.1, 3.2, 3.4, 3.7, 3.8, 4.1, 4.2, 4.3, 4.7, 5.4, 5.5, 6.1, 6.2, 6.3, 6.4, 6.5, 7.3, 8.1, 8.2, 8.3_
   - _Boundary: D 清單畫面_

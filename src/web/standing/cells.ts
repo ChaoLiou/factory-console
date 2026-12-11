@@ -46,8 +46,8 @@ export interface Card {
   blocked: number;
   // 只有待派工卡可能是 true：擋住關係還沒讀，畫面不寫 blocked。
   blockedPending: boolean;
-  // 只有待決定卡有：要介入與代處理各幾筆，合計等於 count。
-  handling?: { owner: number; auto: number };
+  // 只有待決定卡有：要你介入、待開工、代處理各幾筆，合計等於 count。
+  handling?: { owner: number; parked: number; auto: number };
 }
 
 // 膠囊的時間長度：持續時間，不是時間戳。小於 0 當 0，只寫一個單位，無條件捨去。
@@ -140,9 +140,7 @@ export function computeCards(
     ...itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`),
     auto: taskHandling(x, handling) === "auto",
   }));
-  // 先放著暫時當要介入處理，畫面完整改法在 decide-three-groups 第 3、4 塊。
-  const counted = countByHandling(waiting, handling);
-  const waitingCount = { owner: counted.owner + counted.parked, auto: counted.auto };
+  const waitingCount = countByHandling(waiting, handling);
   const majorItems = [...major]
     .sort((a, b) => {
       if (isMajor(a) !== isMajor(b)) return isMajor(a) ? -1 : 1;

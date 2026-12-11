@@ -1,8 +1,8 @@
 import { Title } from "@mantine/core";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Console, Task } from "../../shared/model.ts";
-import type { SkippedEntry } from "../../shared/skipped.ts";
-import { Bell } from "../notify/Bell.tsx";
+import { Bell, IDLE_FEED } from "../notify/Bell.tsx";
+import type { BellFeed } from "../notify/useBellFeed.ts";
 import { useDispatch } from "../dispatch/DispatchButton.tsx";
 import type { Stale } from "../poll/usePoll.ts";
 import type { Route } from "../route.ts";
@@ -26,13 +26,13 @@ export function TopBar({
   route,
   tasks,
   poll,
-  skipped = [],
+  feed = IDLE_FEED,
 }: {
   info: Console | null;
   route: Route;
   tasks: Task[];
   poll?: PollView | undefined;
-  skipped?: readonly SkippedEntry[] | undefined;
+  feed?: BellFeed | undefined;
 }): ReactNode {
   const dispatch = useDispatch();
   const v = navModel(route, tasks);
@@ -60,7 +60,7 @@ export function TopBar({
         </div>
         <div className="top-right">
           <span data-top="bell">
-            <Bell skipped={skipped} badge />
+            <Bell feed={feed} />
           </span>
           <span data-top="action">
             <ActionMenu dispatch={dispatch} />

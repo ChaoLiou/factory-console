@@ -16,7 +16,7 @@ export function sendDesktop(batch: PendingGate[]): void {
   try {
     const first = batch[0]!;
     const one = batch.length === 1;
-    const mark = (g: PendingGate): string => (g.auto ? "（代處理）" : "");
+    const mark = (g: PendingGate): string => (g.handling === "auto" ? "（代處理）" : "");
     const title = one ? `#${first.number} 到了${first.gate}${mark(first)}` : `${batch.length} 筆任務在等你`;
     const body = one
       ? first.title

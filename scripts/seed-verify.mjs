@@ -1247,6 +1247,91 @@ if (nowOk) {
   }
 }
 
+// usage-where 第三區的初始資料（specs/usage-where requirements 11、tasks 3.1）。
+// 讀法照 src/server/local/where-rounds.ts 的簡化版：根 span、有開始時間、同一 spanId 只算一次。
+{
+  const NS_DAY = 24 * HOUR;
+  const readWhereDir = (name) => {
+    const dir = join(seed, name);
+    need(existsSync(dir), `seed/${name}/ 不存在`);
+    const out = [];
+    const seenIds = new Set();
+    for (const f of existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith(".json")).sort() : []) {
+      let doc;
+      try {
+        doc = JSON.parse(readFileSync(join(dir, f), "utf8"));
+      } catch {
+        need(false, `seed/${name}/${f} 不是合法的 JSON`);
+        continue;
+      }
+      const spans = (doc?.resourceSpans ?? []).flatMap((rs) => (rs.scopeSpans ?? []).flatMap((ss) => ss.spans ?? []));
+      need(spans.length > 0, `seed/${name}/${f} 沒有 span`);
+      for (const s of spans) {
+        if (s.parentSpanId) continue;
+        if (seenIds.has(s.spanId)) {
+          need(false, `seed/${name}/${f} 的 spanId ${s.spanId} 重複`);
+          continue;
+        }
+        seenIds.add(s.spanId);
+        const m = new Map();
+        for (const a of s.attributes ?? []) {
+          const v = a.value ?? {};
+          m.set(a.key, v.stringValue ?? (v.intValue !== undefined ? Number(v.intValue) : v.doubleValue));
+        }
+        let at = NaN;
+        try {
+          at = Number(BigInt(s.startTimeUnixNano) / 1000000n);
+        } catch {
+          // 沒有開始時間的輪讀取時略過
+        }
+        if (Number.isNaN(at)) continue;
+        out.push({ at, task: m.get("fac.task"), skill: m.get("fac.skill"), tokens: m.get("llm.token_count.total") });
+      }
+    }
+    return out;
+  };
+  const where = readWhereDir("where-traces");
+  readWhereDir("where-extreme");
+  const age = (r) => now - r.at;
+  need(where.some((r) => age(r) >= 0 && age(r) < NS_DAY), "seed/where-traces/ 沒有 24 小時內的輪");
+  need(where.some((r) => age(r) >= NS_DAY && age(r) < 7 * NS_DAY), "seed/where-traces/ 沒有 24 小時到 7 天之間的輪");
+  need(where.some((r) => age(r) >= 7 * NS_DAY), "seed/where-traces/ 沒有 7 天以前的輪");
+  const STATIONS_WHERE = ["fac-intake", "fac-triage", "fac-spec", "fac-implement", "fac-review", "fac-verify", "fac-ship", "fac-monitor"];
+  const skills = new Set(where.map((r) => r.skill));
+  need(STATIONS_WHERE.every((s) => skills.has(s)), `seed/where-traces/ 八站沒有都有輪（缺：${STATIONS_WHERE.filter((s) => !skills.has(s)).join("、")}）`);
+  need(new Set(where.filter((r) => Number.isInteger(r.task)).map((r) => r.task)).size >= 10, "seed/where-traces/ 的任務不到 10 筆");
+  need(where.some((r) => r.skill === "fac-monitor"), "seed/where-traces/ 沒有 fac-monitor 的輪");
+  const medOf = (xs) => {
+    const s = [...xs].sort((x, y) => x - y);
+    const h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  };
+  need(
+    STATIONS_WHERE.some((st) => {
+      const ts = where.filter((r) => r.skill === st && typeof r.tokens === "number").map((r) => r.tokens);
+      if (ts.length === 0) return false;
+      const med = medOf(ts);
+      return med > 0 && ts.some((t) => t >= 2 * med);
+    }),
+    "seed/where-traces/ 沒有達同站中位數 2 倍的輪",
+  );
+
+  // contract.json 的四個情境
+  const contractPath = join(root, ".factory", "contract.json");
+  if (existsSync(contractPath)) {
+    const scenarios = JSON.parse(readFileSync(contractPath, "utf8")).preview?.scenarios ?? [];
+    const mine = scenarios.filter((s) => s.from === "specs/usage-where/");
+    need(mine.length >= 4, `contract.json 的 preview.scenarios 只有 ${mine.length} 條 from 是 specs/usage-where/ 的（要 4 條）`);
+    need(
+      mine.every((s) => typeof s.name === "string" && s.name !== "" && typeof s.how === "string" && s.how !== ""),
+      "contract.json 裡 specs/usage-where/ 的情境缺 name 或 how",
+    );
+    for (const v of ["empty", "no-monitor", "fail", "extreme"]) {
+      need(mine.some((s) => s.how.includes(`seed-where=${v}`)), `contract.json 沒有 seed-where=${v} 的情境`);
+    }
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。
 // 例外：子任務的標題必須以英文代號開頭（subtask-of-parent），合成的代號一律是 demo-
 const SYNTHETIC_SUBTASK = /^demo-[\w-]+ 第 \d+ 塊：/;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Console } from "../../shared/model.ts";
 import type { NotificationItem, NotificationPage, ReadState } from "../../shared/notify.ts";
 import { parseSeedPollMs, POLL_INTERVAL_MS } from "../../shared/poll.ts";
+import { usePageVisible } from "../poll/visibility.ts";
 import { markAllRead, markRead, readState, writeState } from "./readStore.ts";
 
 export type PageState =
@@ -15,6 +16,7 @@ export type BellTab = "unread" | "all";
 
 export interface BellFeed {
   unread: number | null; // 還沒回來是 null，鈴鐺不亮
+  now: string | null; // 最近一次 server 回應的 now，畫「多久以前」用
   read: ReadState;
   tab: BellTab;
   tabs: { unread: PageState; all: PageState };
@@ -25,6 +27,8 @@ export interface BellFeed {
   retry(tab: BellTab, scope: "first" | "next"): void;
   mark(id: string): void;
   markAll(): void;
+  // 取 tab=all 的第一頁，給頁內提示用。不寫分頁狀態、不動 unread 與已讀。失敗與中斷都 reject。
+  latest(signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }>;
 }
 
 const LOADING: PageState = { phase: "loading" };
@@ -42,9 +46,11 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
   const seedNotify = seed ? new URLSearchParams(search).get("seed-notify") : null;
   const infoNow = info?.now ?? null;
 
+  const visible = usePageVisible();
   const [read, setRead] = useState<ReadState>(EMPTY_READ);
   const [inited, setInited] = useState(false);
   const [unread, setUnread] = useState<number | null>(null);
+  const [serverNow, setServerNow] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTabState] = useState<BellTab>("unread");
   const [tabs, setTabs] = useState<{ unread: PageState; all: PageState }>({ unread: LOADING, all: LOADING });
@@ -55,6 +61,7 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
   const tabRef = useRef<BellTab>("unread");
   const tabsRef = useRef<{ unread: PageState; all: PageState }>({ unread: LOADING, all: LOADING });
   const requested = useRef<Set<BellTab>>(new Set());
+  const pendingOpen = useRef(false);
   const genRef = useRef(0);
   const ctlRef = useRef<AbortController | null>(null);
   const seedNotifyRef = useRef<string | null>(seedNotify);
@@ -66,6 +73,7 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     const s = readState(infoNow);
     readRef.current = s;
     nowRef.current = infoNow;
+    setServerNow(infoNow);
     setRead(s);
     setInited(true);
   }, [inited, infoNow]);
@@ -111,6 +119,7 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
       const body = (await res.json()) as NotificationPage;
       if (gen !== genRef.current) return;
       nowRef.current = body.now;
+      setServerNow(body.now);
       publishUnread(body.unread);
       const now = tabsRef.current[t];
       if (scope === "first" || now.phase !== "ready") {
@@ -127,9 +136,9 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 關著時每個間隔問一次筆數。打開就停。
+  // 關著時每個間隔問一次筆數。打開就停；分頁看不見也停（同 /api/poll）。
   useEffect(() => {
-    if (!inited || isOpen) return;
+    if (!inited || isOpen || !visible) return;
     let stopped = false;
     let timer: number | undefined;
     let ctl: AbortController | null = null;
@@ -144,7 +153,10 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
         if (!res.ok || stopped) return;
         const body = (await res.json()) as Partial<NotificationPage> | null;
         if (stopped || body === null || typeof body.unread !== "number") return;
-        if (typeof body.now === "string") nowRef.current = body.now;
+        if (typeof body.now === "string") {
+          nowRef.current = body.now;
+          setServerNow(body.now);
+        }
         publishUnread(body.unread);
       } catch {
         // 讀取失敗：unread 維持原樣，下一輪再試。
@@ -160,10 +172,14 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
       ctl?.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inited, isOpen, intervalMs]);
+  }, [inited, isOpen, visible, intervalMs]);
 
   const open = useCallback((): void => {
-    if (!inited) return;
+    if (!inited) {
+      pendingOpen.current = true; // info 還沒到：記下來，inited 之後補送第一頁
+      return;
+    }
+    pendingOpen.current = false;
     genRef.current += 1;
     ctlRef.current?.abort();
     ctlRef.current = new AbortController();
@@ -174,7 +190,12 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inited, fetchPage]);
 
+  useEffect(() => {
+    if (inited && pendingOpen.current) open();
+  }, [inited, open]);
+
   const close = useCallback((): void => {
+    pendingOpen.current = false;
     genRef.current += 1;
     ctlRef.current?.abort();
     ctlRef.current = null;
@@ -223,6 +244,16 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     [fetchPage],
   );
 
+  // 頁內提示用：一次取 tab=all 的第一頁。不寫分頁狀態、不動 unread 與已讀。
+  const latest = useCallback(async (signal?: AbortSignal): Promise<{ items: NotificationItem[]; now: string }> => {
+    const res = await fetch(urlFor("all", null), { signal });
+    if (!res.ok) throw new Error(`讀取失敗（${res.status}）`);
+    const body = (await res.json()) as NotificationPage;
+    if (signal?.aborted === true) throw new DOMException("aborted", "AbortError");
+    return { items: body.items, now: body.now };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const mark = useCallback((id: string): void => {
     const cur = readRef.current;
     if (cur.ids.includes(id) || nowRef.current === null) return;
@@ -244,5 +275,5 @@ export function useBellFeed(input: { info: Console | null; search?: string }): B
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { unread, read, tab, tabs, open, close, setTab, loadNext, retry, mark, markAll };
+  return { unread, now: serverNow, read, tab, tabs, open, close, setTab, loadNext, retry, mark, markAll, latest };
 }

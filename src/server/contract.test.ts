@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 const contract = JSON.parse(readFileSync(join(ROOT, ".factory", "contract.json"), "utf8")) as {
-  preview: { up_command: string };
+  preview: { up_command: string; scenarios: { name: string; how: string; from: string }[] };
   allowance: { kind: string; value: string; why: string }[];
   allowance_why: string;
   design?: { system?: string };
@@ -24,14 +24,26 @@ describe(".factory/contract.json：讀取畫面", () => {
       why: "讀取畫面的秒數與百分比每次都不同",
     });
     // 第四項 .age-badge 是 pipeline-standing 3.4 加的，第五項 .bell-time 是 bell-skipped 3.3 加的。
-    // 第六項 .box-count 是 blocked-by-who 3.2 加的（產線圖框標題的筆數）。
-    // 第七項 .of-parent 是 subtask-of-parent 2.2 加的（子任務編號旁的 of #N）。
-    expect(contract.allowance).toHaveLength(7);
+    // 第六項 .bell-foot-loading 是 bell-notifications 4.1 加的（清單底端「讀取中」）。
+    // 第七項 .box-count 是 blocked-by-who 3.2 加的（產線圖框標題的筆數）。
+    // 第八項 .of-parent 是 subtask-of-parent 2.2 加的（子任務編號旁的 of #N）。
+    expect(contract.allowance).toHaveLength(8);
     expect(contract.allowance.map((a) => a.value)).toContain(".bell-time");
+    expect(contract.allowance.map((a) => a.value)).toContain(".bell-foot-loading");
     expect(contract.allowance.map((a) => a.value)).toContain(".box-count");
     expect(contract.allowance.map((a) => a.value)).toContain(".of-parent");
     for (const a of contract.allowance) expect(a.why).not.toBe("");
-    expect(contract.allowance_why).toContain("七項");
+    expect(contract.allowance_why).toContain("八項");
+  });
+
+  it("preview.scenarios：舊的「鈴鐺：紀錄有幾筆」沒了，換成 bell-notifications 的三列", () => {
+    const names = contract.preview.scenarios.map((s) => s.name);
+    expect(names).not.toContain("鈴鐺：紀錄有幾筆");
+    for (const n of ["鈴鐺：沒有通知", "鈴鐺：超過三頁", "鈴鐺：讀取失敗"]) expect(names).toContain(n);
+    const bell = contract.preview.scenarios.filter((s) => s.name.startsWith("鈴鐺："));
+    expect(bell).toHaveLength(3);
+    for (const s of bell) expect(s.from).toBe("specs/bell-notifications/");
+    expect(bell.map((s) => s.how).join("\n")).toMatch(/seed-notify=empty[\s\S]*seed-notify=many[\s\S]*seed-notify=fail/);
   });
 });
 

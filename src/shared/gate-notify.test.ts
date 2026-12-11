@@ -15,7 +15,7 @@ function task(number: number, labels: string[], opts: { state?: "open" | "closed
 describe("pendingGates", () => {
   it("fac-needs-spec 落在規格關卡", () => {
     expect(pendingGates([task(1, ["fac-needs-spec"])])).toEqual([
-      { number: 1, title: "任務 1", gate: "規格關卡", key: "1:規格關卡", auto: false },
+      { number: 1, title: "任務 1", gate: "規格關卡", key: "1:規格關卡", handling: "owner" },
     ]);
   });
 
@@ -38,22 +38,33 @@ describe("pendingGates", () => {
       }) as unknown as Task;
 
     it("設定讀得到、格子是 auto：三個關卡 auto 為 true", () => {
-      expect(pendingGates([autoTask(1, ["fac-evidence"])], ctx)[0]!.auto).toBe(true);
+      expect(pendingGates([autoTask(1, ["fac-evidence"])], ctx)[0]!.handling).toBe("auto");
     });
 
-    it("沒給 ctx 或設定讀不到：auto 為 false", () => {
-      expect(pendingGates([autoTask(1, ["fac-evidence"])])[0]!.auto).toBe(false);
+    it("沒給 ctx 或設定讀不到：不標代處理", () => {
+      expect(pendingGates([autoTask(1, ["fac-evidence"])])[0]!.handling).toBe("owner");
       const bad = { settings: { ...settings, status: "unreadable" } as GateSettings, parent: () => null };
-      expect(pendingGates([autoTask(1, ["fac-evidence"])], bad)[0]!.auto).toBe(false);
+      expect(pendingGates([autoTask(1, ["fac-evidence"])], bad)[0]!.handling).toBe("owner");
     });
 
-    it("待補充、待裁決不標 auto", () => {
+    it("待補充、待裁決不標代處理", () => {
       const out = pendingGates([autoTask(1, ["fac-needs-info"]), autoTask(2, ["fac-needs-decision"])], ctx);
-      expect(out.map((p) => p.auto)).toEqual([false, false]);
+      expect(out.map((p) => p.handling)).toEqual(["owner", "owner"]);
     });
 
-    it("auto 不進 key", () => {
+    it("handling 不進 key", () => {
       expect(pendingGates([autoTask(1, ["fac-evidence"])], ctx)[0]!.key).toBe("1:驗證關卡");
+    });
+
+    it("待開工不進 pendingGates；第一行拿掉之後判成要介入，下一次讀取是新到，之後不重發", () => {
+      const parked = { ...autoTask(1, ["fac-needs-decision"]), body: "先放著，等廠主說開始。\n內文" } as Task;
+      const known = new Set<string>();
+      expect(pendingGates([parked], ctx)).toEqual([]);
+      const started = { ...parked, body: "內文" } as Task;
+      const now = pendingGates([started], ctx);
+      expect(arrivals(now, known).map((p) => [p.key, p.handling])).toEqual([["1:待裁決", "owner"]]);
+      for (const g of now) known.add(g.key);
+      expect(arrivals(pendingGates([started], ctx), known)).toEqual([]);
     });
   });
 
@@ -124,7 +135,7 @@ const pg = (number: number, gate: PendingGate["gate"] = "待裁決"): PendingGat
   title: `t${number}`,
   gate,
   key: `${number}:${gate}`,
-  auto: false,
+  handling: "owner",
 });
 
 describe("arrivals", () => {

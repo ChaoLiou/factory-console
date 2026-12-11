@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Task, WaitingItem } from "../../shared/model.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
-import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX, taskHandling } from "../../shared/handling.ts";
-import { AutoMark } from "../state/AutoMark.tsx";
+import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
+import { groupWaiting, SECTIONS, SectionHead, TaskHandlingNote } from "../state/AutoMark.tsx";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import { ageOf } from "../state/AgeBadge.tsx";
 import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
@@ -100,32 +100,38 @@ function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactN
   if (tasks === null) return <p>讀取中</p>;
   const list = waitingCards(tasks, ctx);
   if (list.length === 0) return <p>沒有待決定的</p>;
+  const groups = groupWaiting(list, ctx);
   return (
     <section aria-label="待決定">
-      {list.map((t) => {
-        const r = resolve(t, specs);
-        const since = t.place?.since ?? null;
-        return (
-          <article key={t.number} className="m-card" data-kind={r.kind}>
-            <p className="m-card-kind">{kindText(r)}</p>
-            <p className="m-card-wait">
-              {ageOf(now, since).text}
-              {since === null ? "" : `（${formatTime(since)} 起）`}
-            </p>
-            <CardTitle task={t} />
-            <AutoMark handling={taskHandling(t, ctx)} />
-            {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t.place.stopped_from)}</p> : null}
-            <p className="m-card-what">{r.item.text}</p>
-            {r.kind === "other" ? (
-              <p className="m-card-desktop">回電腦做</p>
-            ) : (
-              <a className="m-card-go" href={r.href}>
-                決定
-              </a>
-            )}
-          </article>
-        );
-      })}
+      {SECTIONS.map(({ handling }) => (
+        <div key={handling} className="handling-group" data-handling-group={handling}>
+          <SectionHead handling={handling} count={groups[handling].length} />
+          {groups[handling].map((t) => {
+            const r = resolve(t, specs);
+            const since = t.place?.since ?? null;
+            return (
+              <article key={t.number} className="m-card" data-kind={r.kind}>
+                <p className="m-card-kind">{kindText(r)}</p>
+                <p className="m-card-wait">
+                  {ageOf(now, since).text}
+                  {since === null ? "" : `（${formatTime(since)} 起）`}
+                </p>
+                <CardTitle task={t} />
+                <TaskHandlingNote task={t} handling={handling} />
+                {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t)}</p> : null}
+                <p className="m-card-what">{r.item.text}</p>
+                {r.kind === "other" ? (
+                  <p className="m-card-desktop">回電腦做</p>
+                ) : (
+                  <a className="m-card-go" href={r.href}>
+                    決定
+                  </a>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      ))}
     </section>
   );
 }

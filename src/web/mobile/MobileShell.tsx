@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { Console } from "../../shared/model.ts";
-import type { SkippedEntry } from "../../shared/skipped.ts";
 import { TabDone, TabLine, TabMore, TabSpecs, TabWaiting, type IconComponent } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { Bell } from "../notify/Bell.tsx";
+import { Bell, IDLE_FEED } from "../notify/Bell.tsx";
+import type { BellFeed } from "../notify/useBellFeed.ts";
 import type { Route } from "../route.ts";
 
 export type Tab = "line" | "waiting" | "done" | "specs" | "more";
@@ -49,13 +49,13 @@ function badgeText(pending: number | null): string | null {
 export function MobileShell({
   children,
   route,
-  skipped = [],
+  feed = IDLE_FEED,
   pending = null,
 }: {
   children?: ReactNode;
   info?: Console | null;
   route?: Route;
-  skipped?: readonly SkippedEntry[];
+  feed?: BellFeed;
   pending?: number | null;
 }): ReactNode {
   const current = route === undefined ? null : tabOf(route);
@@ -64,7 +64,7 @@ export function MobileShell({
     <div className="m-shell">
       <header className="m-header">
         <span className="m-repo">Fac Console</span>
-        <Bell skipped={skipped} />
+        <Bell feed={feed} />
       </header>
       <main className="m-main">{children ?? <p>手機版建置中</p>}</main>
       <nav aria-label="主要" className="m-tabs">

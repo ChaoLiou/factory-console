@@ -5,6 +5,7 @@
 // 只有 place.state === "queued" 的任務會被分類：進行中的在跑、等廠主的在等廠主，
 // 兩者派工都不會因擋住者而不派。
 
+import { isParked } from "./handling.ts";
 import type { Box, Relations, RelationsResponse, Task } from "./model.ts";
 
 // 與前端的 RelationsState 同形。shared 不能 import 前端，所以在這裡寫結構。
@@ -40,9 +41,19 @@ const FREE: BlockView = { kind: "free" };
 
 // 待裁決的來源怎麼寫。字只來自固定的站名與「來源不明」，不引用標題、內文、留言。
 // 產線圖、詳細頁、手機首頁都從這裡取，同一個字串對照。
-export function sourceText(from: NonNullable<Task["place"]>["stopped_from"]): string | null {
-  if (from === null) return null;
-  return from === "來源不明" ? "來源不明" : `來源：${from}站`;
+export type SourceWord = "待開工" | NonNullable<NonNullable<Task["place"]>["stopped_from"]> | null;
+
+// 先判待開工（isParked），不看 place。否則照 server 推出來的 stopped_from。
+export function sourceWord(task: Task): SourceWord {
+  if (isParked(task)) return "待開工";
+  return task.place?.stopped_from ?? null;
+}
+
+export function sourceText(task: Task): string | null {
+  const word = sourceWord(task);
+  if (word === null) return null;
+  if (word === "待開工" || word === "來源不明") return word;
+  return `來源：${word}站`;
 }
 
 // 排隊的任務的分類對到哪個狀態。卡片左上角與擋住者圖示共用這一張。
