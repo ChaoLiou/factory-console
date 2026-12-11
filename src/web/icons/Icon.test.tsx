@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icon } from "./Icon.tsx";
-import { BoxIcon, Done, Help, SeverityUnrated } from "./index.ts";
+import { BoxIcon, CardBoxIcon, Done, Help, SeverityUnrated } from "./index.ts";
 
 describe("Icon", () => {
   it("沒有 label：裝飾用，aria-hidden，16 × 16", () => {
@@ -24,6 +24,18 @@ describe("Icon", () => {
   });
   it("十六個框都有圖示", () => {
     expect(Object.keys(BoxIcon)).toHaveLength(16);
+  });
+  it("CardBoxIcon：每個框都有值，三個關卡用規格、審查、驗證的圖示，BoxIcon 仍是旗子", () => {
+    expect(Object.keys(CardBoxIcon).sort()).toEqual(Object.keys(BoxIcon).sort());
+    for (const k of Object.keys(BoxIcon) as (keyof typeof BoxIcon)[]) expect(CardBoxIcon[k]).toBeDefined();
+    expect(CardBoxIcon.規格關卡).toBe(BoxIcon.規格);
+    expect(CardBoxIcon.審查關卡).toBe(BoxIcon.審查);
+    expect(CardBoxIcon.驗證關卡).toBe(BoxIcon.驗證);
+    expect(CardBoxIcon.實作).toBe(BoxIcon.實作);
+    const flag = renderToStaticMarkup(<Icon of={BoxIcon.規格關卡} />);
+    expect(flag).toContain("tabler-icon-flag");
+    expect(renderToStaticMarkup(<Icon of={BoxIcon.審查關卡} />)).toContain("tabler-icon-flag");
+    expect(renderToStaticMarkup(<Icon of={BoxIcon.驗證關卡} />)).toContain("tabler-icon-flag");
   });
   it("待補充是圈起來的 i，不是問號；還沒分級與說明仍是問號", () => {
     const html = (c: typeof Done) => renderToStaticMarkup(<Icon of={c} />);

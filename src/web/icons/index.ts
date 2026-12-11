@@ -145,3 +145,11 @@ export const BoxIcon: Record<Box, typeof IconFlag> = {
   審查關卡: IconFlag,
   驗證關卡: IconFlag,
 };
+
+// 待決定卡的框名前面用。同 BoxIcon，只有三個關卡改用規格、審查、驗證的圖示（旗子留給產線圖）。
+export const CardBoxIcon: Record<Box, typeof IconFlag> = {
+  ...BoxIcon,
+  規格關卡: BoxIcon.規格,
+  審查關卡: BoxIcon.審查,
+  驗證關卡: BoxIcon.驗證,
+};
