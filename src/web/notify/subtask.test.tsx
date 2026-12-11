@@ -57,7 +57,7 @@ async function mount(relations: RelationsState): Promise<HTMLElement> {
           <Bell
             skipped={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "審查關卡", reason: "被新的取代", at: "2026-12-09T03:07:45.000Z" }))}
           />
-          <GateTip batch={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "驗證關卡", key: `${x.number}`, auto: false }))} permission="granted" />
+          <GateTip batch={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "驗證關卡", key: `${x.number}`, handling: "owner" }))} permission="granted" />
         </SubtaskProvider>
       </Providers>,
     );

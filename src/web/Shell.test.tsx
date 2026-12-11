@@ -70,7 +70,7 @@ describe("右上的通知提示（gate-notify）", () => {
   }
 
   it("onDismiss 被 GateTip 的「知道了」呼叫，帶那一批", async () => {
-    const batch: PendingGate[] = [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", auto: false }];
+    const batch: PendingGate[] = [{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }];
     const fn = vi.fn();
     const host = document.createElement("div");
     document.body.append(host);
@@ -121,7 +121,7 @@ describe("右上的通知提示（gate-notify）", () => {
   });
 
   it("有 batch：畫出 GateTip，寫編號、標題、關卡", async () => {
-    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", auto: false }]);
+    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }]);
     const tip = document.querySelector<HTMLElement>('main .gate-tip[role="status"]')!;
     expect(tip.textContent).toContain("#7");
     expect(tip.textContent).toContain("範例");
@@ -129,7 +129,7 @@ describe("右上的通知提示（gate-notify）", () => {
   });
 
   it("GateTip 外面沒有 .shell-tip；沒有提示時 main 裡沒有空的包裝層", async () => {
-    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", auto: false }]);
+    await renderGate([{ number: 7, title: "範例", gate: "驗證關卡", key: "7:驗證關卡", handling: "owner" }]);
     expect(document.querySelector(".shell-tip")).toBeNull();
     expect(document.querySelector(".gate-tip")!.parentElement!.tagName).toBe("MAIN");
     document.body.innerHTML = "";

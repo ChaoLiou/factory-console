@@ -126,7 +126,8 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
           </Group>
           {card.handling === undefined ? null : (
             <div className="status-handling" data-handling="">
-              要介入 <span className="num-tabular" data-owner="">{card.handling.owner}</span>
+              要你介入 <span className="num-tabular" data-owner="">{card.handling.owner}</span>
+              ・待開工 <span className="num-tabular" data-parked="">{card.handling.parked}</span>
               ・代處理 <span className="num-tabular" data-auto="">{card.handling.auto}</span>
             </div>
           )}
