@@ -19,6 +19,7 @@ import { registerQuotaRoutes } from "./routes/quota.ts";
 import type { QuotaTracker } from "./source/quota.ts";
 import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerStandingRoutes } from "./routes/standing.ts";
+import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
@@ -60,6 +61,8 @@ export interface AppOptions {
   monitorLog?: MonitorLogWriter;
   // 額度記錄。由 main.ts 在 github 模式注入；沒給 /api/quota 回 null。
   quota?: QuotaTracker;
+  // 機器取樣器。由 main.ts 在 github 模式注入並 start；startServer 關閉時 stop。沒給機器那一塊是 ok: false。
+  machine?: MachineSampler;
 }
 
 // design B1「路由」那張表裡全部的 POST。表外的路徑回 404。
@@ -145,6 +148,7 @@ export function createApp(opts: AppOptions): Hono {
     now: () => (opts.now ? opts.now() : new Date().toISOString()),
     ...(opts.usage ? { dirs: opts.usage } : {}),
     ...(opts.quota ? { tracker: opts.quota } : {}),
+    ...(opts.machine ? { machine: opts.machine } : {}),
   });
   registerActionRoutes(app, {
     events: opts.events,

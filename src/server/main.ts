@@ -15,6 +15,7 @@ import { createMonitorLogWriter } from "./monitor-log/writer.ts";
 import { createPairing, pickLanAddress } from "./pairing.ts";
 import { dispatchOutcomePath, readDispatchOutcome } from "./local/dispatch-outcome.ts";
 import { dispatchStatePath, readDispatchState } from "./local/dispatch-state.ts";
+import { createMachineSampler, type MachineSampler } from "./local/machine-sampler.ts";
 import { readSeedNow } from "./local/now.ts";
 import { loadDispatchTable } from "./line/table.ts";
 import { readRuns } from "./local/runs.ts";
@@ -48,7 +49,17 @@ export async function startServer(
 ): Promise<{ address: AddressInfo; addresses: AddressInfo[]; close: () => void }> {
   const app = createApp(opts);
   const local = await listen(app, BIND_HOSTNAME, opts.port);
-  if (!opts.lan) return { address: local.address, addresses: [local.address], close: local.close };
+  const stopMachine = () => opts.machine?.stop();
+  if (!opts.lan) {
+    return {
+      address: local.address,
+      addresses: [local.address],
+      close: () => {
+        local.close();
+        stopMachine();
+      },
+    };
+  }
   try {
     // 埠 0 時兩個位址要同一個埠，所以用本機實際拿到的埠。
     const lan = await listen(app, opts.lan.address, local.address.port);
@@ -58,12 +69,24 @@ export async function startServer(
       close: () => {
         local.close();
         lan.close();
+        stopMachine();
       },
     };
   } catch (e) {
     local.close();
     throw e;
   }
+}
+
+// github 模式建立並啟動機器取樣器；seed 模式不建立，預覽的數字固定。
+export function planMachineSampler(
+  source: "github" | "seed",
+  create: () => MachineSampler = () => createMachineSampler(),
+): MachineSampler | undefined {
+  if (source !== "github") return undefined;
+  const sampler = create();
+  sampler.start();
+  return sampler;
 }
 
 // 區網模式開著才有東西。挑不到私有位址就丟錯，讓啟動失敗。
@@ -236,8 +259,11 @@ async function main(): Promise<void> {
   // 配對碼在這裡就印（createPairing 產生時），啟動失敗時不會有碼。
   const lan = planLan({ lan: config.lan, pairing: config.lan_pairing, interfaces: networkInterfaces(), print: (l) => console.log(l) });
 
+  const machine = planMachineSampler(config.source);
+
   const { address, addresses } = await startServer({
     ...(lan ? { lan } : {}),
+    ...(machine ? { machine } : {}),
     ...(reader ? { reader } : {}),
     ...(cache ? { cache } : {}),
     ...(events ? { events } : {}),

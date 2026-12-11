@@ -38,7 +38,11 @@
       {"name": "用量：很多工人", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=many-workers", "from": "specs/usage-page/"},
       {"name": "用量：GraphQL 資料過舊", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=graphql-stale", "from": "specs/usage-graphql-rounds/"},
       {"name": "用量：GraphQL 還沒有紀錄檔", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=graphql-no-file", "from": "specs/usage-graphql-rounds/"},
-      {"name": "用量：GraphQL 紀錄讀不到", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=graphql-unreadable", "from": "specs/usage-graphql-rounds/"}
+      {"name": "用量：GraphQL 紀錄讀不到", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=graphql-unreadable", "from": "specs/usage-graphql-rounds/"},
+      {"name": "用量：機器快滿", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-warn", "from": "specs/usage-machine/"},
+      {"name": "用量：機器滿了", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-full", "from": "specs/usage-machine/"},
+      {"name": "用量：機器剛啟動", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-warming", "from": "specs/usage-machine/"},
+      {"name": "用量：機器讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=fail-machine", "from": "specs/usage-machine/"}
     ]
   },
   "seed": {
