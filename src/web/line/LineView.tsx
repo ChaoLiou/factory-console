@@ -17,7 +17,7 @@ import { Children } from "../relations/Children.tsx";
 import { MentionedBy } from "../relations/MentionedBy.tsx";
 import { ParentLink } from "../relations/ParentLink.tsx";
 import { RelationNotice } from "../relations/RelationNotice.tsx";
-import type { RelationView } from "../relations/useRelations.ts";
+import type { RelationsState, RelationView } from "../relations/useRelations.ts";
 import { StationBox, StopBox } from "./StationBox.tsx";
 import { StationPanel } from "./StationPanel.tsx";
 
@@ -117,11 +117,14 @@ export function LineView({
   task,
   initialSelected = null,
   relation,
+  relations,
   tasks = [],
 }: {
   task: Task;
   initialSelected?: string | null;
   relation?: RelationView;
+  // 全部任務的關係。「在等」每個 #N 的狀態用它判。沒給就是關聯未知。
+  relations?: RelationsState;
   tasks?: Task[];
 }): ReactNode {
   const [selected, setSelected] = useState<string | null>(initialSelected);
@@ -211,7 +214,7 @@ export function LineView({
           {relation.status === "ok" ? (
             <>
               <ParentLink parent={relation.parent} />
-              <Blocked blockedBy={relation.blocked_by} tasks={tasks} />
+              <Blocked blockedBy={relation.blocked_by} tasks={tasks} {...(relations ? { relations } : {})} />
               <Children children={relation.children} tasks={tasks} />
               <MentionedBy mentionedBy={relation.mentioned_by} />
             </>
