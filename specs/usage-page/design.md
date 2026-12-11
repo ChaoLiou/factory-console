@@ -192,7 +192,7 @@ UsageResponse = {
 | 整條路由壞掉 | 前端把四塊都當讀取失敗（Req 7.6 只要求塊間獨立；整條斷是另一種失敗，見 7.5） |
 | `workers.runs` | 照 `readRuns()` 的輸出，已經排好序 |
 | `workers.limit` | `factory.json` 的 `dispatch.parallel` 原值，正整數才算，否則 `null`。**不加 1**：`standing.ts` 的 `max` 含主 checkout，那是另一個意思，不動 |
-| 工人數 n | 伺服器不算。前端數 `runs` 裡 `station` 是 `實作` 或 `審查` 的 |
+| 工人數 n | 伺服器不算。前端數 `runs` 裡 `station` 是 `實作`、`審查`、`驗證`、`規格` 的。這四站共用 `dispatch.parallel` 的位子，見 `dispatch.py` 的 `PARALLEL_OK` |
 | 日誌 | 新路由走既有的中介層，只記時間、路徑樣板、狀態碼、錯誤種類（Req 6.5）。不新增日誌欄位 |
 | seed 情境 | 只有 seed 模式讀 `?seed-usage=`，github 模式不看。值見第 8 節 |
 
@@ -204,7 +204,7 @@ UsageResponse = {
 | 狀態 | 冷卻剩幾分鐘 | `UsageResponse.cooldown.minutes_left`（新） |
 | 狀態 | 在跑的工人數 | `UsageResponse.workers.runs.length`（`runs` 是既有 `StandingRuns.runs` 的形狀） |
 | 狀態 | 在等你幾筆 | `waitingTasks(tasks).length`，與 `MainNav` 同一個函式（既有，`map/PipelineMap.tsx`）。`tasks` 是 `poll.tasks ?? ready.tasks` |
-| 工人 | `n / 上限` 的 n | 前端數 `workers.runs` 中 `station` 是 `實作`、`審查` 的 |
+| 工人 | `n / 上限` 的 n | 前端數 `workers.runs` 中 `station` 是 `實作`、`審查`、`驗證`、`規格` 的 |
 | 工人 | 上限 | `UsageResponse.workers.limit`（新） |
 | 工人 | 每一列的編號、站 | `workers.runs[].task`、`.station` |
 | 工人 | 每一列的標題 | `Task.title`，用 `task` 在 `tasks` 找；找不到只寫 `#編號` |
