@@ -2,8 +2,8 @@
 
 順序：1 → 2。每一塊合併之後 `npm test` 與型別檢查都是綠的。#882 已合併，`isParked` 已在 `src/shared/handling.ts`。
 
-- [ ] 1. 來源的字
-- [ ] 1.1 三處來源那一行問 `sourceWord`
+- [x] 1. 來源的字
+- [x] 1.1 三處來源那一行問 `sourceWord`
   - `src/shared/waiting-on.ts`：新增 `sourceWord(task)`，先判 `isParked`，成立回「待開工」，否則回 `place.stopped_from`；`sourceText` 改成吃 `Task` 並用它
   - `src/web/stoppedFrom.ts`、`src/web/detail/sourceText.ts`、`MapCard.tsx`、`MobileHome.tsx`、`Now.tsx`、`BlockedNow.tsx` 改傳 task，待開工時只寫「待開工」，其餘寫法照舊
   - 補測試：design 第 9 節每一條案例

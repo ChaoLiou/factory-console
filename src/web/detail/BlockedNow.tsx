@@ -21,7 +21,7 @@ export function BlockedNow({
   const place = task.place;
   if (place === null || task.state !== "open") return null;
   const view = waitingOn(task, relations ?? { phase: "loading" }, tasks);
-  const from = place.stopped_from;
+  const from = sourceText(task);
   if (view.kind === "free" && from === null) return null;
 
   const sub = `${place.box} · ${view.kind === "waiting" ? "在等" : STATE_TEXT[place.state]}`;
@@ -58,7 +58,7 @@ export function BlockedNow({
       {from === null ? null : (
         <dl className="kv stopped-from">
           <dt>來源</dt>
-          <dd className="src">{sourceText(from)}</dd>
+          <dd className="src">{from}</dd>
         </dl>
       )}
     </section>

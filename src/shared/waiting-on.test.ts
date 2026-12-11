@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Box, Place, Relations, TaskState } from "./model.ts";
-import { blockerState, waitingOn, type RelationsInput } from "./waiting-on.ts";
+import type { Box, Place, Relations, Task, TaskState } from "./model.ts";
+import { blockerState, sourceText, sourceWord, waitingOn, type RelationsInput } from "./waiting-on.ts";
 
 const place = (over: Partial<Place> = {}): Place => ({
   box: "實作",
@@ -31,7 +31,38 @@ const rel = (o: Partial<Relations> = {}): Relations => ({
 });
 const loaded = (relations: Record<number, Relations>): RelationsInput => ({ phase: "loaded", status: "ok", relations });
 
-const numbers = (v: ReturnType<typeof waitingOn>) => (v.kind === "waiting" ? v.blockers.map((b) => b.number) : v);
+describe("sourceWord：來源的字", () => {
+  const mk = (over: Partial<Task> = {}, from: Place["stopped_from"] = null): Task =>
+    ({ status_labels: ["fac-needs-decision"], body: "先放著，等廠主說開始。", place: place({ stopped_from: from }), ...over }) as unknown as Task;
+  const notParked = (from: Place["stopped_from"]): Task => mk({ body: "派工提醒：外迴圈到期" }, from);
+
+  it("待開工：stopped_from 是站名、來源不明、null、上線、place 缺，都回待開工", () => {
+    for (const from of ["分辨", "來源不明", null, "上線"] as const) expect(sourceWord(mk({}, from))).toBe("待開工");
+    expect(sourceWord(mk({ place: null }))).toBe("待開工");
+    expect(sourceText(mk({}, "上線"))).toBe("待開工");
+  });
+  it("不是待開工：站名、來源不明、null 照舊", () => {
+    expect(sourceWord(notParked("分辨"))).toBe("分辨");
+    expect(sourceWord(notParked("來源不明"))).toBe("來源不明");
+    expect(sourceWord(notParked(null))).toBeNull();
+    expect(sourceWord(mk({ place: null, body: "x" }))).toBeNull();
+    expect(sourceText(notParked("分辨"))).toBe("來源：分辨站");
+  });
+  it("派工提醒仍是來源不明", () => {
+    expect(sourceText(notParked("來源不明"))).toBe("來源不明");
+  });
+  it("body 缺欄位：不丟錯，退回照舊", () => {
+    const t = mk({}, "實作");
+    delete (t as unknown as { body?: string }).body;
+    expect(sourceWord(t)).toBe("實作");
+  });
+  it("內文含別的字：輸出只有固定字串", () => {
+    const t = mk({ body: "先放著，等廠主說開始。\n機密標題" }, "實作");
+    expect(sourceText(t)).toBe("待開工");
+  });
+});
+
+const numbers =(v: ReturnType<typeof waitingOn>) => (v.kind === "waiting" ? v.blockers.map((b) => b.number) : v);
 
 describe("waitingOn 情況表", () => {
   it("自己擋：在等，via 是 self，box 是擋住者現在的框", () => {

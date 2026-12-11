@@ -84,9 +84,10 @@ export function Now({
         </>
       );
   } else if (box === "待補充" || box === "待裁決") {
+    const from = sourceText(task);
     body = (
       <>
-        {task.place?.stopped_from ? <MText className="stopped-from">來源：{sourceText(task.place.stopped_from)}</MText> : null}
+        {from === null ? null : <MText className="stopped-from">{from === "待開工" ? from : `來源：${from}`}</MText>}
         <Triage task={task} {...done} />
       </>
     );
