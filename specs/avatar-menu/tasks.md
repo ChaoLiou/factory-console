@@ -65,8 +65,9 @@
   - _Requirements: 4.15, 5.1, 5.2, 5.3, 5.4, 5.5_
   - _Boundary: 選單用量區_
 
-- [ ] 4. 用量頁移除即時區
-- [ ] 4.1 `UsagePage` 只留空狀態與第三區
+- [x] 4. 用量頁移除即時區
+- [x] 4.1 `UsagePage` 只留空狀態與第三區
+  - _偏離原計畫：第三區（`WhereSection`）還要 `active` 與 `tick` 才會重讀，所以 `UsagePage` 留這兩個屬性；`App.tsx` 的 `usageActive` 拿掉，改成在用量頁那一支直接傳 `polling && poll.status !== "reading"`，`usageTick` 留著_
   - `UsagePage` 不再收 `state`，畫一行 `沒有內容。即時用量在右上角的選單` 與既有的 `WhereSection`；導覽的「用量」留著
   - `App.tsx` 移除 `usageActive` 與舊的 `useUsage` 呼叫；`StatusCard`、`WorkersCard`、`QuotaCard`、`ClaudeCard`、`MachineCard` 沒有別處引用就刪，連同測試（`usage.test.tsx`、`machine-card.test.tsx` 等）；`statusLine`、`machine-level` 保留
   - 可觀察完成狀態：測試確認用量頁開著 60 秒沒有任何 `/api/usage` 請求、空狀態那一行存在、導覽「用量」存在；`grep` 找不到被刪元件的引用；`commands.test` 全過
@@ -74,9 +75,10 @@
   - _Requirements: 8.1, 8.2, 8.3_
   - _Boundary: 用量頁移除即時區_
 
-- [ ] 5. 手機版更多
-- [ ] 5.1 `MobileMore` 加版本與新版本一列
+- [x] 5. 手機版更多
+- [x] 5.1 `MobileMore` 加版本與新版本一列
   - `MobileShell` 從 `App.tsx` 收 `VersionInfo`，`MobileMore` 加兩列：版本（同選單的值）、有新版本才出現的 `新版本` 與 `重新整理`；每列至少 44px，沿用 `.m-more-item`；不放用量
+  - _偏離原計畫：`MobileShell` 不收版本。2.2 已經用 `VersionProvider` 包住整個畫面，`MobileMore` 直接讀 `useVersionContext()`，不多一個 prop；`MobileMore` 多一個 `onReload` 屬性（預設 `window.location.reload()`）給測試用_
   - 可觀察完成狀態：元件測試涵蓋有版本、`版本未知`、有新版本時有新版本列與 `重新整理` 並呼叫 `reload`、沒有新版本時沒有那一列、沒有任何用量文字
   - 驗證站證據：預覽手機寬度（`?seed-version=newer`）錄到「更多」裡的版本、新版本列與重新整理
   - _Requirements: 6.3, 6.4, 6.5, 7.1, 7.2_

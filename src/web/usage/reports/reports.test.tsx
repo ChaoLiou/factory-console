@@ -4,7 +4,7 @@ import { MantineProvider } from "@mantine/core";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { ReportBody, ReportMetric, ReportsResponse, UsageResponse } from "../../../shared/model.ts";
+import type { ReportBody, ReportMetric, ReportsResponse } from "../../../shared/model.ts";
 import { UsagePage } from "../UsagePage.tsx";
 import { fetchReport, fetchReports, reportsUrl, reportUrl, SEED_REPORTS_VALUES, type ReportsFetcher } from "./api.ts";
 import { ReportsSection } from "./ReportsSection.tsx";
@@ -300,18 +300,11 @@ describe("失敗", () => {
 });
 
 describe("UsagePage 掛上這一區", () => {
-  const usage = {
-    cooldown: { ok: true, minutes_left: 0 },
-    workers: { ok: true, runs: [], limit: 2 },
-    quota: { rest: { state: "none" }, graphql: { state: "none" } },
-    claude: { ok: false, today: { cost: 0, tokens: 0 }, avg7: null },
-  } as unknown as UsageResponse;
   const nullWhere = (() => Promise.resolve(null)) as never;
 
-  it("這一區失敗時第一區與第三區照常", async () => {
+  it("這一區失敗時第三區照常", async () => {
     const { el } = await mount(
       createElement(UsagePage, {
-        state: { usage, stale: false },
         tasks: [],
         active: true,
         tick: 1,
@@ -319,14 +312,12 @@ describe("UsagePage 掛上這一區", () => {
         reportsFetcher: fetcherOf(null),
       }),
     );
-    expect(el.querySelector('[aria-label="工人"]')).not.toBeNull();
     expect(text(el)).toContain("動作紀錄讀取失敗");
     expect(text(el)).toContain("監控報告讀取失敗");
   });
   it("掛在用在哪裡後面", async () => {
     const { el } = await mount(
       createElement(UsagePage, {
-        state: { usage, stale: false },
         tasks: [],
         active: true,
         tick: 1,
@@ -339,19 +330,5 @@ describe("UsagePage 掛上這一區", () => {
     expect(w).not.toBeNull();
     expect(r).not.toBeNull();
     expect(w.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-  it("第一區讀不到，這一區照樣在", async () => {
-    const { el } = await mount(
-      createElement(UsagePage, {
-        state: { usage: null, stale: true },
-        tasks: [],
-        active: true,
-        tick: 1,
-        whereFetcher: nullWhere,
-        reportsFetcher: fetcherOf(resp()),
-      }),
-    );
-    expect(text(el)).toContain("用量讀取失敗");
-    expect(text(el)).toContain("2026-12-18");
   });
 });

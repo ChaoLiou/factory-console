@@ -14,6 +14,8 @@ export interface GateWatch {
   batch: PendingGate[];
   // 頁內提示用：這一批新到的關卡加新進異常的任務。每一批一個新物件；還沒有新批是 null。
   toast: ToastBatch | null;
+  // 非首頁自己讀成功的次數。首頁不算（首頁有 usePoll）。手機版的版本靠它判斷該重讀了。
+  reads: number;
 }
 
 // 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 10 秒讀 /api/poll，
@@ -39,6 +41,7 @@ export function useGateWatch(input: {
   const ready = info !== null;
 
   const [own, setOwn] = useState<Task[] | null>(null);
+  const [reads, setReads] = useState(0);
   const [batch, setBatch] = useState<PendingGate[]>([]);
   const [toast, setToast] = useState<ToastBatch | null>(null);
   const known = useRef<Set<string> | null>(null);
@@ -69,6 +72,7 @@ export function useGateWatch(input: {
         if (stopped || body === null || !Array.isArray(body.tasks)) return;
         knownTasks.current ??= new Map((initialRef.current ?? []).map((t) => [t.number, t]));
         setOwn(mergeSlim(body.tasks, knownTasks.current));
+        setReads((n) => n + 1);
       } catch {
         // 讀取失敗：不通知，標題與提示照舊，下一輪再試。
       } finally {
@@ -133,5 +137,5 @@ export function useGateWatch(input: {
     setToast({ gates: fresh, problems: freshProblems });
   }, [tasks, pending]);
 
-  return { pendingCount: pending.length, pendingByHandling, batch, toast };
+  return { pendingCount: pending.length, pendingByHandling, batch, toast, reads };
 }

@@ -40,7 +40,6 @@ import { useIsMobile } from "./useIsMobile.ts";
 import { UsagePage } from "./usage/UsagePage.tsx";
 import { UsageMenuProvider } from "./usage/UsageMenuContext.tsx";
 import { useUsage } from "./usage/useUsage.ts";
-import { useUsageOnTick } from "./usage/useUsageOnTick.ts";
 import { VersionProvider } from "./version/VersionContext.tsx";
 import { useVersion } from "./version/useVersion.ts";
 
@@ -164,16 +163,12 @@ function AppBody(): ReactNode {
   // 輪詢帶了額度就用它，同一條橫幅；沒帶（預覽的 seed 模式）才用 /api/quota 讀到的。
   const fetchedQuota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
   const quota = poll.rate ? quotaFromRate(poll.rate, Date.now()) : fetchedQuota;
-  // 用量頁：跟著同一條重讀，每一輪結束讀一次，不另起計時器。
-  const usageActive = route.page === "usage" && polling && poll.status !== "reading";
+  // 用量頁的第三區：跟著同一條重讀，每一輪結束讀一次，不另起計時器。
   const usageTick = `${poll.status}|${poll.lastOk ?? ""}`;
-  const usage = useUsageOnTick(usageActive, usageTick);
   // 選單的用量：選單開著才讀，每 10 秒。持有者在這裡，與路由無關，每一頁一樣。
   const [menuOpen, setMenuOpen] = useState(false);
   const menuUsage = useUsage(menuOpen);
   const usageMenu = useMemo(() => ({ state: menuUsage, onOpenChange: setMenuOpen }), [menuUsage]);
-  // 版本：載入時讀一次，之後跟首頁重讀同一個節奏（沒有重讀的頁不再讀）。電腦與手機外殼共用。
-  const version = useVersion(ready !== null, poll.lastOk);
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];
@@ -188,6 +183,9 @@ function AppBody(): ReactNode {
     tasks: ready?.tasks ?? null,
     handling,
   });
+  // 版本：載入時讀一次，之後每重讀一次再讀一次。電腦跟 usePoll 的 lastOk；
+  // 手機沒有 usePoll（lastOk 不動），跟 useGateWatch 自己讀成功的次數。電腦與手機外殼共用。
+  const version = useVersion(ready !== null, `${poll.lastOk ?? ""}|${watch.reads}`);
   // 鈴鐺的資料只在這裡讀一次，電腦與手機外殼共用，不會各打一次請求。
   const feed = useBellFeed({ info: ready?.info ?? null });
   const { owner: titleOwner, parked: titleParked, auto: titleAuto } = watch.pendingByHandling;
@@ -286,7 +284,7 @@ function AppBody(): ReactNode {
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
     return (
       <Shell info={state.info} route={route} tasks={pageTasks} toast={watch.toast} feed={feed}>
-        <UsagePage state={usage} tasks={tasksFailed ? null : pageTasks} active={usageActive} tick={usageTick} repo={state.info.repo} />
+        <UsagePage tasks={tasksFailed ? null : pageTasks} active={polling && poll.status !== "reading"} tick={usageTick} repo={state.info.repo} />
       </Shell>
     );
   }

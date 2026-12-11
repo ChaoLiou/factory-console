@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>待決定：tab、框名 icon、新說明（草圖）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; max-width: 460px; }
+  label { font-size: 13px; color: #666; }
+  select { margin: 0 12px 12px 6px; }
+  h3 { margin: 20px 0 4px; font-size: 14px; color: #555; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid #ddd; margin: 8px 0; }
+  .tab { border: 0; background: none; padding: 6px 10px; font-size: 13px; cursor: pointer; color: #555; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab .n { font-variant-numeric: tabular-nums; font-weight: 700; margin-left: 4px; }
+  .tab[aria-selected="true"] { color: #6741d9; border-bottom-color: #6741d9; font-weight: 600; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; margin: 6px 0; min-width: 0; }
+  .head { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #555; }
+  .box { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; }
+  .box svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .num { font-family: ui-monospace, monospace; background: #eee; padding: 1px 6px; border-radius: 4px; }
+  .title { margin: 4px 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what { font-size: 12px; color: #6741d9; }
+  .foot { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 4px; min-height: 16px; }
+  .empty { color: #888; font-size: 13px; padding: 8px 0; }
+  .top { display: flex; gap: 14px; font-size: 13px; color: #666; }
+  .top b { font-size: 24px; color: #222; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h2>待決定：三個 tab</h2>
+<label>情況
+  <select id="scene">
+    <option value="mix">混合</option>
+    <option value="none">沒有任何待決定</option>
+    <option value="no-owner">親自決定是 0 筆</option>
+    <option value="many">很多筆（128）</option>
+  </select>
+</label>
+<h3>待決定卡（上段）</h3>
+<div id="topcard"></div>
+<h3>待決定那一區</h3>
+<div id="area"></div>
+
+<script>
+// icon 沿用產線圖：規格＝文件，審查＝放大鏡，驗證＝攝影機（三個關卡改用那一站的 icon）。
+const ICON = {
+  spec: '<path d="M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6"/>',
+  review: '<circle cx="10" cy="10" r="7"/><path d="m21 21-6-6"/>',
+  verify: '<path d="m15 10 4.55-2.28A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.45.9L15 14zM3 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>',
+  fork: '<circle cx="12" cy="18" r="2"/><circle cx="7" cy="6" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 8v2a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8M12 12v4"/>',
+};
+const long = "這是一筆標題非常非常長的任務，用來看標題被截斷的時候下面那一句還在不在";
+const base = [
+  {g: "owner", n: 868, box: "待補充", ic: "info", t: "缺少設計稿", what: "回答分辨站的提問", rel: "擋住 #870 #871"},
+  {g: "owner", n: 877, box: "規格關卡", ic: "spec", t: long, what: "看設計，核准或退回", rel: ""},
+  {g: "owner", n: 881, box: "審查關卡", ic: "review", t: "審查標了風險", what: "看風險說明，決定要不要往下走", rel: "擋誰未知"},
+  {g: "owner", n: 884, box: "驗證關卡", ic: "verify", t: "證據產出了", what: "看證據，合併或退回", rel: ""},
+  {g: "parked", n: 734, box: "待裁決", ic: "fork", t: "放著的任務", what: "", rel: ""},
+  {g: "auto", n: 790, box: "審查關卡", ic: "review", t: "派工會過的審查", what: "停在審查，等派工", rel: "擋住 #792"},
+];
+function data(s) {
+  if (s === "none") return [];
+  if (s === "no-owner") return base.filter(x => x.g !== "owner");
+  if (s === "many") return Array.from({length: 128}, (_, i) => ({...base[i % base.length], n: 900 + i}));
+  return base;
+}
+const TABS = [["owner", "親自決定"], ["parked", "待開工"], ["auto", "自動決定"]];
+let cur = "owner";
+function card(x) {
+  return `<div class="card"><div class="head"><span class="box"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[x.ic]}</svg>${x.box}</span><span class="num">#${x.n}</span></div>` +
+    `<div class="title" title="${x.t}">${x.t}</div>` +
+    (x.what ? `<div class="what">${x.what}</div>` : "") +
+    `<div class="foot"><span>${x.rel}</span><a href="#">決定</a></div></div>`;
+}
+function render() {
+  const d = data(document.getElementById("scene").value);
+  const by = g => d.filter(x => x.g === g);
+  document.getElementById("topcard").innerHTML = d.length
+    ? `<div class="top">` + TABS.map(([g, n]) => `<span><b>${by(g).length}</b> ${n}</span>`).join("") + `</div>`
+    : `<div class="empty">沒有</div>`;
+  document.getElementById("area").innerHTML = d.length === 0 ? `<div class="empty">沒有</div>` :
+    `<div class="tabs" role="tablist">` + TABS.map(([g, n]) =>
+      `<button class="tab" role="tab" aria-selected="${g === cur}" data-g="${g}">${n}<span class="n">${by(g).length}</span></button>`).join("") + `</div>` +
+    (by(cur).length ? by(cur).slice(0, 6).map(card).join("") : `<div class="empty">0 筆</div>`);
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { cur = b.dataset.g; render(); });
+}
+document.getElementById("scene").onchange = render;
+render();
+</script>
+</body>
+</html>
