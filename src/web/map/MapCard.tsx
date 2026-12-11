@@ -81,7 +81,7 @@ export function MapCard({
   const sub = useSubtask(task);
   const note = sub.of === null ? "" : `，${ofNote(sub.of)}`;
   const label = `${full}，${levelName}${suffix}${note}`;
-  const source = place?.box === "待裁決" ? sourceText(place.stopped_from) : null;
+  const source = place?.box === "待裁決" ? sourceText(task) : null;
   const className = `map-card ${BAR[level]}${place === null ? "" : ` ${place.state}`}${flash ? " flash" : ""}`;
   const flashAttr = flash ? { "data-flash": "" } : {};
 

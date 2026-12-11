@@ -118,7 +118,7 @@ function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactN
                 </p>
                 <CardTitle task={t} />
                 <TaskHandlingNote task={t} handling={handling} />
-                {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t.place.stopped_from)}</p> : null}
+                {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t)}</p> : null}
                 <p className="m-card-what">{r.item.text}</p>
                 {r.kind === "other" ? (
                   <p className="m-card-desktop">回電腦做</p>

@@ -149,6 +149,12 @@ describe("MapCard：待裁決的來源", () => {
     const t = task(21, "待裁決", "waiting", { from: "來源不明" });
     expect(html(<MapCard task={t} now={NOW} />).querySelector("[data-source]")?.textContent).toBe("來源不明");
   });
+  it("待開工：只寫「待開工」，不管 stopped_from", () => {
+    for (const from of ["上線", "來源不明", null] as const) {
+      const t = { ...task(23, "待裁決", "waiting", { from }), status_labels: ["fac-needs-decision"], body: "先放著，等廠主說開始。" } as Task;
+      expect(html(<MapCard task={t} now={NOW} />).querySelector("[data-source]")?.textContent).toBe("待開工");
+    }
+  });
   it("不在待裁決框的卡片沒有來源那一行", () => {
     expect(html(<MapCard task={task(22, "實作", "running")} now={NOW} />).querySelector("[data-source]")).toBeNull();
   });
