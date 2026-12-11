@@ -1,0 +1,193 @@
+{
+"default": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "over", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "先看 "}, {"t": "Claude 用量上限", "verdict": "over"}, {"t": "：占有事做的時間 "}, {"t": "12%", "num": true}, {"t": "。GitHub 沒有擋，CPU 沒有偏擠。"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "6.0 天", "num": true}, {"t": "，有事做 "}, {"t": "84 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}},
+   {"key": "claude", "seen": [{"t": "撞到用量上限 "}, {"t": "10 小時", "num": true}, {"t": "，占 "}, {"t": "12%", "num": true}], "standard": "達 5% 算擋住", "so": {"verdict": "over", "text": "撞到用量上限，擋住了"}, "trace": {"kind": "spans", "label": "撞到用量上限的時段（由新到舊）", "rows": [
+    {"from": "2026-12-03T02:00:00.000Z", "to": "2026-12-03T05:30:00.000Z", "reason": "usage-limit", "share_pct": null},
+    {"from": "2026-12-01T09:10:00.000Z", "to": "2026-12-01T10:40:00.000Z", "reason": "usage-limit", "share_pct": null}]}},
+   {"key": "github", "seen": [{"t": "GitHub 額度低而停派 "}, {"t": "0 小時", "num": true}, {"t": "，占 "}, {"t": "0%", "num": true}], "standard": "達 5% 算擋住", "so": {"verdict": "pass", "text": "沒有擋住"}, "trace": {"kind": "spans", "label": "GitHub 額度低的時段", "rows": []}},
+   {"key": "cpu", "seen": [{"t": "有機器資料 "}, {"t": "5 天", "num": true}, {"t": "，等 CPU 占 "}, {"t": "3%", "num": true}], "standard": "達 20% 算偏擠", "so": {"verdict": "pass", "text": "沒有偏擠"}, "trace": {"kind": "spans", "label": "有工作在等 CPU 的時段", "rows": []}}
+  ]},
+ "better": {"ok": true, "verdict": "better", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "變好", "verdict": "better"}, {"t": "：token 與跑多久都下降"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "100 筆", "num": true}, {"t": "，上週做完 "}, {"t": "7 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [
+    {"task": 201, "value": "本週做完"}, {"task": 202, "value": "本週做完"}, {"task": 203, "value": "本週做完"}, {"task": 204, "value": "本週做完"}, {"task": 205, "value": "本週做完"},
+    {"task": 206, "value": "本週做完"}, {"task": 207, "value": "本週做完"}, {"task": 208, "value": "本週做完"}, {"task": 209, "value": "本週做完"}, {"task": 210, "value": "本週做完"},
+    {"task": 211, "value": "本週做完"}, {"task": 212, "value": "本週做完"}, {"task": 213, "value": "本週做完"}, {"task": 214, "value": "本週做完"}, {"task": 215, "value": "本週做完"},
+    {"task": 216, "value": "本週做完"}, {"task": 217, "value": "本週做完"}, {"task": 218, "value": "本週做完"}, {"task": 219, "value": "本週做完"}, {"task": 220, "value": "本週做完"},
+    {"task": 221, "value": "本週做完"}, {"task": 222, "value": "本週做完"}, {"task": 223, "value": "本週做完"}, {"task": 224, "value": "本週做完"}, {"task": 225, "value": "本週做完"},
+    {"task": 226, "value": "本週做完"}, {"task": 227, "value": "本週做完"}, {"task": 228, "value": "本週做完"}, {"task": 229, "value": "本週做完"}, {"task": 230, "value": "本週做完"},
+    {"task": 231, "value": "本週做完"}, {"task": 232, "value": "本週做完"}, {"task": 233, "value": "本週做完"}, {"task": 234, "value": "本週做完"}, {"task": 235, "value": "本週做完"},
+    {"task": 236, "value": "本週做完"}, {"task": 237, "value": "本週做完"}, {"task": 238, "value": "本週做完"}, {"task": 239, "value": "本週做完"}, {"task": 240, "value": "本週做完"},
+    {"task": 241, "value": "本週做完"}, {"task": 242, "value": "本週做完"}, {"task": 243, "value": "本週做完"}, {"task": 244, "value": "本週做完"}, {"task": 245, "value": "本週做完"},
+    {"task": 246, "value": "本週做完"}, {"task": 247, "value": "本週做完"}, {"task": 248, "value": "本週做完"}, {"task": 249, "value": "本週做完"}, {"task": 250, "value": "本週做完"},
+    {"task": 251, "value": "本週做完"}, {"task": 252, "value": "本週做完"}, {"task": 253, "value": "本週做完"}, {"task": 254, "value": "本週做完"}, {"task": 255, "value": "本週做完"},
+    {"task": 256, "value": "本週做完"}, {"task": 257, "value": "本週做完"}, {"task": 258, "value": "本週做完"}, {"task": 259, "value": "本週做完"}, {"task": 260, "value": "本週做完"},
+    {"task": 261, "value": "本週做完"}, {"task": 262, "value": "本週做完"}, {"task": 263, "value": "本週做完"}, {"task": 264, "value": "本週做完"}, {"task": 265, "value": "本週做完"},
+    {"task": 266, "value": "本週做完"}, {"task": 267, "value": "本週做完"}, {"task": 268, "value": "本週做完"}, {"task": 269, "value": "本週做完"}, {"task": 270, "value": "本週做完"},
+    {"task": 271, "value": "本週做完"}, {"task": 272, "value": "本週做完"}, {"task": 273, "value": "本週做完"}, {"task": 274, "value": "本週做完"}, {"task": 275, "value": "本週做完"},
+    {"task": 276, "value": "本週做完"}, {"task": 277, "value": "本週做完"}, {"task": 278, "value": "本週做完"}, {"task": 279, "value": "本週做完"}, {"task": 280, "value": "本週做完"},
+    {"task": 281, "value": "本週做完"}, {"task": 282, "value": "本週做完"}, {"task": 283, "value": "本週做完"}, {"task": 284, "value": "本週做完"}, {"task": 285, "value": "本週做完"},
+    {"task": 286, "value": "本週做完"}, {"task": 287, "value": "本週做完"}, {"task": 288, "value": "本週做完"}, {"task": 289, "value": "本週做完"}, {"task": 290, "value": "本週做完"},
+    {"task": 291, "value": "本週做完"}, {"task": 292, "value": "本週做完"}, {"task": 293, "value": "本週做完"}, {"task": 294, "value": "本週做完"}, {"task": 295, "value": "本週做完"},
+    {"task": 296, "value": "本週做完"}, {"task": 297, "value": "本週做完"}, {"task": 298, "value": "本週做完"}, {"task": 299, "value": "本週做完"}, {"task": 300, "value": "本週做完"},
+    {"task": 101, "value": "上週做完"}, {"task": 102, "value": "上週做完"}, {"task": 103, "value": "上週做完"}, {"task": 104, "value": "上週做完"}, {"task": 105, "value": "上週做完"}, {"task": 106, "value": "上週做完"}, {"task": 107, "value": "上週做完"}]}},
+   {"key": "tokens", "seen": [{"t": "每筆任務 token 中位數 "}, {"t": "12 萬 → 9 萬（-25%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "tasks", "label": "算進去的任務與 token", "rows": [{"task": 201, "value": "本週 9 萬"}, {"task": 101, "value": "上週 12 萬"}]}},
+   {"key": "time", "seen": [{"t": "每筆任務跑多久中位數 "}, {"t": "20 分 → 15 分（-25%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "tasks", "label": "算進去的任務與時間", "rows": [{"task": 201, "value": "本週 15 分"}, {"task": 101, "value": "上週 20 分"}]}},
+   {"key": "redo", "seen": [{"t": "重做率 "}, {"t": "10% → 10%", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "plain", "text": "沒有明顯變化"}, "trace": {"kind": "tasks", "label": "重做與一輪的任務", "rows": [{"task": 201, "value": "一輪 實作"}, {"task": 202, "value": "重做 審查"}]}},
+   {"key": "combine", "seen": [{"t": "兩項變好、沒有變差"}], "standard": "兩個以上同向且沒有反向才下結論", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "none", "label": "結論由上面幾步推出來，沒有另一份名單"}},
+   {"key": "changes", "seen": [{"t": "那兩週改了 "}, {"t": "2 件", "num": true}], "standard": "只列，不寫因果", "so": {"verdict": "plain", "text": "帳本與 commit 列在下面"}, "trace": {"kind": "changes", "label": "那兩週改了什麼",
+    "log": [{"date": "2026-12-02", "title": "這是一個很長很長的帳本標題這是一個很長很長的帳本標題這是一個很長很長的帳本標題這是一個很長很長的帳本標題這是一個很長很長的帳本標題這是一個很長很長的帳本標題這是一個很長很長的帳本標題"}, {"date": "2026-11-30", "title": "調整審查站的提示"}],
+    "commits": [{"sha": "0123456789abcdef0123456789abcdef01234567", "at": "2026-12-02T08:00:00.000Z"}]}}
+  ]},
+ "focus": {"ok": true, "verdict": "watch", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "把力氣花在 "}, {"t": "實作", "verdict": "watch"}, {"t": "：特別重的輪多花了 "}, {"t": "48 萬", "num": true}, {"t": "，占本週 "}, {"t": "31%", "num": true}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週共 "}, {"t": "64 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}},
+   {"key": "heavy", "seen": [{"t": "特別重的輪 "}, {"t": "6 輪", "num": true}], "standard": "token 達該站中位數 2 倍", "so": {"verdict": "pass", "text": "有特別重的輪"}, "trace": {"kind": "none", "label": "名單在下面每一站"}},
+   {"key": "station-實作", "seen": [{"t": "實作 多花 "}, {"t": "48 萬", "num": true}, {"t": "，占 "}, {"t": "31%", "num": true}], "standard": "多花由多到少排", "so": {"verdict": "watch", "text": "排第一"}, "trace": {"kind": "tasks", "label": "實作特別重的輪", "rows": [{"task": 201, "value": "3.1 倍"}, {"task": 205, "value": "2.4 倍"}]}},
+   {"key": "station-審查", "seen": [{"t": "審查 多花 "}, {"t": "9 萬", "num": true}, {"t": "，占 "}, {"t": "6%", "num": true}], "standard": "多花由多到少排", "so": {"verdict": "plain", "text": "排第二"}, "trace": {"kind": "tasks", "label": "審查特別重的輪", "rows": [{"task": 210, "value": "2.2 倍"}]}},
+   {"key": "first", "seen": [{"t": "排第一的站是 "}, {"t": "實作", "num": true}], "standard": "多花最多", "so": {"verdict": "watch", "text": "實作"}, "trace": {"kind": "where", "label": "到「用在哪裡」看這一站"}},
+   {"key": "prev", "seen": [{"t": "上週同一站多花 "}, {"t": "20 萬", "num": true}, {"t": "，占 "}, {"t": "14%", "num": true}], "standard": "只並排，不當理由", "so": {"verdict": "plain", "text": "並排"}, "trace": {"kind": "none", "label": "上週對照，沒有名單"}}
+  ]}
+},
+"thin": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "派工紀錄本週只涵蓋 1.5 天，還差 1.5 天",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "1.5 天", "num": true}, {"t": "，有事做 "}, {"t": "12 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}}]},
+ "better": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "上週只做完 2 筆，還差 3 筆",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "8 筆", "num": true}, {"t": "，上週做完 "}, {"t": "2 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [{"task": 201, "value": "本週做完"}, {"task": 101, "value": "上週做完"}]}}]},
+ "focus": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "本週只有 8 輪，還差 12 輪",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "本週共 "}, {"t": "8 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}}]}
+},
+"quiet": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "pass", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "這週沒有明顯被擋", "verdict": "pass"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "6.0 天", "num": true}, {"t": "，有事做 "}, {"t": "84 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}},
+   {"key": "claude", "seen": [{"t": "撞到用量上限 "}, {"t": "0 小時", "num": true}, {"t": "，占 "}, {"t": "0%", "num": true}], "standard": "達 5% 算擋住", "so": {"verdict": "pass", "text": "沒有擋住"}, "trace": {"kind": "spans", "label": "撞到用量上限的時段", "rows": []}},
+   {"key": "github", "seen": [{"t": "GitHub 額度低而停派 "}, {"t": "0 小時", "num": true}, {"t": "，占 "}, {"t": "0%", "num": true}], "standard": "達 5% 算擋住", "so": {"verdict": "pass", "text": "沒有擋住"}, "trace": {"kind": "spans", "label": "GitHub 額度低的時段", "rows": []}},
+   {"key": "cpu", "seen": [{"t": "有機器資料 "}, {"t": "5 天", "num": true}, {"t": "，等 CPU 占 "}, {"t": "3%", "num": true}], "standard": "達 20% 算偏擠", "so": {"verdict": "pass", "text": "沒有偏擠"}, "trace": {"kind": "spans", "label": "有工作在等 CPU 的時段", "rows": []}}
+  ]},
+ "better": {"ok": true, "verdict": "better", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "變好", "verdict": "better"}, {"t": "：token 與跑多久都下降"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "8 筆", "num": true}, {"t": "，上週做完 "}, {"t": "7 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [{"task": 201, "value": "本週做完"}, {"task": 101, "value": "上週做完"}]}},
+   {"key": "tokens", "seen": [{"t": "每筆任務 token 中位數 "}, {"t": "12 萬 → 9 萬（-25%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "tasks", "label": "算進去的任務與 token", "rows": [{"task": 201, "value": "本週 9 萬"}, {"task": 101, "value": "上週 12 萬"}]}},
+   {"key": "time", "seen": [{"t": "每筆任務跑多久中位數 "}, {"t": "20 分 → 15 分（-25%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "tasks", "label": "算進去的任務與時間", "rows": [{"task": 201, "value": "本週 15 分"}, {"task": 101, "value": "上週 20 分"}]}},
+   {"key": "redo", "seen": [{"t": "重做率 "}, {"t": "10% → 10%", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "plain", "text": "沒有明顯變化"}, "trace": {"kind": "tasks", "label": "重做與一輪的任務", "rows": [{"task": 201, "value": "一輪 實作"}]}},
+   {"key": "combine", "seen": [{"t": "兩項變好、沒有變差"}], "standard": "兩個以上同向且沒有反向才下結論", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "none", "label": "結論由上面幾步推出來，沒有另一份名單"}},
+   {"key": "changes", "seen": [{"t": "那兩週改了 "}, {"t": "1 件", "num": true}], "standard": "只列，不寫因果", "so": {"verdict": "plain", "text": "帳本列在下面"}, "trace": {"kind": "changes", "label": "那兩週改了什麼", "log": [{"date": "2026-11-30", "title": "調整審查站的提示"}], "commits": null}}
+  ]},
+ "focus": {"ok": true, "verdict": "plain", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "這週沒有特別重的輪", "verdict": "plain"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週共 "}, {"t": "64 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}},
+   {"key": "heavy", "seen": [{"t": "特別重的輪 "}, {"t": "0 輪", "num": true}], "standard": "token 達該站中位數 2 倍", "so": {"verdict": "plain", "text": "沒有"}, "trace": {"kind": "none", "label": "沒有特別重的輪"}}
+  ]}
+},
+"unclear": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "pass", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "這週沒有明顯被擋", "verdict": "pass"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "6.0 天", "num": true}, {"t": "，有事做 "}, {"t": "84 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}},
+   {"key": "claude", "seen": [{"t": "撞到用量上限 "}, {"t": "0 小時", "num": true}, {"t": "，占 "}, {"t": "0%", "num": true}], "standard": "達 5% 算擋住", "so": {"verdict": "pass", "text": "沒有擋住"}, "trace": {"kind": "spans", "label": "撞到用量上限的時段", "rows": []}}
+  ]},
+ "better": {"ok": true, "verdict": "plain", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "看不出來", "verdict": "plain"}, {"t": "：一項變好、一項變差"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "8 筆", "num": true}, {"t": "，上週做完 "}, {"t": "7 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [{"task": 201, "value": "本週做完"}, {"task": 101, "value": "上週做完"}]}},
+   {"key": "tokens", "seen": [{"t": "每筆任務 token 中位數 "}, {"t": "12 萬 → 9 萬（-25%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "better", "text": "變好"}, "trace": {"kind": "tasks", "label": "算進去的任務與 token", "rows": [{"task": 201, "value": "本週 9 萬"}]}},
+   {"key": "time", "seen": [{"t": "每筆任務跑多久中位數 "}, {"t": "15 分 → 20 分（+33%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "worse", "text": "變差"}, "trace": {"kind": "tasks", "label": "算進去的任務與時間", "rows": [{"task": 201, "value": "本週 20 分"}]}},
+   {"key": "redo", "seen": [{"t": "重做率 "}, {"t": "10% → 10%", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "plain", "text": "沒有明顯變化"}, "trace": {"kind": "tasks", "label": "重做與一輪的任務", "rows": [{"task": 201, "value": "一輪 實作"}]}},
+   {"key": "combine", "seen": [{"t": "一項變好、一項變差，看不出來"}], "standard": "兩個以上同向且沒有反向才下結論", "so": {"verdict": "plain", "text": "看不出來"}, "trace": {"kind": "none", "label": "結論由上面幾步推出來，沒有另一份名單"}},
+   {"key": "changes", "seen": [{"t": "那兩週改了 "}, {"t": "1 件", "num": true}], "standard": "只列，不寫因果", "so": {"verdict": "plain", "text": "帳本列在下面"}, "trace": {"kind": "changes", "label": "那兩週改了什麼", "log": [{"date": "2026-11-30", "title": "調整審查站的提示"}], "commits": null}}
+  ]},
+ "focus": {"ok": true, "verdict": "plain", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "這週沒有特別重的輪", "verdict": "plain"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週共 "}, {"t": "64 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}},
+   {"key": "heavy", "seen": [{"t": "特別重的輪 "}, {"t": "0 輪", "num": true}], "standard": "token 達該站中位數 2 倍", "so": {"verdict": "plain", "text": "沒有"}, "trace": {"kind": "none", "label": "沒有特別重的輪"}}
+  ]}
+},
+"worse": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "pass", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "這週沒有明顯被擋", "verdict": "pass"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "6.0 天", "num": true}, {"t": "，有事做 "}, {"t": "84 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}},
+   {"key": "claude", "seen": [{"t": "撞到用量上限 "}, {"t": "0 小時", "num": true}, {"t": "，占 "}, {"t": "0%", "num": true}], "standard": "達 5% 算擋住", "so": {"verdict": "pass", "text": "沒有擋住"}, "trace": {"kind": "spans", "label": "撞到用量上限的時段", "rows": []}}
+  ]},
+ "better": {"ok": true, "verdict": "over", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "變差", "verdict": "over"}, {"t": "：token 與重做率都上升"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "8 筆", "num": true}, {"t": "，上週做完 "}, {"t": "7 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [{"task": 201, "value": "本週做完"}, {"task": 101, "value": "上週做完"}]}},
+   {"key": "tokens", "seen": [{"t": "每筆任務 token 中位數 "}, {"t": "9 萬 → 12 萬（+33%）", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "worse", "text": "變差"}, "trace": {"kind": "tasks", "label": "算進去的任務與 token", "rows": [{"task": 201, "value": "本週 12 萬"}]}},
+   {"key": "time", "seen": [{"t": "每筆任務跑多久中位數 "}, {"t": "15 分 → 15 分", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "plain", "text": "沒有明顯變化"}, "trace": {"kind": "tasks", "label": "算進去的任務與時間", "rows": [{"task": 201, "value": "本週 15 分"}]}},
+   {"key": "redo", "seen": [{"t": "重做率 "}, {"t": "10% → 25%", "num": true}], "standard": "變化超過 10% 才算", "so": {"verdict": "worse", "text": "變差"}, "trace": {"kind": "tasks", "label": "重做與一輪的任務", "rows": [{"task": 202, "value": "重做 審查"}]}},
+   {"key": "combine", "seen": [{"t": "兩項變差、沒有變好"}], "standard": "兩個以上同向且沒有反向才下結論", "so": {"verdict": "over", "text": "變差"}, "trace": {"kind": "none", "label": "結論由上面幾步推出來，沒有另一份名單"}},
+   {"key": "changes", "seen": [{"t": "那兩週改了 "}, {"t": "1 件", "num": true}], "standard": "只列，不寫因果", "so": {"verdict": "plain", "text": "帳本列在下面"}, "trace": {"kind": "changes", "label": "那兩週改了什麼", "log": [{"date": "2026-11-30", "title": "調整審查站的提示"}], "commits": null}}
+  ]},
+ "focus": {"ok": true, "verdict": "plain", "stopped_at": null, "skipped_why": null,
+  "conclusion": [{"t": "這週沒有特別重的輪", "verdict": "plain"}],
+  "steps": [
+   {"key": "enough", "seen": [{"t": "本週共 "}, {"t": "64 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "pass", "text": "夠判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}},
+   {"key": "heavy", "seen": [{"t": "特別重的輪 "}, {"t": "0 輪", "num": true}], "standard": "token 達該站中位數 2 倍", "so": {"verdict": "plain", "text": "沒有"}, "trace": {"kind": "none", "label": "沒有特別重的輪"}}
+  ]}
+},
+"fail-upgrade": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": false},
+ "better": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "上週只做完 2 筆，還差 3 筆",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "8 筆", "num": true}, {"t": "，上週做完 "}, {"t": "2 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [{"task": 201, "value": "本週做完"}]}}]},
+ "focus": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "本週只有 8 輪，還差 12 輪",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "本週共 "}, {"t": "8 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}}]}
+},
+"fail-better": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "派工紀錄本週只涵蓋 1.5 天，還差 1.5 天",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "1.5 天", "num": true}, {"t": "，有事做 "}, {"t": "12 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}}]},
+ "better": {"ok": false},
+ "focus": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "本週只有 8 輪，還差 12 輪",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "本週共 "}, {"t": "8 輪", "num": true}], "standard": "至少 20 輪", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "none", "label": "這是本週輪數，沒有名單"}}]}
+},
+"fail-focus": {
+ "now": "2026-12-04T12:00:00.000Z",
+ "week": {"from": "2026-11-27T12:00:00.000Z", "to": "2026-12-04T12:00:00.000Z"},
+ "prev": {"from": "2026-11-20T12:00:00.000Z", "to": "2026-11-27T12:00:00.000Z"},
+ "upgrade": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "派工紀錄本週只涵蓋 1.5 天，還差 1.5 天",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "紀錄涵蓋 "}, {"t": "1.5 天", "num": true}, {"t": "，有事做 "}, {"t": "12 小時", "num": true}], "standard": "涵蓋至少 3 天", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "none", "label": "這是紀錄本身的涵蓋範圍，沒有名單"}}]},
+ "better": {"ok": true, "verdict": "unknown", "stopped_at": "enough", "skipped_why": "上週只做完 2 筆，還差 3 筆",
+  "conclusion": [{"t": "還不能判斷", "verdict": "unknown"}],
+  "steps": [{"key": "enough", "seen": [{"t": "本週做完 "}, {"t": "8 筆", "num": true}, {"t": "，上週做完 "}, {"t": "2 筆", "num": true}], "standard": "兩週各至少 5 筆", "so": {"verdict": "unknown", "text": "不夠，先不判斷"}, "trace": {"kind": "tasks", "label": "做完的任務（本週、上週）", "rows": [{"task": 201, "value": "本週做完"}]}}]},
+ "focus": {"ok": false}
+}
+}

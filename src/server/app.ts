@@ -24,6 +24,7 @@ import { registerRefreshRoutes } from "./routes/refresh.ts";
 import { registerStandingRoutes } from "./routes/standing.ts";
 import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
+import { registerUsageWeeklyRoutes } from "./routes/usage-weekly.ts";
 import { registerUsageWhereRoutes } from "./routes/usage-where.ts";
 import { registerUsageReportsRoutes, type ReportsDirs } from "./routes/usage-reports.ts";
 import { registerVersionRoutes } from "./routes/version.ts";
@@ -194,6 +195,23 @@ export function createApp(opts: AppOptions): Hono {
             ...(opts.usage.configFile ? { configFile: opts.usage.configFile } : {}),
             ...(opts.usage.whereTraceDir ? { whereTraceDir: opts.usage.whereTraceDir } : {}),
             ...(opts.usage.whereExtremeDir ? { whereExtremeDir: opts.usage.whereExtremeDir } : {}),
+          },
+        }
+      : {}),
+  });
+  // 用量頁最上面的每週結論：同樣只讀本機檔案，不打 GitHub。一題失敗只影響自己。
+  registerUsageWeeklyRoutes(app, {
+    source: opts.source,
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    ...(opts.usage
+      ? {
+          dirs: {
+            traceDir: opts.usage.traceDir,
+            ...(opts.usage.configFile ? { configFile: opts.usage.configFile } : {}),
+            ...(opts.usage.roundsFile ? { roundsFile: opts.usage.roundsFile } : {}),
+            ...(opts.usage.logFile ? { logFile: opts.usage.logFile } : {}),
+            ...(opts.usage.localPath ? { localPath: opts.usage.localPath } : {}),
+            ...(opts.usage.weeklySeedFile ? { seedFile: opts.usage.weeklySeedFile } : {}),
           },
         }
       : {}),
