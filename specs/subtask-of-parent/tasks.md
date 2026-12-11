@@ -62,13 +62,14 @@
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
   - _Boundary: 手機版_
 
-- [ ] 6. 已完成頁與鈴鐺
-- [ ] 6.1 已完成頁
+- [x] 6. 已完成頁與鈴鐺
+- [x] 6.1 已完成頁
   - `History.tsx`、`ThreadTable.tsx`、`Context.tsx`：編號後緊接 `OfParent`，標題用 `shown`。過濾、搜尋、分組、排序仍讀原標題。
   - 可觀察完成狀態：元件測試：已完成頁的子任務列含 `#N of #M` 與去代號的標題；搜尋「第 3 塊」仍命中那一列；分組與排序的既有測試（`threads.test.ts`、`filter.test.ts`、`history.test.tsx`）不改就通過；關係讀不到時照原標題。
+  - _偏離原計畫：`History.tsx` 本身沒有改。它只有「關係讀不到」的平面清單會印標題，那時沒有 `of`、`shown` 等於原標題，改了也不變；有關係的路徑標題都在 `ThreadTable`、`Context`。`ThreadTable` 另匯出 `NumberOf`（編號加 `of`）給 `Context` 共用。_
   - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6_
   - _Boundary: 已完成頁與鈴鐺_
-- [ ] 6.2 鈴鐺清單與 `GateTip`
+- [x] 6.2 鈴鐺清單與 `GateTip`
   - `Bell.tsx`、`GateTip.tsx`：用 `useSubtask` 的編號與標題形式，編號後緊接 `OfParent`，標題用 `shown`。`useGateWatch` 與 `desktop.ts`（桌面通知文字）不動。
   - 可觀察完成狀態：元件測試：鈴鐺清單與 `GateTip` 的子任務項目含 `#N of #M`、標題不含英文代號；標題是空字串仍寫「（沒有標題）」；關係 loading 時照原標題；`useGateWatch.test.tsx`、`Bell.test.tsx`、`GateTip.test.tsx` 既有測試通過。
   - _Requirements: 5.2, 5.3, 5.4_
