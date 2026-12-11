@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>狀態卡 草圖（#977）</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:16px;background:#f6f7f9;color:#222}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:24px}
+.card{background:#fff;border:1px solid #d8dbe0;border-radius:8px;padding:10px;min-width:0}
+.lab{font-size:12px;color:#666}.num{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:#666;min-height:18px}
+hr{border:0;border-top:1px solid #e3e5e8;margin:8px 0}
+.low{position:relative;font-size:13px;padding-right:44px}
+.low .it{display:block;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.low .it.blank{visibility:hidden}
+.pos{position:absolute;right:0;top:0;font-size:12px;color:#888}
+h3{margin:8px 0}
+</style></head><body>
+<h3>一般：每張卡筆數下方一行補充；下段一次兩筆</h3>
+<div class="row">
+<div class="card"><div class="lab">待決定</div><div class="num">6</div><div class="sub">親自決定 2・待開工 3・自動決定 1</div><hr>
+ <div class="low"><span class="it">#12 設計等核准</span><span class="it">#15 審查標了風險</span><span class="pos">1–2/6</span></div></div>
+<div class="card"><div class="lab">重大與重要</div><div class="num">5</div><div class="sub">重大 1・重要 4</div><hr>
+ <div class="low"><span class="it">#9 重大 任務</span><span class="it">#21 重要 任務</span><span class="pos">1–2/5</span></div></div>
+<div class="card"><div class="lab">進行中</div><div class="num">3<small>/4</small></div><div class="sub">比平常久 1</div><hr>
+ <div class="low"><span class="it">⚠ 2時 #30 實作</span><span class="it">12分 #31 審查</span><span class="pos">1–2/3</span></div></div>
+<div class="card"><div class="lab">待派工</div><div class="num">4</div><div class="sub">等待中 2・關聯未知 1</div><hr>
+ <div class="low"><span class="it">3時 #40 標題</span><span class="it">1時 #41 標題</span><span class="pos">1–2/4</span></div></div>
+<div class="card"><div class="lab">異常</div><div class="num">2</div><div class="sub">多狀態 1・多PR 1・例外 0</div><hr>
+ <div class="low"><span class="it">多狀態 #50</span><span class="it">多PR #51</span><span class="pos">1–2/2</span></div></div>
+</div>
+<h3>極端：0 筆、單數最後一組只一筆（留空）、只有兩筆不輪播、讀取失敗、關係還沒讀</h3>
+<div class="row">
+<div class="card"><div class="lab">待決定</div><div class="num">0</div><div class="sub">親自決定 0・待開工 0・自動決定 0</div><hr><div class="low">沒有</div></div>
+<div class="card"><div class="lab">重大與重要</div><div class="num">7</div><div class="sub">重大 3・重要 4</div><hr>
+ <div class="low"><span class="it">#9 最後一組</span><span class="it blank">空</span><span class="pos">7/7</span></div></div>
+<div class="card"><div class="lab">進行中</div><div class="num">0</div><div class="sub">比平常久 0</div><hr><div class="low">讀取失敗（此時補充那一行不寫）</div></div>
+<div class="card"><div class="lab">待派工</div><div class="num">0</div><div class="sub">等待中 0（關係還沒讀時：關係還沒讀）</div><hr><div class="low">沒有</div></div>
+<div class="card"><div class="lab">異常</div><div class="num">0</div><div class="sub">（沒有異常：不寫）</div><hr><div class="low">沒有</div></div>
+</div>
+</body></html>
