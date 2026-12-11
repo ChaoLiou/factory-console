@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>每週結論（草圖）</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 16px; max-width: 1100px; }
+  .bar { margin-bottom: 12px; font-size: 13px; }
+  .panel { border: 2px solid #868e96; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0 0 4px; font-weight: 600; }
+  .range { font-size: 12px; color: gray; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .q { border-top: 1px solid rgba(128,128,128,.3); padding: 8px 0; min-width: 0; }
+  .qlbl { font-size: 12px; color: gray; }
+  .ans { font-size: 15px; font-weight: 600; margin: 2px 0; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+  .good { color: #1c7ed6; } .bad { color: #e03131; } .unk { color: gray; } .warn { color: #e8590c; }
+  button.more { font-size: 12px; background: none; border: 1px solid gray; border-radius: 4px; padding: 2px 8px; cursor: pointer; color: inherit; }
+  .evi { display: none; margin-top: 8px; font-size: 13px; }
+  .evi.open { display: block; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 3px 8px 3px 0; font-size: 13px; border-bottom: 1px solid rgba(128,128,128,.2); }
+  td.n { text-align: right; }
+  .meter { height: 8px; background: rgba(128,128,128,.25); border-radius: 4px; overflow: hidden; min-width: 80px; }
+  .meter i { display: block; height: 100%; background: #228be6; }
+  .note { font-size: 12px; color: gray; margin-top: 6px; }
+  .ph { opacity: .5; border-style: dashed; }
+</style>
+</head>
+<body>
+<div class="bar">
+  情境：
+  <select id="sc">
+    <option value="full">資料夠</option>
+    <option value="thin">資料不夠（只有 2 天）</option>
+    <option value="nochg">沒有明顯被擋、看不出來</option>
+    <option value="fail">一題讀取失敗</option>
+  </select>
+  （草圖，假資料。下面一整排是 #733 已定的五張卡，只畫虛線示意位置。三題的「看依據」可點）
+</div>
+
+<div class="panel" id="p" aria-labelledby="pt">
+  <h2 id="pt">每週結論</h2>
+  <div class="range" id="range"></div>
+  <div id="qs"></div>
+  <div class="note">只給建議，不改任何東西。要不要升級、要不要跑外迴圈，由你決定。</div>
+</div>
+<div class="panel ph">用量頁原有的五張卡（狀態、工人、GitHub 額度、Claude、機器）</div>
+
+<script>
+const D = {
+  full: {
+    range: '2026-12-04 15:00 至 2026-12-11 15:00（過去 7 天）',
+    q1: { s: 'bad', a: 'Claude 用量上限擋掉最多：約 35% 的時間停著。其次 CPU 約 21%，GitHub 0%。',
+      rows: [['Claude 停在用量上限', '35%', '約 59 小時 / 169 小時', 35], ['有工作在等 CPU', '21%', '約 35 小時 / 169 小時', 21], ['GitHub 額度低而停派', '0%', '0 小時 / 169 小時', 0]],
+      note: '分母是紀錄涵蓋的總時間，包含沒有任務可做的時間。' },
+    q2: { s: 'good', a: '比上週變好：每筆任務工人跑的時間中位數從 10 分降到 6 分。',
+      rows: [['每筆任務的 token（中位數）', '上週 1.8M', '本週 1.4M', '-22%'], ['每筆任務工人跑多久（中位數）', '上週 10 分', '本週 6 分', '-40%'], ['實作超過一輪的比例', '上週 31%', '本週 30%', '持平'], ['任務數', '上週 92 筆', '本週 71 筆', '']],
+      note: '本週改了什麼：12-08 fac-implement 規範改一條（帳：外迴圈 12-08）；factory.json 改 dispatch.parallel（commit 3d9e438）。' },
+    q3: { s: 'warn', a: '下週先看「實作」站：占全部 token 的 58%，其中最重的 10% 輪占 41%。',
+      rows: [['實作', 'token 占 58%', '重做率 31%', '輪數比上週慢 18%'], ['審查', 'token 占 17%', '重做率 8%', '持平'], ['規格', 'token 占 12%', '重做率 22%', '慢 5%']],
+      note: '理由是依據那一欄的排序，不是判斷哪一站做得差。' }
+  },
+  thin: {
+    range: '2026-12-04 15:00 至 2026-12-11 15:00（過去 7 天，但只有 2 天有紀錄）',
+    q1: { s: 'unk', a: '還不能判斷：派工紀錄只有 2 天（需要至少 3 天）。', rows: [['已有的紀錄', '2 天', '', 0]], note: '紀錄從 2026-12-10 才有，只留 30 天。' },
+    q2: { s: 'unk', a: '還不能判斷：上週只有 4 筆做完的任務（需要至少 5 筆）。', rows: [], note: '' },
+    q3: { s: 'warn', a: '下週先看「實作」站：占全部 token 的 58%。（只有 2 天的資料，僅供參考）', rows: [['實作', 'token 占 58%', '', '']], note: '' }
+  },
+  nochg: {
+    range: '2026-12-04 15:00 至 2026-12-11 15:00（過去 7 天）',
+    q1: { s: 'good', a: '這週沒有明顯被擋：三項都低於 5%。', rows: [['Claude 停在用量上限', '2%', '', 2], ['有工作在等 CPU', '3%', '', 3], ['GitHub 額度低而停派', '0%', '', 0]], note: '' },
+    q2: { s: 'unk', a: '看不出來：每筆 token 少了 4%，每筆跑的時間多了 3%，都在 10% 以內。', rows: [['每筆任務的 token（中位數）', '上週 1.5M', '本週 1.44M', '-4%'], ['每筆任務工人跑多久（中位數）', '上週 7 分', '本週 7.2 分', '+3%']], note: '' },
+    q3: { s: 'warn', a: '下週先看「驗證」站：占全部 token 的 34%。', rows: [['驗證', 'token 占 34%', '重做率 12%', '持平']], note: '' }
+  },
+  fail: {
+    range: '2026-12-04 15:00 至 2026-12-11 15:00（過去 7 天）',
+    q1: { s: 'bad', a: '讀取失敗：派工紀錄讀不了。不是「沒有被擋」。', rows: [], note: '' },
+    q2: { s: 'good', a: '比上週變好：每筆任務工人跑的時間中位數從 10 分降到 6 分。', rows: [['每筆任務工人跑多久（中位數）', '上週 10 分', '本週 6 分', '-40%']], note: '' },
+    q3: { s: 'warn', a: '下週先看「實作」站：占全部 token 的 58%。', rows: [['實作', 'token 占 58%', '', '']], note: '' }
+  }
+};
+const LBL = ['該升級什麼', '有沒有變好', '下週先看哪一站'];
+function render(k) {
+  const d = D[k];
+  document.getElementById('range').textContent = d.range;
+  let h = '';
+  ['q1','q2','q3'].forEach((q, i) => {
+    const x = d[q];
+    let t = '';
+    if (x.rows.length) {
+      t = '<table>' + x.rows.map(r => '<tr>' + r.filter(c => typeof c !== 'number').map((c, j) => '<td' + (j > 0 ? ' class="n"' : '') + '>' + c + '</td>').join('') +
+        (typeof r[3] === 'number' ? '<td><div class="meter"><i style="width:' + Math.min(100, r[3]) + '%"></i></div></td>' : '') + '</tr>').join('') + '</table>';
+    }
+    h += '<div class="q"><div class="qlbl">' + LBL[i] + '</div>' +
+      '<div class="ans ' + x.s + '"><span class="dot"></span>' + x.a + '</div>' +
+      (t || x.note ? '<button class="more" aria-expanded="false" data-i="' + i + '">看依據</button>' +
+      '<div class="evi" id="e' + i + '">' + t + (x.note ? '<div class="note">' + x.note + '</div>' : '') + '</div>' : '') + '</div>';
+  });
+  document.getElementById('qs').innerHTML = h;
+  document.querySelectorAll('.more').forEach(b => b.addEventListener('click', () => {
+    const e = document.getElementById('e' + b.dataset.i); const o = e.classList.toggle('open');
+    b.setAttribute('aria-expanded', o); b.textContent = o ? '收起依據' : '看依據';
+  }));
+}
+document.getElementById('sc').addEventListener('change', e => render(e.target.value));
+render('full');
+</script>
+</body>
+</html>
