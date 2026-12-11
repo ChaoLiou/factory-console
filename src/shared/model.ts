@@ -307,6 +307,9 @@ export interface QuotaResponse {
   quota: Quota | null;
 }
 
+// 控制台這一版是哪個 commit、什麼時候合併的。讀不到就只有 commit: null。
+export type VersionInfo = { commit: string; merged_at: string; url: string } | { commit: null };
+
 export interface StationView {
   station: Station;
   visited: boolean;
