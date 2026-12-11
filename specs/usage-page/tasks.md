@@ -44,8 +44,8 @@
   - 可觀察完成狀態：測試通過，而且上限寫死在測試裡：每個動作紀錄檔的 `readFileSync` 總共 ≤ 1、`readdirSync` ≤ 呼叫次數、octokit 的 `request` 呼叫數 = 0。把快取拿掉測試會紅
   - _Requirements: 4.8, 5.11_
   - _Boundary: 用量路由_
-- [ ] 3. 預覽初始資料
-- [ ] 3.1 seed 檔
+- [x] 3. 預覽初始資料
+- [x] 3.1 seed 檔
   - 新增 `seed/factory.json`（`dispatch.parallel` 4、`limit_cooldown_minutes` 15）、`seed/usage.json`（形狀見 design 第 10 節）
   - 新增 `seed/traces/usage-*.json`：根 span **不帶 `fac.task`**，有 `llm.cost.total`、`llm.token_count.total`；今天的輪放在 `seed/now.txt` 前 1 小時內，前 7 天各一到兩輪放在各日 12:00 附近；其中一份缺 cost 或 token
   - `seed/usage.json` 的 `many_workers` 有 12 筆，編號有的在 `seed/issues.json`、有的不在，其中一筆標題很長
@@ -53,7 +53,7 @@
   - 可觀察完成狀態：`readUsageRounds("seed/traces")` 回的今天與前 7 天都有輪；`readTraceIndex("seed/traces")` 的輸出與加檔案之前相同（各站平常、各任務的輪表不變）；seed 的 REST 與 GraphQL 都是 `ok`
   - _Requirements: 8.1, 8.4_
   - _Boundary: 預覽初始資料_
-- [ ] 3.2 `seed-verify` 加檢查，`contract.json` 登記情境
+- [x] 3.2 `seed-verify` 加檢查，`contract.json` 登記情境
   - `scripts/seed-verify.mjs` 檢查：`seed/factory.json` 與 `seed/usage.json` 合法、`dispatch-running.json` 在跑的工人 ≥ 2、今天與前 7 天都有帶金額與 token 的根 span、`many_workers` ≥ 6
   - `.factory/contract.json` 的 `preview.scenarios` 加六條：冷卻中、沒工人而有人在等、額度低（REST）、額度用完（REST）、一塊讀取失敗、很多工人。`how` 寫網址參數，`from` 是 `specs/usage-page/`
   - 任務內文要寫明「改 `contract.json` 的 `preview.scenarios`」

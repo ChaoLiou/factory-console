@@ -9,6 +9,8 @@ import { waitingTasks } from "../map/PipelineMap.tsx";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
+import { subtaskView } from "../../shared/subtask.ts";
+import { OfParent, ofNote, useSubtaskContext } from "../relations/SubtaskContext.tsx";
 import { relationLine } from "./relationLine.ts";
 
 // 右欄：等你決定的任務，等級高的在最上面，同級等最久的在前，還沒分級的在已分級之後。
@@ -26,6 +28,7 @@ export function WaitingList({
   // waitingTasks 回新陣列。等級排序用框內同一個比較，不另寫一份。
   const ctx = useHandlingCtx(tasks);
   const list = waitingTasks(tasks).sort(compareWaiting(ctx));
+  const sub = useSubtaskContext();
   return (
     <section aria-label="待決定" className="waiting-col">
       <div className="waiting-scroll">
@@ -33,6 +36,7 @@ export function WaitingList({
       {list.map((t) => {
         const place = t.place!;
         const what = t.line.waiting.length > 0 ? t.line.waiting.join("；") : `在${place.box}等你`;
+        const view = subtaskView(t, sub.index, sub.relations);
         const level = t.severity.level;
         const levelName = level === null ? "還沒分級" : SEVERITY[level].name;
         return (
@@ -40,15 +44,16 @@ export function WaitingList({
             key={t.number}
             data-card=""
             className={`waiting-card ${BAR[level ?? "unrated"]}`}
-            title={levelName}
+            title={view.of === null ? levelName : `${levelName}\n${view.full}\n${ofNote(view.of)}`}
           >
             <div className="waiting-card-head">
               <span className="waiting-box">{place.box}</span>
               <span className="task-no">#{t.number}</span>
+              {view.of === null ? null : <OfParent of={view.of} link={false} />}
               <AgeBadge now={now} since={place.since} />
               <AutoMark handling={taskHandling(t, ctx)} />
             </div>
-            <p className="waiting-title">{t.title}</p>
+            <p className="waiting-title">{view.shown}</p>
             <p className="waiting-what">{what}</p>
             <div className="waiting-foot">
               <span className="waiting-rel">{relationLine(t, relations, tasks)}</span>

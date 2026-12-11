@@ -32,25 +32,27 @@
   - _Requirements: 7.6, 7.8, 8.1, 8.2, 8.3_
   - _Boundary: 初始資料與名詞_
 
-- [ ] 3. 首頁各處
-- [ ] 3.1 產線圖卡片、狀態卡、待決定列表、站的視窗與清單
+- [x] 3. 首頁各處
+- [x] 3.1 產線圖卡片、狀態卡、待決定列表、站的視窗與清單
   - 這幾處的編號那一行接不能點的 `OfParent`；標題單獨一行用 `shown`；`aria-label` 與 Tooltip 用原標題，並帶主任務編號與全名（讀不到全名只寫編號）。
   - `LineView.tsx`、`Waiting.tsx` 先確認它們是不是 Requirement 2 列的那四處；不是就不動，PR 內文「給其他任務」那一節寫出（`design.md` 第 11 節第 1 條）。
   - 可觀察完成狀態：元件測試：子任務卡片的編號那一行含 `of #M`、標題不含英文代號；非子任務與關係 loading 時照原標題；卡片的 `aria-label` 與提示含完整原標題；`of #M` 在卡片裡不是 `<a>`；`/api/relations` 與其他請求的次數與改之前相同（`home-request-budget.test.tsx` 通過）。
+  - _偏離原計畫：站的視窗與清單的提示：視窗的卡原本沒有 title，只有子任務才加；清單的列原本就有。待決定列表的提示（`title`）原本只有等級名，子任務多帶原標題與主任務。`.mc-no` 仍是 Mantine `Code`，灰底與左右留白改由 `bg`、`px` prop 去掉，因為測試要求 `.mc-no` 規則裡沒有 `background` 與 `padding`，而既有測試要求它是 `Code`。_
   - _Requirements: 2.1, 2.3, 2.4, 2.8, 2.9, 6.1, 6.2, 6.3, 6.8, 6.9_
   - _Boundary: 首頁各處_
-- [ ] 3.2 小字樣式與卡片放不下
+- [x] 3.2 小字樣式與卡片放不下
   - 改 `src/web/styles.css`：`.of-parent` 約 11px、灰色、細字、沒有底色；`.mc-no` 去灰底與左右留白；卡片放不下時藏起整個 `of #N`（寫法見 `design.md` 6.5）。
   - 可觀察完成狀態：`mapLayoutStyles.test.ts` 看得到 `.of-parent` 的 `font-size: 11px` 與無 `background`，`.mc-no` 沒有 `background` 與左右 padding；`.mc-age` 與 `.mc-no` 是 `flex: none`。
   - 驗證站證據：1440px 寬時審查關卡等 `2天` 的卡片放得下 `of #N`；1024px 寬時那一張藏起 `of #N`，編號與等待時間都在；停上去仍看得到主任務編號與全名；亮暗兩種色彩模式都看得清楚。
   - _Requirements: 2.2, 2.5, 2.6, 2.7, 6.7_
   - _Boundary: 首頁各處_
 
-- [ ] 4. 任務頁與決定頁
-- [ ] 4.1 標題行
+- [x] 4. 任務頁與決定頁
+- [x] 4.1 標題行
   - `DetailPage.tsx` 的 `Top` 與 `decide/Header.tsx`：標題行寫 `#N 標題`，後面接 `<OfParent link showTitle>`；`title` 屬性放完整原標題；標題行不換行，主任務標題截斷。不動 `ParentLink` 與「關聯」區。
   - 可觀察完成狀態：元件測試：子任務的標題行含連到 `#/task/M` 的 `of #M 主任務標題`、標題不含英文代號、`title` 屬性是完整原標題；主任務全名讀不到時只寫 `of #M` 且仍是連結；非子任務與關係讀不到時標題行與改之前逐字相同；`ParentLink` 的既有測試不改就通過。
   - 驗證站證據：主任務標題很長時標題行不換行、不撐開；亮暗兩種色彩模式。
+  - _偏離原計畫：標題行抽成 `src/web/relations/TitleLine.tsx`，任務頁與決定頁共用。`.of-parent` 本身的 11px 灰字樣式屬第 3 塊，這一塊只加 `.title-line` 的不換行與截斷規則。_
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
   - _Boundary: 任務頁與決定頁_
 

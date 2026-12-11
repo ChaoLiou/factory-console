@@ -8,6 +8,7 @@ import { Walked } from "../detail/Walked.tsx";
 import { Heading } from "../heading/Heading.tsx";
 import { GoTo } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { TitleLine } from "../relations/TitleLine.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -33,7 +34,7 @@ export function Header({
         {place === null ? null : <StateIcon state={place.state} large />}
         <div className="decide-header-title">
           <Heading
-            title={`#${task.number}　${task.title}`}
+            title={<TitleLine number={task.number} title={task.title} />}
             sub={place === null ? NO_DATA : `${place.box} · ${STATE_TEXT[place.state]}`}
             help="決定頁頭"
           />

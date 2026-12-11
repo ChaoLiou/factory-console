@@ -35,6 +35,12 @@ export function useSubtask(task: { number: number; title: string }): SubtaskView
   return subtaskView(task, index, relations);
 }
 
+// 提示與 aria-label 補的那一句。讀不到主任務全名只寫編號。沒有 of 就是空字串。
+export function ofNote(of: SubtaskView["of"]): string {
+  if (of === null) return "";
+  return of.title === null ? `是 #${of.number} 的子任務` : `是 #${of.number} ${of.title} 的子任務`;
+}
+
 export function OfParent({
   of,
   link,
