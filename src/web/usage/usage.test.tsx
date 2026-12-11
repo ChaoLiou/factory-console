@@ -12,7 +12,7 @@ import { neededKeys } from "../load/pageNeeds.ts";
 import { parseRoute } from "../route.ts";
 import { usageUrl } from "./api.ts";
 import { ClaudeCard } from "./ClaudeCard.tsx";
-import { percentVsAvg } from "./format.ts";
+import { hhmm, percentVsAvg } from "./format.ts";
 import { QuotaCard } from "./QuotaCard.tsx";
 import { StatusCard } from "./StatusCard.tsx";
 import { statusLine } from "./statusLine.ts";
@@ -167,6 +167,36 @@ describe("額度卡與 Claude 卡", () => {
     expect(h).toContain("還沒有資料");
     expect(h).not.toContain("已用完");
     expect(q({ state: "failed" }, ln(100))).toContain("額度讀取失敗");
+  });
+  it("GraphQL 有「截至 HH:mm」，REST 沒有", () => {
+    const asOf = "2026-12-04T11:58:00Z";
+    const withAsOf = (remaining: number, stale?: boolean) => ({ ...ln(remaining), as_of: asOf, ...(stale ? { stale } : {}) });
+    const h = q(ln(4000), withAsOf(4000));
+    expect(h).toContain(`截至 ${hhmm(asOf)}`);
+    expect(h.match(/截至/g)).toHaveLength(1);
+    expect(h).not.toContain("資料過舊");
+    // REST 即使帶了 as_of 也不畫
+    expect(q(withAsOf(4000), { state: "none" })).not.toContain("截至");
+    // 沒有 as_of 不畫
+    expect(q(ln(4000), ln(4000))).not.toContain("截至");
+  });
+  it("stale：資料過舊文字、數字與截至仍在，499 黃、0 紅", () => {
+    const asOf = "2026-12-04T11:30:00Z";
+    const g = (remaining: number) => ({ ...ln(remaining), as_of: asOf, stale: true });
+    const h = q(ln(4000), g(4000));
+    expect(h).toContain("資料過舊");
+    expect(h).toContain("剩 4000 / 5000");
+    expect(h).toContain(`截至 ${hhmm(asOf)}`);
+    expect(q(ln(4000), g(499))).toContain("低於 500");
+    expect(q(ln(4000), g(499))).toContain("資料過舊");
+    expect(q(ln(4000), g(0))).toContain("已用完");
+  });
+  it("none、failed 沒有截至也沒有資料過舊", () => {
+    for (const line of [{ state: "none" as const }, { state: "failed" as const }]) {
+      const h = q(ln(4000), line);
+      expect(h).not.toContain("截至");
+      expect(h).not.toContain("資料過舊");
+    }
   });
   const claude = (today: number, avg: number | null, okFlag = true) =>
     html(

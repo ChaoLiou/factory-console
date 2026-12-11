@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { QuotaLine, UsageResponse } from "../../shared/model.ts";
 import { hhmm } from "./format.ts";
 
-function Line({ name, line }: { name: string; line: QuotaLine }): ReactNode {
+// asOf：只有 GraphQL 那一條畫「截至」與「資料過舊」。REST 沒有 as_of。
+function Line({ name, line, asOf = false }: { name: string; line: QuotaLine; asOf?: boolean }): ReactNode {
   if (line.state === "none") {
     return (
       <div>
@@ -50,6 +51,16 @@ function Line({ name, line }: { name: string; line: QuotaLine }): ReactNode {
           低於 500
         </Text>
       ) : null}
+      {asOf && line.as_of ? (
+        <Text fz={13} c="dimmed" className="tabular-nums quota-as-of">
+          截至 {hhmm(line.as_of)}
+        </Text>
+      ) : null}
+      {asOf && line.stale ? (
+        <Text fz={13} fw={500} c="yellow.8" className="quota-stale">
+          資料過舊
+        </Text>
+      ) : null}
     </div>
   );
 }
@@ -62,7 +73,7 @@ export function QuotaCard({ quota, stale }: { quota: UsageResponse["quota"]; sta
         GitHub 額度
       </Text>
       <Line name="REST" line={quota.rest} />
-      <Line name="GraphQL" line={quota.graphql} />
+      <Line name="GraphQL" line={quota.graphql} asOf />
       {stale ? (
         <Text fz={13} c="dimmed">
           重讀失敗，顯示的是上一次的數字

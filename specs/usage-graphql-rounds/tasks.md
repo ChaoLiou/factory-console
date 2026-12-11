@@ -38,8 +38,8 @@
   - 可觀察完成狀態：`contract.json` 的 `preview.scenarios` 多出三條，名稱與 design 第 8 節三個值一一對上；`npm run seed:verify` 通過；把 stale 檔最後一行改壞，`seed:verify` 變紅
   - _Requirements: 5.3, 5.4_
   - _Boundary: 預覽初始資料_
-- [ ] 3. 額度卡的時間標示
-- [ ] 3.1 GraphQL 那一條的「截至」與「資料過舊」
+- [x] 3. 額度卡的時間標示
+- [x] 3.1 GraphQL 那一條的「截至」與「資料過舊」
   - `QuotaCard.tsx` 的 GraphQL 那一條用 `as_of` 畫「截至 HH:mm」（`hhmm()`），`stale` 時多畫「資料過舊」文字加黃色
   - REST 那一條不畫；`as_of` 沒有時不畫
   - `styles.css` 加樣式
