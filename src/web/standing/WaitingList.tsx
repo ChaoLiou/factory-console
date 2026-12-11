@@ -3,7 +3,8 @@ import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { SEVERITY } from "../../shared/severity.ts";
 import { BAR } from "../map/MapCard.tsx";
-import { groupWaiting, SECTIONS, SectionHead, TaskHandlingNote } from "../state/AutoMark.tsx";
+import { groupWaiting, type SECTIONS, TaskHandlingNote } from "../state/AutoMark.tsx";
+import { HandlingTabs } from "../state/HandlingTabs.tsx";
 import { waitingTasks } from "../map/PipelineMap.tsx";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
@@ -68,14 +69,7 @@ export function WaitingList({
       <div className="waiting-scroll">
       <Heading title="待決定" sub={`${list.length} 筆`} help="待決定" />
       {list.length === 0 ? <p className="waiting-empty">沒有</p> : null}
-      {list.length === 0
-        ? null
-        : SECTIONS.map(({ handling }) => (
-            <div key={handling} className="handling-group" data-handling-group={handling}>
-              <SectionHead handling={handling} count={groups[handling].length} />
-              {groups[handling].map((t) => card(t, handling))}
-            </div>
-          ))}
+      {list.length === 0 ? null : <HandlingTabs groups={groups} label="待決定" render={card} />}
       </div>
     </section>
   );

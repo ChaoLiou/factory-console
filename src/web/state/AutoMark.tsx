@@ -103,13 +103,3 @@ export function groupWaiting(tasks: Task[], ctx: HandlingCtx): Record<Handling, 
   for (const t of [...tasks].sort(compareWaiting(ctx))) out[taskHandling(t, ctx)].push(t);
   return out;
 }
-
-export function SectionHead({ handling, count }: { handling: Handling; count: number }): ReactNode {
-  const title = SECTIONS.find((s) => s.handling === handling)!.title;
-  return (
-    <h3 className={`handling-sec handling-sec-${handling}`} data-handling-section={handling}>
-      <span className="handling-sec-title">{title}</span>
-      <span className="handling-sec-count num-tabular">{count} 筆</span>
-    </h3>
-  );
-}

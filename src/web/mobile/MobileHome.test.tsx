@@ -117,10 +117,14 @@ describe("手機首頁：待裁決卡片的來源", () => {
     const list = [parked(21, "上線"), parked(22, null), parked(23, "來源不明"), reminder];
     const host = await mount({ tasks: list });
     const by = (n: number): HTMLElement => cards(host).find((x) => x.textContent!.includes(`#${n}　`))!;
+    // 一次只畫選中那一段：派工提醒在親自決定，其餘在待開工。
+    expect(sourceOf(by(25))).toBe("來源不明");
+    await act(async () => {
+      host.querySelectorAll<HTMLElement>('[role="tab"]')[1]!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
     expect(sourceOf(by(21))).toBe("待開工");
     expect(sourceOf(by(22))).toBe("待開工");
     expect(sourceOf(by(23))).toBe("待開工");
-    expect(sourceOf(by(25))).toBe("來源不明");
   });
 
   it("不是待裁決的卡片沒有來源那一行", async () => {

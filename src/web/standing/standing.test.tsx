@@ -215,7 +215,8 @@ describe("WaitingList", () => {
 
   it("DOM 沒有 button、form、input", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
-    expect(host.querySelector("button:not(.help-button), form, input")).toBeNull();
+    // tab 只切換顯示，不是動作按鈕。
+    expect(host.querySelector('button:not(.help-button):not([role="tab"]), form, input')).toBeNull();
     expect(readFileSync(join(ROOT, "src/web/standing/WaitingList.tsx"), "utf8")).not.toMatch(/<button[\s>/]/i);
   });
 

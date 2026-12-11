@@ -17,14 +17,14 @@
   - _Boundary: 名字與說明_
   - _偏離原計畫：design 6.1 寫「對照表以 `waiting.ts` 整句為鍵」，但 `statusHelp.test.ts` 不准前端原始碼出現縮寫的意思字。廠主裁決（#978）：前端不放意思的字，改成取 server 送來整句最外層全形括號裡的字（`anomalyNote`），開頭是「異常：」而形狀對不上時顯示整句。`ANOMALY_NOTE` 對照表拿掉；測試改成拿 `anomalyWaitingItems` 的整句驗證取出的字。_
 
-- [ ] 2. tab
-- [ ] 2.1 新增 `HandlingTabs`
+- [x] 2. tab
+- [x] 2.1 新增 `HandlingTabs`
   - `src/web/state/HandlingTabs.tsx`：tab 列、tabpanel、選中 state、鍵盤
   - 樣式放 `src/web/styles.css` 與 `src/web/mobile/mobile.css`
   - 可觀察完成狀態：元件測試——預設選中親自決定；0 筆的 tab 在而且筆數寫 0；點 tab 只列那一段、順序同 `groupWaiting`；選中 0 筆寫「0 筆」；重新給 groups 後選中不變；選中者 `aria-selected="true"`；左右鍵、Home、End 可切換
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
   - _Boundary: tab_
-- [ ] 2.2 待決定那一區與手機首頁改用它
+- [x] 2.2 待決定那一區與手機首頁改用它
   - `WaitingList.tsx`、`MobileHome.tsx` 把三個 `SectionHead` 換成 `HandlingTabs`；沒有任何待決定時照現在寫「沒有」、不畫 tab
   - 沒有人用的 `SectionHead` 與 `.handling-sec` 樣式清掉；`data-handling-group`、`data-handling-of` 保留
   - 請求預算測試：渲染兩處、切換三個 tab、跑 3 輪輪詢，新增 `fetch` 次數為 0
