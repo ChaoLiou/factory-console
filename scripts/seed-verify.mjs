@@ -1060,6 +1060,79 @@ const blockedByWhoCases = [];
   need(new Set(classified.flatMap((x) => x.c.reasons)).size >= 2, NEED("要介入不只一種原因"));
 }
 
+// usage-page 第 3 塊（specs/usage-page design 第 9、10 節）：用量頁的初始資料。
+{
+  const readOr = (rel, what) => {
+    const p = join(seed, rel);
+    if (!existsSync(p)) {
+      need(false, `seed/${rel} 不存在（${what}）`);
+      return undefined;
+    }
+    try {
+      return JSON.parse(readFileSync(p, "utf8"));
+    } catch {
+      need(false, `seed/${rel} 不是合法的 JSON（${what}）`);
+      return undefined;
+    }
+  };
+  const factoryDoc = readOr("factory.json", "dispatch.parallel 與 limit_cooldown_minutes");
+  if (factoryDoc !== undefined) {
+    need(Number.isInteger(factoryDoc?.dispatch?.parallel) && factoryDoc.dispatch.parallel > 0, "seed/factory.json 的 dispatch.parallel 要是正整數");
+    need(
+      Number.isFinite(factoryDoc?.dispatch?.limit_cooldown_minutes) && factoryDoc.dispatch.limit_cooldown_minutes > 0,
+      "seed/factory.json 的 dispatch.limit_cooldown_minutes 要是正數",
+    );
+  }
+  const usageDoc = readOr("usage.json", "額度、冷卻、極端量的工人");
+  if (usageDoc !== undefined) {
+    for (const k of ["rest", "graphql"]) {
+      const l = usageDoc?.quota?.[k];
+      need(
+        l && [l.remaining, l.limit, l.reset_in_min].every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0),
+        `seed/usage.json 的 quota.${k} 缺 remaining、limit 或 reset_in_min`,
+      );
+    }
+    need(typeof usageDoc?.cooldown_hit_minutes_ago === "number", "seed/usage.json 缺 cooldown_hit_minutes_ago");
+    const many = Array.isArray(usageDoc?.many_workers) ? usageDoc.many_workers : [];
+    need(many.length >= 6, `seed/usage.json 的 many_workers 不到 6 筆（現在 ${many.length} 筆）`);
+  }
+  const runningDoc = existsSync(join(seed, "dispatch-running.json")) ? JSON.parse(readFileSync(join(seed, "dispatch-running.json"), "utf8")) : {};
+  const runningWorkers = Object.keys(runningDoc).filter((k) => /^\d+$/.test(k)).length;
+  need(runningWorkers >= 2, `seed/dispatch-running.json 在跑的工人不到 2 個（現在 ${runningWorkers} 個）`);
+
+  // 今天與前 7 天都有帶金額與 token 的根 span。日的邊界用本機時區，照 src/server/local/usage-rounds.ts。
+  const tdir = join(seed, "traces");
+  const days = new Set();
+  if (existsSync(tdir) && Number.isFinite(now)) {
+    const dayKey = (ms) => {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    };
+    for (const f of readdirSync(tdir).filter((n) => n.endsWith(".json"))) {
+      let doc;
+      try {
+        doc = JSON.parse(readFileSync(join(tdir, f), "utf8"));
+      } catch {
+        continue;
+      }
+      for (const s of (doc?.resourceSpans ?? []).flatMap((rs) => (rs.scopeSpans ?? []).flatMap((ss) => ss.spans ?? []))) {
+        if (s.parentSpanId) continue;
+        const has = (key) => (s.attributes ?? []).some((a) => a.key === key && (a.value?.intValue !== undefined || a.value?.doubleValue !== undefined));
+        if (!has("llm.cost.total") || !has("llm.token_count.total")) continue;
+        const ms = Number(BigInt(s.startTimeUnixNano) / 1000000n);
+        days.add(dayKey(ms));
+      }
+    }
+    need(days.has(dayKey(now)), "今天沒有帶金額與 token 的根 span（seed/traces/）");
+    const d0 = new Date(now);
+    const missing = [];
+    for (let k = 1; k <= 7; k++) {
+      if (!days.has(dayKey(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - k, 12).getTime()))) missing.push(k);
+    }
+    need(missing.length === 0, `前 7 天裡第 ${missing.join("、")} 天沒有帶金額與 token 的根 span（seed/traces/）`);
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。
 // 例外：子任務的標題必須以英文代號開頭（subtask-of-parent），合成的代號一律是 demo-
 const SYNTHETIC_SUBTASK = /^demo-[\w-]+ 第 \d+ 塊：/;

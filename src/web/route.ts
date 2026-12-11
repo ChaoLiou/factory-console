@@ -6,6 +6,7 @@ export type Route =
   | { page: "task"; number: number | null; raw: string }
   | { page: "decide"; number: number | null; raw: string }
   | { page: "done" }
+  | { page: "usage" }
   | { page: "learn"; lesson: string | null }
   | { page: "m-learn"; lesson: string | null }
   | { page: "m-home" }
@@ -68,6 +69,7 @@ export function parseRoute(hash: string): Route {
   const mobile = parseMobile(hash);
   if (mobile) return mobile;
   if (/^#\/done\/?$/.test(hash)) return { page: "done" };
+  if (/^#\/usage\/?$/.test(hash)) return { page: "usage" };
   const learn = /^#\/learn(?:\/([^/]+))?\/?$/.exec(hash);
   if (learn) return { page: "learn", lesson: learnLesson(learn[1]) };
   const t = /^#\/task\/([^/]*)\/?$/.exec(hash);

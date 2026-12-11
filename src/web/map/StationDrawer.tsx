@@ -4,6 +4,7 @@ import type { Box as MapBox, Task } from "../../shared/model.ts";
 import type { BlockView } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { BoxIcon, Close } from "../icons/index.ts";
+import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -22,16 +23,22 @@ export function StationCard({
 }): ReactNode {
   const place = task.place;
   const state = cardState(task, view);
+  const sub = useSubtask(task);
   return (
-    <a className="station-card" href={`#/task/${task.number}`}>
+    <a
+      className="station-card"
+      href={`#/task/${task.number}`}
+      title={sub.of === null ? undefined : `#${task.number} ${sub.full}（${ofNote(sub.of)}）`}
+    >
       <span className="sc-head">
         <span className="task-no">#{task.number}</span>
+        {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
         <SeverityBadge severity={task.severity} />
         <span className="sc-state">
           {place?.state === "waiting" ? <AgeBadge now={now} since={place.since} /> : state === null ? null : <StateIcon state={state} />}
         </span>
       </span>
-      <span className="sc-title">{task.title}</span>
+      <span className="sc-title">{sub.shown}</span>
     </a>
   );
 }

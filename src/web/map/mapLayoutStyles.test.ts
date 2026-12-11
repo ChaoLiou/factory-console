@@ -150,6 +150,27 @@ describe("換框的卡片閃", () => {
   });
 });
 
+describe("子任務的 of #N（subtask-of-parent）", () => {
+  it(".of-parent 是 11px 小字、沒有底色", () => {
+    expect(block(".of-parent")).toMatch(/font-size:\s*11px;/);
+    expect(block(".of-parent")).not.toMatch(/background/);
+  });
+
+  it(".mc-no 沒有底色與左右留白；編號與等待時間不縮", () => {
+    expect(block(".mc-no")).not.toMatch(/background/);
+    expect(block(".mc-no")).not.toMatch(/padding/);
+    expect(block(".mc-no")).toMatch(/flex:\s*none;/);
+    expect(block(".mc-age")).toMatch(/flex:\s*none;/);
+  });
+
+  it("卡片是 inline-size 容器；放不下時整個藏起 of，不截斷", () => {
+    expect(block(".map-card")).toMatch(/container-type:\s*inline-size;/);
+    const m = /@container\s*\(max-width:\s*(\d+)px\)\s*\{\s*\.map-card \.of-parent\s*\{([^}]*)\}/.exec(css);
+    expect(m, "卡片的 container 規則").not.toBeNull();
+    expect(m![2]).toMatch(/display:\s*none;/);
+  });
+});
+
 describe("站卡片與任務列（3.2）", () => {
   it("站名與筆數允許換行", () => {
     expect(block(".box-head")).toMatch(/flex-wrap:\s*wrap;/);

@@ -5,6 +5,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { HELP_RETURN_ATTR } from "../help/HelpProvider.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
+import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import type { Card, CellKey } from "./cells.ts";
 import { useCarousel } from "./useCarousel.ts";
@@ -68,6 +69,8 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
   }, []);
 
   const item = card.items[index];
+  // hook 不能放在條件裡：沒有這一筆時用空的編號與標題，of 是 null。
+  const sub = useSubtask({ number: item?.number ?? 0, title: item?.title ?? "" });
   const total = card.items.length;
   const alert = card.items.some((i) => i.alert);
   const faded = card.count === 0 && card.blocked === 0 && !card.blockedPending;
@@ -139,10 +142,11 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
             <Code fz="xs" className="status-no">
               #{item.number}
             </Code>
+            {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
             {item.title === null ? null : (
-              <Tooltip label={item.title} multiline maw={360}>
+              <Tooltip label={sub.of === null ? item.title : `${item.title}（${ofNote(sub.of)}）`} multiline maw={360}>
                 <Text span truncate="end" fz={13} className="status-title">
-                  {item.title}
+                  {sub.shown}
                 </Text>
               </Tooltip>
             )}

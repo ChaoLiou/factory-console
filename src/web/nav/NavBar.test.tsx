@@ -32,10 +32,11 @@ const crumbs = (r: Route): string =>
 const count = (s: string, re: RegExp): number => s.match(re)?.length ?? 0;
 
 describe("MainNav", () => {
-  it("主導覽恰好五個連結：產線、待決定、已完成、規格書、前情知識，文字固定", () => {
+  it("主導覽恰好六個連結：產線、待決定、已完成、規格書、前情知識、用量，文字固定", () => {
     for (const r of routes) {
       const m = mainNav(r);
-      expect(count(m, /<a /g)).toBe(5);
+      expect(count(m, /<a /g)).toBe(6);
+      expect(m).toMatch(/<a [^>]*href="#\/usage"[^>]*><span class="nav-label">用量<\/span><\/a>/);
       expect(m).toMatch(/<a [^>]*href="#\/learn"[^>]*><span class="nav-label">前情知識<\/span><\/a>/);
       expect(m).toMatch(/<a [^>]*href="#\/"[^>]*><span class="nav-label">產線<\/span><\/a>/);
       expect(m).toMatch(/<a [^>]*href="#\/decide"[^>]*><span class="nav-label">待決定<\/span><\/a>/);

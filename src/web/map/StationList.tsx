@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
 import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -17,11 +18,12 @@ export function TaskLink({
   showTitle?: boolean;
 }): ReactNode {
   const place = task.place;
+  const sub = useSubtask(task);
   return (
     <a
       className={`task-link${place === null ? " closed" : ` ${place.state}`}`}
       href={`#/task/${task.number}`}
-      title={`#${task.number} ${task.title}`}
+      title={sub.of === null ? `#${task.number} ${task.title}` : `#${task.number} ${sub.full}（${ofNote(sub.of)}）`}
     >
       {place === null ? (
         <span className="state-text">已關掉</span>
@@ -29,7 +31,8 @@ export function TaskLink({
         <StateIcon state={place.state} />
       )}
       <span className="task-no">#{task.number}</span>
-      {showTitle ? <span className="task-title">{task.title}</span> : null}
+      {sub.of === null ? null : <OfParent of={sub.of} link={false} />}
+      {showTitle ? <span className="task-title">{sub.shown}</span> : null}
       <SeverityBadge severity={task.severity} />
       {place?.state === "waiting" ? <AgeBadge now={now} since={place.since} /> : null}
     </a>
