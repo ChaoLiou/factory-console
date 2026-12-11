@@ -98,7 +98,21 @@ describe("首頁：用 usePoll 的輸出", () => {
 
   it("沒有設定可判時，兩種筆數全算要介入，合計等於 pendingCount", async () => {
     await mount({ homeTasks: [mk(1, "fac-evidence"), mk(2, "fac-needs-spec")] });
-    expect(view.pendingByHandling).toEqual({ owner: 2, auto: 0 });
+    expect(view.pendingByHandling).toEqual({ owner: 2, parked: 0, auto: 0 });
+  });
+
+  it("待開工不進 pendingCount、不通知；第一行拿掉之後通知一次", async () => {
+    const parkedTask = { ...mk(2, "fac-needs-decision"), body: "先放著，等廠主說開始。\n內文" } as Task;
+    const set = await mount({ homeTasks: [mk(1, null)] });
+    await set({ homeTasks: [mk(1, null), parkedTask] });
+    expect(view.pendingCount).toBe(0);
+    expect(view.pendingByHandling).toEqual({ owner: 0, parked: 1, auto: 0 });
+    expect(sent).toHaveLength(0);
+    await set({ homeTasks: [mk(1, null), { ...parkedTask, body: "內文" } as Task] });
+    expect(view.pendingByHandling).toEqual({ owner: 1, parked: 0, auto: 0 });
+    expect(sent).toHaveLength(1);
+    await set({ homeTasks: [mk(1, null), { ...parkedTask, body: "內文 2" } as Task] });
+    expect(sent).toHaveLength(1);
   });
 
   it("第一次拿到清單不通知也不設 batch，但筆數算進去", async () => {
@@ -159,7 +173,7 @@ describe("代處理", () => {
       severity: { level: null, labels: [], conflict: false },
       line: { waiting: [], waiting_items: [{ cell: "verify" }] },
     }) as unknown as Task;
-  const sentAutos = (): boolean[] => (sent as { auto: boolean }[][]).flat().map((g) => g.auto);
+  const sentAutos = (): boolean[] => (sent as { handling: string }[][]).flat().map((g) => g.handling === "auto");
 
   it("代處理與要介入新到都各發一次，auto 各自帶著", async () => {
     const set = await mount({ homeTasks: [mk(1, null)], handling: autoCtx });
@@ -167,7 +181,7 @@ describe("代處理", () => {
     await set({ homeTasks: [mk(1, null), full(2, "fac-evidence"), full(3, "fac-needs-decision")] });
     expect(sent).toHaveLength(2);
     expect(sentAutos()).toEqual([true, false]);
-    expect(view.batch.map((g) => g.auto)).toEqual([false]);
+    expect(view.batch.map((g) => g.handling)).toEqual(["owner"]);
   });
 
   it("同一個 key 之後改成要介入不再發", async () => {
@@ -176,7 +190,7 @@ describe("代處理", () => {
     expect(sent).toHaveLength(1);
     await set({ handling: { settings: null, parent: () => null } });
     expect(sent).toHaveLength(1);
-    expect(view.pendingByHandling).toEqual({ owner: 1, auto: 0 });
+    expect(view.pendingByHandling).toEqual({ owner: 1, parked: 0, auto: 0 });
   });
 
   it("設定讀不到時不標代處理", async () => {

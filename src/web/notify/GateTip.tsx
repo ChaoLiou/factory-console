@@ -1,7 +1,7 @@
 import { UnstyledButton } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import type { PendingGate } from "../../shared/gate-notify.ts";
-import { AutoMark } from "../state/AutoMark.tsx";
+import { HandlingNote } from "../state/AutoMark.tsx";
 import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
 import { desktopState, type DesktopState } from "./desktop.ts";
 
@@ -19,8 +19,8 @@ function TipRow({ g }: { g: PendingGate }): ReactNode {
         </>
       )}{" "}
       {v.shown === "" ? "（沒有標題）" : v.shown} · {g.gate}
-      {g.auto ? " " : null}
-      <AutoMark handling={g.auto ? "auto" : "owner"} />
+      {g.handling === "auto" ? " " : null}
+      {g.handling === "auto" ? <HandlingNote handling="auto" label="代處理" /> : null}
     </div>
   );
 }

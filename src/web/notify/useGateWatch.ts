@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { arrivals, pendingGates, type PendingGate } from "../../shared/gate-notify.ts";
-import { type HandlingCtx, NO_HANDLING_CTX, taskHandling } from "../../shared/handling.ts";
+import { type HandlingCtx, isParked, NO_HANDLING_CTX, taskHandling } from "../../shared/handling.ts";
 import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { mergeSlim } from "../poll/mergeSlim.ts";
@@ -9,7 +9,7 @@ import { sendDesktop } from "./desktop.ts";
 export interface GateWatch {
   pendingCount: number;
   // 分頁標題用：要介入與代處理各幾筆，合計等於 pendingCount。
-  pendingByHandling: { owner: number; auto: number };
+  pendingByHandling: { owner: number; parked: number; auto: number };
   batch: PendingGate[];
 }
 
@@ -88,15 +88,16 @@ export function useGateWatch(input: {
   const tasks = onHome ? homeTasks : (own ?? homeTasks);
   const handlingCtx = input.handling ?? NO_HANDLING_CTX;
   const pending = useMemo(() => (tasks === null ? [] : pendingGates(tasks, handlingCtx)), [tasks, handlingCtx]);
-  // 分頁標題的兩個數字：每個關卡項目照它那一筆任務的處理方式分兩堆，合計等於 pending.length。
+  // 分頁標題的三個數字：要介入與代處理照關卡項目數，合計等於 pending.length；待開工不進 pending，另外照任務算。
   const pendingByHandling = useMemo(() => {
     const byNumber = new Map((tasks ?? []).map((t) => [t.number, t]));
-    const out = { owner: 0, auto: 0 };
+    const out = { owner: 0, parked: 0, auto: 0 };
     for (const g of pending) {
       const t = byNumber.get(g.number);
       if (t !== undefined && taskHandling(t, handlingCtx) === "auto") out.auto += 1;
       else out.owner += 1;
     }
+    for (const t of tasks ?? []) if (t.state === "open" && isParked(t)) out.parked += 1;
     return out;
   }, [tasks, pending, handlingCtx]);
 

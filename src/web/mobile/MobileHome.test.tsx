@@ -103,11 +103,24 @@ describe("手機首頁：待裁決卡片的來源", () => {
     const list = [decided(11, "上線"), decided(12, "分辨"), decided(13, "來源不明"), decided(14, null)];
     const host = await mount({ tasks: list });
     const by = (n: number): HTMLElement => cards(host).find((x) => x.textContent!.includes(`#${n}　`))!;
-    expect(sourceOf(by(11))).toBe(stoppedFromText("上線"));
+    expect(sourceOf(by(11))).toBe(stoppedFromText(list[0]!));
     expect(sourceOf(by(11))).toBe("來源：上線站");
     expect(sourceOf(by(12))).toBe("來源：分辨站");
     expect(sourceOf(by(13))).toBe("來源不明");
     expect(sourceOf(by(14))).toBe("來源不明");
+  });
+
+  it("待開工的卡片只寫「待開工」，不管 stopped_from；派工提醒仍是來源不明", async () => {
+    const parked = (n: number, from: Parameters<typeof decided>[1]): Task =>
+      ({ ...decided(n, from), status_labels: ["fac-needs-decision"], body: "先放著，等廠主說開始。\n其他字" }) as Task;
+    const reminder = { ...decided(25, null), status_labels: ["fac-needs-decision"], body: "派工提醒：外迴圈到期" } as Task;
+    const list = [parked(21, "上線"), parked(22, null), parked(23, "來源不明"), reminder];
+    const host = await mount({ tasks: list });
+    const by = (n: number): HTMLElement => cards(host).find((x) => x.textContent!.includes(`#${n}　`))!;
+    expect(sourceOf(by(21))).toBe("待開工");
+    expect(sourceOf(by(22))).toBe("待開工");
+    expect(sourceOf(by(23))).toBe("待開工");
+    expect(sourceOf(by(25))).toBe("來源不明");
   });
 
   it("不是待裁決的卡片沒有來源那一行", async () => {

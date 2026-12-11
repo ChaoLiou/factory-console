@@ -1579,6 +1579,34 @@
   border-radius: 999px;
   background: var(--mantine-color-default-hover);
 }
+/* 說明不截斷：長了就換行，不縮、不省略。 */
+.handling-note {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.handling-note-owner {
+  color: #6741d9;
+  background: transparent;
+  padding-left: 0;
+}
+.handling-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding-bottom: 2px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.handling-sec-owner { color: #6741d9; }
+.handling-sec-parked { color: var(--mantine-color-dimmed); }
+.handling-sec-auto { color: #868e96; }
+.handling-sec-title, .handling-sec-count, .handling-kind { font-weight: 700; }
+.waiting-card-parked,
+.waiting-card-auto {
+  opacity: 0.85;
+}
 .status-handling {
   font-size: 12px;
   color: var(--mantine-color-dimmed);
@@ -2073,9 +2101,15 @@ button.status-pos {
   text-decoration: none;
 }
 /* 卡片內容寬不到門檻就整個藏起 of #N，編號與等待時間照留（提示與 aria-label 仍帶主任務）。
-   門檻 140px 是內容寬，約等於卡片 154px；1440px 與 1024px 兩個寬度由驗證站的證據對著原稿再調。 */
-@container (max-width: 139px) {
+   門檻看卡片上有什麼（#898）：只有狀態圖示、編號、of #N 需要約 88px，門檻 90px；
+   帶等待時間或等級圖示的卡片維持 140px（內容寬，約等於卡片 154px）。 */
+@container (max-width: 89px) {
   .map-card .of-parent {
+    display: none;
+  }
+}
+@container (max-width: 139px) {
+  .map-card:has(.mc-sev, .mc-age) .of-parent {
     display: none;
   }
 }

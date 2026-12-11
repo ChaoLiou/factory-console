@@ -204,6 +204,63 @@ export interface UsageResponse {
   machine?: MachineUsage;
 }
 
+// GET /api/usage/where：用量頁第三區。只有數字、站名、任務編號與時間。
+export type WhereRange = "24h" | "7d" | "all";
+
+export interface WhereTotal {
+  rounds: number;
+  tokens: number | null;
+  cost: number | null;
+  tokens_missing: number;
+  cost_missing: number;
+}
+
+export interface WhereStation {
+  station: Station;
+  rounds: number;
+  tokens: number | null;
+  share_pct: number | null;
+  median_tokens: number | null;
+}
+
+export interface WhereTask {
+  task: number;
+  tokens: number | null;
+  cost: number | null;
+  rounds: number;
+  has_missing: boolean;
+  turns: number | null;
+  cache_pct: number | null;
+}
+
+export interface WhereHeavyRound {
+  id: string;
+  task: number;
+  station: Station;
+  tokens: number;
+  cost: number | null;
+  ratio: number;
+  turns: number | null;
+  cache_pct: number | null;
+}
+
+export type WhereMonitor =
+  | { state: "none" }
+  | { state: "ok"; at: string; result: "success" | "failure" | "other" };
+
+export interface WhereResponse {
+  // false：動作紀錄讀不到，其餘欄位是空的。
+  ok: boolean;
+  range: WhereRange;
+  ratio: number;
+  total: WhereTotal;
+  stations: WhereStation[];
+  unknown_rounds: number;
+  tasks: WhereTask[];
+  heavy: WhereHeavyRound[];
+  monitor: WhereMonitor;
+}
+
 // 本機（WSL）的用量。百分比是整數，GB 一位小數，不含主機名稱與路徑。
 export type MachineUsage =
   | { ok: false }

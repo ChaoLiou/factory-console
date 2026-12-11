@@ -7,7 +7,7 @@ const g = (number: number, gate: PendingGate["gate"], title = `標題${number}`,
   title,
   gate,
   key: `${number}:${gate}`,
-  auto,
+  handling: auto ? "auto" : "owner",
 });
 
 interface Made {

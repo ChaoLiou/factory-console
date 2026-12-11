@@ -85,7 +85,7 @@ async function mount(relations: RelationsState): Promise<HTMLElement> {
       <Providers forceColorScheme="light">
         <SubtaskProvider tasks={TASKS} relations={relations}>
           <Bell feed={FEED} />
-          <GateTip batch={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "驗證關卡", key: `${x.number}`, auto: false }))} permission="granted" />
+          <GateTip batch={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "驗證關卡", key: `${x.number}`, handling: "owner" }))} permission="granted" />
         </SubtaskProvider>
       </Providers>,
     );
