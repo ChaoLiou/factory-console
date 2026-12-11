@@ -37,7 +37,7 @@ describe("graph：框與箭頭", () => {
     expect(g.edges).toEqual([]);
   });
 
-  it("每一組先後一條箭頭，從擋住者指向在等的；框只含出現在先後裡的任務", () => {
+  it("每一組先後一條箭頭，從擋住者指向等待中的；框只含出現在先後裡的任務", () => {
     const tasks = [task(1), task(2), task(3), task(4)];
     const g = graph(tasks, { 1: rel({}), 2: rel({ blocked_by: [1] }), 3: rel({ blocked_by: [1, 2] }), 4: rel({}) });
     expect(g.edges.map((e) => [e.fromNumber, e.toNumber])).toEqual([
@@ -48,7 +48,7 @@ describe("graph：框與箭頭", () => {
     expect(g.boxes.map((b) => b.number)).toEqual([1, 2, 3]);
   });
 
-  it("已關掉的擋住者箭頭也畫，那一筆框標「已關掉」，在等的那一筆沒有「在等」", () => {
+  it("已關掉的擋住者箭頭也畫，那一筆框標「已關掉」，等待中的那一筆沒有「等待中」", () => {
     const tasks = [task(4, "closed"), task(6)];
     const g = graph(tasks, { 4: rel({}), 6: rel({ blocked_by: [4] }) });
     expect(g.edges).toHaveLength(1);
@@ -57,7 +57,7 @@ describe("graph：框與箭頭", () => {
     expect(box(g, 6).marks).toEqual([]);
   });
 
-  it("有還開著的擋住者：標「在等」，箭頭是開著的樣子", () => {
+  it("有還開著的擋住者：標「等待中」，箭頭是開著的樣子", () => {
     const tasks = [task(9), task(13)];
     const g = graph(tasks, { 9: rel({}), 13: rel({ blocked_by: [9] }) });
     expect(box(g, 13).marks).toEqual([WAITING]);

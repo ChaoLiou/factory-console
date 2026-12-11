@@ -117,29 +117,29 @@ describe("真實的 CONTEXT.md", () => {
     expect(body("進行中卡")).not.toContain("可能少算");
   });
 
-  it("「待派工卡」說明：待派工不含在等與關聯未知；五格沒有「在等」那一格", () => {
+  it("「待派工卡」說明：待派工不含等待中與關聯未知；五格沒有「等待中」那一格", () => {
     const b = parseBlockHelp(text).blocks.find((x) => x.name === "待派工卡")!;
-    expect(b.terms).toContain("待派工不含在等");
+    expect(b.terms).toContain("待派工不含等待中");
     expect(b.terms).toContain("關聯未知");
-    expect(b.what).not.toContain("在等");
+    expect(b.what).not.toContain("等待中");
   });
 
-  it("「產線圖」說明：框標題兩個數字、在等的卡片、來源", () => {
+  it("「產線圖」說明：框標題兩個數字、等待中的卡片、來源", () => {
     const b = parseBlockHelp(text).blocks.find((x) => x.name === "產線圖")!;
-    expect(b.terms).toContain("待派工 N ・在等 M");
-    expect(b.terms).toContain("在等 #N");
+    expect(b.terms).toContain("待派工 N ・等待中 M");
+    expect(b.terms).toContain("等待中 #N");
     expect(b.terms).toContain("來源不明");
     expect(b.terms).not.toContain("停在這裡");
   });
 
-  it("名詞「在等」「來源」在「這個產品」那一節，各有定義；「停在這裡」已拿掉", () => {
+  it("名詞「等待中」「來源」在「這個產品」那一節，各有定義；「停在這裡」已拿掉", () => {
     const mine = text.slice(text.indexOf("## 這個產品"));
-    for (const term of ["在等", "來源"]) {
+    for (const term of ["等待中", "來源"]) {
       expect(mine, term).toMatch(new RegExp(`^### ${term} \\(`, "m"));
     }
     expect(text).not.toMatch(/^### 停在這裡/m);
     const shared = text.slice(0, text.indexOf("## 這個產品"));
-    expect(shared).not.toMatch(/^### (在等|來源)/m);
+    expect(shared).not.toMatch(/^### (等待中|來源)/m);
   });
 
   it("「來源」那一節有待開工為第三種字，分得開待派工，舊句拿掉", () => {

@@ -194,12 +194,12 @@ describe("MapCard 左上角依分類挑圖示", () => {
   const WAITING: BlockView = { kind: "waiting", blockers: [{ number: 9, via: "blocked-by", state: "running", waitingFor: [] } as never] };
   const headFirst = (el: HTMLElement): Element => el.querySelector(".mc-head")!.children[0]!;
 
-  it("在等：左上角是沙漏、「在等」那行沒有 svg、aria-label 結尾是「，在等」", () => {
+  it("等待中：左上角是沙漏、「等待中」那行沒有 svg、aria-label 結尾是「，等待中」", () => {
     const el = cardWith(queued(1), WAITING);
     expect(headFirst(el).classList.contains("holding")).toBe(true);
-    // 「在等」那行自己沒有圖示；svg 只在擋住者的狀態圖示裡。
+    // 「等待中」那行自己沒有圖示；svg 只在擋住者的狀態圖示裡。
     expect(el.querySelectorAll(".mc-block svg")).toHaveLength(el.querySelectorAll(".mc-blocker-item svg").length);
-    expect(el.querySelector("a.mc-main")!.getAttribute("aria-label")!.endsWith("，在等")).toBe(true);
+    expect(el.querySelector("a.mc-main")!.getAttribute("aria-label")!.endsWith("，等待中")).toBe(true);
   });
 
   it("關聯未知：左上角是斷開的連結、不是時鐘、aria-label 結尾是「，關聯未知」", () => {
@@ -227,7 +227,7 @@ describe("MapCard 左上角依分類挑圖示", () => {
     }
   });
 
-  it("在等的卡，第一行順序仍是狀態圖示、#編號", () => {
+  it("等待中的卡，第一行順序仍是狀態圖示、#編號", () => {
     const kids = [...cardWith(queued(5), WAITING).querySelector(".mc-head")!.children];
     expect(kids[0]!.classList.contains("state-icon")).toBe(true);
     expect(kids[1]!.textContent).toBe("#5");
@@ -257,16 +257,16 @@ describe("MapCard 擋住者的狀態圖示", () => {
     for (const [i, a] of links.entries()) expect(a.previousElementSibling).toBe(icons[i]);
   });
 
-  it("unlinked 的圖示 aria-label 是「關聯未知」；holding 是「在等」", () => {
+  it("unlinked 的圖示 aria-label 是「關聯未知」；holding 是「等待中」", () => {
     const el = render([blk(10, "unlinked"), blk(11, "holding")]);
     const labels = [...el.querySelectorAll(".mc-block .state-icon")].map((i) => i.getAttribute("aria-label"));
-    expect(labels).toEqual(["關聯未知", "在等"]);
+    expect(labels).toEqual(["關聯未知", "等待中"]);
   });
 
   it("四個以上：「＋N」的 title 逐筆列出編號與狀態字，圖示只畫前三個", () => {
     const el = render([blk(10, "running"), blk(11, "waiting"), blk(12, "queued"), blk(13, "holding"), blk(14, "unlinked")]);
     expect(el.querySelectorAll(".mc-block .state-icon")).toHaveLength(3);
-    expect(el.querySelector(".mc-more")!.getAttribute("title")).toBe("#13 在等 #14 關聯未知");
+    expect(el.querySelector(".mc-more")!.getAttribute("title")).toBe("#13 等待中 #14 關聯未知");
   });
 
   it("不發請求；行數不變（mc-head、標題、mc-block）", () => {

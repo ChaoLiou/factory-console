@@ -91,12 +91,12 @@ function stubInnerWidth(width: number): void {
   );
 }
 
-describe("MapCard：在等", () => {
+describe("MapCard：等待中", () => {
   const t = task(10, "實作", "queued");
-  it("有圖示與「在等 #N」文字，擋住者編號連到那一筆的畫面", () => {
+  it("有圖示與「等待中 #N」文字，擋住者編號連到那一筆的畫面", () => {
     const host = html(<MapCard task={t} now={NOW} view={{ kind: "waiting", blockers: blockers(7, 8) }} relations={loaded({})} />);
-    expect(host.querySelector('[data-block="waiting"]')?.textContent).toContain("在等 #7 #8");
-    expect(host.querySelector('[role="img"][aria-label="在等"]')).not.toBeNull();
+    expect(host.querySelector('[data-block="waiting"]')?.textContent).toContain("等待中 #7 #8");
+    expect(host.querySelector('[role="img"][aria-label="等待中"]')).not.toBeNull();
     const hrefs = [...host.querySelectorAll('[data-block="waiting"] a')].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(["#/task/7", "#/task/8"]);
   });
@@ -190,21 +190,21 @@ describe("PipelineMap：框標題與來源", () => {
   }
   const box = (host: HTMLElement, name: string): HTMLElement => host.querySelector(`[data-box="${name}"]`)!;
 
-  it("標題是「待派工 2 ・在等 3」，在等的卡片有圖示與文字", async () => {
+  it("標題是「待派工 2 ・等待中 3」，等待中的卡片有圖示與文字", async () => {
     const host = await mount(base, rels);
-    expect(box(host, "實作").querySelector(".box-count")?.textContent).toBe("待派工 2 ・在等 3");
+    expect(box(host, "實作").querySelector(".box-count")?.textContent).toBe("待派工 2 ・等待中 3");
     const waiting = box(host, "實作").querySelectorAll('[data-block="waiting"]');
     expect(waiting.length).toBeGreaterThan(0);
-    expect(box(host, "實作").querySelector('[aria-label="在等"]')).not.toBeNull();
+    expect(box(host, "實作").querySelector('[aria-label="等待中"]')).not.toBeNull();
   });
-  it("沒有在等的框：沒有在等的筆數與圖示", async () => {
+  it("沒有等待中的框：沒有等待中的筆數與圖示", async () => {
     const host = await mount(base.slice(0, 2), rels);
     const b = box(host, "實作");
-    expect(b.querySelector(".box-count")?.textContent).not.toContain("在等");
-    expect(b.querySelector('[aria-label="在等"]')).toBeNull();
+    expect(b.querySelector(".box-count")?.textContent).not.toContain("等待中");
+    expect(b.querySelector('[aria-label="等待中"]')).toBeNull();
     expect(b.querySelector("[data-block]")).toBeNull();
   });
-  it("待派工排在前、在等排在後", async () => {
+  it("待派工排在前、等待中排在後", async () => {
     const mixed = [task(1, "實作", "queued"), task(2, "實作", "queued"), task(3, "實作", "queued")];
     const host = await mount(mixed, loaded({ 1: rel([9]), 2: rel([]), 3: rel([]) }));
     const order = [...box(host, "實作").querySelectorAll(".map-card .mc-no")].map((e) => e.textContent);
@@ -215,9 +215,9 @@ describe("PipelineMap：框標題與來源", () => {
     await mount([task(1, "實作", "queued")], loaded({ 1: rel([]) }));
     const many = Array.from({ length: 20 }, (_, i) => task(100 + i, "實作", "queued"));
     const host = await mount(many, loaded(Object.fromEntries(many.map((t) => [t.number, rel([9])]))));
-    expect(box(host, "實作").querySelector(".box-count")?.textContent).toBe("待派工 0 ・在等 20");
+    expect(box(host, "實作").querySelector(".box-count")?.textContent).toBe("待派工 0 ・等待中 20");
   });
-  it("關係還沒讀：標題不把它們算成待派工或在等", async () => {
+  it("關係還沒讀：標題不把它們算成待派工或等待中", async () => {
     const host = await mount(base, { phase: "loading" });
     expect(box(host, "實作").querySelector(".box-count")?.textContent).toBe("5 筆");
     expect(box(host, "實作").textContent).toContain("關係還沒讀");

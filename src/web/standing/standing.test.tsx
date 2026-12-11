@@ -512,7 +512,7 @@ describe("StatusRow", () => {
     for (const k of KEYS) expect(cell(some, k).classList.contains("is-zero"), k).toBe(false);
   });
 
-  describe("待派工卡上段的在等（queued-card-blocked 6.2）", () => {
+  describe("待派工卡上段的等待中（queued-card-blocked 6.2）", () => {
     const station = (t: Task): Task => {
       (t.place as { blocker_station: boolean }).blocker_station = true;
       return t;
@@ -543,34 +543,34 @@ describe("StatusRow", () => {
       station(task(9, "實作", "queued", "2026-01-10T11:30:00Z")),
     ];
 
-    it("M 大於 0：寫「・在等 M」，下段只有待派工的任務，卡上沒有新的按鈕", async () => {
+    it("M 大於 0：寫「・等待中 M」，下段只有待派工的任務，卡上沒有新的按鈕", async () => {
       const host = await mountWith(tasks(), loaded({ 5: rel([]), 9: rel([8]) }));
       expect(count(host, "queued")).toBe("1");
-      expect(top(host)).toContain("・在等 1");
+      expect(top(host)).toContain("・等待中 1");
       expect(links(host, "queued").map((a) => a.getAttribute("href"))).toEqual(["#/task/5"]);
       expect(cell(host, "queued").querySelectorAll("button")).toHaveLength(1); // 只有問號
     });
-    it("M 是 0：不寫在等", async () => {
+    it("M 是 0：不寫等待中", async () => {
       const host = await mountWith(tasks(), loaded({ 5: rel([]), 9: rel([]) }));
-      expect(top(host)).not.toContain("在等");
+      expect(top(host)).not.toContain("等待中");
     });
-    it("還沒讀：寫「・關係還沒讀」，沒有在等的數字", async () => {
+    it("還沒讀：寫「・關係還沒讀」，沒有等待中的數字", async () => {
       const host = await mountWith(tasks(), { phase: "loading" });
       expect(top(host)).toContain("・關係還沒讀");
-      expect(top(host)).not.toContain("在等");
+      expect(top(host)).not.toContain("等待中");
     });
-    it("待派工 0、在等大於 0：沒有 is-zero；兩者都 0：有 is-zero", async () => {
+    it("待派工 0、等待中大於 0：沒有 is-zero；兩者都 0：有 is-zero", async () => {
       const host = await mountWith(tasks().slice(0, 2), loaded({ 5: rel([8]) }));
       expect(count(host, "queued")).toBe("0");
-      expect(top(host)).toContain("・在等 1");
+      expect(top(host)).toContain("・等待中 1");
       expect(cell(host, "queued").classList.contains("is-zero")).toBe(false);
       document.body.innerHTML = "";
       const none = await mountWith([task(8, "實作", "running", "2026-01-10T10:00:00Z")], loaded({}));
       expect(cell(none, "queued").classList.contains("is-zero")).toBe(true);
     });
-    it("其他四張卡上段沒有在等", async () => {
+    it("其他四張卡上段沒有等待中", async () => {
       const host = await mountWith(tasks(), loaded({ 5: rel([]), 9: rel([8]) }));
-      for (const k of KEYS.filter((x) => x !== "queued")) expect(cell(host, k).querySelector(".status-top")!.textContent, k).not.toContain("在等");
+      for (const k of KEYS.filter((x) => x !== "queued")) expect(cell(host, k).querySelector(".status-top")!.textContent, k).not.toContain("等待中");
     });
   });
 

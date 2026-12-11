@@ -70,12 +70,12 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
     expect(out).toContain("所在站讀不到");
   });
 
-  it("待裁決：寫來源，不畫在等", () => {
+  it("待裁決：寫來源，不畫等待中", () => {
     const me = task(1, { box: "待裁決", ps: "waiting", stopped_from: "上線" });
     const out = html(me, [me], loaded({ 1: rel() }));
     expect(out).toContain('data-block="blocked"');
     expect(out).toContain("上線站停下");
-    expect(out).not.toContain("在等");
+    expect(out).not.toContain("等待中");
   });
 
   it("待裁決讀不出來源：寫「來源不明」，關係讀不到也照樣顯示", () => {
@@ -130,7 +130,7 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
     expect(out).toContain("待派工");
   });
 
-  it("擋住者自己也在等：寫「也在等」，每個編號是連結，不再往下一層", () => {
+  it("擋住者自己也等待中：寫「也等待中」，每個編號是連結，不再往下一層", () => {
     const me = task(1);
     const holding = task(10, { box: "實作", ps: "queued" });
     const a = task(20, { box: "實作", ps: "running" });
@@ -140,7 +140,7 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
       [me, holding, a, b],
       loaded({ 1: rel({ blocked_by: [10] }), 10: rel({ blocked_by: [30, 20] }), 30: rel({ blocked_by: [40] }) }),
     );
-    expect(out).toContain("也在等");
+    expect(out).toContain("也等待中");
     expect(out).toMatch(/<a[^>]*href="#\/task\/20"[^>]*>#20</);
     expect(out).toMatch(/<a[^>]*href="#\/task\/30"[^>]*>#30</);
     expect(out.indexOf("#20")).toBeLessThan(out.indexOf("#30"));

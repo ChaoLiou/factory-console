@@ -74,7 +74,7 @@ const names = (html: string): string[] =>
     .map((m) => (m[2] as string).replace(/<[^>]*>/g, ""));
 
 describe("擋住者的狀態（blocker-state 4.1、4.2）", () => {
-  it("詳細頁「目前」與「相關」都看得到擋住者的狀態字與「也在等」", async () => {
+  it("詳細頁「目前」與「相關」都看得到擋住者的狀態字與「也等待中」", async () => {
     const body = (await (await get("/api/relations")).json()) as RelationsResponse;
     const relations = { phase: "loaded" as const, status: body.status, relations: body.relations };
     const me = tasks.find((t) => t.number === 332);
@@ -82,9 +82,9 @@ describe("擋住者的狀態（blocker-state 4.1、4.2）", () => {
     const relation = relations.relations[332];
     const html = page(332, { relation: relation as RelationView, relations });
     expect(html).toContain('data-block="blocked"');
-    expect(html).toContain("也在等");
+    expect(html).toContain("也等待中");
     expect(html).toContain('data-block="relations"');
-    expect(html.split("也在等").length - 1).toBeGreaterThanOrEqual(2);
+    expect(html.split("也等待中").length - 1).toBeGreaterThanOrEqual(2);
   });
 });
 

@@ -93,8 +93,8 @@ describe("BlockedGraph", () => {
     expect(host.querySelectorAll("[data-blocked-box]")).toHaveLength(3);
     expect(host.querySelector('.blocked-edge[data-from="4"][data-to="6"]')).not.toBeNull();
     expect(host.querySelector('[data-blocked-box="4"]')!.textContent).toContain("已關掉");
-    expect(host.querySelector('[data-blocked-box="6"]')!.textContent).toContain("在等");
-    expect(host.querySelector('[data-blocked-box="9"]')!.textContent).not.toContain("在等");
+    expect(host.querySelector('[data-blocked-box="6"]')!.textContent).toContain("等待中");
+    expect(host.querySelector('[data-blocked-box="9"]')!.textContent).not.toContain("等待中");
   });
 
   it("拖動、連線、平移、縮放全關；沒有小地圖、縮放按鈕、動畫箭頭", async () => {

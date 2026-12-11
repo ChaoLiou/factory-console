@@ -24,13 +24,13 @@ export function BlockedNow({
   const from = sourceText(task);
   if (view.kind === "free" && from === null) return null;
 
-  const sub = `${place.box} · ${view.kind === "waiting" ? "在等" : STATE_TEXT[place.state]}`;
+  const sub = `${place.box} · ${view.kind === "waiting" ? "等待中" : STATE_TEXT[place.state]}`;
   return (
     <section data-block="blocked" aria-label="卡住">
       <Heading title="目前" sub={sub} help="目前" />
       {view.kind === "waiting" ? (
         <dl className="kv blocked-by">
-          <dt>在等</dt>
+          <dt>等待中</dt>
           <dd>
             {view.blockers.map((b) => (
               <div key={b.number} className="blocker">
@@ -39,7 +39,7 @@ export function BlockedNow({
                 {b.via === "parent" ? <span className="via-parent">　主任務掛的</span> : null}
                 {b.waitingFor.length === 0 ? null : (
                   <div className="also-waiting">
-                    　#{b.number} 也在等{" "}
+                    　#{b.number} 也等待中{" "}
                     {b.waitingFor.map((m, j) => (
                       <span key={m}>
                         {j > 0 ? " " : null}
