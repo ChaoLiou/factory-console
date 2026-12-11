@@ -48,8 +48,8 @@
   - _Requirements: 8.3, 8.4_
   - _Boundary: 預覽初始資料_
 
-- [ ] 4. 畫面
-- [ ] 4.1 資料與元件
+- [x] 4. 畫面
+- [x] 4.1 資料與元件
   - 新增 `src/web/usage/reports/api.ts`（`reportsUrl`、`reportUrl`、`fetchReports`、`fetchReport`；`seed-reports` 只放行六個值）、`useReports.ts`（照 `useWhere`：`tick` 變才讀、沒有計時器、失敗保留上一次並回 `stale`、選別份時多讀第二條）
   - 新增 `ReportsSection.tsx`、`NextReportCard.tsx`、`MetricsCard.tsx`、`ReportContentCard.tsx`：欄位來源照設計 6.3 那張表；全文放在 `<pre>` 的文字節點，不用 `dangerouslySetInnerHTML`；日期切換鈕 `aria-pressed`，限高可捲；全文容器可用鍵盤聚焦
   - `src/web/usage/UsagePage.tsx` 在 `WhereSection` 後面掛 `ReportsSection`（`usage === null` 那一支也掛）；`src/web/styles.css` 加樣式
