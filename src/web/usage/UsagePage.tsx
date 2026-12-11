@@ -1,0 +1,37 @@
+import { Text } from "@mantine/core";
+import type { ReactNode } from "react";
+import type { Task } from "../../shared/model.ts";
+import { waitingTasks } from "../map/PipelineMap.tsx";
+import { ClaudeCard } from "./ClaudeCard.tsx";
+import { QuotaCard } from "./QuotaCard.tsx";
+import { StatusCard } from "./StatusCard.tsx";
+import { statusLine } from "./statusLine.ts";
+import type { UsageState } from "./useUsage.ts";
+import { WorkersCard } from "./WorkersCard.tsx";
+
+// tasks 是 null：任務清單讀不到。四塊各自讀、各自失敗；整條讀不到又沒有上一次的結果，四塊都寫讀取失敗。
+export function UsagePage({ state, tasks }: { state: UsageState; tasks: Task[] | null }): ReactNode {
+  const { usage, stale } = state;
+  if (usage === null) {
+    return (
+      <section aria-label="用量" className="usage-page">
+        <Text fz="sm">{stale ? "用量讀取失敗" : "讀取中"}</Text>
+      </section>
+    );
+  }
+  const line = statusLine({
+    cooldown: usage.cooldown,
+    workers: usage.workers,
+    waitingCount: tasks === null ? null : waitingTasks(tasks).length,
+  });
+  return (
+    <section aria-label="用量" className="usage-page">
+      <StatusCard line={line} stale={stale} />
+      <div className="usage-grid">
+        <WorkersCard workers={usage.workers} tasks={tasks ?? []} stale={stale} />
+        <QuotaCard quota={usage.quota} stale={stale} />
+        <ClaudeCard claude={usage.claude} stale={stale} />
+      </div>
+    </section>
+  );
+}
