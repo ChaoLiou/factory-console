@@ -3,10 +3,10 @@ import type { SpecFile } from "../source/types.ts";
 
 // design B3「等廠主」那張表的前四列。kind 是手機首頁決定卡片連到哪裡的依據：
 // 不認得的標籤一律是 other，卡片寫「回電腦做」，沒有按鈕。
-const LABEL_WAITING: Record<string, { text: string; kind: WaitingItem["kind"] }> = {
+const LABEL_WAITING: Record<string, { text: string; kind: WaitingItem["kind"]; cell?: WaitingItem["cell"] }> = {
   "fac-needs-info": { text: "回答分辨站的提問", kind: "triage-question" },
   "fac-needs-decision": { text: "決定送回分辨或判定不做", kind: "other" },
-  "fac-evidence": { text: "看證據，然後合併或退回", kind: "other" },
+  "fac-evidence": { text: "看證據，然後合併或退回", kind: "other", cell: "verify" },
   "fac-wont-do": { text: "關掉任務", kind: "other" },
 };
 
@@ -21,16 +21,19 @@ function specGateWaiting(taskNumber: number, specs: SpecFile[]): WaitingItem[] {
   const out: WaitingItem[] = [];
   for (const f of specs) {
     if (!/^specs\/[^/]+\/spec\.json$/.test(f.path)) continue;
-    let json: { issue?: unknown; approvals?: Approvals };
+    let json: { issue?: unknown; approvals?: Approvals; hold?: unknown };
     try {
       json = JSON.parse(f.content) as typeof json;
     } catch {
       continue;
     }
     if (json.issue !== taskNumber || typeof json.approvals !== "object" || json.approvals === null) continue;
+    const hold = typeof json.hold === "string" && json.hold !== "";
     for (const gate of GATES) {
       const a = json.approvals[gate];
-      if (a?.generated === true && a.approved === false) out.push({ kind: "spec-gate", text: `核准或退回 ${gate}`, gate });
+      if (a?.generated === true && a.approved === false) {
+        out.push({ kind: "spec-gate", text: `核准或退回 ${gate}`, gate, cell: gate, ...(hold ? { hold: true as const } : {}) });
+      }
     }
   }
   return out;
@@ -46,7 +49,7 @@ export function computeWaitingItems(
   const out: WaitingItem[] = [];
   for (const l of statusLabels) {
     const w = LABEL_WAITING[l];
-    if (w) out.push({ kind: w.kind, text: w.text });
+    if (w) out.push({ kind: w.kind, text: w.text, ...(w.cell ? { cell: w.cell } : {}) });
   }
   out.push(...specGateWaiting(task.number, specs));
   return out;

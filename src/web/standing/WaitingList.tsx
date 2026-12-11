@@ -3,7 +3,9 @@ import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
 import { SEVERITY } from "../../shared/severity.ts";
 import { BAR } from "../map/MapCard.tsx";
-import { sortInBox, waitingTasks } from "../map/PipelineMap.tsx";
+import { compareWaiting } from "../../shared/handling.ts";
+import { waitingTasks } from "../map/PipelineMap.tsx";
+import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { relationLine } from "./relationLine.ts";
@@ -21,7 +23,8 @@ export function WaitingList({
   relations?: RelationsState | undefined;
 }): ReactNode {
   // waitingTasks 回新陣列。等級排序用框內同一個比較，不另寫一份。
-  const list = waitingTasks(tasks).sort(sortInBox);
+  const ctx = useHandlingCtx(tasks);
+  const list = waitingTasks(tasks).sort(compareWaiting(ctx));
   return (
     <section aria-label="待決定" className="waiting-col">
       <div className="waiting-scroll">

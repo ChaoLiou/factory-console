@@ -1,4 +1,5 @@
 import type { StandingRuns, Station, Task } from "../../shared/model.ts";
+import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
 import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
 import type { RelationsInput } from "../../shared/waiting-on.ts";
 import { classifyQueued, countsOf } from "../map/classify.ts";
@@ -117,6 +118,7 @@ export function computeCards(
   now: string,
   runs: StandingRuns | null,
   relations: RelationsInput = { phase: "loading" },
+  handling: HandlingCtx = NO_HANDLING_CTX,
 ): Card[] {
   const t = parse(now);
   const open = tasks.filter((x) => x.state === "open" && x.place !== null);
@@ -130,7 +132,7 @@ export function computeCards(
   const anomaly = tasksInBox(tasks, "異常");
   const isMajor = (x: Task): boolean => x.severity.level === "major";
 
-  const waitingItems = [...waiting].sort(bySince).map((x) => itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`));
+  const waitingItems = [...waiting].sort(compareWaiting(handling)).map((x) => itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`));
   const majorItems = [...major]
     .sort((a, b) => {
       if (isMajor(a) !== isMajor(b)) return isMajor(a) ? -1 : 1;

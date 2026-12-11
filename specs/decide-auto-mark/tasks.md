@@ -11,19 +11,21 @@
   - _Requirements: 1.4, 1.5, 1.6_
   - _Boundary: 初始資料_
 
-- [ ] 2. 判斷與排序
-- [ ] 2.1 `WaitingItem` 帶 `cell` 與 `hold`
+- [x] 2. 判斷與排序
+- [x] 2.1 `WaitingItem` 帶 `cell` 與 `hold`
   - `src/shared/model.ts` 加兩個選填欄位
   - `src/server/line/waiting.ts` 填：`spec-gate` 填 `cell` 為它的 `gate`，`spec.json` 有非空 `hold` 時填 `hold: true`；`fac-evidence` 填 `cell: "verify"`
   - 可觀察完成狀態：測試餵帶 `hold` 的 `spec.json`，該項目 `hold` 為 `true`；沒有 `hold` 的沒有這個欄位；`fac-evidence` 的項目 `cell` 是 `verify`
   - _Requirements: 1.4, 1.5_
   - _Boundary: 判斷與排序_
-- [ ] 2.2 `handlingOf`
+- [x] 2.2 `handlingOf`
   - `src/shared/handling.ts`，照 design 6.1 的八條判法與「多條取最嚴」
   - 可觀察完成狀態：測試涵蓋 design 6.1 表每一條各一個案例；設定為 `null` 回 `owner`；一筆兩條等待項目其中一條要介入回 `owner`；`gate_labels` 沒有欄位不丟錯
   - _Requirements: 1.1, 1.4, 1.5, 1.6, 1.7_
   - _Boundary: 判斷與排序_
-- [ ] 2.3 `compareWaiting` 與四個清單
+- [x] 2.3 `compareWaiting` 與四個清單
+  - _偏離原計畫：design 寫 `handlingOf(task, settings, parent, item)` 一個函式。清單要的是整筆任務的處理方式與比較函式，所以另加 `taskHandling`（多條取最嚴）與 `compareWaiting(ctx)`（ctx 是設定加主任務查法），前端用 `useHandlingCtx` 從既有的設定與關係 context 取，不發請求。導覽的目標改走 `decisionQueue`，並帶審查那一格的 gate，與決定頁的導向同一份_
+  - _偏離原計畫：`severity.test.tsx`「最久仍是等最久的那一筆」的預期與規格 R2.3–2.5 相反（待決定卡輪播要與其他清單同序，等級先於時間），改成新順序_
   - `src/shared/handling.ts` 加 `compareWaiting`；`queue.ts`、`waitingCards`、`WaitingList.tsx`、`cells.ts` 的待決定輪播都改用它；導覽的目標跟著新順序
   - 可觀察完成狀態：同一份任務丟進四個清單，順序完全相同；要介入的全在代處理之前；沒有 `since` 的排在同級最後；沒有任何要介入的時候清單只有代處理且順序照同一種裡面的規則；0 筆時各清單照現在的空狀態
   - 可觀察完成狀態：請求預算測試——渲染這四處並跑 3 輪輪詢，新增的 `fetch` 次數為 0，超過就紅

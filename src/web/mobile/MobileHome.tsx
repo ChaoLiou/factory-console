@@ -1,10 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Task, WaitingItem } from "../../shared/model.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
-import { sortInBox } from "../map/PipelineMap.tsx";
+import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
+import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import { ageOf } from "../state/AgeBadge.tsx";
 import { stoppedFromText } from "../stoppedFrom.ts";
 import { formatTime } from "../time.ts";
+
+const EMPTY_TASKS: Task[] = [];
 
 export interface SpecRef {
   name: string;
@@ -13,8 +16,8 @@ export interface SpecRef {
 
 // 手機首頁：電腦版首頁同一份 tasks、同一個過濾（line.waiting.length > 0）、同一個 sortInBox。
 // 標題與說明是別人寫的，一律當文字節點放。
-export function waitingCards(tasks: Task[]): Task[] {
-  return tasks.filter((t) => t.line.waiting.length > 0).sort(sortInBox);
+export function waitingCards(tasks: Task[], ctx: HandlingCtx = NO_HANDLING_CTX): Task[] {
+  return tasks.filter((t) => t.line.waiting.length > 0).sort(compareWaiting(ctx));
 }
 
 type Resolved =
@@ -66,6 +69,7 @@ export function MobileHome(props: MobileHomeProps): ReactNode {
 }
 
 function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactNode {
+  const ctx = useHandlingCtx(tasks ?? EMPTY_TASKS);
   if (failure !== null) {
     return (
       <section aria-label="待決定">
@@ -74,7 +78,7 @@ function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactN
     );
   }
   if (tasks === null) return <p>讀取中</p>;
-  const list = waitingCards(tasks);
+  const list = waitingCards(tasks, ctx);
   if (list.length === 0) return <p>沒有待決定的</p>;
   return (
     <section aria-label="待決定">
