@@ -184,6 +184,7 @@ export function usageDirs(
           roundsStaleFile: join(seedDir, "dispatch-rounds-stale.jsonl"),
           whereTraceDir: join(seedDir, "where-traces"),
           whereExtremeDir: join(seedDir, "where-extreme"),
+          timelineDir: join(seedDir, "timeline"),
           weeklySeedFile: join(seedDir, "weekly", "weekly.json"),
         }
       : {

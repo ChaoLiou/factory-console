@@ -11,6 +11,8 @@ import type { ReportsFetcher } from "./reports/api.ts";
 import { ReportsSection } from "./reports/ReportsSection.tsx";
 import type { UsageState } from "./useUsage.ts";
 import type { fetchWhere } from "./where/api.ts";
+import type { fetchWeekly } from "./weekly/api.ts";
+import { WeeklySection } from "./weekly/WeeklySection.tsx";
 import { WhereSection } from "./where/WhereSection.tsx";
 import { WorkersCard } from "./WorkersCard.tsx";
 
@@ -23,6 +25,8 @@ export function UsagePage({
   tick = null,
   whereFetcher,
   reportsFetcher,
+  weeklyFetcher,
+  repo = "",
 }: {
   state: UsageState;
   tasks: Task[] | null;
@@ -30,13 +34,17 @@ export function UsagePage({
   tick?: unknown;
   whereFetcher?: typeof fetchWhere;
   reportsFetcher?: ReportsFetcher;
+  weeklyFetcher?: typeof fetchWeekly;
+  repo?: string;
 }): ReactNode {
   const { usage, stale } = state;
+  const weekly = <WeeklySection active={active} tick={tick} repo={repo} {...(weeklyFetcher ? { fetcher: weeklyFetcher } : {})} />;
   const where = <WhereSection active={active} tick={tick} tasks={tasks} {...(whereFetcher ? { fetcher: whereFetcher } : {})} />;
   const reports = <ReportsSection active={active} tick={tick} {...(reportsFetcher ? { fetcher: reportsFetcher } : {})} />;
   if (usage === null) {
     return (
       <section aria-label="用量" className="usage-page">
+        {weekly}
         <Text fz="sm">{stale ? "用量讀取失敗" : "讀取中"}</Text>
         {where}
         {reports}
@@ -50,6 +58,7 @@ export function UsagePage({
   });
   return (
     <section aria-label="用量" className="usage-page">
+      {weekly}
       <StatusCard line={line} stale={stale} />
       <div className="usage-grid">
         <WorkersCard workers={usage.workers} tasks={tasks ?? []} stale={stale} />
