@@ -7,6 +7,8 @@ import { MachineCard } from "./MachineCard.tsx";
 import { QuotaCard } from "./QuotaCard.tsx";
 import { StatusCard } from "./StatusCard.tsx";
 import { statusLine } from "./statusLine.ts";
+import type { ReportsFetcher } from "./reports/api.ts";
+import { ReportsSection } from "./reports/ReportsSection.tsx";
 import type { UsageState } from "./useUsage.ts";
 import type { fetchWhere } from "./where/api.ts";
 import { WhereSection } from "./where/WhereSection.tsx";
@@ -20,20 +22,24 @@ export function UsagePage({
   active = false,
   tick = null,
   whereFetcher,
+  reportsFetcher,
 }: {
   state: UsageState;
   tasks: Task[] | null;
   active?: boolean;
   tick?: unknown;
   whereFetcher?: typeof fetchWhere;
+  reportsFetcher?: ReportsFetcher;
 }): ReactNode {
   const { usage, stale } = state;
   const where = <WhereSection active={active} tick={tick} tasks={tasks} {...(whereFetcher ? { fetcher: whereFetcher } : {})} />;
+  const reports = <ReportsSection active={active} tick={tick} {...(reportsFetcher ? { fetcher: reportsFetcher } : {})} />;
   if (usage === null) {
     return (
       <section aria-label="用量" className="usage-page">
         <Text fz="sm">{stale ? "用量讀取失敗" : "讀取中"}</Text>
         {where}
+        {reports}
       </section>
     );
   }
@@ -52,6 +58,7 @@ export function UsagePage({
         <MachineCard machine={usage.machine} stale={stale} />
       </div>
       {where}
+      {reports}
     </section>
   );
 }

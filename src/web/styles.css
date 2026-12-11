@@ -3597,6 +3597,95 @@ svg.tabler-icon {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* 用量頁第四區「監控報告」：三張卡整寬直排。顏色走 Mantine 變數，亮暗色跟著換。 */
+.reports-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.reports-card {
+  min-width: 0;
+}
+.reports-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+.reports-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--mantine-color-default-border);
+}
+.reports-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.reports-ok .reports-dot {
+  background: var(--mantine-color-green-6);
+}
+.reports-late .reports-dot {
+  background: var(--mantine-color-red-6);
+}
+.reports-none .reports-dot {
+  background: var(--mantine-color-gray-6);
+}
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.reports-metric {
+  min-width: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.reports-val {
+  overflow-wrap: anywhere;
+}
+.reports-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-height: 96px;
+  overflow-y: auto;
+  max-width: 100%;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+}
+.reports-seg button {
+  border: 0;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  padding: 3px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.reports-seg button[aria-pressed="true"] {
+  background: var(--mantine-color-blue-7);
+  color: #fff;
+  font-weight: 600;
+}
+.reports-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  font: 13px/1.6 ui-monospace, monospace;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 6px;
+}
 /* 機器卡：外框顏色跟結論走（blue／yellow／red），圓點只是裝飾，結論是文字。 */
 .machine-card {
   border-width: 2px;
