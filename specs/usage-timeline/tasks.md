@@ -32,12 +32,13 @@
   - _Boundary: 路由_
   - 驗證：沒有可操作的畫面，證據指向測試
 
-- [ ] 3. 預覽初始資料
-- [ ] 3.1 `seed/timeline/` 與 `seed-verify`
+- [x] 3. 預覽初始資料
+- [x] 3.1 `seed/timeline/` 與 `seed-verify`
   - 新增 `seed/timeline/rounds.jsonl`、`rounds-extreme.jsonl`、`traces/*.json`、`changes.json`、`changes-few.json`、`changes-extreme.json`，時間全部相對 `seed/now.txt`（設計 6.7）
   - `scripts/seed-verify.mjs` 加：檔案合法、派工紀錄跨至少 2 天、停派至少 3 段含 `usage-limit` 與 `github-quota`、有一段斷開、設定改動至少 2 次、一組改動點前後各至少 3 筆已關閉任務與一組有一邊少於 3 筆、`dispatch.py` 的 `HALT_REASONS` 五個 key 與 `src/shared/timeline.ts` 的表一致；且 `seed/dispatch-rounds*.jsonl`、`seed/traces/`、`seed/where-*` 沒有改
   - `.factory/contract.json` 的 `preview.scenarios` 加八條（設計第 8 節），`from` 都寫 `specs/usage-timeline/`
   - 可觀察完成狀態：`npm run seed:verify` 通過；第 2 塊的路由在 seed 模式讀得到這些檔，預設回應有 ≥ 7 天用量、≥ 3 段停派、≥ 2 次改動；`seed/traces/`、`seed/where-traces/`、`seed/dispatch-rounds*.jsonl` 的檔一個字不變；第一區、第三區、任務頁與各輪表的現有測試不改仍然過
+  - _偏離原計畫：`seed/timeline/` 不是手寫，是 `scripts/seed-timeline.mjs` 產生（`npm run seed:timeline`，確定性、時間相對 `seed/now.txt`），產生器與產出一起 commit。廠主 2026-12-11 裁決。`seed/issues.json` 另加 #601 到 #612 十二筆已關閉任務（掛在 #1201 底下，同 #516），讓前後比較數得到完成筆數；`seed-verify.test.mjs` 的「已關的子單而主單還開著」排除清單因此加了這十二筆_
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
   - _Boundary: 預覽初始資料_
   - 驗證：沒有可操作的畫面，證據指向 `seed:verify` 與路由測試
