@@ -174,9 +174,16 @@ describe("WaitingList", () => {
     const host = await mount(<WaitingList tasks={mixed} now={NOW} />);
     const cards = [...host.querySelectorAll("[data-card]")];
     expect(cards.map((c) => c.querySelector(".task-no")?.textContent)).toEqual(["#4", "#3", "#5", "#2", "#1"]);
-    for (const c of cards) expect(c.querySelector(".sev")).not.toBeNull();
-    expect(cards[0]!.querySelector(".sev")?.textContent).toContain("重大");
-    expect(cards[4]!.querySelector(".sev")?.textContent).toContain("還沒分級");
+    for (const c of cards) expect(c.querySelector(".sev")).toBeNull();
+    expect(cards.map((c) => c.className.match(/bar-[a-z]+/)?.[0])).toEqual([
+      "bar-major",
+      "bar-major",
+      "bar-important",
+      "bar-normal",
+      "bar-unrated",
+    ]);
+    expect(cards[0]!.getAttribute("title")).toBe("重大");
+    expect(cards[4]!.getAttribute("title")).toBe("還沒分級");
   });
 
   it("DOM 沒有 button、form、input", async () => {
