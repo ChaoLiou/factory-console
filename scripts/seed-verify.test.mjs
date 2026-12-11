@@ -29,6 +29,25 @@ describe("seed-verify", () => {
     expect(r.status).toBe(0);
   });
 
+  it("stale 紀錄檔的最後一行壞掉就失敗；最後一行沒有 github.graphql 也失敗", () => {
+    const dir = copySeed();
+    try {
+      const file = join(dir, "dispatch-rounds-stale.jsonl");
+      const good = readFileSync(file, "utf8");
+      const lines = good.trim().split("\n");
+      writeFileSync(file, `${lines[0]}\n{壞\n`);
+      let r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("seed/dispatch-rounds-stale.jsonl 第 2 行不是合法的 JSON");
+      writeFileSync(file, `${lines[0]}\n${JSON.stringify({ at: "2026-12-04T11:15:00Z", github: {} })}\n`);
+      r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("seed/dispatch-rounds-stale.jsonl 的最後一行沒有 github.graphql");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("刪掉帶兩個狀態標籤的那一筆就失敗", () => {
     const dir = copySeed();
     try {

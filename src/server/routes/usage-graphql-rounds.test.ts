@@ -121,9 +121,10 @@ describe("github 模式的額度：GraphQL 讀紀錄檔，REST 讀追蹤器", ()
     const text = JSON.stringify(await get(appOf({ tracker: restTracker() })));
     for (const w of [dir, "dispatch-rounds", "running\":[", "started", "halt"]) expect(text).not.toContain(w);
   });
-  it("seed 模式不讀紀錄檔", async () => {
+  // 第 2 塊起 seed 模式給了 roundsFile 就走紀錄檔（見下面 seed 那一組）；沒給就仍讀 usage.json。
+  it("seed 模式沒給 roundsFile：不讀紀錄檔", async () => {
     writeFileSync(roundsFile(), line(GOOD));
-    const body = await get(appOf({ source: "seed" }));
+    const body = await get(appOf({ source: "seed" }, false));
     expect(body.quota.graphql).toEqual({ state: "none" });
   });
 });
@@ -182,5 +183,65 @@ describe("請求預算", () => {
     const body = await get(app);
     expect(body.quota.graphql).toMatchObject({ remaining: 10 });
     expect(counts.readSync).toBe(2);
+  });
+});
+
+describe("seed 模式的 GraphQL：走紀錄檔，三個情境", () => {
+  const SEED_NOW = "2026-12-04T12:00:00.000Z";
+  const seedDir = join(process.cwd(), "seed");
+  const seedApp = (over: { rounds?: boolean } = {}): Hono => {
+    const app = new Hono();
+    registerUsageRoutes(app, {
+      source: "seed",
+      now: () => SEED_NOW,
+      dirs: {
+        runningFile: join(dir, "dispatch-running.json"),
+        outcomeFile: join(dir, "dispatch-outcome.json"),
+        traceDir: join(dir, "traces"),
+        seedUsageFile: join(seedDir, "usage.json"),
+        roundsFile: join(seedDir, "dispatch-rounds.jsonl"),
+        ...(over.rounds === false ? {} : { roundsStaleFile: join(seedDir, "dispatch-rounds-stale.jsonl") }),
+      },
+    });
+    return app;
+  };
+  const seedGet = async (q: string, app = seedApp()): Promise<UsageResponse> =>
+    (await (await app.request(`/api/usage${q}`)).json()) as UsageResponse;
+
+  it("不加參數：GraphQL 是 ok，as_of 是 now 前 2 分鐘，沒有 stale", async () => {
+    const g = (await seedGet("")).quota.graphql;
+    expect(g).toMatchObject({ state: "ok", as_of: "2026-12-04T11:58:00.000Z" });
+    expect(g).not.toHaveProperty("stale");
+  });
+
+  it("graphql-stale：ok 而且 stale: true，as_of 是 45 分鐘前", async () => {
+    const g = (await seedGet("?seed-usage=graphql-stale")).quota.graphql;
+    expect(g).toMatchObject({ state: "ok", stale: true, as_of: "2026-12-04T11:15:00.000Z" });
+  });
+
+  it("graphql-no-file：none", async () => {
+    expect((await seedGet("?seed-usage=graphql-no-file")).quota.graphql).toEqual({ state: "none" });
+  });
+
+  it("graphql-unreadable：failed", async () => {
+    expect((await seedGet("?seed-usage=graphql-unreadable")).quota.graphql).toEqual({ state: "failed" });
+  });
+
+  it("三個情境 REST 都照常", async () => {
+    const plain = (await seedGet("")).quota.rest;
+    expect(plain.state).toBe("ok");
+    for (const v of ["graphql-stale", "graphql-no-file", "graphql-unreadable"]) {
+      expect((await seedGet(`?seed-usage=${v}`)).quota.rest).toEqual(plain);
+    }
+  });
+
+  it("github 模式忽略這三個值", async () => {
+    writeFileSync(roundsFile(), line(GOOD));
+    const app = appOf();
+    const plain = await get(app);
+    for (const v of ["graphql-stale", "graphql-no-file", "graphql-unreadable"]) {
+      const res = (await (await app.request(`/api/usage?seed-usage=${v}`)).json()) as UsageResponse;
+      expect(res.quota.graphql).toEqual(plain.quota.graphql);
+    }
   });
 });

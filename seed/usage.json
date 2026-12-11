@@ -1,7 +1,6 @@
 {
   "quota": {
-    "rest": { "remaining": 4210, "limit": 5000, "reset_in_min": 38 },
-    "graphql": { "remaining": 4890, "limit": 5000, "reset_in_min": 52 }
+    "rest": { "remaining": 4210, "limit": 5000, "reset_in_min": 38 }
   },
   "cooldown_hit_minutes_ago": 3,
   "many_workers": [
