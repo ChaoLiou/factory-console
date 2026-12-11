@@ -30,8 +30,8 @@
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
   - _Boundary: 預覽初始資料_
 
-- [ ] 3. 產線圖卡片
-- [ ] 3.1 `Waiting` 每個 #N 前放狀態圖示
+- [x] 3. 產線圖卡片
+- [x] 3.1 `Waiting` 每個 #N 前放狀態圖示
   - `src/web/map/MapCard.tsx`：每個擋住者在連結前放 `StateIcon compact`；「＋N」的 title 列出每一筆 `#N 狀態字`
   - `src/web/styles.css`：圖示與編號同一行，換行或收成「＋N」，不撐開框
   - `src/web/map/MapCard.test.tsx` 補測試

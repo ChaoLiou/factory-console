@@ -201,13 +201,14 @@ describe("MapCard 左上角依分類挑圖示", () => {
     return host.firstElementChild as HTMLElement;
   };
   const queued = (n: number): Task => task(n, "normal", { state: "queued" });
-  const WAITING: BlockView = { kind: "waiting", blockers: [{ number: 9, via: "blocked-by" } as never] };
+  const WAITING: BlockView = { kind: "waiting", blockers: [{ number: 9, via: "blocked-by", state: "running", waitingFor: [] } as never] };
   const headFirst = (el: HTMLElement): Element => el.querySelector(".mc-head")!.children[0]!;
 
   it("在等：左上角是沙漏、「在等」那行沒有 svg、aria-label 結尾是「，在等」", () => {
     const el = cardWith(queued(1), WAITING);
     expect(headFirst(el).classList.contains("holding")).toBe(true);
-    expect(el.querySelector(".mc-block svg")).toBeNull();
+    // 「在等」那行自己沒有圖示；svg 只在擋住者的狀態圖示裡。
+    expect(el.querySelectorAll(".mc-block svg")).toHaveLength(el.querySelectorAll(".mc-blocker-item svg").length);
     expect(el.querySelector("a.mc-main")!.getAttribute("aria-label")!.endsWith("，在等")).toBe(true);
   });
 
@@ -240,6 +241,56 @@ describe("MapCard 左上角依分類挑圖示", () => {
     const kids = [...cardWith(queued(5), WAITING).querySelector(".mc-head")!.children];
     expect(kids[0]!.classList.contains("state-icon")).toBe(true);
     expect(kids[1]!.textContent).toBe("#5");
+  });
+});
+
+describe("MapCard 擋住者的狀態圖示", () => {
+  const blk = (number: number, state: string, via = "blocked-by"): never => ({ number, via, state, waitingFor: [] }) as never;
+  const render = (blockers: never[]): HTMLElement => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      <MantineProvider withCssVariables={false} withGlobalClasses={false}>
+        <MapCard task={task(1, "normal", { state: "queued" })} now={NOW} view={{ kind: "waiting", blockers }} />
+      </MantineProvider>,
+    );
+    return host.firstElementChild as HTMLElement;
+  };
+
+  it("三個擋住者：每個 #N 前面有一個 role=img 的圖示，aria-label 與 title 是狀態字，連結不變", () => {
+    const el = render([blk(10, "running"), blk(11, "waiting"), blk(12, "queued")]);
+    const icons = [...el.querySelectorAll(".mc-block .state-icon")];
+    expect(icons.map((i) => i.getAttribute("role"))).toEqual(["img", "img", "img"]);
+    expect(icons.map((i) => i.getAttribute("aria-label"))).toEqual(["進行中", "待決定", "待派工"]);
+    expect(icons.map((i) => i.getAttribute("title"))).toEqual(["進行中", "待決定", "待派工"]);
+    const links = [...el.querySelectorAll("a.mc-blocker")];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/task/10", "#/task/11", "#/task/12"]);
+    for (const [i, a] of links.entries()) expect(a.previousElementSibling).toBe(icons[i]);
+  });
+
+  it("unlinked 的圖示 aria-label 是「關聯未知」；holding 是「在等」", () => {
+    const el = render([blk(10, "unlinked"), blk(11, "holding")]);
+    const labels = [...el.querySelectorAll(".mc-block .state-icon")].map((i) => i.getAttribute("aria-label"));
+    expect(labels).toEqual(["關聯未知", "在等"]);
+  });
+
+  it("四個以上：「＋N」的 title 逐筆列出編號與狀態字，圖示只畫前三個", () => {
+    const el = render([blk(10, "running"), blk(11, "waiting"), blk(12, "queued"), blk(13, "holding"), blk(14, "unlinked")]);
+    expect(el.querySelectorAll(".mc-block .state-icon")).toHaveLength(3);
+    expect(el.querySelector(".mc-more")!.getAttribute("title")).toBe("#13 在等 #14 關聯未知");
+  });
+
+  it("不發請求；行數不變（mc-head、標題、mc-block）", () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    const el = render([blk(10, "running"), blk(11, "waiting"), blk(12, "queued")]);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    expect(el.querySelectorAll(".mc-head")).toHaveLength(1);
+    expect(el.querySelectorAll("[data-title]")).toHaveLength(1);
+    expect(el.querySelectorAll(".mc-block")).toHaveLength(1);
+  });
+
+  it("圖示與編號同一行：.mc-blocker-item 不換行內部，樣式檔有規則", () => {
+    expect(block(".mc-blocker-item")).toMatch(/white-space:\s*nowrap/);
   });
 });
 

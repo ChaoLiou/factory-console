@@ -1,12 +1,12 @@
 import { Code, Text, Tooltip } from "@mantine/core";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { SEVERITY, type SeverityLevel } from "../../shared/severity.ts";
 import { type BlockView, type RelationsInput, sourceText } from "../../shared/waiting-on.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityUnrated, type IconComponent } from "../icons/index.ts";
 import { ageOf, ageShort } from "../state/AgeBadge.tsx";
-import { StateIcon } from "../state/StateIcon.tsx";
+import { StateIcon, stateText } from "../state/StateIcon.tsx";
 import { cardState } from "./cardState.ts";
 import { unknownNote } from "./classify.ts";
 
@@ -39,19 +39,22 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
       <span className="mc-block-text">
         在等{" "}
         {shown.map((b, i) => (
-          <span key={b.number}>
+          <Fragment key={b.number}>
             {i > 0 ? " " : null}
-            <a
-              className="mc-blocker"
-              href={`#/task/${b.number}`}
-              title={b.via === "parent" ? `#${b.number}（主任務掛的）` : `#${b.number}`}
-            >
-              #{b.number}
-            </a>
-          </span>
+            <span className="mc-blocker-item">
+              <StateIcon state={b.state} compact />
+              <a
+                className="mc-blocker"
+                href={`#/task/${b.number}`}
+                title={b.via === "parent" ? `#${b.number}（主任務掛的）` : `#${b.number}`}
+              >
+                #{b.number}
+              </a>
+            </span>
+          </Fragment>
         ))}
         {rest.length > 0 ? (
-          <span className="mc-more" data-more="" title={rest.map((b) => `#${b.number}`).join(" ")}>
+          <span className="mc-more" data-more="" title={rest.map((b) => `#${b.number} ${stateText(b.state)}`).join(" ")}>
             {" "}
             ＋{rest.length}
           </span>
