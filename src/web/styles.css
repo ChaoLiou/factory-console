@@ -1697,6 +1697,17 @@ button.status-pos {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.mc-blocker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.mc-blocker-item .state-icon {
+  flex: none;
+}
 .mc-blocker {
   color: inherit;
   font-weight: 700;

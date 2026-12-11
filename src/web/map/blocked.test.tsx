@@ -111,7 +111,7 @@ describe("MapCard：在等", () => {
     expect(line.textContent).toContain("＋3");
     expect(line.textContent).toContain("#3");
     expect(line.textContent).not.toContain("#4");
-    expect(line.querySelector("[data-more]")?.getAttribute("title")).toBe("#4 #5 #6");
+    expect(line.querySelector("[data-more]")?.getAttribute("title")).toBe("#4 待派工 #5 待派工 #6 待派工");
   });
   it("擋住者不在清單裡（box 是 null）照樣寫編號", () => {
     const host = html(<MapCard task={t} now={NOW} view={{ kind: "waiting", blockers: [{ number: 99, via: "self", box: null, state: "unlinked", waitingFor: [] }] }} relations={loaded({})} />);
