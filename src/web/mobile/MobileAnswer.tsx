@@ -4,6 +4,7 @@ import type { EventResult, Task } from "../../shared/model.ts";
 import { RETRIAGE_LABELS } from "../../shared/triage-labels.ts";
 import { sendAction } from "../api.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
 import { formatTime } from "../time.ts";
 
 // 手機回答畫面。送出走電腦版同一條 /answer 與 /status，不新增路由。
@@ -28,6 +29,23 @@ function Done({ result }: { result: EventResult | null }): ReactNode {
     <p role="status">
       成功。 <a href="#/m">回待決定</a>
     </p>
+  );
+}
+
+function AnswerHeading({ task }: { task: Task }): ReactNode {
+  const view = useSubtask(task);
+  return (
+    <h2>
+      #{task.number}
+      {view.of === null ? null : (
+        <>
+          {" "}
+          <OfParent of={view.of} link={false} />
+        </>
+      )}
+      {"　"}
+      {view.shown}
+    </h2>
   );
 }
 
@@ -78,9 +96,7 @@ export function MobileAnswer({ task, failure, number }: { task: Task | null; fai
     <section aria-label="回答">
       {BACK}
       <div className="heading-row">
-        <h2>
-          #{task.number}　{task.title}
-        </h2>
+        <AnswerHeading task={task} />
         <HelpButton block="手機答覆" />
       </div>
       <h3>廠主原本寫的話</h3>

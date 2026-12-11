@@ -166,7 +166,7 @@ describe("seed-verify", () => {
       const dir = copySeed();
       try {
         edit(dir, "issues.json", (d) => {
-          d.issues = d.issues.filter((i) => !numbers.includes(i.number));
+          d.issues = d.issues.filter((i) => !numbers.includes(i.number) && i.number !== 516);
           return d;
         });
         const r = run(dir);
@@ -214,8 +214,10 @@ describe("seed-verify", () => {
   // #251–#257 是 layout-overflow-fix 補的極端資料：全在實作框，讓同一站超過 30 筆。
   const ADDED_EXTREME_QUEUED = [251, 252, 253, 254, 255, 256, 257];
   const ADDED_ALL = [...ADDED_BBW_QUEUED, ...ADDED_BBW_DECIDE, ...ADDED_BBW_OTHER, ...ADDED_QUEUED,...ADDED_SEV_QUEUED, ...ADDED_RELATED_QUEUED, ...ADDED_EXTREME_QUEUED, 164, 165, ...ADDED_REVIEW, ...ADDED_UI, ...ADDED_INFO, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 207];
+  // subtask-of-parent 補的主任務與子任務。它們也帶關卡與長標題，各種「缺一種」的測試要把它們一起拿掉。
+  const ADDED_SUBTASK = [501, 1201, ...Array.from({ length: 11 }, (_, k) => 511 + k)];
   const dropIssues = (numbers) => (d) => {
-    d.issues = d.issues.filter((i) => !numbers.includes(i.number));
+    d.issues = d.issues.filter((i) => !numbers.includes(i.number) && !ADDED_SUBTASK.includes(i.number));
     return d;
   };
   // 實作框的任務：開著、只帶 fac-ready 一個狀態標籤、不是畫面分支。只留前 n 筆。
@@ -559,6 +561,9 @@ describe("seed-verify", () => {
       (d) => {
         delete byNum(d, 104).relations;
         delete byNum(d, 105).relations;
+        // subtask-of-parent 補的待決定子任務：自己的 parent 與主任務列的 sub_issues 都要拿掉
+        delete byNum(d, 515).relations;
+        byNum(d, 1201).relations.sub_issues = byNum(d, 1201).relations.sub_issues.filter((n) => n !== 515);
       },
     ],
     [

@@ -9,6 +9,7 @@ import { ThemeSwitch } from "./ThemeSwitch.tsx";
 // 底下留一個放儲存列的位置（沒有內容時不佔空間）。設定內容才送事件（儲存設定）。
 export function SettingsMenu(): ReactNode {
   const [opened, setOpened] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -60,9 +61,9 @@ export function SettingsMenu(): ReactNode {
             <ThemeSwitch />
           </div>
           <div className="settings-popover-body">
-            <SettingsContent />
+            <SettingsContent saveSlot={slot} />
           </div>
-          <div className="settings-popover-foot" />
+          <div className="settings-popover-foot" ref={setSlot} />
         </div>
       ) : null}
     </div>

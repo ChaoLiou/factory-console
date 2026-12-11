@@ -1,4 +1,6 @@
 // 第 5 塊三個元件測試共用的資料與渲染。只給測試用。
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act } from "react";
 import { vi } from "vitest";
 import type { GateSettings, Task } from "../../shared/model.ts";
@@ -6,7 +8,14 @@ import { Providers } from "../Providers.tsx";
 import { createTestRoot } from "../testRoots.ts";
 import type { ReactNode } from "react";
 
-export const IDS = ["requirements", "design", "tasks", "review", "verify"];
+// 預覽用的 gates.json 裡真正的格名（站名：格名）。測試不寫死筆數。
+export const GATE_NAMES: string[] = (
+  JSON.parse(readFileSync(resolve(__dirname, "../../../seed/factory/gates.json"), "utf8")) as {
+    gates: { name: string }[];
+  }
+).gates.map((g) => g.name);
+
+export const IDS =["requirements", "design", "tasks", "review", "verify"];
 export const all = (v: "stop" | "auto"): Record<string, "stop" | "auto"> => Object.fromEntries(IDS.map((i) => [i, v]));
 export const PRESETS = [
   { id: "engineer", name: "工程師", label: "fac-gate-engineer", gates: all("stop") },
