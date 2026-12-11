@@ -166,8 +166,6 @@ function AppBody(): ReactNode {
   const usageActive = route.page === "usage" && polling && poll.status !== "reading";
   const usageTick = `${poll.status}|${poll.lastOk ?? ""}`;
   const usage = useUsage(usageActive, usageTick);
-  // 版本：載入時讀一次，之後跟首頁重讀同一個節奏（沒有重讀的頁不再讀）。電腦與手機外殼共用。
-  const version = useVersion(ready !== null, poll.lastOk);
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];
@@ -182,6 +180,9 @@ function AppBody(): ReactNode {
     tasks: ready?.tasks ?? null,
     handling,
   });
+  // 版本：載入時讀一次，之後每重讀一次再讀一次。電腦跟 usePoll 的 lastOk；
+  // 手機沒有 usePoll（lastOk 不動），跟 useGateWatch 自己讀成功的次數。電腦與手機外殼共用。
+  const version = useVersion(ready !== null, `${poll.lastOk ?? ""}|${watch.reads}`);
   // 鈴鐺的資料只在這裡讀一次，電腦與手機外殼共用，不會各打一次請求。
   const feed = useBellFeed({ info: ready?.info ?? null });
   const { owner: titleOwner, parked: titleParked, auto: titleAuto } = watch.pendingByHandling;
