@@ -13,6 +13,7 @@ import { PipelineMap,tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { Providers } from "../Providers.tsx";
 import { Shell } from "../Shell.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import { relationLine } from "./relationLine.ts";
 import { StatusRow } from "./StatusRow.tsx";
 import { WaitingList } from "./WaitingList.tsx";
 
@@ -134,7 +135,7 @@ describe("WaitingList", () => {
     }
   });
 
-  it("關聯那一行取自 Relations：筆數與擋住誰；讀不到或沒給寫「還沒有資料」", async () => {
+  it("關聯那一行取自 Relations：擋住誰；沒擋住不寫字；讀不到、讀取中、沒憑證、沒給寫「擋誰未知」；任何情況不含「關聯」", async () => {
     const rel = (o: Partial<Relations>): Relations => ({
       status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o,
     });
@@ -146,13 +147,38 @@ describe("WaitingList", () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} relations={state} />);
     const line = (n: number): string =>
       [...host.querySelectorAll("[data-card]")].find((c) => c.querySelector(".task-no")?.textContent === `#${n}`)!.querySelector(".waiting-rel")!.textContent!;
-    expect(line(2)).toBe("關聯 3 筆 · 擋住 #119");
-    expect(line(1)).toBe("關聯 0 筆");
-    expect(line(6)).toBe("還沒有資料");
-    expect(line(3)).toBe("還沒有資料"); // 回應裡沒有這一筆
+    expect(line(2)).toBe("擋住 #119");
+    expect(line(1)).toBe("");
+    expect(line(6)).toBe("擋誰未知");
+    expect(line(3)).toBe("擋誰未知"); // 回應裡沒有這一筆
+    // 沒擋住時「決定」仍在右邊：waiting-rel 在前、waiting-go 在後。
+    const foot = [...host.querySelectorAll("[data-card]")].find((c) => c.querySelector(".task-no")?.textContent === "#1")!.querySelector(".waiting-foot")!;
+    expect([...foot.children].map((el) => el.className)).toEqual(["waiting-rel", "waiting-go"]);
     document.body.innerHTML = "";
     const bare = await mount(<WaitingList tasks={sample} now={NOW} />);
-    for (const el of bare.querySelectorAll(".waiting-rel")) expect(el.textContent).toBe("還沒有資料");
+    for (const el of bare.querySelectorAll(".waiting-rel")) expect(el.textContent).toBe("擋誰未知");
+  });
+
+  it("relationLine：三種輸出與四種讀不到，都不含「關聯」", () => {
+    const rel = (o: Partial<Relations>): Relations => ({
+      status: "ok", parent: null, children: [], blocked_by: [], blocked_by_unlisted: [], blocks: [], mentioned_by: [], ...o,
+    });
+    const t = sample[0]!;
+    const n = t.number;
+    const loaded = (r: Relations): RelationsState => ({ phase: "loaded", status: "ok", relations: { [n]: r } });
+    const cases: [string, string][] = [
+      [relationLine(t, loaded(rel({ blocks: [11, 12] })), sample), "擋住 #11 #12"],
+      [relationLine(t, loaded(rel({ children: [8, 9] })), sample), ""],
+      [relationLine(t, undefined, sample), "擋誰未知"],
+      [relationLine(t, { phase: "loading" }, sample), "擋誰未知"],
+      [relationLine(t, { phase: "failed", reason: "x" }, sample), "擋誰未知"],
+      [relationLine(t, loaded({ ...rel({}), status: "unreadable" }), sample), "擋誰未知"],
+      [relationLine(t, { phase: "loaded", status: "no-credential", relations: {} }, sample), "擋誰未知"],
+    ];
+    for (const [got, want] of cases) {
+      expect(got).toBe(want);
+      expect(got).not.toContain("關聯");
+    }
   });
 
   it("line.waiting 用「；」接起來，空的寫「在<框名>等你」", async () => {
