@@ -70,7 +70,7 @@ function countingCache() {
   return { cache, reads };
 }
 
-describe("readWhereRounds：duration_ms", () => {
+describe("readWhereRounds：ms", () => {
   it("結束減開始；缺結束時間是 null；結束早於開始是 null", () => {
     writeTrace("a.json", [
       span({ id: "ok", at: 1000, end: 4500 }),
@@ -79,7 +79,7 @@ describe("readWhereRounds：duration_ms", () => {
       span({ id: "zero", at: 5000, end: 5000 }),
     ]);
     const r = readWhereRounds([dir], createFsCache());
-    const by = new Map(r.rounds.map((x) => [x.id, x.duration_ms]));
+    const by = new Map(r.rounds.map((x) => [x.id, x.ms]));
     expect(by.get("ok")).toBe(3500);
     expect(by.get("noend")).toBeNull();
     expect(by.get("rev")).toBeNull();

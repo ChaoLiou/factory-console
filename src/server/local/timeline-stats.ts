@@ -46,6 +46,24 @@ const LABEL_ITEMS = 3;
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 
+// 不用 Math.min(...xs)：展開成參數，筆數大到十幾萬會丟 RangeError。
+function minBy<T>(xs: readonly T[], f: (x: T) => number): number {
+  let m = Infinity;
+  for (const x of xs) {
+    const v = f(x);
+    if (v < m) m = v;
+  }
+  return m;
+}
+function maxBy<T>(xs: readonly T[], f: (x: T) => number): number {
+  let m = -Infinity;
+  for (const x of xs) {
+    const v = f(x);
+    if (v > m) m = v;
+  }
+  return m;
+}
+
 // ---- 範圍 ----
 
 function rangeFrom(range: TimelineRange, nowMs: number): number | null {
@@ -106,7 +124,7 @@ function usageOf(
   const lower = rangeFrom(range, nowMs);
   const inRange = rounds.filter((r) => r.at <= nowMs && (lower === null || r.at >= lower));
   if (inRange.length === 0) return { state: "empty", bucket, points: [], cost_missing: 0, tokens_missing: 0 };
-  const from = lower ?? Math.min(...inRange.map((r) => r.at));
+  const from = lower ?? minBy(inRange, (r) => r.at);
   let kind: Bucket = bucket;
   if (range === "all" && nowMs - from > MAX_WEEKLY_AFTER_DAYS * DAY) kind = "week";
   const starts = bucketStarts(from, nowMs, kind);
@@ -233,7 +251,7 @@ function sideOf(
   }
   const stations = STATIONS.map((station) => ({
     station,
-    median_ms: medianOf(mine.flatMap((r) => (r.station === station && r.duration_ms !== null ? [r.duration_ms] : []))),
+    median_ms: medianOf(mine.flatMap((r) => (r.station === station && r.ms !== null ? [r.ms] : []))),
   }));
   let halt: number | null = null;
   if (rows.state === "ok") {
@@ -261,8 +279,8 @@ function compareOf(
   let lo = Math.max(c - length, prev ?? -Infinity);
   // 再與資料有的範圍取交集。
   const earliest: number[] = [];
-  if (input.rounds.length > 0) earliest.push(Math.min(...input.rounds.map((r) => r.at)));
-  if (input.rows.state === "ok" && input.rows.rows.length > 0) earliest.push(Math.min(...input.rows.rows.map((r) => r.at)));
+  if (input.rounds.length > 0) earliest.push(minBy(input.rounds, (r) => r.at));
+  if (input.rows.state === "ok" && input.rows.rows.length > 0) earliest.push(minBy(input.rows.rows, (r) => r.at));
   if (earliest.length > 0) lo = Math.max(lo, Math.max(...earliest));
   const final = Math.max(0, c - lo);
   if (final < COMPARE_MIN_MS) return { state: "too-short" };
@@ -296,7 +314,7 @@ export function computeTimeline(input: TimelineInput, opts: TimelineOpts): Timel
   const sources: TimelineResponse["sources"] = {
     traces: {
       state: input.rounds === null ? "failed" : "ok",
-      since: input.rounds !== null && input.rounds.length > 0 ? iso(Math.min(...input.rounds.map((r) => r.at))) : null,
+      since: input.rounds !== null && input.rounds.length > 0 ? iso(minBy(input.rounds, (r) => r.at)) : null,
     },
     dispatch: {
       state: input.rows.state,
@@ -383,7 +401,7 @@ export function computeTimeline(input: TimelineInput, opts: TimelineOpts): Timel
       points: quotaPoints.map((p) => (p === null ? null : { at: iso(p.at), used: p.v })),
       limit,
       threshold,
-      max_used: usedRows.length > 0 ? Math.max(...usedRows.map((r) => r.used!)) : null,
+      max_used: usedRows.length > 0 ? maxBy(usedRows, (r) => r.used!) : null,
       over_count: overCount,
     },
     machine: {

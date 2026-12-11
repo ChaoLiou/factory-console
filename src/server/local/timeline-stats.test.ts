@@ -24,6 +24,7 @@ function round(at: number, o: Partial<WhereRound> = {}): WhereRound {
   return {
     id: `r${at}-${Math.random()}`,
     at,
+    ms: null,
     task: null,
     station: null,
     skill: null,
@@ -33,7 +34,6 @@ function round(at: number, o: Partial<WhereRound> = {}): WhereRound {
     prompt: null,
     cache_read: null,
     result: "success",
-    duration_ms: null,
     ...o,
   };
 }
@@ -419,7 +419,7 @@ describe("前後比較", () => {
     const out: WhereRound[] = [];
     for (let d = 0; d < 7; d += 1) {
       const t = NOW - (7 - d) * DAY + 5 * HOUR;
-      out.push(round(t, { task: 100 + d, station: "實作", tokens: 100 * (d + 1), duration_ms: 1000 * (d + 1) }));
+      out.push(round(t, { task: 100 + d, station: "實作", tokens: 100 * (d + 1), ms: 1000 * (d + 1) }));
     }
     return out;
   }
@@ -516,10 +516,10 @@ describe("前後比較", () => {
   it("每站每輪時間中位數；其中一邊沒有輪是 null 不是 0", () => {
     const c = NOW - 4 * DAY;
     const rs = [
-      round(c - 2 * HOUR, { station: "實作", duration_ms: 1000 }),
-      round(c - HOUR, { station: "實作", duration_ms: 3000 }),
-      round(c - HOUR, { station: "審查", duration_ms: null }),
-      round(c + HOUR, { station: "實作", duration_ms: 500 }),
+      round(c - 2 * HOUR, { station: "實作", ms: 1000 }),
+      round(c - HOUR, { station: "實作", ms: 3000 }),
+      round(c - HOUR, { station: "審查", ms: null }),
+      round(c + HOUR, { station: "實作", ms: 500 }),
     ];
     const r = run({ rounds: rs, rows: ok([row(c - 5 * DAY)]), changes: changesOk(chg(c)) });
     if (r.compare.state !== "ok") throw new Error("not ok");
@@ -582,5 +582,22 @@ describe("純函式", () => {
     const b = row(NOW - 2 * MIN, { running: 2 });
     const r = run({ rows: ok([b, a]) });
     expect(r.workers.points.map((p) => p?.running)).toEqual([1, 2]);
+  });
+});
+
+describe("很大的資料", () => {
+  it("輪與派工紀錄各 20 萬筆、範圍選全部，不丟 RangeError，最小最大值正確", () => {
+    const N = 200_000;
+    const rounds: WhereRound[] = [];
+    const rows: DispatchRow[] = [];
+    for (let i = 0; i < N; i++) {
+      rounds.push(round(NOW - (N - i) * MIN, { tokens: 1, cost: 1 }));
+      rows.push(row(NOW - (N - i) * MIN, { used: i, limit: 5000 }));
+    }
+    const r = run({ rounds, rows: ok(rows), changes: changesOk(chg(NOW - 100 * DAY)) }, { range: "all", compare: null });
+    expect(r.quota.max_used).toBe(N - 1);
+    expect(r.sources.traces.since).toBe(new Date(NOW - N * MIN).toISOString());
+    expect(r.usage.state).toBe("ok");
+    expect(r.compare.state).not.toBe("failed");
   });
 });

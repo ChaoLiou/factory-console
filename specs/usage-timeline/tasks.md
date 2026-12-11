@@ -6,6 +6,7 @@
   - 新增 `src/shared/timeline.ts`：停派原因文字表（五個 key 與 `dispatch.py` 的 `HALT_REASONS` 同字）、最少完成幾筆 3、「差不多」的比例 5%、`GAP_MS`（10 分鐘）
   - `src/shared/model.ts` 新增 `TimelineResponse` 與子型別（設計 6.5）
   - 可觀察完成狀態：第三區與第一區現有的測試一個都不用改就過；`WhereRound` 在測試裡讀得到 `duration_ms`，缺結束時間是 `null`
+  - _偏離原計畫：設計寫 `WhereRound` 加 `duration_ms`。#947 已合併，`main` 上的 `WhereRound` 已有 `ms`（值同為 `durationOf(root)`），兩個都留會重複、型別檢查不過。改成只留 `ms`，`timeline-stats.ts` 與測試都讀 `ms`；`durationOf`、`medianOf` 的匯出照舊_
   - _Requirements: 2.6, 3.3, 6.3_
   - _Boundary: 計算_
 - [x] 1.2 派工紀錄與設定歷史的讀取
