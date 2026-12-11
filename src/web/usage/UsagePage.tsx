@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { waitingTasks } from "../map/PipelineMap.tsx";
 import { ClaudeCard } from "./ClaudeCard.tsx";
+import { MachineCard } from "./MachineCard.tsx";
 import { QuotaCard } from "./QuotaCard.tsx";
 import { StatusCard } from "./StatusCard.tsx";
 import { statusLine } from "./statusLine.ts";
@@ -31,6 +32,7 @@ export function UsagePage({ state, tasks }: { state: UsageState; tasks: Task[] |
         <WorkersCard workers={usage.workers} tasks={tasks ?? []} stale={stale} />
         <QuotaCard quota={usage.quota} stale={stale} />
         <ClaudeCard claude={usage.claude} stale={stale} />
+        <MachineCard machine={usage.machine} stale={stale} />
       </div>
     </section>
   );
