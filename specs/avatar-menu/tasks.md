@@ -45,9 +45,10 @@
   - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
   - _Boundary: 選單外框與身分_
 
-- [ ] 3. 選單用量區
-- [ ] 3.1 `usageMenuModel`、`abbrev` 與用量區元件
+- [x] 3. 選單用量區
+- [x] 3.1 `usageMenuModel`、`abbrev` 與用量區元件
   - 新增 `src/web/nav/usageMenuModel.ts`（`usageMenuModel(usage, stale)`、`abbrev(n)`）與 `UsageMenuSection.tsx`；先查 `UsageResponse.claude` 有沒有 token 數，沒有就在這一塊新增欄位並改 `src/server/routes/usage.ts`、`src/shared/model.ts`
+  - _偏離原計畫：`claude.today.tokens` 本來就有，沒有新增欄位。`waitingCount` 傳 `null` 會讓閒置變成「任務清單讀不到」；不改 `statusLine`（用量頁的舊呼叫還靠 `null` 的意思，第 4 塊才移除），改在 `usageMenuModel` 傳 `0`。`abbrev(n, like?)` 多一個參數：`400` 配 `5000` 才是 `0.4K`，單獨 `abbrev(400)` 仍是 `400`_
   - 狀態用既有 `statusLine`，`waitingCount` 傳 `null`；若 `null` 會讓閒置判錯，改 `statusLine` 讓 `null` 等同 0 並補測試
   - 六行依序工人、REST、GraphQL、CPU、記憶體、Claude 今日；前五行已使用量加進度條，Claude 一行寫 `$金額 · N tokens` 不畫條；數字縮寫，完整數字放提示
   - REST／GraphQL 已使用 > 4500 黃，≥ 上限紅；GraphQL 過舊用警告色；提示依 R4 第 7、8 條；不顯示更新時間
@@ -55,7 +56,8 @@
   - 可觀察完成狀態：單元測試涵蓋 `abbrev`（`999`、`1000`、`400`→`0.4K`、`5000`→`5K`、`374000000`→`374M`）、黃（4501）、紅（等於上限）、過舊、`ok:false`、`parallel` 非正整數、從沒讀到、`stale`；元件測試有六行與標題旁狀態
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.14, 7.1_
   - _Boundary: 選單用量區_
-- [ ] 3.2 `useUsage` 改成選單開著才讀
+- [x] 3.2 `useUsage` 改成選單開著才讀
+  - _偏離原計畫：用量頁到第 4 塊才移除，還要舊的「跟著 tick 讀」。舊的搬到 `useUsageOnTick.ts`（第 4 塊連它一起刪），`useUsage.ts` 是新的。`RepoChip` 在 `TopBar` 裡，`Shell` 有十處呼叫，跟版本同一個理由改用 `UsageMenuProvider`（`src/web/usage/UsageMenuContext.tsx`），不逐一加 prop_
   - `useUsage(open)`：`open` 變 `true` 立刻讀一次，之後每 10 秒；變 `false` 時 abort 並清計時器；不再接 `tick`
   - `App.tsx` 持有 `useUsage`，把狀態傳給選單；選單開關的 `open` 由 `RepoChip` 回報給 `App.tsx`
   - 可觀察完成狀態：請求預算測試：選單收起 60 秒讀 0 次 `/api/usage`，開著 60 秒不超過 7 次，收起時 abort；`/api/version` 在 60 秒內不超過 7 次；這些測試跑在 `commands.test`

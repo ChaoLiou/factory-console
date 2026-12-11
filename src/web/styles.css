@@ -164,6 +164,63 @@
 .repo-popover-reload:hover {
   background: var(--mantine-color-default-hover);
 }
+.usage-menu {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.usage-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+}
+.usage-status {
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+}
+.usage-status-running {
+  color: var(--mantine-color-blue-text);
+}
+.usage-status-error {
+  color: var(--mantine-color-red-text);
+}
+.usage-row {
+  margin-top: 0.5rem;
+  font-size: 13px;
+}
+.usage-line,
+.usage-claude {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.usage-name {
+  flex: none;
+}
+.usage-claude .usage-name {
+  color: var(--mantine-color-dimmed);
+}
+.usage-val {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.usage-warn {
+  color: var(--mantine-color-yellow-text);
+}
+.usage-stale {
+  color: var(--mantine-color-orange-text);
+}
+.usage-full,
+.usage-failed {
+  color: var(--mantine-color-red-text);
+}
+.usage-note {
+  font-size: 12px;
+}
 .repo-popover-foot {
   margin-top: 0.5rem;
   padding-top: 0.5rem;
