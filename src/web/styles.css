@@ -240,10 +240,59 @@
   gap: 1rem;
   padding: 2px 0;
 }
-.settings-gates [aria-checked="true"],
-.settings-presets [aria-pressed="true"] {
-  border-color: var(--mantine-primary-color-filled);
-  font-weight: 700;
+.settings-gates-head {
+  padding: 8px 0 4px;
+}
+.settings-parallel-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+.settings-title {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.settings-preset-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.settings-preset-label small {
+  font-size: var(--mantine-font-size-xs);
+  opacity: 0.7;
+}
+.settings-station {
+  margin-top: 8px;
+}
+.settings-station-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: var(--mantine-font-size-sm);
+}
+.settings-gates li {
+  align-items: center;
+}
+.settings-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-switch-text {
+  font-size: var(--mantine-font-size-sm);
+}
+.settings-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.settings-save-actions {
+  display: inline-flex;
+  gap: 8px;
+  flex: none;
 }
 .loosen-backdrop {
   position: fixed;
