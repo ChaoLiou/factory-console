@@ -200,7 +200,18 @@ export interface UsageResponse {
     today: { cost: number; tokens: number };
     avg7: { cost: number; tokens: number } | null;
   };
+  // 第五塊。第 2 塊起才有人填，前端不認得它之前先當選填。
+  machine?: MachineUsage;
 }
+
+// 本機（WSL）的用量。百分比是整數，GB 一位小數，不含主機名稱與路徑。
+export type MachineUsage =
+  | { ok: false }
+  | {
+      ok: true;
+      cpu: { now: number | null; avg: number | null; minutes: number };
+      memory: { percent: number; used_gb: number; total_gb: number };
+    };
 
 export interface QuotaResponse {
   quota: Quota | null;

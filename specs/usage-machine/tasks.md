@@ -2,14 +2,15 @@
 
 順序：1 → 2 → 3。每一塊合併之後 `npm test`、`npm run build`、`npm run seed:verify`、`npm run check:fs-reads` 都要是綠的。
 
-- [ ] 1. 機器取樣
-- [ ] 1.1 型別與判結論
+- [x] 1. 機器取樣
+- [x] 1.1 型別與判結論
   - `src/shared/model.ts` 新增 `MachineUsage`，`UsageResponse` 多 `machine`
   - 新增 `src/shared/machine-level.ts`：`MACHINE_WARN_PERCENT = 80`、`MACHINE_FULL_PERCENT = 95`、`machineLevel()`
   - 可觀察完成狀態：單元測試證明 (a) 79 是 `ok`、80 是 `warn`、94 是 `warn`、95 是 `full`，CPU 與記憶體各測一次；(b) 兩個都達到時 `causes` 有兩個；(c) `cpu.avg` 是 `null` 時結論只依記憶體；(d) `ok` 時 `causes` 為空；(e) `grep` 80 與 95 這兩個門檻，只在 `machine-level.ts` 出現，`src/server/` 沒有；(f) `npm run build` 通過，既有 `UsageResponse` 的測試一條都不改
+  - _偏離原計畫：`UsageResponse.machine` 寫成選填 `machine?:`，不是必填。必填會讓 `usage.ts` 與既有測試的 `UsageResponse` 字面值編譯失敗，而「既有測試一條都不改」；第 2 塊路由開始填它時可改回必填。_
   - _Requirements: 2.6, 3.1, 3.2, 3.3, 3.4, 3.6, 4.4_
   - _Boundary: 機器取樣_
-- [ ] 1.2 CPU 取樣器與記憶體讀取
+- [x] 1.2 CPU 取樣器與記憶體讀取
   - 新增 `src/server/local/machine-sampler.ts`：`createMachineSampler()`（`start`、`stop`、`snapshot`）與 `readMemory()`
   - 預設每 10 秒一筆、留 30 筆；第一次只存基準；失敗略過；計時器 `unref`；不讀 `/proc`、不叫外部程式、不寫檔
   - 可觀察完成狀態：單元測試（注入假的 `cpus`、假的計時）證明 (a) 第一次取樣不產生一筆；(b) 一筆等於 `1 − Δidle / Δtotal`；(c) 第 31 筆進來時最舊的被丟掉；(d) `cpus()` 丟錯與 `Δtotal ≤ 0` 時緩衝筆數不變、基準不動；(e) 少於 6 筆 `avg` 是 `null`，6 筆以上有值，`minutes` 是 `floor(筆數 × 10 / 60)` 且最多 5；(f) `start` 重複呼叫只有一個計時器，`stop` 之後不再取樣；(g) `snapshot()` 不呼叫 `cpus`；(h) `readMemory` 的 `used` 是 `total − free`、百分比四捨五入到整數、GB 一位小數，`total` 為 0 或 `free > total` 丟錯；(i) `npm run check:fs-reads` 通過
