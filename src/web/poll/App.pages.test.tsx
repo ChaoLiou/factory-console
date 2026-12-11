@@ -57,7 +57,7 @@ const OPENED: Task[] = seedTasks.filter((t) => t.number !== NEW_N.number);
 const CHANGED_AFTER: Task = {
   ...CHANGED,
   status_labels: ["fac-wont-do"],
-  place: { box: "已決定不做" as never, state: "waiting", since: CHANGED.place!.since, blocker_station: false, stopped_from: null },
+  place: { box: "不處理", state: "waiting", since: CHANGED.place!.since, blocker_station: false, stopped_from: null },
 };
 const AFTER: Task[] = seedTasks.map((t) => (t.number === CHANGED.number ? CHANGED_AFTER : t));
 
@@ -155,7 +155,7 @@ describe("兩頁接上重讀", () => {
     expect(host.querySelector(".detail-top .label.status")!.textContent).toBe(CHANGED.status_labels[0]);
     await wait(700);
     expect(host.querySelector(".detail-top .label.status")!.textContent).toBe("fac-wont-do");
-    expect(host.querySelector(".detail-top .heading-sub")!.textContent).toContain("已決定不做");
+    expect(host.querySelector(".detail-top .heading-sub")!.textContent).toContain("不處理");
   });
 
   it("離開三頁之外後不再發 /api/poll 請求", async () => {

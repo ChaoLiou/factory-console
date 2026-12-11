@@ -123,6 +123,24 @@ describe("WaitingList", () => {
     expect(first.querySelector("a")?.textContent).toBe("決定");
   });
 
+  it("卡頭框名前有 icon（aria-hidden），框名文字還在；關卡卡與一般卡都有", async () => {
+    const host = await mount(<WaitingList tasks={sample} now={NOW} />);
+    const heads = [...host.querySelectorAll("[data-card] .waiting-card-head")];
+    expect(heads.length).toBeGreaterThan(0);
+    for (const h of heads) {
+      const first = h.firstElementChild!;
+      expect(first.tagName.toLowerCase()).toBe("svg");
+      expect(first.getAttribute("aria-hidden")).toBe("true");
+      expect(first.nextElementSibling?.className).toBe("waiting-box");
+    }
+    const byBox = (box: string) =>
+      heads.find((h) => h.querySelector(".waiting-box")?.textContent === box)!.firstElementChild!;
+    expect(byBox("規格關卡").getAttribute("class")).toContain("tabler-icon-file-text");
+    expect(byBox("審查關卡").getAttribute("class")).toContain("tabler-icon-search");
+    expect(byBox("驗證關卡").getAttribute("class")).toContain("tabler-icon-video");
+    expect(byBox("異常").getAttribute("class")).toContain("tabler-icon-circle-x");
+  });
+
   it("每張卡都有「決定」，是 <a>，連到那一筆的決定頁", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
     const cards = [...host.querySelectorAll("[data-card]")];

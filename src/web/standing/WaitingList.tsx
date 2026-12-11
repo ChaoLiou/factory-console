@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { Icon } from "../icons/Icon.tsx";
+import { CardBoxIcon } from "../icons/index.ts";
 import { SEVERITY } from "../../shared/severity.ts";
 import { BAR } from "../map/MapCard.tsx";
 import { groupWaiting, type SECTIONS, TaskHandlingNote } from "../state/AutoMark.tsx";
@@ -44,6 +46,7 @@ export function WaitingList({
         title={view.of === null ? levelName : `${levelName}\n${view.full}\n${ofNote(view.of)}`}
       >
         <div className="waiting-card-head">
+          <Icon of={CardBoxIcon[place.box]} />
           <span className="waiting-box">{place.box}</span>
           <span className="task-no">#{t.number}</span>
           {view.of === null ? null : <OfParent of={view.of} link={false} />}

@@ -33,8 +33,8 @@
   - _Boundary: tab_
   - 驗證站證據：桌面首頁右欄切換三個 tab、手機首頁切換三個 tab
 
-- [ ] 3. 框名 icon
-- [ ] 3.1 卡上框名前加 icon
+- [x] 3. 框名 icon
+- [x] 3.1 卡上框名前加 icon
   - `src/web/icons/index.ts` 新增 `CardBoxIcon`：同 `BoxIcon`，三個關卡改用規格、審查、驗證的 icon
   - `WaitingList.tsx` 卡頭框名前畫 icon（`aria-hidden`）
   - 可觀察完成狀態：測試——每個 `Box` 在 `CardBoxIcon` 都有值；三個關卡的值等於 `BoxIcon` 的規格、審查、驗證；`BoxIcon` 三個關卡仍是旗子；卡頭 icon 之後框名文字還在
