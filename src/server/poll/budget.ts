@@ -32,6 +32,12 @@ export function warmPollBudgetWithOpen(openPulls: number): number {
   return WARM_BASE + 4 * openPulls;
 }
 
+// 暖的一次，上限隨 issues 筆數：WARM_POLL_BUDGET 是照 issues 一頁算的，超過 100 筆的第 2 頁起每頁多一次。
+// 356 筆是 4 頁，5 + 3 = 8。沒有開著的 PR 的情況。
+export function warmPollBudgetForIssues(issues: number): number {
+  return WARM_BASE + pages(issues) - 1;
+}
+
 export interface OverBudget {
   count: number;
   budget: number;
