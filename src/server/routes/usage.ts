@@ -24,6 +24,10 @@ export interface UsageDirs {
   // seed 模式用量頁第三區多讀的兩個目錄。github 模式不給。缺目錄當作沒有檔。
   whereTraceDir?: string;
   whereExtremeDir?: string;
+  // 每週結論讀的檔案。github 模式給帳本與本機路徑，seed 模式給固定的回應檔。
+  logFile?: string;
+  localPath?: string;
+  weeklySeedFile?: string;
 }
 
 export interface UsageRouteOptions {
