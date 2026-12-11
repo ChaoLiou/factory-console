@@ -15,14 +15,14 @@
   - _Requirements: 2.4_
   - _Boundary: 改名等待中_
 
-- [ ] 2. 補充行
-- [ ] 2.1 `computeCards` 算出補充行要的數字
+- [x] 2. 補充行
+- [x] 2.1 `computeCards` 算出補充行要的數字
   - `Card` 加 `severity`、`slow`、`blockedUnknown`、`anomalyReasons`，來源與邊界照 design 6.1
   - 異常原因的判法抽成共用函式，`anomalyReasons(task)` 與新計數用同一份
   - 可觀察完成狀態：`cells.test.ts` 證明重大＋重要＝`count`；進行中 `failed` 時 `slow` 是 `null`、沒有任務時是 0；一筆有兩個原因時兩個都計，總和大於 `count`；`blockedUnknown` 等於 `countsOf(...).unknown`
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 1.10, 1.12_
   - _Boundary: 補充行_
-- [ ] 2.2 `StatusCard` 在筆數下方畫補充行
+- [x] 2.2 `StatusCard` 在筆數下方畫補充行
   - 五張卡一致的一行，只寫數字不寫「筆」；筆數右邊的「・在等」「・關係還沒讀」拿掉；待決定卡的 `handling` 區塊不動
   - 異常卡沒有任務時不寫；進行中讀取失敗不寫；待派工關係還沒讀時整行不寫
   - `styles.css` 加補充行樣式

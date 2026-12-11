@@ -287,6 +287,76 @@ describe("computeCards", () => {
     expect(c.items.map((i) => i.pill)).toEqual(["多PR", "多狀態", "多狀態、多PR", "例外", "例外"]);
   });
 
+  describe("補充行的數字（status-card-lines 6.1）", () => {
+    it("重大與重要：重大加重要等於 count，其他等級不收", () => {
+      const tasks = [
+        task(1, "實作", "queued", ago(5), { level: "major" }),
+        task(2, "實作", "queued", ago(5), { level: "important" }),
+        task(3, "實作", "queued", ago(5), { level: "important" }),
+        task(4, "實作", "queued", ago(5), { level: "normal" }),
+        task(5, "實作", "queued", ago(5), { level: "important", closed: true }),
+      ];
+      const c = card(tasks, "major");
+      expect(c.severity).toEqual({ major: 1, important: 2 });
+      expect(c.severity!.major + c.severity!.important).toBe(c.count);
+    });
+    it("重大與重要沒有任務：兩個都是 0", () => {
+      expect(card([], "major").severity).toEqual({ major: 0, important: 0 });
+    });
+
+    describe("進行中 slow", () => {
+      const typical = 10 * MIN;
+      const two = (a: number, b: number) => [task(1, "實作", "running", ago(900)), task(2, "實作", "running", ago(900))].map((t, i) => ({ t, ms: i === 0 ? a : b }));
+      it("與下段警示同一個來源：警示的筆數", () => {
+        const rows = two(20 * MIN, 5 * MIN);
+        const c = card(rows.map((r) => r.t), "running", runsOf([{ task: 1, ms: 20 * MIN }, { task: 2, ms: 5 * MIN }], { 實作: typical }));
+        expect(c.slow).toBe(1);
+        expect(c.slow).toBe(c.items.filter((i) => i.alert).length);
+      });
+      it("沒有任務：0", () => {
+        expect(card([], "running", NONE).slow).toBe(0);
+      });
+      it("讀取失敗：null，不是 0", () => {
+        const t = [task(1, "實作", "running", ago(900))];
+        expect(card(t, "running", null).slow).toBeNull();
+        expect(card(t, "running", { ok: false, runs: [], typical: {} }).slow).toBeNull();
+      });
+    });
+
+    it("待派工 blockedUnknown 等於 countsOf 的 unknown", () => {
+      const q = (n: number): Task => {
+        const t = task(n, "實作", "queued", ago(10));
+        (t.place as { blocker_station: boolean }).blocker_station = true;
+        return t;
+      };
+      const tasks = [q(1), q(2)];
+      const rels: RelationsInput = { phase: "failed", reason: "x" };
+      const c = card(tasks, "queued", NONE, rels);
+      expect(c.blockedUnknown).toBe(countsOf(classifyQueued(tasks, rels)).unknown);
+      expect(c.blockedUnknown).toBe(2);
+      expect(card([], "queued", NONE, { phase: "loaded", status: "ok", relations: {} }).blockedUnknown).toBe(0);
+    });
+
+    it("異常：一筆有兩個原因時兩個都計，總和大於 count", () => {
+      const tasks = [
+        task(10, "異常", "waiting", null, { labels: ["a", "b"] }),
+        task(12, "異常", "waiting", null, { labels: ["a", "b"], pulls: 2 }),
+        task(13, "異常", "waiting", null, { unknown: ["fac-x"] }),
+        task(14, "異常", "waiting", null),
+      ];
+      const c = card(tasks, "anomaly");
+      expect(c.anomalyReasons).toEqual({ multi: 2, pr: 1, off: 2 });
+      const r = c.anomalyReasons!;
+      expect(r.multi + r.pr + r.off).toBeGreaterThan(c.count);
+    });
+    it("異常：判法與下段的字同一份", () => {
+      const tasks = [task(12, "異常", "waiting", null, { labels: ["a", "b"], pulls: 2, unknown: ["x"] })];
+      const c = card(tasks, "anomaly");
+      expect(c.items[0]?.pill).toBe("多狀態、多PR、例外");
+      expect(c.anomalyReasons).toEqual({ multi: 1, pr: 1, off: 1 });
+    });
+  });
+
   it("標題空字串是 null，有字就照給", () => {
     const empty = { ...task(1, "入口", "waiting", ago(5)), title: "" } as Task;
     expect(card([empty], "waiting").items[0]?.title).toBeNull();

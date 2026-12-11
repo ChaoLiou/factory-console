@@ -8,7 +8,7 @@ import { SeverityMajor, Warn } from "../icons/index.ts";
 import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
 import { HandlingNote } from "../state/AutoMark.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
-import type { Card, CellKey } from "./cells.ts";
+import { type Card, type CellKey, MULTI_LABEL, MULTI_PR, OFF_TABLE } from "./cells.ts";
 import { CAROUSEL_SPAN, useCarousel } from "./useCarousel.ts";
 
 // 一張卡：上段（標籤、數字、圖示）、分隔線、下段（一次兩筆）。
@@ -72,6 +72,54 @@ function ItemRow({ item, animate }: { item: Card["items"][number]; animate: bool
       {item.auto === true ? <HandlingNote handling="auto" label="代處理" /> : null}
     </a>
   );
+}
+
+// 筆數下方的補充一行，只寫數字。待決定卡有自己的 handling 那一行，不在這裡。
+// 整行不畫：進行中讀取失敗、待派工關係還沒讀、異常沒有任務。
+function extra(card: Card): ReactNode {
+  const num = (n: number, attr: string): ReactNode => (
+    <span className="num-tabular" {...{ [attr]: "" }}>
+      {n}
+    </span>
+  );
+  switch (card.key) {
+    case "major":
+      if (card.severity === undefined) return null;
+      return (
+        <div className="status-extra" data-extra="">
+          重大 {num(card.severity.major, "data-major")}・重要 {num(card.severity.important, "data-important")}
+        </div>
+      );
+    case "running":
+      if (card.failed || card.slow === undefined || card.slow === null) return null;
+      return (
+        <div className="status-extra" data-extra="">
+          比平常久 {num(card.slow, "data-slow")}
+        </div>
+      );
+    case "queued":
+      if (card.blockedPending) return null;
+      return (
+        <div className="status-extra" data-extra="">
+          等待中 {num(card.blocked, "data-blocked")}
+          {card.blockedUnknown === undefined || card.blockedUnknown === 0 ? null : (
+            <>
+              ・關聯未知 {num(card.blockedUnknown, "data-unknown")}
+            </>
+          )}
+        </div>
+      );
+    case "anomaly":
+      if (card.count === 0 || card.anomalyReasons === undefined) return null;
+      return (
+        <div className="status-extra" data-extra="">
+          {MULTI_LABEL} {num(card.anomalyReasons.multi, "data-multi")}・{MULTI_PR} {num(card.anomalyReasons.pr, "data-pr")}・{OFF_TABLE}{" "}
+          {num(card.anomalyReasons.off, "data-off")}
+        </div>
+      );
+    default:
+      return null;
+  }
 }
 
 // 範圍：「1–2」或最後一組只有一筆的「7」。
@@ -139,17 +187,8 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
             <Text fz="xs" c="dimmed">
               筆
             </Text>
-            {card.key !== "queued" ? null : card.blockedPending ? (
-              <Text fz="xs" c="dimmed" data-blocked-pending="">
-                ・關係還沒讀
-              </Text>
-            ) : card.blocked > 0 ? (
-              <Text fz="xs" c="dimmed" data-blocked="">
-                ・等待中{" "}
-                <span className="num-tabular">{card.blocked}</span>
-              </Text>
-            ) : null}
           </Group>
+          {extra(card)}
           {card.handling === undefined ? null : (
             <div className="status-handling" data-handling="">
               要你介入 <span className="num-tabular" data-owner="">{card.handling.owner}</span>
