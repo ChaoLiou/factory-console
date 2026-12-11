@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BlockHelp, BlockHelpResponse } from "../../shared/model.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { HelpButton } from "./HelpButton.tsx";
-import { HelpProvider } from "./HelpProvider.tsx";
+import { HELP_RETURN_ATTR, HelpProvider } from "./HelpProvider.tsx";
 
 let mobile = false;
 
@@ -159,6 +159,72 @@ describe("HelpButton 與 HelpDialog", () => {
     expect(overlay).not.toBeNull();
     await click(overlay);
     expect(dialogs().length).toBe(0);
+  });
+
+  describe("送回焦點時的記號 data-help-return", () => {
+    const closers: [string, () => Promise<void>][] = [
+      [
+        "Escape",
+        async () => {
+          await act(async () => {
+            document.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          });
+        },
+      ],
+      [
+        "關閉按鈕",
+        async () => {
+          await click(document.querySelector('[role="dialog"] button[aria-label="關閉"]')!);
+        },
+      ],
+      [
+        "點視窗外面",
+        async () => {
+          await click(document.querySelector(".mantine-Modal-overlay")!);
+        },
+      ],
+    ];
+
+    for (const [name, close] of closers) {
+      it(`${name}關掉：焦點在問號，focus() 當下有記號，之後沒有`, async () => {
+        stub(ok);
+        await mount();
+        const b = btn("待決定");
+        const seen: boolean[] = [];
+        const realFocus = b.focus.bind(b);
+        b.focus = (o?: FocusOptions) => {
+          seen.push(b.hasAttribute(HELP_RETURN_ATTR));
+          realFocus(o);
+        };
+        await click(b);
+        await close();
+        expect(dialogs().length).toBe(0);
+        expect(document.activeElement).toBe(b);
+        expect(seen).toContain(true);
+        expect(b.hasAttribute(HELP_RETURN_ATTR)).toBe(false);
+      });
+    }
+
+    it("focus() 丟錯時記號也被拆掉", async () => {
+      stub(ok);
+      await mount();
+      const b = btn("待決定");
+      b.focus = () => {
+        throw new Error("focus 壞了");
+      };
+      await click(b);
+      // 錯誤從 window 的事件處理器丟出來，攔下它；要看的是記號。
+      const swallow = (e: ErrorEvent): void => e.preventDefault();
+      window.addEventListener("error", swallow);
+      try {
+        await closers[0]![1]();
+      } catch {
+        // 錯誤往外丟也可以。
+      } finally {
+        window.removeEventListener("error", swallow);
+      }
+      expect(b.hasAttribute(HELP_RETURN_ATTR)).toBe(false);
+    });
   });
 
   it("同時開第二個時只剩一個", async () => {

@@ -2,6 +2,7 @@ import { Code, Group, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { HELP_RETURN_ATTR } from "../help/HelpProvider.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
 import { StateIcon } from "../state/StateIcon.tsx";
@@ -78,7 +79,11 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
       className={cls}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      onFocus={() => setFocus(true)}
+      onFocus={(e) => {
+        // 關掉說明時程式送回問號的焦點，不算使用者把焦點移進卡。
+        if (e.target instanceof Element && e.target.hasAttribute(HELP_RETURN_ATTR)) return;
+        setFocus(true);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(false);
       }}
