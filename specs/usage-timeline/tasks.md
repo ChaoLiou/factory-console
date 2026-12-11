@@ -22,8 +22,8 @@
   - _Boundary: 計算_
   - 驗證：沒有可操作的畫面，證據指向測試
 
-- [ ] 2. 路由
-- [ ] 2.1 `GET /api/usage/timeline`
+- [x] 2. 路由
+- [x] 2.1 `GET /api/usage/timeline`
   - `usage-timeline.ts` 註冊路由；`app.ts` 註冊並傳 `usage.timelineDir`、`usage.roundsFile`；`main.ts` 在 seed 模式給 `timelineDir`（`seed/timeline`），github 模式給 `config.local_path` 供 `git` 用；讀 `factory.json` 的 `dispatch.github_min_remaining`（缺、壞用 500）與 `dispatch.round_log_days`（缺用 30）
   - 每一塊自己 try／catch，`sources` 回各來源狀態，整條仍 HTTP 200；`Cache-Control: no-store`；只有 GET；`range` 其他值當 7d、`compare` 不合法丟掉
   - seed 情境 `?seed-timeline=` 八個值（設計第 8 節），github 模式不看

@@ -25,6 +25,7 @@ import { registerStandingRoutes } from "./routes/standing.ts";
 import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
 import { registerUsageWhereRoutes } from "./routes/usage-where.ts";
+import { registerUsageTimelineRoutes } from "./routes/usage-timeline.ts";
 import { registerUsageReportsRoutes, type ReportsDirs } from "./routes/usage-reports.ts";
 import { registerVersionRoutes } from "./routes/version.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
@@ -194,6 +195,22 @@ export function createApp(opts: AppOptions): Hono {
             ...(opts.usage.configFile ? { configFile: opts.usage.configFile } : {}),
             ...(opts.usage.whereTraceDir ? { whereTraceDir: opts.usage.whereTraceDir } : {}),
             ...(opts.usage.whereExtremeDir ? { whereExtremeDir: opts.usage.whereExtremeDir } : {}),
+          },
+        }
+      : {}),
+  });
+  // 用量頁第二區：本機檔案加本機 git，失敗只影響自己，所以也是另一條路由。
+  registerUsageTimelineRoutes(app, {
+    source: opts.source,
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    ...(opts.usage
+      ? {
+          dirs: {
+            traceDir: opts.usage.traceDir,
+            ...(opts.usage.configFile ? { configFile: opts.usage.configFile } : {}),
+            ...(opts.usage.roundsFile ? { roundsFile: opts.usage.roundsFile } : {}),
+            ...(opts.usage.localPath ? { localPath: opts.usage.localPath } : {}),
+            ...(opts.usage.timelineDir ? { timelineDir: opts.usage.timelineDir } : {}),
           },
         }
       : {}),

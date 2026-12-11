@@ -184,8 +184,12 @@ export function usageDirs(
           roundsStaleFile: join(seedDir, "dispatch-rounds-stale.jsonl"),
           whereTraceDir: join(seedDir, "where-traces"),
           whereExtremeDir: join(seedDir, "where-extreme"),
+          timelineDir: join(seedDir, "timeline"),
         }
-      : { roundsFile: join(config.local_path, ".factory", "dispatch-rounds.jsonl") }),
+      : {
+          roundsFile: join(config.local_path, ".factory", "dispatch-rounds.jsonl"),
+          localPath: config.local_path,
+        }),
   };
 }
 
