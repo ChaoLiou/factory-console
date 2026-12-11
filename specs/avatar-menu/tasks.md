@@ -25,8 +25,8 @@
   - _Boundary: 版本介面_
   - 驗證：沒有可操作的畫面，證據指向測試
 
-- [ ] 2. 選單外框與身分
-- [ ] 2.1 `RepoChip` 改成點了才開的 360px 選單
+- [x] 2. 選單外框與身分
+- [x] 2.1 `RepoChip` 改成點了才開的 360px 選單
   - 移除滑鼠移上去與聚焦的開關邏輯；點圓鈕切換，Esc 與點外面收起，`data === null` 時圓鈕停用
   - 選單固定 `width: 360px`；頂端畫縮寫圓圖、repo 名稱、外部連結 icon button（新分頁，`rel="noopener noreferrer"`，有 `aria-label`），下一行畫帳號；名稱與帳號單行截斷並給 `title` 與 Tooltip
   - 沒有憑證時頂端下方寫 `GitHub 未登入` 與 `gh auth login` 兩行；有憑證不寫
@@ -34,8 +34,9 @@
   - 可觀察完成狀態：元件測試涵蓋點了才開、移上去不開、Esc 與點外面收起、停用、外部連結屬性、截斷提示、有憑證沒有憑證列、沒有憑證有兩行；`RepoChip.test.tsx` 與 `App.poll.test.tsx` 裡「移上去彈出」的案例已改成點了才開
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 4.9, 6.1, 6.2, 7.1_
   - _Boundary: 選單外框與身分_
-- [ ] 2.2 底部版本、新版本列與圓鈕的點
+- [x] 2.2 底部版本、新版本列與圓鈕的點
   - `App.tsx` 持有 `useVersion`，傳給 `Shell`／`TopBar`／`RepoChip`
+  - _偏離原計畫：`Shell` 有十處呼叫，逐一加參數會讓每個呼叫點都多一個 prop。改成 `App.tsx` 用 `VersionProvider`（`src/web/version/VersionContext.tsx`）包住，`TopBar` 讀 context 再傳給 `RepoChip`；`useVersion` 的 `active` 是 `ready !== null`、`tick` 是 `poll.lastOk`，不然首頁 60 秒會讀 8 次，超過請求預算 7 次。`RepoChip` 多一個 `onReload` 屬性（預設 `window.location.reload()`），測試用它檢查呼叫_
   - 底部 `版本 <MM-DD HH:mm>`：Code 樣式與等寬數字，提示給 commit 前 7 碼，點了在新分頁開 `url`；`commit` 是 `null` 時寫 `版本未知` 且不可點
   - 有新版本時，頂端與用量之間多一列 `新版本 <MM-DD HH:mm>` 與 `重新整理` 按鈕，按了只呼叫 `window.location.reload()`；沒有新版本不畫那一列
   - 圓鈕：沒有憑證亮紅點、新版本亮藍點，兩者同時只亮紅點；兩種點各有 `aria-label`（`沒有憑證`、`有新版本`）；不跳通知、不彈出選單；不自動重載分頁

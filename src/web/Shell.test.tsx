@@ -198,15 +198,16 @@ describe("版面與頂端一條（R1.1、R1.2、R1.6）", () => {
     expect(main.querySelector('nav[aria-label="主導覽"]')).toBeNull();
   });
 
-  it("沒有憑證時，頂端有 repo 與紅點，點開浮層有「沒有憑證，按鈕不會送出」，不在內容區", async () => {
+  it("沒有憑證時，頂端有 repo 與紅點，點開選單有「GitHub 未登入」與 gh auth login，不在內容區", async () => {
     await render(info);
     const bar = document.querySelector("header.top-bar")!;
     expect(bar.querySelector(".repo-chip-button")!.getAttribute("aria-label")).toBe("seed/example");
     expect(bar.querySelector(".repo-chip-button")!.textContent).toBe("SE");
     expect(bar.querySelector(".repo-chip-dot")).not.toBeNull();
-    expect(bar.textContent).not.toContain("沒有憑證，按鈕不會送出");
+    expect(bar.textContent).not.toContain("GitHub 未登入");
     await act(async () => bar.querySelector<HTMLButtonElement>(".repo-chip-button")!.click());
-    expect(bar.textContent).toContain("沒有憑證，按鈕不會送出");
+    expect(bar.textContent).toContain("GitHub 未登入");
+    expect(bar.textContent).toContain("gh auth login");
     expect(document.querySelector("main")!.textContent).not.toContain("沒有憑證");
   });
 

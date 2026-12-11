@@ -102,10 +102,6 @@ async function mount(): Promise<HTMLElement> {
   return host;
 }
 
-// 更新時間在 repo 元件的浮層裡，平常不畫；點開才查得到。
-const openRepoChip = (host: HTMLElement): Promise<void> =>
-  act(async () => void host.querySelector<HTMLButtonElement>("header.top-bar .repo-chip-button")!.click());
-
 const box = (host: HTMLElement, name: string): HTMLElement => host.querySelector<HTMLElement>(`[data-box="${name}"]`)!;
 
 describe("首頁自己重讀（R1）", () => {
@@ -113,8 +109,6 @@ describe("首頁自己重讀（R1）", () => {
     stub([task(7, "審查關卡")]);
     for (let i = 0; i < 5; i++) pollAnswers.push(good([task(7, "驗證關卡")], "2026-01-01T03:20:30Z"));
     const host = await mount();
-    await openRepoChip(host);
-    expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新 · 每 0.5 秒重讀");
     expect(box(host, "審查關卡").textContent).toContain("任務7");
 
     // 開新任務的表單在置中視窗裡（Modal 掛在 body）；先從動作選單打開它。
@@ -140,7 +134,7 @@ describe("首頁自己重讀（R1）", () => {
     expect(polls[0]).toContain("step=1");
     expect(box(host, "驗證關卡").textContent).toContain("任務7");
     expect(box(host, "審查關卡").textContent).not.toContain("任務7");
-    expect(host.querySelector(".updated-at")!.textContent).toContain("03:20 UTC 更新");
+    expect(host.querySelector(".updated-at")).toBeNull();
     // 沒有重新掛載：同一個 DOM 節點、字還在
     expect(document.querySelector<HTMLInputElement>(".new-task input")).toBe(input);
     expect(input.value).toBe("寫到一半");
@@ -155,14 +149,12 @@ describe("首頁自己重讀（R1）", () => {
     pollAnswers.push(() => new Response("讀取失敗：額度用完", { status: 502 }));
     pollAnswers.push(good([task(7, "驗證關卡")], "2026-01-01T03:21:00Z"));
     const host = await mount();
-    await openRepoChip(host);
     await wait(600);
-    expect(host.querySelector(".updated-at-stale")!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
+    expect(host.querySelector(".stale-banner")!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
     expect(host.querySelector(".stale-banner")!.textContent).toContain("讀取失敗：額度用完");
     expect(box(host, "審查關卡").textContent).toContain("任務7");
     await wait(600);
     expect(host.querySelector(".stale-banner")).toBeNull();
-    expect(host.querySelector(".updated-at-stale")).toBeNull();
     expect(box(host, "驗證關卡").textContent).toContain("任務7");
   });
 

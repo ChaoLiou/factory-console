@@ -39,6 +39,8 @@ import { MobileSpecs, MobileSpecView } from "./mobile/MobileSpecs.tsx";
 import { useIsMobile } from "./useIsMobile.ts";
 import { UsagePage } from "./usage/UsagePage.tsx";
 import { useUsage } from "./usage/useUsage.ts";
+import { VersionProvider } from "./version/VersionContext.tsx";
+import { useVersion } from "./version/useVersion.ts";
 
 function TaskRoute(props: {
   number: number | null;
@@ -164,6 +166,8 @@ function AppBody(): ReactNode {
   const usageActive = route.page === "usage" && polling && poll.status !== "reading";
   const usageTick = `${poll.status}|${poll.lastOk ?? ""}`;
   const usage = useUsage(usageActive, usageTick);
+  // 版本：載入時讀一次，之後跟首頁重讀同一個節奏（沒有重讀的頁不再讀）。電腦與手機外殼共用。
+  const version = useVersion(ready !== null, poll.lastOk);
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];
@@ -301,8 +305,10 @@ function AppBody(): ReactNode {
   );
   };
   return (
-    <SubtaskProvider tasks={pageTasks} relations={relations}>
-      {render()}
-    </SubtaskProvider>
+    <VersionProvider value={version}>
+      <SubtaskProvider tasks={pageTasks} relations={relations}>
+        {render()}
+      </SubtaskProvider>
+    </VersionProvider>
   );
 }

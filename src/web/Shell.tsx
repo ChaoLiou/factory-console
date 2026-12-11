@@ -11,7 +11,7 @@ import type { Route } from "./route.ts";
 
 // 每一頁同一個版面：頂端一條、下面是內容區。沒有側欄。
 // info 是 null 時是還在讀取：頂端照樣畫，欄位寫「還沒有資料」。
-// poll 只有首頁用：頂端的更新時間與讀不到的橫幅。其他頁不重讀，不畫。
+// poll 只有首頁用：讀不到的橫幅。其他頁不重讀，不畫。
 export function Shell({
   info,
   route,
@@ -31,7 +31,7 @@ export function Shell({
 }): ReactNode {
   return (
     <div className="shell">
-      <TopBar info={info} route={route} tasks={tasks} poll={poll} feed={feed} />
+      <TopBar info={info} route={route} tasks={tasks} feed={feed} />
       <main className={route.page === "home" ? "shell-main is-home" : "shell-main"}>
         {toast !== undefined && toast !== null && feed !== undefined ? <GateTip toast={toast} feed={feed} /> : null}
         {poll !== undefined && route.page === "home" ? <StaleBanner stale={poll.stale} /> : null}

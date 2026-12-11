@@ -23,6 +23,7 @@ import {
   IconCode,
   IconDeviceDesktop,
   IconDots,
+  IconExternalLink,
   IconFileText,
   IconFlag,
   IconGitFork,
@@ -110,6 +111,8 @@ export const LoadWait = IconCircleDashed;
 export const LoadRun = IconLoader2;
 
 export const GoTo = IconArrowRight;
+// 開到別的網站（新分頁）。
+export const External = IconExternalLink;
 export const GoBack = IconArrowBackUp;
 export const Parent = IconArrowUp;
 export const Child = IconArrowDown;
