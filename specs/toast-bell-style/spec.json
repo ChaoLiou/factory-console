@@ -11,12 +11,16 @@
     },
     "design": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "tasks": {
       "generated": false,
       "approved": false
     }
   },
-  "updated_at": "2026-12-11T12:37:40Z"
+  "updated_at": "2026-12-11T12:38:00Z",
+  "preapproved": {
+    "setting": "這一筆的套餐標籤：PM。派工替廠主過的：design、tasks、review",
+    "at": "2026-12-11T12:38:00Z"
+  }
 }
