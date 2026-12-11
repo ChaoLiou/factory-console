@@ -175,10 +175,10 @@ function AppBody(): ReactNode {
     tasks: ready?.tasks ?? null,
     handling,
   });
-  const { owner: titleOwner, auto: titleAuto } = watch.pendingByHandling;
+  const { owner: titleOwner, parked: titleParked, auto: titleAuto } = watch.pendingByHandling;
   useEffect(() => {
-    document.title = pageTitle({ owner: titleOwner, auto: titleAuto });
-  }, [titleOwner, titleAuto]);
+    document.title = pageTitle({ owner: titleOwner, parked: titleParked, auto: titleAuto });
+  }, [titleOwner, titleParked, titleAuto]);
   // hook 都在這一行前面，順序才不會變。後面各路徑照舊 return，外面統一包 SubtaskProvider。
   const render = (): ReactNode => {
   // 手機外殼。回答畫面（F 塊）還沒有，先放建置中；現有外殼與行為不動。

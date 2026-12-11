@@ -34,7 +34,7 @@ const g = (number: number, gate: PendingGate["gate"] = "驗證關卡", title = `
   title,
   gate,
   key: `${number}:${gate}`,
-  auto,
+  handling: auto ? "auto" : "owner",
 });
 
 async function mount(batch: PendingGate[], permission: DesktopState = "granted"): Promise<{ host: HTMLElement; rerender: (b: PendingGate[]) => Promise<void> }> {
