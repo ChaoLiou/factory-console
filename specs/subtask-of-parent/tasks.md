@@ -17,15 +17,16 @@
   - _Requirements: 1.1, 1.9, 2.8, 6.7_
   - _Boundary: 標題與關係的算法_
 
-- [ ] 2. 初始資料與名詞
-- [ ] 2.1 `seed/issues.json` 補子任務各情況
+- [x] 2. 初始資料與名詞
+- [x] 2.1 `seed/issues.json` 補子任務各情況
   - 加合成的子任務與主任務：標題是 `<代號> 第 N 塊：…` 的、標題不是這個格式的、不是子任務的、標題只有代號沒有後文的。
   - 主任務標題很長；子任務標題很長且含沒有空格的長字串；主任務編號三位數與四位數各一。
   - 子任務散在產線圖各框、待決定（含一筆待決定的子任務）、已關掉（已完成頁）、有通知的關卡。
   - 可觀察完成狀態：`npm run seed:verify` 與 `seed-consistency.test.ts` 通過；一個測試從 `seed/issues.json` 數出上面每一種至少一筆；所有標題與編號都是合成的，沒有一筆與真實任務相同。
+  - _偏離原計畫：`scripts/seed-verify.mjs` 要求每筆標題以「範例：」開頭，與子任務標題必須以英文代號開頭互斥。改成合成的子任務標題用 `demo-<名> 第 N 塊：` 也算合成，其餘照舊。新增的待決定與驗證關卡子任務（514、515、513）也補進 `seed/poll/clear.json`，並更新 `routes.tasks.test.ts` 的等廠主清單。_
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.7_
   - _Boundary: 初始資料與名詞_
-- [ ] 2.2 容許清單與名詞
+- [x] 2.2 容許清單與名詞
   - 改 `.factory/contract.json` 的 `allowance`，加 `.of-parent` 並寫理由；`preview.scenarios` 不動（關係讀不到與沒有憑證用既有的）。改 `CONTEXT.md`「這個產品」那一節，加子任務編號旁 `of #N` 的詞條：是什麼、標題拿掉哪一段、什麼時候不寫。
   - 可觀察完成狀態：`contract.json` 的 `allowance` 多一條 `.of-parent` 且有 `why`；`contract.test.ts` 通過；`CONTEXT.md` 的「工廠運作」那一節與 `git diff origin/main` 相比沒有任何一行不同；新詞條只用「主任務」「子任務」，不用 `_避免_` 列的詞。
   - _Requirements: 7.6, 7.8, 8.1, 8.2, 8.3_
