@@ -18,6 +18,8 @@ export interface UsageDirs {
   seedUsageFile?: string;
   // github 模式的 GraphQL 額度來源：派工紀錄 .factory/dispatch-rounds.jsonl。沒給就是 none。
   roundsFile?: string;
+  // seed 模式的 graphql-stale 情境讀的那一份（最後一行是 now 前 45 分鐘）。
+  roundsStaleFile?: string;
 }
 
 export interface UsageRouteOptions {
@@ -48,6 +50,9 @@ export const SEED_USAGE_VALUES = [
   "fail-cooldown",
   "fail-quota",
   "fail-claude",
+  "graphql-stale",
+  "graphql-no-file",
+  "graphql-unreadable",
 ] as const;
 type SeedValue = (typeof SEED_USAGE_VALUES)[number];
 
@@ -177,13 +182,25 @@ export function registerUsageRoutes(app: Hono, opts: UsageRouteOptions): void {
       return { ok: read.ok, runs: read.runs, limit: config.parallel };
     };
 
+    // seed 模式的 GraphQL：給了紀錄檔就走同一支讀取；沒給（舊的呼叫端）照舊讀 usage.json。
+    const seedGraphql = (nowMs: number): QuotaLine => {
+      const rounds = dirs?.roundsFile;
+      if (rounds === undefined) return seedQuotaLine(seedUsage?.quota.graphql, nowMs);
+      if (want.has("graphql-unreadable")) return FAILED;
+      if (want.has("graphql-no-file")) return readGraphqlFromRounds(`${rounds}.absent`, nowMs);
+      if (want.has("graphql-stale") && dirs?.roundsStaleFile !== undefined) {
+        return readGraphqlFromRounds(dirs.roundsStaleFile, nowMs);
+      }
+      return readGraphqlFromRounds(rounds, nowMs);
+    };
+
     const quota = (): UsageResponse["quota"] => {
       if (want.has("fail-quota")) return { rest: FAILED, graphql: FAILED };
       if (seedUsage) {
         const low = want.has("quota-out") ? 0 : want.has("quota-low") ? QUOTA_LOW_REMAINING : undefined;
         return {
           rest: seedQuotaLine(seedUsage.quota.rest, nowMs, low),
-          graphql: seedQuotaLine(seedUsage.quota.graphql, nowMs),
+          graphql: guarded(() => seedGraphql(nowMs), FAILED),
         };
       }
       // github 模式：REST 來自追蹤器，GraphQL 來自派工紀錄的最後一行。兩條各自 try／catch。

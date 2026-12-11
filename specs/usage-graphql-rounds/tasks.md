@@ -23,15 +23,16 @@
   - 可觀察完成狀態：測試在 `commands.test` 裡跑；`readSync` 總共 ≤ 1、`statSync` ≤ N、octokit `request` = 0；把快取拿掉測試會變紅
   - _Requirements: 1.3, 1.4_
   - _Boundary: 讀取與路由_
-- [ ] 2. 預覽初始資料
-- [ ] 2.1 seed 紀錄檔與情境
+- [x] 2. 預覽初始資料
+- [x] 2.1 seed 紀錄檔與情境
   - 新增 `seed/dispatch-rounds.jsonl`（最後一行 `now` 前 2 分鐘）與 `seed/dispatch-rounds-stale.jsonl`（`now` 前 45 分鐘），兩個檔最後一行的 `github.graphql` 都有值
   - `usage.json` 拿掉 `quota.graphql`（有的話）
   - seed 模式 GraphQL 走 1.1；`?seed-usage=` 加 `graphql-stale`、`graphql-no-file`、`graphql-unreadable`；`api.ts` 放行清單加這三個值
   - 可觀察完成狀態：seed 模式不加參數時 `/api/usage` 的 `quota.graphql` 是 `ok`、`as_of` 是 `now` 前 2 分鐘、沒有 `stale`；加 `graphql-stale` 是 `ok` 且 `stale: true`；加 `graphql-no-file` 是 `none`；加 `graphql-unreadable` 是 `failed`，三種情況 REST 都照常；github 模式忽略這三個值
   - _Requirements: 5.1, 5.2_
   - _Boundary: 預覽初始資料_
-- [ ] 2.2 contract 與 seed-verify
+  - _偏離原計畫：規格寫 seed 模式 GraphQL 走 1.1。實際是 `UsageDirs` 給了 `roundsFile` 才走，沒給仍讀 `usage.json`，理由同 1.2：既有 `usage.test.ts` 不給它而且要求讀到 usage.json 的 graphql，一條都不能改。另加選填的 `roundsStaleFile` 給 `graphql-stale`；`graphql-no-file` 讀 `roundsFile` 加 `.absent` 的路徑。`seed-verify` 對 `usage.json` 的 `quota.graphql` 改成沒有也行、有就要合法（design 第 10 節要求允許兩種）。block 1 的測試「seed 模式不讀紀錄檔」改成「seed 模式沒給 roundsFile」。_
+- [x] 2.2 contract 與 seed-verify
   - `.factory/contract.json` 的 `preview.scenarios` 加三條，`from` 寫 `specs/usage-graphql-rounds/`（任務內文寫明改 `preview.scenarios`）
   - `scripts/seed-verify.mjs` 檢查兩個紀錄檔每一行合法、最後一行有 `github.graphql`
   - 可觀察完成狀態：`contract.json` 的 `preview.scenarios` 多出三條，名稱與 design 第 8 節三個值一一對上；`npm run seed:verify` 通過；把 stale 檔最後一行改壞，`seed:verify` 變紅

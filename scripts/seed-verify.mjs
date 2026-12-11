@@ -1087,8 +1087,10 @@ const blockedByWhoCases = [];
   if (usageDoc !== undefined) {
     for (const k of ["rest", "graphql"]) {
       const l = usageDoc?.quota?.[k];
+      // graphql 從 usage-graphql-rounds 起走 seed/dispatch-rounds.jsonl；usage.json 有就要合法，沒有也行。
+      if (k === "graphql" && l === undefined) continue;
       need(
-        l && [l.remaining, l.limit, l.reset_in_min].every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0),
+        l &&[l.remaining, l.limit, l.reset_in_min].every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0),
         `seed/usage.json 的 quota.${k} 缺 remaining、limit 或 reset_in_min`,
       );
     }
@@ -1131,6 +1133,32 @@ const blockedByWhoCases = [];
     }
     need(missing.length === 0, `前 7 天裡第 ${missing.join("、")} 天沒有帶金額與 token 的根 span（seed/traces/）`);
   }
+}
+
+// usage-graphql-rounds 5.3、5.4：兩個紀錄檔每一行合法 JSON、有合法的 at，最後一行有 github.graphql。
+for (const name of ["dispatch-rounds.jsonl", "dispatch-rounds-stale.jsonl"]) {
+  const file = join(seed, name);
+  if (!existsSync(file)) {
+    need(false, `seed/${name} 不存在`);
+    continue;
+  }
+  const lines = readFileSync(file, "utf8").split("\n").filter((l) => l.trim() !== "");
+  need(lines.length > 0, `seed/${name} 是空的`);
+  let last;
+  lines.forEach((l, k) => {
+    try {
+      last = JSON.parse(l);
+      need(typeof last?.at === "string" && !Number.isNaN(Date.parse(last.at)), `seed/${name} 第 ${k + 1} 行的 at 不合法`);
+    } catch {
+      last = undefined;
+      need(false, `seed/${name} 第 ${k + 1} 行不是合法的 JSON`);
+    }
+  });
+  const g = last?.github?.graphql;
+  need(
+    lines.length === 0 || (g !== null && typeof g === "object" && ["remaining", "limit", "reset"].every((f) => Number.isFinite(g[f]))),
+    `seed/${name} 的最後一行沒有 github.graphql（要有 remaining、limit、reset）`,
+  );
 }
 
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。

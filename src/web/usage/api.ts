@@ -11,6 +11,9 @@ export const SEED_USAGE_VALUES = [
   "fail-cooldown",
   "fail-quota",
   "fail-claude",
+  "graphql-stale",
+  "graphql-no-file",
+  "graphql-unreadable",
 ] as const;
 
 export function usageUrl(search: string): string {
