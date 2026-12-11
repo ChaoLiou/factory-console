@@ -181,6 +181,8 @@ export function usageDirs(
           seedUsageFile: join(seedDir, "usage.json"),
           roundsFile: join(seedDir, "dispatch-rounds.jsonl"),
           roundsStaleFile: join(seedDir, "dispatch-rounds-stale.jsonl"),
+          whereTraceDir: join(seedDir, "where-traces"),
+          whereExtremeDir: join(seedDir, "where-extreme"),
         }
       : { roundsFile: join(config.local_path, ".factory", "dispatch-rounds.jsonl") }),
   };

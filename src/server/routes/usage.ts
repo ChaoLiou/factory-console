@@ -21,6 +21,9 @@ export interface UsageDirs {
   roundsFile?: string;
   // seed 模式的 graphql-stale 情境讀的那一份（最後一行是 now 前 45 分鐘）。
   roundsStaleFile?: string;
+  // seed 模式用量頁第三區多讀的兩個目錄。github 模式不給。缺目錄當作沒有檔。
+  whereTraceDir?: string;
+  whereExtremeDir?: string;
 }
 
 export interface UsageRouteOptions {
