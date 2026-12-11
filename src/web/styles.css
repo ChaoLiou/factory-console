@@ -1743,19 +1743,30 @@
   background: transparent;
   padding-left: 0;
 }
-.handling-sec {
+.handling-tablist {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 12px 0 4px;
-  padding-bottom: 2px;
-  font-size: 14px;
+  gap: 4px;
+  margin: 8px 0;
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
-.handling-sec-owner { color: #6741d9; }
-.handling-sec-parked { color: var(--mantine-color-dimmed); }
-.handling-sec-auto { color: #868e96; }
-.handling-sec-title, .handling-sec-count, .handling-kind { font-weight: 700; }
+.handling-tab {
+  padding: 6px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.handling-tab[aria-selected="true"] {
+  font-weight: 600;
+  color: #6741d9;
+  border-bottom-color: #6741d9;
+}
+.handling-tab-count { margin-left: 2px; font-weight: 700; }
+.handling-tabpanel { min-width: 0; }
+.handling-kind { font-weight: 700; }
 .waiting-card-parked,
 .waiting-card-auto {
   opacity: 0.85;

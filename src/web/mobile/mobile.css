@@ -101,6 +101,15 @@
   margin: 0 0 6px;
 }
 
+/* 窄版：tab 列橫向塞進，名字加筆數不換行。 */
+.handling-tablist {
+  overflow-x: auto;
+}
+.handling-tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+
 .m-card-kind {
   font-weight: 700;
 }

@@ -188,20 +188,68 @@ describe("舊字掃描", () => {
 
 describe("三處分三段", () => {
   const tasks = [task(1, "requirements"), parked(3), task(2, "design")];
-  const titles = (host: HTMLElement): string[] => [...host.querySelectorAll("[data-handling-section]")].map((e) => e.textContent ?? "");
+  const titles = (host: HTMLElement): string[] => [...host.querySelectorAll('[role="tab"]')].map((e) => e.textContent ?? "");
+  const tab = (host: HTMLElement, i: number): HTMLElement => host.querySelectorAll<HTMLElement>('[role="tab"]')[i]!;
+  async function click(el: HTMLElement): Promise<void> {
+    await act(async () => {
+      el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  }
 
-  it("待決定那一區：三個段標題與筆數，順序親自決定、待開工、自動決定", async () => {
+  it("待決定那一區：三個 tab 與筆數，預設親自決定，點了只列那一段", async () => {
     const host = await mount(<WaitingList tasks={tasks} now={NOW} />);
-    expect(titles(host)).toEqual(["親自決定1 筆", "待開工1 筆", "自動決定1 筆"]);
-    const cards = [...host.querySelectorAll(".waiting-card")];
-    expect(cards.map((c) => c.getAttribute("data-handling-of"))).toEqual(["owner", "parked", "auto"]);
-    expect(cards[1]!.querySelector(".waiting-what")).toBeNull();
-    expect(cards[2]!.textContent).toContain("停在設計，等派工");
+    expect(titles(host)).toEqual(["親自決定 1", "待開工 1", "自動決定 1"]);
+    expect(host.querySelectorAll("[data-handling-section]")).toHaveLength(0);
+    const of = (): (string | null)[] => [...host.querySelectorAll(".waiting-card")].map((c) => c.getAttribute("data-handling-of"));
+    expect(of()).toEqual(["owner"]);
+    await click(tab(host, 1));
+    expect(of()).toEqual(["parked"]);
+    expect(host.querySelector(".waiting-card .waiting-what")).toBeNull();
+    await click(tab(host, 2));
+    expect(of()).toEqual(["auto"]);
+    expect(host.querySelector(".waiting-card")!.textContent).toContain("停在設計，等派工");
   });
 
-  it("某一段 0 筆時標題與「0 筆」仍在", async () => {
+  it("某一段 0 筆時 tab 與筆數 0 仍在，選中那段寫「0 筆」", async () => {
     const host = await mount(<WaitingList tasks={[task(2, "design")]} now={NOW} />);
-    expect(titles(host)).toEqual(["親自決定0 筆", "待開工0 筆", "自動決定1 筆"]);
+    expect(titles(host)).toEqual(["親自決定 0", "待開工 0", "自動決定 1"]);
+    expect(host.querySelector('[role="tabpanel"]')!.textContent).toBe("0 筆");
+  });
+
+  it("三段合計 0 筆：只有「沒有」，沒有 tablist", async () => {
+    const host = await mount(<WaitingList tasks={[]} now={NOW} />);
+    expect(host.querySelector(".waiting-empty")?.textContent).toBe("沒有");
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
+    const m = await mount(<MobileHome tasks={[]} now={NOW} failure={null} specs={[]} />);
+    expect(m.textContent).toContain("沒有待決定的");
+    expect(m.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("請求預算：渲染兩處、切換三個 tab、輪詢重畫三輪，fetch 次數不增加", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const fetchMock = vi.fn(async () => new Response("[]", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const root = createTestRoot(host);
+    const el = (ts: Task[]): ReactNode => (
+      <Providers>
+        <GateSettingsContext.Provider value={settings}>
+          <WaitingList tasks={ts} now={NOW} />
+          <MobileHome tasks={ts} now={NOW} failure={null} specs={[]} />
+        </GateSettingsContext.Provider>
+      </Providers>
+    );
+    await act(async () => {
+      root.render(el(tasks));
+    });
+    const base = fetchMock.mock.calls.length;
+    for (const el2 of host.querySelectorAll<HTMLElement>('[role="tab"]')) await click(el2);
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        root.render(el([...tasks]));
+      });
+    }
+    expect(fetchMock.mock.calls.length - base).toBe(0);
   });
 
   it("一百字標題下每一筆說明完整，待開工不畫說明", async () => {
@@ -213,16 +261,18 @@ describe("三處分三段", () => {
 
   it("手機首頁同樣三段", async () => {
     const host = await mount(<MobileHome tasks={tasks} now={NOW} failure={null} specs={[]} />);
-    expect(titles(host)).toEqual(["親自決定1 筆", "待開工1 筆", "自動決定1 筆"]);
-    const cards = [...host.querySelectorAll(".m-card")];
-    expect(cards).toHaveLength(3);
-    expect(cards[2]!.querySelector("[data-auto-mark]")?.textContent).toContain("停在設計，等派工");
-    expect(cards[1]!.querySelector("[data-handling-note]")).toBeNull();
+    expect(titles(host)).toEqual(["親自決定 1", "待開工 1", "自動決定 1"]);
+    expect(host.querySelectorAll(".m-card")).toHaveLength(1);
+    await click(tab(host, 1));
+    expect(host.querySelectorAll(".m-card")).toHaveLength(1);
+    expect(host.querySelector(".m-card [data-handling-note]")).toBeNull();
+    await click(tab(host, 2));
+    expect(host.querySelector(".m-card [data-auto-mark]")?.textContent).toContain("停在設計，等派工");
   });
 
-  it("手機首頁 0 筆的段也寫", async () => {
+  it("手機首頁 0 筆的 tab 也寫", async () => {
     const host = await mount(<MobileHome tasks={[parked(3)]} now={NOW} failure={null} specs={[]} />);
-    expect(titles(host)).toEqual(["親自決定0 筆", "待開工1 筆", "自動決定0 筆"]);
+    expect(titles(host)).toEqual(["親自決定 0", "待開工 1", "自動決定 0"]);
   });
 
   it("待決定卡的輪播：自動決定短標，親自決定不畫", async () => {

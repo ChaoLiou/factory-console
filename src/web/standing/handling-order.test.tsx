@@ -123,7 +123,14 @@ describe("四個清單同一個順序", () => {
         ),
       );
     });
-    const nos = [...host.querySelectorAll(".waiting-card .task-no")].map((e) => Number(e.textContent?.replace("#", "")));
+    // 一次只畫選中那一段：依 tab 順序逐段讀，接起來就是整個順序。
+    const nos: number[] = [];
+    for (const tab of host.querySelectorAll<HTMLElement>('[role="tab"]')) {
+      await act(async () => {
+        tab.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      nos.push(...[...host.querySelectorAll(".waiting-card .task-no")].map((e) => Number(e.textContent?.replace("#", ""))));
+    }
     expect(nos).toEqual(EXPECTED);
     expect(host.querySelector<HTMLAnchorElement>("nav a.main-nav-item:nth-child(2)")?.getAttribute("href")).toBe("#/decide/4");
   });
@@ -135,10 +142,14 @@ describe("四個清單同一個順序", () => {
     await act(async () => {
       createTestRoot(host).render(wrap(<MobileHome tasks={tasks} now={NOW} failure={null} specs={[]} />));
     });
-    const text = host.textContent ?? "";
-    const at = EXPECTED.map((n) => text.indexOf(`#${n}`));
-    expect(at.every((i) => i >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    const nos: number[] = [];
+    for (const tab of host.querySelectorAll<HTMLElement>('[role="tab"]')) {
+      await act(async () => {
+        tab.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      for (const c of host.querySelectorAll(".m-card-title")) nos.push(Number(/#(\d+)/.exec(c.textContent ?? "")?.[1]));
+    }
+    expect(nos).toEqual(EXPECTED);
   });
 });
 
