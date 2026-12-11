@@ -1,4 +1,4 @@
-import type { Quota } from "../../shared/model.ts";
+import type { Quota, QuotaLine } from "../../shared/model.ts";
 import type { OctokitLike } from "./github.ts";
 
 import { LOW_QUOTA } from "../../shared/rate.ts";
@@ -8,6 +8,14 @@ export { LOW_QUOTA };
 export interface QuotaTracker {
   observe(headers: Record<string, unknown> | undefined): void;
   current(): Quota | null;
+  // 只讀記憶體，不打 GitHub。
+  snapshot(): { rest: QuotaLine; graphql: QuotaLine };
+}
+
+interface Line {
+  remaining: number;
+  limit: number;
+  resetSec: number;
 }
 
 // 只認 x-ratelimit-remaining 與 x-ratelimit-reset。缺一個、不是數字就當沒看到。
@@ -23,6 +31,16 @@ function num(v: unknown): number | undefined {
 // 只在記憶體。最後一次有標頭的回應為準。「現在」只在 current() 被叫時取，沒有計時器。
 export function createQuotaTracker(now: () => number): QuotaTracker {
   let last: { remaining: number; resetSec: number } | undefined;
+  let rest: Line | undefined;
+  let graphql: Line | undefined;
+
+  function lineOf(l: Line | undefined): QuotaLine {
+    if (!l) return { state: "none" };
+    // 重置時間過了，額度已經恢復，不顯示過期的數字。
+    if (now() >= l.resetSec * 1000) return { state: "none" };
+    return { state: "ok", remaining: l.remaining, limit: l.limit, reset_at: new Date(l.resetSec * 1000).toISOString() };
+  }
+
   return {
     observe(headers) {
       if (!headers) return;
@@ -30,6 +48,15 @@ export function createQuotaTracker(now: () => number): QuotaTracker {
       const resetSec = num(headers["x-ratelimit-reset"]);
       if (remaining === undefined || resetSec === undefined) return;
       last = { remaining, resetSec };
+      const limit = num(headers["x-ratelimit-limit"]);
+      if (limit === undefined) return;
+      const resource = headers["x-ratelimit-resource"];
+      const line = { remaining, limit, resetSec };
+      if (resource === undefined || resource === "core") rest = line;
+      else if (resource === "graphql") graphql = line;
+    },
+    snapshot() {
+      return { rest: lineOf(rest), graphql: lineOf(graphql) };
     },
     current() {
       if (!last) return null;
