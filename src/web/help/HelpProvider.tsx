@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { HelpDialog } from "./HelpDialog.tsx";
 
+// 關閉說明送回焦點的那一次呼叫裡，暫設在問號上的記號。
+export const HELP_RETURN_ATTR = "data-help-return";
+
 export interface HelpApi {
   // 開某一區的說明。trigger 是按下的那顆按鈕，關閉時焦點回到它。
   open: (block: string, trigger: HTMLElement | null) => void;
@@ -29,7 +32,15 @@ export function HelpProvider({ children }: { children: ReactNode }): ReactNode {
     setBlock(null);
     const t = trigger.current;
     // Modal 關閉的轉場結束後才還焦點；這裡直接還，不依賴計時器。
-    if (t?.isConnected) t.focus();
+    if (t?.isConnected) {
+      // 送回焦點是程式做的，不是使用者把焦點移進去。留個記號讓狀態卡略過這一次。
+      t.setAttribute(HELP_RETURN_ATTR, "");
+      try {
+        t.focus();
+      } finally {
+        t.removeAttribute(HELP_RETURN_ATTR);
+      }
+    }
   }, []);
   return (
     <HelpContext.Provider value={api}>

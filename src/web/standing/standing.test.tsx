@@ -585,6 +585,105 @@ describe("StatusRow", () => {
     expect(pos(host, "waiting")).toBe("3/5");
   });
 
+  describe("說明關閉後輪播繼續（status-card-help-focus）", () => {
+    const helpBtn = (host: HTMLElement, k: string): HTMLButtonElement =>
+      cell(host, k).querySelector<HTMLButtonElement>('button[aria-label^="說明："]')!;
+    const dialog = (): Element => document.querySelector('[role="dialog"]')!;
+    const closers: [string, () => Promise<void>][] = [
+      [
+        "Escape",
+        async () => {
+          await act(async () => {
+            dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          });
+        },
+      ],
+      [
+        "關閉按鈕",
+        async () => {
+          await act(async () => {
+            document.querySelector<HTMLElement>('[role="dialog"] button[aria-label="關閉"]')!.click();
+          });
+        },
+      ],
+      [
+        "點視窗外面",
+        async () => {
+          await act(async () => {
+            document.querySelector<HTMLElement>(".mantine-Modal-overlay")!.click();
+          });
+        },
+      ],
+    ];
+    async function openHelp(host: HTMLElement, k: string): Promise<void> {
+      await act(async () => {
+        helpBtn(host, k).click();
+      });
+      await tick(100);
+      expect(dialog()).not.toBeNull();
+    }
+    const over = (el: Element, type: "mouseover" | "mouseout"): Promise<void> =>
+      act(async () => {
+        el.dispatchEvent(new MouseEvent(type, { bubbles: true, relatedTarget: document.body }));
+      });
+
+    for (const [name, close] of closers) {
+      it(`${name}關掉、滑鼠不在卡上：過 4 秒待決定卡換筆；說明開著時其他卡照常換筆`, async () => {
+        vi.useFakeTimers();
+        const host = await mountMany();
+        await openHelp(host, "waiting");
+        await tick(4000);
+        expect(pos(host, "major")).toBe("2/2"); // 另一張卡照常換筆
+        expect(pos(host, "waiting")).toBe("2/5");
+        await close();
+        await tick(100);
+        expect(document.activeElement).toBe(helpBtn(host, "waiting"));
+        const at = pos(host, "waiting");
+        await tick(4000);
+        expect(pos(host, "waiting")).not.toBe(at);
+      });
+
+      it(`${name}關掉、滑鼠仍在卡上：不換筆，mouseleave 後再 4 秒換筆`, async () => {
+        vi.useFakeTimers();
+        const host = await mountMany();
+        const card = cell(host, "waiting");
+        await over(card, "mouseover");
+        await openHelp(host, "waiting");
+        await close();
+        await tick(100);
+        const at = pos(host, "waiting");
+        await tick(8000);
+        expect(pos(host, "waiting")).toBe(at);
+        await over(card, "mouseout");
+        await tick(4000);
+        expect(pos(host, "waiting")).not.toBe(at);
+      });
+    }
+
+    it("用鍵盤自己把焦點移到問號：過 4 秒不換筆（照舊停）", async () => {
+      vi.useFakeTimers();
+      const host = await mountMany();
+      await act(async () => {
+        helpBtn(host, "waiting").focus();
+      });
+      await tick(8000);
+      expect(pos(host, "waiting")).toBe("1/5");
+    });
+
+    for (const k of KEYS) {
+      it(`${k} 卡：點問號、Escape、4 秒換筆`, async () => {
+        vi.useFakeTimers();
+        const host = await mountMany();
+        await openHelp(host, k);
+        await closers[0]![1]();
+        await tick(100);
+        const at = pos(host, k);
+        await tick(4000);
+        expect(pos(host, k)).not.toBe(at);
+      });
+    }
+  });
+
   it("減少動態效果：不輪播，k/N 是 <button>，點一下換下一筆，不送非 GET 請求", async () => {
     reduceMotion();
     vi.useFakeTimers();
