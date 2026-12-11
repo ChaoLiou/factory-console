@@ -1,0 +1,77 @@
+// 第 5 塊三個元件測試共用的資料與渲染。只給測試用。
+import { act } from "react";
+import { vi } from "vitest";
+import type { GateSettings, Task } from "../../shared/model.ts";
+import { Providers } from "../Providers.tsx";
+import { createTestRoot } from "../testRoots.ts";
+import type { ReactNode } from "react";
+
+export const IDS = ["requirements", "design", "tasks", "review", "verify"];
+export const all = (v: "stop" | "auto"): Record<string, "stop" | "auto"> => Object.fromEntries(IDS.map((i) => [i, v]));
+export const PRESETS = [
+  { id: "engineer", name: "工程師", label: "fac-gate-engineer", gates: all("stop") },
+  { id: "autopilot", name: "autopilot", label: "fac-gate-autopilot", gates: all("auto") },
+];
+
+export function settings(over: Partial<GateSettings> = {}): GateSettings {
+  return {
+    status: "ok",
+    gates: IDS.map((id) => ({ id, name: `格-${id}` })),
+    presets: PRESETS,
+    cells: all("stop"),
+    preset: "engineer",
+    parallel: 3,
+    legacy: null,
+    factory_sha: "sha1",
+    always_stop: ["外迴圈"],
+    reviewed_label: "fac-gate-reviewed",
+    saveable: true,
+    ...over,
+  };
+}
+
+export function task(number: number, over: Partial<Task> = {}): Task {
+  return {
+    number,
+    title: `t${number}`,
+    body: "",
+    state: "open",
+    status_labels: ["fac-in-pr"],
+    kind_labels: [],
+    gate_labels: [],
+    line: { waiting: [] },
+    label_events: [],
+    place: { box: "審查關卡", state: "queued", since: "2026-01-10T09:00:00Z" },
+    pulls: [],
+    severity: { level: null, labels: [], conflict: false },
+    ...over,
+  } as unknown as Task;
+}
+
+export async function mount(el: ReactNode): Promise<void> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    createTestRoot(host).render(<Providers>{el}</Providers>);
+  });
+}
+
+export const text = (): string => document.body.textContent ?? "";
+export const button = (name: string): HTMLButtonElement | undefined =>
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === name);
+export const click = (el: Element | undefined): Promise<void> => act(async () => (el as HTMLElement).click());
+export const ok = vi.fn(async () => ({ ok: true }) as const);
+
+export function stubMatchMedia(): void {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+}
