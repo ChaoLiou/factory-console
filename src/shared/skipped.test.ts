@@ -3,7 +3,7 @@ import type { PendingGate } from "./gate-notify.ts";
 import { addSkipped, hasUnread, parseSkipped, SKIP_LIMIT, type SkippedEntry } from "./skipped.ts";
 
 function gate(number: number, g: PendingGate["gate"] = "審查關卡"): PendingGate {
-  return { number, title: `任務 ${number}`, gate: g, key: `${number}:${g}` };
+  return { number, title: `任務 ${number}`, gate: g, key: `${number}:${g}`, auto: false };
 }
 
 function entry(number: number, g: SkippedEntry["gate"] = "審查關卡"): SkippedEntry {

@@ -124,9 +124,9 @@ export function useGateWatch(input: {
   }, [onHome, homeTasks]);
 
   const tasks = onHome ? homeTasks : (own ?? homeTasks);
-  const pending = useMemo(() => (tasks === null ? [] : pendingGates(tasks)), [tasks]);
-  // 分頁標題的兩個數字：每個關卡項目照它那一筆任務的處理方式分兩堆，合計等於 pending.length。
   const handlingCtx = input.handling ?? NO_HANDLING_CTX;
+  const pending = useMemo(() => (tasks === null ? [] : pendingGates(tasks, handlingCtx)), [tasks, handlingCtx]);
+  // 分頁標題的兩個數字：每個關卡項目照它那一筆任務的處理方式分兩堆，合計等於 pending.length。
   const pendingByHandling = useMemo(() => {
     const byNumber = new Map((tasks ?? []).map((t) => [t.number, t]));
     const out = { owner: 0, auto: 0 };

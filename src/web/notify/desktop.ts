@@ -16,12 +16,13 @@ export function sendDesktop(batch: PendingGate[]): void {
   try {
     const first = batch[0]!;
     const one = batch.length === 1;
-    const title = one ? `#${first.number} 到了${first.gate}` : `${batch.length} 筆任務在等你`;
+    const mark = (g: PendingGate): string => (g.auto ? "（代處理）" : "");
+    const title = one ? `#${first.number} 到了${first.gate}${mark(first)}` : `${batch.length} 筆任務在等你`;
     const body = one
       ? first.title
       : batch
           .slice(0, 3)
-          .map((g) => `#${g.number} ${g.gate}`)
+          .map((g) => `#${g.number} ${g.gate}${mark(g)}`)
           .join("\n");
     const n = new Notification(title, {
       body,
