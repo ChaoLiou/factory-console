@@ -51,21 +51,23 @@
   - _Requirements: 8.1_
   - _Boundary: B 通知讀取路由_
 
-- [ ] 3. C 瀏覽器端資料層
-- [ ] 3.1 已讀的儲存
+- [x] 3. C 瀏覽器端資料層
+- [x] 3.1 已讀的儲存
   - 新增 `src/web/notify/readStore.ts`：`readState`、`writeState`、`markRead`、`markAllRead`、`dropOldKeys`，key 是 `console-bell-read-v2`，規則照 `design.md` 6.3
   - 新增 `src/web/notify/readStore.test.ts`
   - 可觀察完成狀態：沒有值、壞 JSON、形狀不對、`getItem` 丟錯，四種情況都回 `base` 等於傳進來的 `now`、`ids` 是空；`setItem` 丟錯不丟出去；`markRead` 去重、超過 200 筆切掉最舊的、丟掉超過 30 天的編號；`markAllRead` 的 `base` 是傳進來的 server 時間且 `ids` 清空；`dropOldKeys` 對 `console-skipped-gates` 與 `console-bell-seen` 只呼叫 `removeItem`，沒有任何 `getItem`；整個 `localStorage` 只多一個 key，值裡沒有 `token` 之類的字；新檔案原始碼沒有 `Date.now()` 與無參數 `new Date()`
   - _Requirements: 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 4.8, 4.9, 7.1, 7.4_
   - _Boundary: C 瀏覽器端資料層_
-- [ ] 3.2 視窗與分組的純函式
+- [x] 3.2 視窗與分組的純函式
   - 新增 `src/web/notify/pagesWindow.ts`：`ROW_H`、`HEAD_H`、`FOOT_H`、`pageOffsets`、`windowFor`、`anchorDelta`；新增 `src/web/notify/groupByDay.ts`：`dayKey`、`dayLabel`；各加測試
   - 可觀察完成狀態：`pageOffsets` 的頁高等於列數乘 `ROW_H` 加標題數乘 `HEAD_H`，跨頁時標題照上一頁最後一筆判；零頁回空陣列；任何捲動位置 `windowFor` 回的 `render` 長度不超過 3 而且含 `current`；`viewportH` 為 0 時 `current` 是 0；把任一頁換成空白，其他每一頁的 `top` 不變；`windowFor` 的「要讀下一頁」判斷在視窗下緣離最後一頁底端不到 5 列時成立、且 `next` 為 `null` 時不成立；`dayLabel` 對今天、昨天、更早各回「今天」「昨天」「M 月 D 日」，跨午夜的兩筆分在兩組；新檔案原始碼沒有 `Date.now()` 與無參數 `new Date()`
+  - _偏離原計畫：`windowFor` 多收第四個參數 `next`，回傳多一個 `wantNext`，「要讀下一頁」的判斷放在這裡；`design.md` 6.3 的簽名只有三個參數。_
   - _Requirements: 3.2, 5.2, 5.4, 5.5, 5.6_
   - _Boundary: C 瀏覽器端資料層_
-- [ ] 3.3 分頁讀取的 hook
+- [x] 3.3 分頁讀取的 hook
   - 新增 `src/web/notify/useBellFeed.ts` 與 `src/web/notify/useBellFeed.test.tsx`：`BellFeed` 與 `PageState`，規則照 `design.md` 6.3；`fetch` 只出現在這個檔案
   - 可觀察完成狀態：測試用假的 `fetch` 與假的計時器顯示：鈴鐺關著時走 N 個輪詢間隔，恰好送 N 次 `tab=count`，每次都帶 `base` 與 `read`；打開之後停送 `count`，只送當下分頁的第一頁；捲過 5 頁恰好 5 次頁請求；`next` 是 `null` 時 `loadNext` 不送；下一頁失敗時已讀進來的頁還在、`more` 是 `failed`，`retry` 只重送失敗的那一頁；第一頁失敗時 `phase` 是 `failed`；關掉時進行中的請求被中斷，舊回應不覆蓋新的；`mark` 讓 `unread` 先減一且最少 0；`markAll` 讓 `unread` 變 0 並用最近一次回應的 `now` 當 `base`；打開、切分頁、`loadNext` 都沒有寫儲存
+  - _偏離原計畫：`BellFeed` 多了 `tab` 與 `setTab`（當下分頁要有地方放，切過去才送另一個分頁的第一頁）；`useBellFeed` 收 `{ info, search? }`，seed 模式把網址的 `seed-notify` 帶給 server。_
   - _Requirements: 3.1, 3.6, 4.1, 4.2, 4.3, 5.2, 5.8, 6.3, 6.4, 6.5_
   - _Boundary: C 瀏覽器端資料層_
 
