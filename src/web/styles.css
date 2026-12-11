@@ -47,6 +47,11 @@
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
 }
+/* 沒資料：停用的灰圓。寬高仍來自 round-btn。 */
+.repo-chip-button.repo-chip-empty {
+  background: var(--age-gray-bg);
+  cursor: default;
+}
 .repo-chip-name {
   white-space: nowrap;
 }
