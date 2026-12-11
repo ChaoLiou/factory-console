@@ -191,17 +191,29 @@
   right: 0;
   z-index: 300;
   box-sizing: border-box;
-  min-width: 220px;
+  width: 400px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
   padding: 4px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-body);
   box-shadow: var(--mantine-shadow-md);
 }
-.settings-list {
-  display: flex;
-  flex-direction: column;
+.settings-popover-head,
+.settings-popover-foot {
+  flex: none;
+}
+.settings-popover-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px;
+}
+.settings-popover-foot:empty {
+  display: none;
 }
 .settings-row {
   display: flex;

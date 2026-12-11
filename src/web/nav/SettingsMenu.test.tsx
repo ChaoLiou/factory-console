@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { COLOR_SCHEME_KEY } from "../colorScheme.ts";
@@ -57,7 +59,37 @@ const open = async (): Promise<void> => {
 };
 
 describe("SettingsMenu", () => {
-  it("按鈕 aria-label「設定」、aria-expanded 隨開關；浮層有「色彩」與「工廠」兩列", async () => {
+  it("浮層分段：色彩列、可捲的中間段（放設定內容）、沒有「工廠」；沒有儲存列時不留空位", async () => {
+    await render();
+    await open();
+    const pop = document.querySelector(".settings-popover")!;
+    expect(pop.textContent).not.toContain("工廠");
+    const head = pop.querySelector(".settings-popover-head")!;
+    const body = pop.querySelector(".settings-popover-body")!;
+    expect(head.textContent).toContain("色彩");
+    expect(body).not.toBeNull();
+    expect(head.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const slot = pop.querySelector(".settings-popover-foot");
+    if (slot !== null) {
+      expect(slot.childElementCount).toBe(0);
+      expect(body.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("樣式：寬 400px 且有 max-width；中間段 overflow-y: auto；色彩列與儲存列位置 flex: none", () => {
+    const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
+    const rule = (sel: string): string => {
+      const m = css.match(new RegExp(`(?:^|\\n|,\\s*)${sel.replace(/[.]/g, "\\.")}\\s*(?:,[^{]*)?\\{([^}]*)\\}`));
+      return m?.[1] ?? "";
+    };
+    expect(rule(".settings-popover")).toMatch(/width:\s*400px/);
+    expect(rule(".settings-popover")).toMatch(/max-width:\s*calc\(100vw - 32px\)/);
+    expect(rule(".settings-popover-body")).toMatch(/overflow-y:\s*auto/);
+    expect(rule(".settings-popover-head")).toMatch(/flex:\s*none/);
+    expect(rule(".settings-popover-foot")).toMatch(/flex:\s*none/);
+  });
+
+  it("按鈕 aria-label「設定」、aria-expanded 隨開關；浮層有「色彩」一列", async () => {
     await render();
     expect(trigger().getAttribute("aria-haspopup")).toBe("dialog");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
@@ -65,7 +97,7 @@ describe("SettingsMenu", () => {
     await open();
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     const rows = [...document.querySelectorAll(".settings-row")];
-    expect(rows.map((r) => r.querySelector(".settings-row-label")?.textContent)).toEqual(["色彩", "工廠"]);
+    expect(rows.map((r) => r.querySelector(".settings-row-label")?.textContent)).toEqual(["色彩"]);
   });
 
   it("三個選項各有 aria-label、沒有可見文字、有 icon", async () => {
