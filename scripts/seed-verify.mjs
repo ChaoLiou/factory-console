@@ -1016,6 +1016,50 @@ const blockedByWhoCases = [];
   }
 }
 
+// decide-auto-mark（specs/decide-auto-mark design 6.1、第 11 節）：待決定的處理方式兩種都有。
+// 判法是 handlingOf 的簡化版：只看標籤、等級、hold 與規格那一格的設定，不讀 src。
+// 設定用 seed/factory/factory-preset.json 的 dispatch.gates（預覽讀到的那一份）。
+{
+  const NEED = (name) => `decide-auto-mark 的初始資料沒有「${name}」這一種`;
+  let cells = {};
+  try {
+    cells = readJson("factory/factory-preset.json")?.dispatch?.gates ?? {};
+  } catch {
+    need(false, "seed/factory/factory-preset.json 讀不到或不是合法的 JSON");
+  }
+  need(Object.values(cells).includes("auto"), NEED("設定裡有一格是 auto"));
+  need(Object.values(cells).includes("stop"), NEED("設定裡有一格是 stop"));
+
+  const openGateOf = (s) => GATE_NAMES.find((g) => s?.approvals?.[g]?.generated === true && s.approvals[g].approved === false);
+  const ALWAYS_STOP = ["fac-needs-info", "fac-needs-decision", "fac-wont-do"];
+  const classify = (i) => {
+    if (i.state !== "open") return undefined;
+    const sl = i.labels.filter(isStatus);
+    const spec = specByIssue.get(i.number);
+    const gate = openGateOf(spec);
+    const reasons = [];
+    if (sl.length > 1) reasons.push("anomaly");
+    if (sl.some((l) => ALWAYS_STOP.includes(l))) reasons.push("label");
+    if (i.labels.includes("fac-sev-major")) reasons.push("major");
+    if (gate !== undefined && typeof spec.hold === "string" && spec.hold !== "") reasons.push("hold");
+    if (gate !== undefined && cells[gate] !== "auto") reasons.push("cell-stop");
+    const waits = sl.some((l) => WAITING_LABELS.includes(l)) || gate !== undefined;
+    if (!waits && sl.length <= 1) return undefined;
+    if (reasons.length > 0) return { handling: "owner", reasons };
+    return { handling: "auto", reasons };
+  };
+  const classified = issues.map((i) => ({ i, c: classify(i) })).filter((x) => x.c !== undefined);
+  need(
+    classified.some((x) => x.c.handling === "auto" && x.i.labels.includes("fac-needs-spec") && !x.i.labels.includes("fac-sev-major")),
+    NEED("代處理：停在設定是 auto 的那一格、沒有別的原因"),
+  );
+  need(classified.some((x) => x.c.reasons.includes("cell-stop") && x.c.reasons.length === 1), NEED("要介入：只因為那一格是 stop"));
+  need(classified.some((x) => x.i.labels.includes("fac-needs-info") && x.c.handling === "owner"), NEED("要介入：帶 fac-needs-info"));
+  need(classified.some((x) => x.i.labels.includes("fac-sev-major") && x.c.handling === "owner"), NEED("要介入：帶 fac-sev-major"));
+  need(classified.some((x) => x.c.reasons.includes("hold")), NEED("要介入：規格的 spec.json 帶 hold"));
+  need(new Set(classified.flatMap((x) => x.c.reasons)).size >= 2, NEED("要介入不只一種原因"));
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題
 for (const x of [...allIssues, ...pulls]) {
   need(x.title.startsWith("範例："), `#${x.number} 的標題不是合成的（要以「範例：」開頭）：${x.title}`);
