@@ -50,42 +50,22 @@ async function render(opts: { route?: Route; stale?: Stale | null; scheme?: "lig
       </Providers>,
     );
   });
-  // 更新時間在 repo 元件的浮層裡，平常不畫；點開才查得到。
-  await act(async () => void host.querySelector<HTMLButtonElement>(".repo-chip-button")!.click());
   return host;
 }
 
-describe("頂端的更新時間", () => {
-  it("fresh：有最後更新時間與間隔，沒有橫幅", async () => {
+// 頂端的更新時間已經從 repo 選單拿掉（avatar-menu R4 第 9 條），只剩讀不到的橫幅。
+describe("重讀失敗的橫幅", () => {
+  it("fresh：沒有橫幅，選單裡也沒有更新時間", async () => {
     const host = await render({});
-    const top = host.querySelector(".updated-at")!;
-    expect(top.textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
     expect(host.querySelector(".stale-banner")).toBeNull();
-    expect(host.querySelector(".updated-at-stale")).toBeNull();
-  });
-
-  it("間隔照 intervalMs 寫", async () => {
-    const host = document.createElement("div");
-    document.body.append(host);
-    await act(async () => {
-      createTestRoot(host).render(
-        <Providers>
-          <Shell info={info} route={{ page: "home" }} poll={{ lastOk: info.now, intervalMs: 2000, stale: null }}>
-            <p />
-          </Shell>
-        </Providers>,
-      );
-    });
+    expect(host.querySelector(".updated-at")).toBeNull();
     await act(async () => void host.querySelector<HTMLButtonElement>(".repo-chip-button")!.click());
-    expect(host.querySelector(".updated-at")!.textContent).toContain("每 2 秒重讀");
+    expect(host.querySelector(".updated-at")).toBeNull();
+    expect(host.querySelector(".repo-popover")!.textContent).not.toContain(`每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
   });
 
-  it("stale：頂端與橫幅都有「讀不到，顯示的是」與時間，並有圖示字元", async () => {
+  it("stale：橫幅有「讀不到，顯示的是」與時間，並有圖示字元", async () => {
     const host = await render({ stale: { at: "2026-01-01T03:20:00Z", reason: "讀取失敗：額度用完" } });
-    const top = host.querySelector(".updated-at")!;
-    expect(top.classList.contains("updated-at-stale")).toBe(true);
-    expect(top.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
-    expect(top.querySelector("svg.tabler-icon")!.getAttribute("aria-hidden")).toBe("true");
     const banner = host.querySelector(".stale-banner")!;
     expect(banner.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
     expect(banner.querySelector(".heading-sub svg.tabler-icon")).not.toBeNull();
@@ -129,7 +109,7 @@ describe("頂端的更新時間", () => {
     for (const scheme of ["light", "dark"] as const) {
       document.body.innerHTML = "";
       const host = await render({ scheme, stale: { at: "2026-01-01T03:20:00Z", reason: "x" } });
-      const stale = host.querySelector(".updated-at-stale")!;
+      const stale = host.querySelector(".stale-banner")!;
       expect(stale.textContent).toMatch(/讀不到/);
       expect(stale.querySelector("svg.tabler-icon")).not.toBeNull();
     }

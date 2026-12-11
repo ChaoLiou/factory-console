@@ -1,46 +1,58 @@
-import { UnstyledButton } from "@mantine/core";
+import { Code, Tooltip, UnstyledButton } from "@mantine/core";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Console } from "../../shared/model.ts";
-import { NO_CREDENTIAL } from "../Home.tsx";
-import { UpdatedAt } from "../poll/UpdatedAt.tsx";
-import type { Route } from "../route.ts";
-import { formatClock } from "../time.ts";
+import { Icon } from "../icons/Icon.tsx";
+import { External } from "../icons/index.ts";
+import { hasNewVersion, type VersionState } from "../version/useVersion.ts";
+import { versionLabel } from "../version/versionLabel.ts";
 import { repoInitials } from "./repoInitials.ts";
-import type { PollView } from "./TopBar.tsx";
 
 export const NO_DATA = "還沒有資料";
-export const HAS_CREDENTIAL = "有憑證，按鈕會送出";
 
-// 開的來源三種：滑鼠移上去、鍵盤聚焦、點一下。點開（pinned）之後滑鼠移開不收。
-interface Opening {
-  hover: boolean;
-  focus: boolean;
-  pinned: boolean;
+const NO_VERSION: VersionState = { loaded: null, current: null };
+const reloadPage = (): void => window.location.reload();
+
+// 單行截斷的文字：title 與 Tooltip 都給全文。
+function Clip({ className, text }: { className: string; text: string }): ReactNode {
+  return (
+    <Tooltip label={text}>
+      <p className={`repo-popover-clip ${className}`} title={text}>
+        {text}
+      </p>
+    </Tooltip>
+  );
 }
-const CLOSED: Opening = { hover: false, focus: false, pinned: false };
 
-// repo 收成一顆圓形縮寫按鈕（與鈴鐺同大）。憑證狀態與更新時間在浮層裡，平常不畫。
-// 浮層只顯示文字，不放會送出事件的按鈕。
+// repo 收成一顆圓形縮寫按鈕（與鈴鐺同大）。點了才開 360px 選單：頂端身分、憑證、新版本、版本。
+// 選單不放會送出事件的按鈕：重新整理只重載分頁。
 // Console.repo 是空字串視同沒資料，和 info === null 同一條路。
-export function RepoChip({ info, route, poll }: { info: Console | null; route: Route; poll?: PollView | undefined }): ReactNode {
-  const [o, setO] = useState<Opening>(CLOSED);
+export function RepoChip({
+  info,
+  version = NO_VERSION,
+  onReload = reloadPage,
+}: {
+  info: Console | null;
+  version?: VersionState | undefined;
+  onReload?: (() => void) | undefined;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const popId = useId();
   const data = info !== null && info.repo !== "" ? info : null;
-  const open = data !== null && (o.hover || o.focus || o.pinned);
+  const shown = data !== null && open;
 
   // 沒資料就把開關狀態收回去，資料回來時不會自己彈開。
   useEffect(() => {
-    if (data === null) setO(CLOSED);
+    if (data === null) setOpen(false);
   }, [data === null]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!shown) return;
     const outside = (e: Event): void => {
-      if (root.current !== null && e.target instanceof Node && !root.current.contains(e.target)) setO(CLOSED);
+      if (root.current !== null && e.target instanceof Node && !root.current.contains(e.target)) setOpen(false);
     };
     const esc = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setO(CLOSED);
+      if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("mousedown", outside);
@@ -50,7 +62,7 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
       document.removeEventListener("mousedown", outside);
       document.removeEventListener("keydown", esc);
     };
-  }, [open]);
+  }, [shown]);
 
   if (data === null) {
     return (
@@ -60,26 +72,32 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
     );
   }
 
-  let updated: ReactNode;
-  if (poll !== undefined && route.page === "home") {
-    updated = <UpdatedAt lastOk={poll.lastOk} intervalMs={poll.intervalMs} stale={poll.stale} />;
+  const slash = data.repo.indexOf("/");
+  const account = slash === -1 ? "" : data.repo.slice(0, slash);
+  const name = slash === -1 ? data.repo : data.repo.slice(slash + 1);
+  const isNew = hasNewVersion(version);
+  const cur = version.current;
+
+  // 紅點優先：沒有憑證是現在就壞的事，新版本可以晚點做。兩個點同一個位置，只畫一個。
+  let dot: ReactNode = null;
+  if (!data.has_credential) dot = <span className="repo-chip-dot" role="img" aria-label="沒有憑證" />;
+  else if (isNew) dot = <span className="repo-chip-dot repo-chip-dot-new" role="img" aria-label="有新版本" />;
+
+  let versionRow: ReactNode;
+  if (cur !== null && cur.commit !== null) {
+    versionRow = (
+      <Tooltip label={cur.commit.slice(0, 7)}>
+        <a className="repo-popover-version" href={cur.url} target="_blank" rel="noopener noreferrer" title={cur.commit.slice(0, 7)}>
+          版本 <Code>{versionLabel(cur.merged_at)}</Code>
+        </a>
+      </Tooltip>
+    );
   } else {
-    updated = <span>{`${formatClock(data.now)} 更新`}</span>;
+    versionRow = <span className="repo-popover-version">版本未知</span>;
   }
 
   return (
-    <span
-      className="repo-chip"
-      data-top="repo-slot"
-      ref={root}
-      onMouseEnter={() => setO((c) => ({ ...c, hover: true }))}
-      onMouseLeave={() => setO((c) => ({ ...c, hover: false }))}
-      onFocus={() => setO((c) => ({ ...c, focus: true }))}
-      onBlur={(e) => {
-        if (root.current !== null && e.relatedTarget instanceof Node && root.current.contains(e.relatedTarget)) return;
-        setO((c) => ({ ...c, focus: false, pinned: false }));
-      }}
-    >
+    <span className="repo-chip" data-top="repo-slot" ref={root}>
       <UnstyledButton
         type="button"
         className="repo-chip-button round-btn"
@@ -87,20 +105,54 @@ export function RepoChip({ info, route, poll }: { info: Console | null; route: R
         aria-label={data.repo}
         aria-expanded={open}
         aria-controls={popId}
-        onClick={() => setO((c) => (c.pinned ? CLOSED : { ...c, pinned: true }))}
+        onClick={() => setOpen((o) => !o)}
       >
         <span className="repo-chip-name" aria-hidden="true">
           {repoInitials(data.repo)}
         </span>
-        {!data.has_credential ? <span className="repo-chip-dot" role="img" aria-label="沒有憑證" /> : null}
+        {dot}
       </UnstyledButton>
       {open ? (
         <div className="repo-popover" id={popId} role="group" aria-label="repo 資訊">
-          <p className="repo-popover-repo">{data.repo}</p>
-          <p className={!data.has_credential ? "no-credential" : "has-credential"} data-top="credential">
-            {data.has_credential ? HAS_CREDENTIAL : NO_CREDENTIAL}
-          </p>
-          <div data-top="updated">{updated}</div>
+          <div className="repo-popover-head">
+            <span className="repo-popover-avatar" aria-hidden="true">
+              {repoInitials(data.repo)}
+            </span>
+            <div className="repo-popover-id">
+              <div className="repo-popover-title">
+                <Clip className="repo-popover-repo" text={name} />
+                <a
+                  className="repo-popover-link"
+                  href={`https://github.com/${data.repo}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`在 GitHub 開 ${data.repo}`}
+                >
+                  <Icon of={External} />
+                </a>
+              </div>
+              <Clip className="repo-popover-account" text={account} />
+            </div>
+          </div>
+          {!data.has_credential ? (
+            <div className="repo-popover-credential" data-top="credential">
+              <p>GitHub 未登入</p>
+              <p>
+                <Code>gh auth login</Code>
+              </p>
+            </div>
+          ) : null}
+          {isNew && cur !== null && cur.commit !== null ? (
+            <div className="repo-popover-new" data-top="new-version">
+              <span>
+                新版本 <Code>{versionLabel(cur.merged_at)}</Code>
+              </span>
+              <UnstyledButton type="button" className="repo-popover-reload" onClick={onReload}>
+                重新整理
+              </UnstyledButton>
+            </div>
+          ) : null}
+          <div className="repo-popover-foot">{versionRow}</div>
         </div>
       ) : null}
     </span>

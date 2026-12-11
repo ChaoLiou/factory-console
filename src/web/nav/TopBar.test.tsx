@@ -222,35 +222,28 @@ describe("2.1 頂端一條", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it("沒有憑證：平常頂端沒有憑證文字，只有紅點；點開 repo 元件才看到「沒有憑證，按鈕不會送出」", async () => {
+  it("沒有憑證：平常頂端沒有憑證文字，只有紅點；點開 repo 元件才看到「GitHub 未登入」", async () => {
     stubFetch();
     let host = await render();
-    expect(bar(host).textContent).not.toContain("按鈕不會送出");
+    expect(bar(host).textContent).not.toContain("GitHub 未登入");
     expect(part(host, "repo").querySelector(".repo-chip-dot")).not.toBeNull();
     await act(async () => part(host, "repo").click());
-    expect(part(host, "credential").textContent).toBe("沒有憑證，按鈕不會送出");
+    expect(part(host, "credential").textContent).toBe("GitHub 未登入gh auth login");
     document.body.innerHTML = "";
     host = await render({ info: { ...info, has_credential: true } });
-    expect(bar(host).textContent).not.toContain("有憑證，按鈕會送出");
     await act(async () => part(host, "repo").click());
-    expect(part(host, "credential").textContent).toBe("有憑證，按鈕會送出");
+    expect(bar(host).querySelector('[data-top="credential"]')).toBeNull();
     expect(host.textContent).not.toContain("沒有憑證");
   });
 
-  it("首頁的更新時間（浮層裡）用 UpdatedAt（有重讀間隔）；其他頁寫「HH:MM 更新」，不寫每 N 秒重讀", async () => {
+  it("repo 選單不放更新時間，任何一頁都一樣", async () => {
     stubFetch();
-    let host = await render({ poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
-    expect(bar(host).textContent).not.toContain("更新");
-    await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
-    document.body.innerHTML = "";
-    host = await render({ route: { page: "specs" } });
-    await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).toBe("03:20 UTC 更新");
-    document.body.innerHTML = "";
-    host = await render({ route: { page: "done" } });
-    await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).not.toContain("重讀");
+    for (const route of [{ page: "home" }, { page: "specs" }, { page: "done" }] as Route[]) {
+      document.body.innerHTML = "";
+      const host = await render({ route, poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
+      await act(async () => part(host, "repo").click());
+      expect(host.querySelector(".repo-popover")!.textContent).not.toContain("更新");
+    }
   });
 
   it("讀取中（沒有 Console）：頂端照樣有，repo 元件是停用的灰圓，點不開浮層", async () => {

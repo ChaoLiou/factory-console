@@ -66,26 +66,114 @@
   border-radius: 50%;
   background: var(--mantine-color-red-filled);
 }
+/* 新版本的藍點：和紅點同一個位置，兩者不同時畫。 */
+.repo-chip-dot-new {
+  background: var(--mantine-color-blue-filled);
+}
 .repo-popover {
   position: absolute;
   top: 100%;
   right: 0;
   z-index: 100;
-  min-width: 240px;
-  max-width: 360px;
+  width: 360px;
+  max-width: calc(100vw - 1rem);
+  box-sizing: border-box;
   margin-top: 0.25rem;
-  padding: 0.625rem 0.875rem;
+  padding: 0.75rem 1rem;
   background: var(--mantine-color-body);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
 }
 .repo-popover p {
-  margin: 0 0 0.25rem;
+  margin: 0;
+}
+.repo-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.repo-popover-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--mantine-color-default-border);
+  font-size: 14px;
+  font-weight: 600;
+}
+.repo-popover-id {
+  flex: 1;
+  min-width: 0;
+}
+.repo-popover-title {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.repo-popover-clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .repo-popover-repo {
   font-weight: 700;
-  overflow-wrap: anywhere;
+}
+.repo-popover-account {
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+.repo-popover-link {
+  display: inline-flex;
+  flex: none;
+  padding: 0.25rem;
+  border-radius: 4px;
+  color: inherit;
+}
+.repo-popover-link:hover {
+  background: var(--mantine-color-default-hover);
+}
+.repo-popover-credential {
+  margin-top: 0.5rem;
+  color: var(--mantine-color-red-text);
+}
+.repo-popover-new {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-variant-numeric: tabular-nums;
+}
+.repo-popover-reload {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 4px;
+  background: var(--mantine-color-body);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.repo-popover-reload:hover {
+  background: var(--mantine-color-default-hover);
+}
+.repo-popover-foot {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.repo-popover-foot a.repo-popover-version {
+  color: inherit;
+  text-decoration: none;
 }
 /* 右邊一組：靠右，第 2 至 5 塊各自換掉裡面的一格。 */
 .top-bar .top-right {
