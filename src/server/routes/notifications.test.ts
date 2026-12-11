@@ -329,3 +329,42 @@ describe("seed-notify", () => {
     expect(await page(seedApp(), "tab=all&seed-notify=bogus")).toEqual(clean);
   });
 });
+
+describe("seed-script 與 step（頁內提示的那一批）", () => {
+  const seedApp = (source: "seed" | "github" = "seed") =>
+    make(createSeedSource(seedDir), { ms: Date.parse(SEED_NOW) }, source);
+  const decisions = (p: NotificationPage, n: number) => p.items.filter((i) => i.number === n && i.kind === "decision");
+
+  it("change:single：#120 多一筆待決定的通知，沒帶時沒有", async () => {
+    const clean = await page(seedApp(), "tab=all");
+    expect(decisions(clean, 120)).toHaveLength(0);
+    const sim = await page(seedApp(), "tab=all&seed-script=change:single&step=1");
+    expect(decisions(sim, 120)).toHaveLength(1);
+  });
+
+  it("change:problem：#112 多一筆出問題的通知", async () => {
+    const clean = await page(seedApp(), "tab=all");
+    expect(clean.items.filter((i) => i.number === 112 && i.kind === "problem")).toHaveLength(0);
+    const sim = await page(seedApp(), "tab=all&seed-script=change:problem&step=1");
+    expect(sim.items.filter((i) => i.number === 112 && i.kind === "problem")).toHaveLength(1);
+  });
+
+  it("模擬不寫進暫存：之後不帶參數的請求回到沒有變化的樣子", async () => {
+    const app = seedApp();
+    await page(app, "tab=all&seed-script=change:single&step=1");
+    expect(decisions(await page(app, "tab=all"), 120)).toHaveLength(0);
+  });
+
+  it("不合法的腳本當沒給；fail 項目不讓通知壞掉", async () => {
+    const clean = await page(seedApp(), "tab=all");
+    expect(await page(seedApp(), "tab=all&seed-script=change:nope&step=1")).toEqual(clean);
+    const res = await get(seedApp(), "/api/notifications?tab=all&seed-script=fail&step=1");
+    expect(res.status).toBe(200);
+    expect((await res.json()) as NotificationPage).toEqual(clean);
+  });
+
+  it("github 模式帶 seed-script 與 step 被忽略", async () => {
+    const clean = await page(seedApp("github"), "tab=all");
+    expect(await page(seedApp("github"), "tab=all&seed-script=change:single&step=1")).toEqual(clean);
+  });
+});

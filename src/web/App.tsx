@@ -231,7 +231,7 @@ function AppBody(): ReactNode {
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
+      <Shell info={state.info} route={route} tasks={state.tasks} toast={watch.toast} feed={feed}>
         <LoadingScreen state={{ ...load, failed }} only={waiting} />
       </Shell>
     );
@@ -243,7 +243,7 @@ function AppBody(): ReactNode {
         info={state.info}
         route={route}
         tasks={homeTasks}
-        gate={watch.batch}
+        toast={watch.toast}
         feed={feed}
         poll={{ lastOk: poll.lastOk, intervalMs: poll.intervalMs, stale: poll.stale }}
       >
@@ -260,14 +260,14 @@ function AppBody(): ReactNode {
   }
   if (route.page === "done") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
+      <Shell info={state.info} route={route} tasks={state.tasks} toast={watch.toast} feed={feed}>
         <History tasks={state.tasks} relations={relations} />
       </Shell>
     );
   }
   if (route.page === "learn") {
     return (
-      <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
+      <Shell info={state.info} route={route} tasks={state.tasks} toast={watch.toast} feed={feed}>
         <LearnPage lesson={route.lesson} />
       </Shell>
     );
@@ -275,27 +275,27 @@ function AppBody(): ReactNode {
   if (route.page === "usage") {
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
     return (
-      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
+      <Shell info={state.info} route={route} tasks={pageTasks} toast={watch.toast} feed={feed}>
         <UsagePage state={usage} tasks={tasksFailed ? null : pageTasks} active={usageActive} tick={usageTick} />
       </Shell>
     );
   }
   if (route.page === "decide") {
     return (
-      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
+      <Shell info={state.info} route={route} tasks={pageTasks} toast={watch.toast} feed={feed}>
         <DecideRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} repo={state.info.repo} loading={pageLoading} pollAt={poll.polled ? poll.lastOk : null} seedQuery={poll.seedQuery} />
       </Shell>
     );
   }
   if (route.page === "task") {
     return (
-      <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
+      <Shell info={state.info} route={route} tasks={pageTasks} toast={watch.toast} feed={feed}>
         <TaskRoute number={route.number} raw={route.raw} tasks={pageTasks} now={clockNow} relations={relations} loading={pageLoading} />
       </Shell>
     );
   }
   return (
-    <Shell info={state.info} route={route} tasks={state.tasks} gate={watch.batch} feed={feed}>
+    <Shell info={state.info} route={route} tasks={state.tasks} toast={watch.toast} feed={feed}>
       {route.page === "spec" ? <SpecPage key={route.name} name={route.name} /> : <SpecIndex />}
     </Shell>
   );

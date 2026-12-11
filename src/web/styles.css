@@ -3187,8 +3187,20 @@ svg.tabler-icon {
   padding: 0 1px;
 }
 
-/* 到關卡時的頁內提示。沒有動畫、沒有聲音。照 specs/gate-notify/ui/notify.html。 */
+/* 頁內提示。白底、柔陰影，每一筆用鈴鐺那一列的畫法。沒有動畫、沒有聲音。照 docs/design/toast-notifications/。 */
 .gate-tip {
+  --bell-row-h: 56px;
+  --bell-fg: #1a1b1e;
+  --bell-dim: #6b737c;
+  --bell-line: #e3e6ea;
+  --bell-chip: #f1f3f5;
+  --bell-un: #f7f5ff;
+  --bell-p: #7048e8;
+  --bell-pbg: #ebe4ff;
+  --bell-r: #c92a2a;
+  --bell-rbg: #ffe3e3;
+  --bell-g: #237b3a;
+  --bell-gbg: #dcf5e2;
   position: fixed;
   right: 12px;
   top: calc(var(--top-bar-h, 56px) + 8px);
@@ -3197,42 +3209,79 @@ svg.tabler-icon {
   width: min(420px, calc(100vw - 24px));
   max-height: calc(100vh - var(--top-bar-h, 56px) - 24px);
   overflow: auto;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--mantine-color-dark-8);
-  color: var(--mantine-color-white);
-  font-size: 13px;
-  line-height: 1.5;
+  border: 1px solid var(--bell-line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--bell-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px rgb(0 0 0 / 0.08), 0 18px 44px rgb(0 0 0 / 0.14);
+  font-size: 14px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.gate-tip a {
-  color: inherit;
-  text-decoration: underline;
-}
-.gate-tip-head,
-.gate-tip-row {
-  overflow-wrap: anywhere;
+:root[data-mantine-color-scheme="dark"] .gate-tip {
+  --bell-fg: #e9ecef;
+  --bell-dim: #9aa2ab;
+  --bell-line: #3a3c42;
+  --bell-chip: #34363c;
+  --bell-un: #2b2839;
+  --bell-p: #c3adff;
+  --bell-pbg: #43356f;
+  --bell-r: #ffa8a8;
+  --bell-rbg: #5c2327;
+  --bell-g: #8ce99a;
+  --bell-gbg: #204a2c;
+  background: #2a2b30;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 44px rgb(0 0 0 / 0.55);
 }
 .gate-tip-head {
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 6px 16px;
 }
-.gate-tip-perm {
-  margin-top: 6px;
-  opacity: 0.85;
+.gate-tip-head b {
+  font-size: 15px;
 }
-.gate-tip-actions {
+.gate-tip-count {
+  color: var(--bell-dim);
+  font-size: 13px;
+}
+.gate-tip-close {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 8px;
+  color: var(--bell-dim);
+}
+.gate-tip-more {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border-top: 1px solid var(--bell-line);
+  color: var(--bell-p);
+  font-size: 13px;
+  text-align: left;
+}
+.gate-tip-foot {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--bell-line);
+  color: var(--bell-dim);
+  font-size: 13px;
 }
 .gate-tip-btn {
   padding: 2px 10px;
   border: 1px solid currentColor;
   border-radius: 6px;
+  color: var(--bell-fg);
   font-size: 13px;
 }
-.gate-tip-btn:focus-visible {
+.gate-tip-btn:focus-visible,
+.gate-tip-close:focus-visible,
+.gate-tip-more:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }

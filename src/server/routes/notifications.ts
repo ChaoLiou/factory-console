@@ -16,7 +16,7 @@ import { applySeedNotify, seedNotifyFails, seedNotifyMode } from "../notify/seed
 import { lightRead } from "../poll/light-read.ts";
 import { createMemo, type Memo } from "../poll/memo.ts";
 import type { ReadSource } from "../source/types.ts";
-import { SIM_FAIL } from "./poll.ts";
+import { SIM_FAIL, simulatedReader } from "./poll.ts";
 import type { LineContext } from "./read.ts";
 
 export const MAX_QUERY_BYTES = 8 * 1024;
@@ -32,6 +32,7 @@ export function registerNotificationRoutes(
     line: LineContext | undefined;
     source: Source;
     now: () => string;
+    seedDir?: string;
     cache: NotifyCache;
     memo?: Memo;
   },
@@ -66,12 +67,20 @@ export function registerNotificationRoutes(
     const scenario = seedNotifyMode(opts.source, c.req.query("seed-notify"));
     if (seedNotifyFails(scenario, cursor !== null)) return c.text(SIM_FAIL, 502);
 
+    // 模擬參數只有 seed 模式才讀。模擬失敗當沒帶：鈴鐺不跟著壞。
+    const sim = simulatedReader(reader, opts.source, opts.seedDir, (n) => c.req.query(n));
+    const simulated = !sim.fail && sim.reader !== reader ? sim.reader : null;
+
     try {
       const now = opts.now();
-      const snap: NotifySnapshot = await opts.cache.load(now, async () => {
-        const read = await lightRead(reader, line, now, opts.source === "seed" ? undefined : memo);
-        return { now, tasks: read.tasks };
-      });
+      // 模擬過的來源讀到的是假的變化：不讀暫存，也不餵暫存。
+      const snap: NotifySnapshot =
+        simulated !== null
+          ? { now, tasks: (await lightRead(simulated, line, now)).tasks }
+          : await opts.cache.load(now, async () => {
+              const read = await lightRead(reader, line, now, opts.source === "seed" ? undefined : memo);
+              return { now, tasks: read.tasks };
+            });
       const [parentOf, handling] = await Promise.all([
         context.parentOf(snap.tasks, now),
         context.handling(snap.tasks, now),

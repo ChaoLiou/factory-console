@@ -148,6 +148,7 @@ export function createApp(opts: AppOptions): Hono {
     line: opts.line,
     source: opts.source,
     now: nowFn,
+    ...(opts.seedDir ? { seedDir: opts.seedDir } : {}),
     cache: notifyCache,
     memo: pollMemo,
   });
