@@ -42,6 +42,12 @@ export function medianOf(values: number[]): number | null {
   return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
+// 特別重的輪：中位數是正數、token 是正數、token ≥ ratio × 中位數。
+export function isHeavy(tokens: number, median: number | null, ratio: number): boolean {
+  if (median === null || median <= 0 || tokens <= 0) return false;
+  return tokens >= ratio * median;
+}
+
 // 重讀占幾成：兩個值都有而且輸入 token 大於 0 的輪才算。
 function cacheable(r: WhereRound): r is WhereRound & { prompt: number; cache_read: number } {
   return r.prompt !== null && r.cache_read !== null && r.prompt > 0;
@@ -138,8 +144,7 @@ export function computeWhere(all: readonly WhereRound[], opts: WhereOptions): Co
   for (const r of rounds) {
     if (r.task === null || r.station === null || r.tokens === null) continue;
     const median = medians.get(r.station) ?? null;
-    if (median === null || median <= 0 || r.tokens <= 0) continue;
-    if (r.tokens < ratio * median) continue;
+    if (median === null || !isHeavy(r.tokens, median, ratio)) continue;
     heavy.push({
       id: r.id,
       task: r.task,

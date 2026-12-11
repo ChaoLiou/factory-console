@@ -23,6 +23,7 @@ import {
 export interface WhereRound {
   id: string; // spanId，沒有就用「檔名:序號」
   at: number; // 開始時間，毫秒
+  ms: number | null; // 根 span 結束減開始，毫秒
   task: number | null;
   station: Station | null;
   skill: string | null; // 只在伺服器內部用，不進回應
@@ -53,6 +54,7 @@ function roundOf(root: Json, id: string): WhereRound | null {
   return {
     id,
     at: Date.parse(iso),
+    ms: durationOf(root),
     task: taskOf(m),
     station: STATIONS.find((s) => STATION_SKILL[s] === skill) ?? null,
     skill,
