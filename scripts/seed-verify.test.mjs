@@ -48,6 +48,21 @@ describe("seed-verify", () => {
     }
   });
 
+  it("通知四類缺一類就失敗（拿掉三十天內關掉的獨立任務，「做完了」就沒了）", () => {
+    const dir = copySeed();
+    try {
+      edit(dir, "issues.json", (d) => {
+        d.issues = d.issues.filter((i) => i.number !== 522);
+        return d;
+      });
+      const r = run(dir);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("沒有「做完了」這一類");
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it("刪掉帶兩個狀態標籤的那一筆就失敗", () => {
     const dir = copySeed();
     try {
@@ -481,7 +496,8 @@ describe("seed-verify", () => {
       }
       failsWith(() => ({ rows: [] }), `${NAME} 的形狀不合法`, FILE);
       failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, reveal: "yes" } : e)) }), `${NAME} 的形狀不合法`, FILE);
-    });
+      // 一次跑三遍 seed-verify，每遍多了算通知那一步（讀一次 seed/），預設的 5 秒不夠。
+    }, 30_000);
 
     it("reveal 的編號不在 issues.json 就失敗並指出", () => {
       failsWith((d) => ({ issues: d.issues.map((e) => (e.reveal ? { ...e, number: 99999 } : e)) }), `${NAME} 的 reveal #99999 不在 seed/issues.json 裡`, FILE);

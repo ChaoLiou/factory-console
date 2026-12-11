@@ -1203,6 +1203,50 @@ const threeGroupsCases = [];
   }
 }
 
+// bell-notifications（Requirement 8.1）：用 seed/ 算出的通知，四類各至少一筆。
+// 算法與 /api/notifications 同一條：lightRead 讀任務，createNotifyContext 補設定與主任務，deriveNotifications 算。
+if (nowOk) {
+  try {
+    const [{ createSeedSource }, { lightRead }, { loadDispatchTable }, { dispatchStatePath, readDispatchState }, { createNotifyContext }, { deriveNotifications }] =
+      await Promise.all([
+        import("../src/server/source/seed.ts"),
+        import("../src/server/poll/light-read.ts"),
+        import("../src/server/line/table.ts"),
+        import("../src/server/local/dispatch-state.ts"),
+        import("../src/server/notify/context.ts"),
+        import("../src/server/notify/derive.ts"),
+      ]);
+    const source = createSeedSource(seed);
+    const table = loadDispatchTable(root);
+    const line = {
+      table,
+      account: "seed-owner",
+      dispatchRecords: () => readDispatchState(dispatchStatePath({ source: "seed", local_path: root, seedDir: seed })),
+      traces: () => ({ get: () => [] }),
+    };
+    const { tasks } = await lightRead(source, line, nowText);
+    const ctx = createNotifyContext(source);
+    const items = deriveNotifications({
+      tasks,
+      now: nowText,
+      table,
+      parentOf: await ctx.parentOf(tasks, nowText),
+      handling: await ctx.handling(tasks, nowText),
+    });
+    const NOTIFY_KINDS = [
+      ["decision", "等廠主決定"],
+      ["info", "待補充"],
+      ["problem", "出問題"],
+      ["done", "做完了"],
+    ];
+    for (const [kind, name] of NOTIFY_KINDS) {
+      need(items.some((n) => n.kind === kind), `用 seed/ 算出的通知沒有「${name}」這一類（要在 seed/now.txt 往前 30 天內）`);
+    }
+  } catch (e) {
+    need(false, `算不出 seed/ 的通知：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。
 // 例外：子任務的標題必須以英文代號開頭（subtask-of-parent），合成的代號一律是 demo-
 const SYNTHETIC_SUBTASK = /^demo-[\w-]+ 第 \d+ 塊：/;

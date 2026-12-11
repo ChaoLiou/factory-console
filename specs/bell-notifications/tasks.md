@@ -30,26 +30,29 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.6_
   - _Boundary: A 通知的型別與判斷_
 
-- [ ] 2. B 通知讀取路由
-- [ ] 2.1 通知暫存與關係、設定的讀取
+- [x] 2. B 通知讀取路由
+- [x] 2.1 通知暫存與關係、設定的讀取
   - 新增 `src/server/notify/cache.ts`：`NotifyCache`（`feed`、`fresh`，超過 30 秒回 `null`，同時兩個過期請求共用一個進行中的讀取）
   - 新增 `src/server/notify/context.ts`：設定讀取（5 分鐘暫存，失敗當 `null`）與主任務讀取（只問需要的任務；關掉的存到重啟，開著的存 5 分鐘；失敗回 `"unknown"`），只用 `reader` 既有的方法與 `readSettings`、`readRelations`
   - 新增 `src/server/notify/cache.test.ts`
   - 可觀察完成狀態：測試顯示 `feed` 之後 `fresh` 有值、30 秒後回 `null`、失敗的輪詢不餵、兩個同時過期的請求只觸發一次讀取；`context` 的測試顯示關掉的任務的關係只讀一次、設定 5 分鐘內只讀一次、讀失敗時 `parentOf` 回 `"unknown"`，設定失敗時每個關卡都算要介入
   - _Requirements: 1.4, 1.6, 7.2_
   - _Boundary: B 通知讀取路由_
-- [ ] 2.2 路由與 `/api/poll` 餵暫存
+  - _偏離原計畫：規格寫主任務讀取用 `readRelations`。它收 `IssueRef[]`，`relate` 只認清單裡的編號，只傳「需要的任務」會讓不在清單裡的主任務被丟掉，子任務就判成獨立任務。改成對需要的任務直接呼叫 `reader.getRelations`，取 `parent`。仍然只用 `reader` 既有的方法，沒有新增出站連線。_
+  - _偏離原計畫：`NotifyCache` 多一個 `load(now, read)`，同時兩個過期請求共用進行中的讀取放在這裡，路由只呼叫它。`feed`、`fresh` 照規格。_
+- [x] 2.2 路由與 `/api/poll` 餵暫存
   - 新增 `src/server/routes/notifications.ts`：`GET /api/notifications`，參數與回應照 `design.md` 6.2；改 `src/server/routes/poll.ts` 成功時呼叫 `feed`（回應不變）；改 `src/server/app.ts` 建 `NotifyCache` 並傳給兩條路由
   - 新增 `src/server/routes/notifications.test.ts`
   - 可觀察完成狀態：`/api/poll` 的回應本文與改之前逐位元組相同（既有的 `poll-size` 與 `poll.route` 測試照過）；`tab` 不合法、`after` 不合格、`base` 讀不懂、`read` 超過 200 筆或有不合格的編號都回 400，查詢字串超過 8 KB 回 414；`tab=unread` 的每一頁都只有未讀；`tab=count` 的 `items` 是空陣列；在清單最上面多一筆通知之後，用舊游標讀的下一頁不重複也不遺漏；`total` 與 `unread` 算全部；讀取失敗回 502，文字開頭是「讀取失敗：」且不含路徑；路由檔沒有 `app.post`；**請求預算**：暫存新鮮時連打 20 次 `count`，假的 `reader` 被呼叫 0 次；暫存過期時連打 20 次只讀 1 次
   - _Requirements: 3.3, 3.5, 3.6, 5.1, 5.3, 5.7, 5.8, 7.3_
   - _Boundary: B 通知讀取路由_
-- [ ] 2.3 預覽情境與初始資料
+- [x] 2.3 預覽情境與初始資料
   - 新增 `src/server/notify/seed-scenario.ts`：`seed-notify` 的 `empty`、`many`、`fail`、`fail-next`，只有 `source === "seed"` 才讀；路由呼叫它
   - 先用 `deriveNotifications` 對 `seed/` 算算看。四類（等廠主決定、待補充、出問題、做完了）缺哪一類，就在 `seed/` 補任務與標籤時間，時間落在 `seed/now.txt` 往前 30 天內；`seed:verify`（`scripts/` 底下它現在的檔案）多檢查四類通知各至少一筆
   - 可觀察完成狀態：測試顯示 `seed-notify=empty` 回空、`unread` 與 `total` 是 0；`many` 回的 `total` 大於 `NOTIFY_PAGE_SIZE` 的三倍，而且每次請求內容相同；`fail` 對每個 `tab` 回 502，`fail-next` 只有帶 `after` 的請求回 502；github 模式帶 `seed-notify` 也被忽略；不加參數時用 `seed/` 算出的清單四類各至少一筆；`npm run seed:verify` 通過
   - _Requirements: 8.1_
   - _Boundary: B 通知讀取路由_
+  - _偏離原計畫：`seed/` 算出來缺「做完了」，補了 #522（獨立任務，三十天內關掉）與它的子任務 #523。#523 讓 #522 有子單，已完成頁既有的兩種初始資料檢查（沒有子單的主單、只有一筆的脈絡）才不會被 #522 頂替。_
 
 - [ ] 3. C 瀏覽器端資料層
 - [ ] 3.1 已讀的儲存
