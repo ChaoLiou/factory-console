@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>用量頁方案：現在怎麼樣</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --fg:#161616; --dim:#6f6f6f; --line:#e0e0e0; --blue:#1c7ed6; --yellow:#f08c00; --red:#e03131; --gray:#868e96; --green:#2f9e44; }
+  body { margin:0; font:14px/1.5 system-ui,"Noto Sans TC",sans-serif; background:var(--bg); color:var(--fg); }
+  .bar { display:flex; gap:12px; align-items:center; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .bar b { font-family:ui-monospace,monospace; font-size:18px; }
+  .nav { display:flex; gap:4px; background:#eceef1; border-radius:999px; padding:3px; }
+  .nav span { padding:4px 12px; border-radius:999px; color:var(--dim); }
+  .nav .cur { background:#fff; color:var(--fg); font-weight:600; }
+  .ctl { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  select, button { font:inherit; padding:3px 8px; }
+  main { max-width:1100px; margin:16px auto; padding:0 16px; }
+  .status { padding:14px 18px; border-radius:8px; border:2px solid var(--gray); background:var(--card); display:flex; gap:12px; align-items:center; }
+  .status.running { border-color:var(--blue); } .status.warning { border-color:var(--yellow); } .status.error { border-color:var(--red); } .status.idle { border-color:var(--gray); }
+  .badge { font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; background:#eee; display:inline-flex; gap:5px; align-items:center; }
+  .badge i { width:8px; height:8px; border-radius:50%; background:var(--gray); display:inline-block; }
+  .running .badge i { background:var(--blue); } .warning .badge i { background:var(--yellow); } .error .badge i { background:var(--red); }
+  .sentence { font-size:18px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px; }
+  @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0; }
+  .lab { font-size:12px; font-weight:500; color:var(--dim); }
+  .big { font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+  .sub { font-size:13px; color:var(--dim); }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:baseline; min-width:0; }
+  .row > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  code { font-size:12px; background:#eceef1; padding:0 4px; border-radius:3px; }
+  .bar2 { height:8px; background:#e9ecef; border-radius:4px; overflow:hidden; margin:4px 0 2px; }
+  .bar2 > div { height:100%; background:var(--green); }
+  .bar2.low > div { background:var(--yellow); } .bar2.out > div { background:var(--red); }
+  .q { margin-top:8px; }
+  .up { color:var(--red); } .down { color:var(--green); }
+  .err { color:var(--red); font-weight:600; }
+  ul { margin:6px 0 0; padding:0; list-style:none; }
+  li { padding:2px 0; }
+  .note { font-size:12px; color:var(--dim); margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Console</b>
+  <div class="nav"><span>產線</span><span>待決定</span><span>完成</span><span>規格</span><span>學習</span><span class="cur">用量</span></div>
+  <div class="ctl">
+    <label>情境
+      <select id="scn">
+        <option value="running">正常：2 個工人在跑</option>
+        <option value="wait">3 筆在等你</option>
+        <option value="cool">冷卻中</option>
+        <option value="none">沒有工人、沒有等的</option>
+        <option value="low">額度低、用量暴增</option>
+        <option value="fail">一塊讀取失敗</option>
+        <option value="extreme">極端：很多、很長</option>
+      </select>
+    </label>
+  </div>
+</div>
+<main>
+  <div id="status" class="status"></div>
+  <div class="grid">
+    <div class="card" id="workers"></div>
+    <div class="card" id="quota"></div>
+    <div class="card" id="claude"></div>
+  </div>
+</main>
+<script>
+const S = {
+  running: { st:"running", label:"在動", sentence:"工廠在動，2 個工人在跑",
+    workers:{ n:2, d:4, list:[["#733","規格站"],["#711","實作站"]] },
+    rest:{v:4312,r:"12:40"}, gql:{v:4870,r:"12:40"},
+    claude:{ cost:"$18.42", tok:"6.2M", pct:"+12%", dir:"up", avg:"近 7 天平均 $16.45" } },
+  wait: { st:"warning", label:"等你", sentence:"3 筆在等你",
+    workers:{ n:0, d:4, list:[] }, rest:{v:4700,r:"12:40"}, gql:{v:4950,r:"12:40"},
+    claude:{ cost:"$9.10", tok:"3.0M", pct:"-8%", dir:"down", avg:"近 7 天平均 $9.89" } },
+  cool: { st:"error", label:"停著", sentence:"冷卻中，還要 12 分鐘",
+    workers:{ n:0, d:4, list:[] }, rest:{v:3900,r:"12:40"}, gql:{v:4100,r:"12:40"},
+    claude:{ cost:"$41.07", tok:"14.8M", pct:"+120%", dir:"up", avg:"近 7 天平均 $18.67" } },
+  none: { st:"idle", label:"閒置", sentence:"沒有任務在等，也沒有工人在跑",
+    workers:{ n:0, d:4, list:[] }, rest:{v:4990,r:"12:40"}, gql:{v:5000,r:"12:40"},
+    claude:{ cost:"$0.00", tok:"0", pct:null, dir:"", avg:"近 7 天沒有紀錄" } },
+  low: { st:"warning", label:"額度低", sentence:"GitHub 額度低：REST 只剩 312",
+    workers:{ n:4, d:4, list:[["#733","規格站"],["#711","實作站"],["#702","審查站"],["#690","實作站"]] },
+    rest:{v:312,r:"12:40"}, gql:{v:90,r:"12:40"},
+    claude:{ cost:"$96.30", tok:"41.5M", pct:"+310%", dir:"up", avg:"近 7 天平均 $23.50" } },
+  fail: { st:"error", label:"讀取失敗", sentence:"狀態讀不到：派工紀錄讀取失敗",
+    workers:{ fail:"派工紀錄讀取失敗" }, rest:{v:4312,r:"12:40"}, gql:{ fail:"GraphQL 額度讀取失敗" },
+    claude:{ fail:"動作紀錄讀取失敗" } },
+  extreme: { st:"running", label:"在動", sentence:"工廠在動，12 個工人在跑",
+    workers:{ n:4, d:4, more:7, list:Array.from({length:5},(_,i)=>["#"+(1000+i)+" 一個非常非常長的任務標題，用來測試截斷與提示的效果是否正常運作","fac-implement"]) },
+    rest:{v:0,r:"12:40"}, gql:{v:5000,r:"12:40"},
+    claude:{ cost:"$12,345.67", tok:"1,234.5M", pct:"+9999%", dir:"up", avg:"近 7 天平均 $123.45" } },
+};
+function bar(label, q){
+  if (q.fail) return `<div class="q"><div class="lab">${label}</div><div class="err">${q.fail}</div></div>`;
+  const pct = Math.round(q.v/50);
+  const cls = q.v===0 ? "out" : q.v<500 ? "low" : "";
+  return `<div class="q"><div class="row"><span class="lab">${label}</span><span class="sub">重置 <code>${q.r}</code></span></div>
+  <div class="row"><span class="big" style="font-size:18px">${q.v.toLocaleString()} <span class="sub">/ 5,000</span></span>${q.v<500?'<span class="badge"><i style="background:var(--yellow)"></i>低於 500</span>':''}</div>
+  <div class="bar2 ${cls}"><div style="width:${pct}%"></div></div></div>`;
+}
+function render(k){
+  const s = S[k];
+  const st = document.getElementById("status");
+  st.className = "status " + s.st;
+  st.innerHTML = `<span class="badge"><i></i>${s.label}</span><span class="sentence" title="${s.sentence}">${s.sentence}</span>`;
+  const w = s.workers;
+  document.getElementById("workers").innerHTML = w.fail
+    ? `<div class="lab">工人</div><div class="err">${w.fail}</div>`
+    : `<div class="lab">工人</div><div class="big">${w.n} / ${w.d}</div>
+       <div class="sub">實作站與審查站 / 上限（<code>dispatch.parallel</code>）</div>
+       ${w.list.length ? "<ul>"+w.list.map(([a,b])=>`<li class="row"><span title="${a}">${a}</span><code>${b}</code></li>`).join("")+(w.more?`<li class="sub">另外 ${w.more} 個在跑</li>`:"")+"</ul>" : '<div class="sub" style="margin-top:6px">沒有工人在跑</div>'}`;
+  document.getElementById("quota").innerHTML = `<div class="lab">GitHub 額度</div>` + bar("REST", s.rest) + bar("GraphQL", s.gql);
+  const c = s.claude;
+  document.getElementById("claude").innerHTML = c.fail
+    ? `<div class="lab">今天用了多少 Claude</div><div class="err">${c.fail}</div>`
+    : `<div class="lab">今天用了多少 Claude</div>
+       <div class="row"><span class="big">${c.cost}</span><span class="sub">${c.tok} tokens</span></div>
+       <div class="sub">${c.pct ? `比近 7 天平均 <b class="${c.dir}">${c.pct}</b>` : "沒有可比的"}　${c.avg}</div>
+       <div class="note">依 API 定價換算，非帳單，也不是剩餘量</div>`;
+}
+const sel = document.getElementById("scn");
+sel.addEventListener("change", () => render(sel.value));
+render("running");
+</script>
+</body>
+</html>

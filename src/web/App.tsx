@@ -133,7 +133,7 @@ export function App(): ReactNode {
   const polling = ready !== null && !isMobile && (route.page === "home" || route.page === "task" || route.page === "decide");
   const needsPoll =
     ready !== null && (route.page === "task" || route.page === "decide") && route.number !== null && !ready.tasks.some((t) => t.number === route.number);
-  const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll });
+  const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll, tasks: ready?.tasks ?? null });
   // 每次重讀成功，關係也重讀；沒重讀過就用打開那一次的。
   const relations = useRelationsFollowPoll(load.relations, poll.polled ? poll.lastOk : null);
   // 額度橫幅：跟著首頁的重讀，每一輪結束讀一次。重讀進行中不讀，免得一輪讀兩次。
@@ -150,6 +150,7 @@ export function App(): ReactNode {
     info: ready?.info ?? null,
     onHome,
     homeTasks: onHome ? (poll.tasks ?? ready?.tasks ?? null) : (ready?.tasks ?? null),
+    tasks: ready?.tasks ?? null,
   });
   useEffect(() => {
     document.title = pageTitle(watch.pendingCount);

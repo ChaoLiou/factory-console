@@ -71,6 +71,7 @@ const POST_ROUTES = [
   "/api/specs/:feature/return",
   "/api/pulls/:number/review",
   "/api/pulls/:number/merge",
+  "/api/settings",
   "/api/dispatch/run",
 ];
 

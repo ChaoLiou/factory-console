@@ -1,14 +1,14 @@
 # 實作任務 — waiting-card-icon
 
-- [ ] 1. 卡片圖示
-- [ ] 1.1 圖示庫入口與 StateIcon 加「關聯未知」
+- [x] 1. 卡片圖示
+- [x] 1.1 圖示庫入口與 StateIcon 加「關聯未知」
   - `src/web/icons/index.ts` 從圖示庫匯入斷開的連結（`IconLinkOff`；版本裡沒有就換同類的），新增 `StateUnlinked`
   - `src/web/state/StateIcon.tsx` 的 `StateKind` 加 `"unlinked"`，`LOOK` 加一列，文字「關聯未知」
   - `src/web/styles.css` 加 `.state-icon.unlinked .state-glyph` 的底色，亮暗各一個，與灰、紫、橘分得出來
   - 可觀察完成狀態：`<StateIcon state="unlinked" compact />` 渲染出帶 `aria-label="關聯未知"` 的圖示庫 svg，形狀與待派工、在等、待決定、問號圈四個都不同；`StateIcon.tsx` 沒有 `<svg`、`<path`；元件沒有直接匯入圖示庫
   - _Requirements: 2.2, 2.3, 3.4_
   - _Boundary: 卡片圖示_
-- [ ] 1.2 MapCard 與 StationDrawer 依分類挑左上角圖示
+- [x] 1.2 MapCard 與 StationDrawer 依分類挑左上角圖示
   - 在 `src/web/map/` 加一個共用的小函式：`queued` 且 `view` 是在等回 `holding`，`queued` 且是關聯未知回 `unlinked`，其餘回 `place.state`
   - `MapCard.tsx` 與 `StationDrawer.tsx` 都用它
   - `MapCard.tsx` 的 `Waiting` 拿掉字前面的 `StateIcon`
@@ -16,7 +16,7 @@
   - 可觀察完成狀態：畫一張在等的卡，左上角 `state-icon holding`、「在等 #N」那行沒有 svg、`aria-label` 含「在等」；畫一張關聯未知的卡，左上角 `state-icon unlinked`、沒有 `state-icon queued`、`aria-label` 含「關聯未知」；畫一般待派工與關係還沒讀的卡，左上角是 `state-icon queued` 而且整張卡沒有 `holding`；進行中與待決定的卡左上角不變；第一行順序仍是狀態圖示、#編號、等級圖示、等待時間；沒有任何一張卡的 `view` 是空的時候也畫得出來
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.4, 3.1, 3.2, 3.3_
   - _Boundary: 卡片圖示_
-- [ ] 1.3 測試
+- [x] 1.3 測試
   - `src/web/map/MapCard.test.tsx` 照 1.2 的完成狀態各寫一條
   - `src/web/state/state.test.tsx` 把「形狀各不相同」擴到五個
   - 可觀察完成狀態：`commands.test` 全綠，而且把 1.2 的判斷改回只看 `place.state` 時上面那些測試會紅

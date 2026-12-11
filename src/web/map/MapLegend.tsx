@@ -18,6 +18,8 @@ export function MapLegend(): ReactNode {
         <StateIcon state="running" />
         <StateIcon state="waiting" />
         <StateIcon state="queued" />
+        <StateIcon state="holding" />
+        <StateIcon state="unlinked" />
       </span>
       <span className="legend-group">
         {LEVELS.map((l) => (

@@ -30,7 +30,9 @@ import {
   IconHelpCircle,
   IconHourglass,
   IconInbox,
+  IconInfoCircle,
   IconLayoutDashboard,
+  IconLinkOff,
   IconLoader2,
   IconMoon,
   IconPlayerPause,
@@ -39,6 +41,7 @@ import {
   IconPlus,
   IconRefresh,
   IconSearch,
+  IconSettings,
   IconSignRight,
   IconSun,
   IconUpload,
@@ -59,6 +62,8 @@ export const StateWaiting = IconUser;
 export const StateQueued = IconClock;
 // 在等別的任務（blocked-by）。不是 TaskState，是排隊的任務裡「動不了」的那一種。
 export const StateHolding = IconHourglass;
+// 排隊的任務，關係讀不到（關聯未知）。
+export const StateUnlinked = IconLinkOff;
 
 export const Done = IconCheck;
 export const Failed = IconX;
@@ -80,6 +85,8 @@ export const TabSpecs = IconFileText;
 export const TabMore = IconDots;
 
 export const SkippedBell = IconBell;
+
+export const Settings = IconSettings;
 
 // 頂端的動作按鈕與選單兩項。
 export const Action = IconBolt;
@@ -116,7 +123,7 @@ export const BoxIcon: Record<Box, typeof IconFlag> = {
   驗證: IconVideo,
   上線: IconUpload,
   監控: IconActivity,
-  待補充: IconHelpCircle,
+  待補充: IconInfoCircle,
   待裁決: IconSignRight,
   不處理: IconCircleOff,
   畫面稿: IconLayoutDashboard,

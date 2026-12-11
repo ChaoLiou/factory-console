@@ -10,7 +10,7 @@ import { ActionMenu } from "./ActionMenu.tsx";
 import { MainNav } from "./NavBar.tsx";
 import { navModel } from "./navModel.ts";
 import { RepoChip } from "./RepoChip.tsx";
-import { ThemeMenu } from "./ThemeMenu.tsx";
+import { SettingsMenu } from "./SettingsMenu.tsx";
 
 export interface PollView {
   lastOk: string | null;
@@ -53,7 +53,7 @@ export function TopBar({
     <div className="top-wrap">
       <header className="top-bar" ref={headerRef}>
         <Title order={1} size="h3" className="wordmark" data-top="title">
-          Console
+          Fac Console
         </Title>
         <div data-top="nav">
           <MainNav current={v.current} tasks={tasks} />
@@ -63,11 +63,11 @@ export function TopBar({
           <span data-top="action">
             <ActionMenu dispatch={dispatch} />
           </span>
-          <span data-top="color">
-            <ThemeMenu />
-          </span>
           <span data-top="bell">
-            <Bell skipped={skipped} />
+            <Bell skipped={skipped} badge />
+          </span>
+          <span data-top="settings">
+            <SettingsMenu />
           </span>
         </div>
       </header>

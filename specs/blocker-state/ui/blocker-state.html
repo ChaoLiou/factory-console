@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>在等 #N 加上 #N 的狀態 — 方案</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:16px;color:#161616;background:#fff}
+@media(prefers-color-scheme:dark){body{color:#f4f4f4;background:#161616}.card,.panel{border-color:#525252!important}}
+nav button,select{font:inherit;margin-right:6px;padding:4px 10px}
+nav button[aria-pressed=true]{font-weight:700;text-decoration:underline}
+.card{border:1px solid #c6c6c6;border-left:4px solid #8d8d8d;width:190px;padding:6px 8px;margin:8px 0;display:block}
+.panel{border:1px solid #c6c6c6;padding:10px;width:420px;margin:8px 0}
+code{font-size:12px}
+.ic{display:inline-block;width:14px;height:14px;border-radius:50%;text-align:center;font-size:10px;line-height:14px;color:#fff;vertical-align:middle}
+.running{background:#0f62fe}.waiting{background:#b28600}.queued{background:#6f6f6f}.holding{background:#8a3ffc}.unlinked{background:#da1e28}
+.mc-block{font-size:12px;display:block;margin-top:4px;word-break:break-all}
+.dim{color:#6f6f6f;font-size:12px}
+dt{font-weight:600}dd{margin:0 0 6px}
+</style></head><body>
+<h3>方案：「在等 #N」帶上 #N 的狀態</h3>
+<p class="dim">寫死的假資料。圖示與卡片左上角同一套：進行中、待決定、待派工、在等、關聯未知。圖示旁的字：產線圖只在滑鼠停上去時出現（用 title），詳細頁直接寫出來。</p>
+<nav>
+ <button data-t="map" aria-pressed="true">產線圖卡片</button>
+ <button data-t="now" aria-pressed="false">詳細頁：目前</button>
+ <button data-t="rel" aria-pressed="false">詳細頁：相關</button>
+ <select id="sc"><option value="normal">一般</option><option value="many">很多擋住者（＋N）</option><option value="long">很長的標題</option><option value="unknown">狀態讀不到</option></select>
+</nav>
+<div id="out"></div>
+<script>
+const S={running:["進行中","▶"],waiting:["待決定","!"],queued:["待派工","…"],holding:["在等","⏳"],unlinked:["關聯未知","?"]};
+const ic=(k,txt)=>`<span class="ic ${k}" role="img" aria-label="${S[k][0]}" title="${S[k][0]}">${S[k][1]}</span>${txt?" "+S[k][0]:""}`;
+const SC={
+ normal:[[701,"running","實作"],[702,"waiting","待裁決"],[703,"queued","實作"],[704,"holding","實作",[698]]],
+ many:[[701,"running","實作"],[702,"waiting","待裁決"],[703,"queued","實作"],[704,"holding","實作",[698]],[705,"running","規格"],[706,"unlinked",null]],
+ long:[[701,"running","實作"],[7010000000,"queued","實作"]],
+ unknown:[[701,"unlinked",null],[702,"unlinked",null]]
+};
+function map(b){
+ const shown=b.slice(0,3),rest=b.slice(3);
+ return `<a class="card"><b>#710</b> <span class="dim">待派工的卡片標題</span>
+ <span class="mc-block">在等 ${shown.map(x=>`${ic(x[1])}<a href="#">#${x[0]}</a>`).join(" ")}${rest.length?` <span title="${rest.map(x=>"#"+x[0]+" "+S[x[1]][0]).join("、")}">＋${rest.length}</span>`:""}</span></a>`;
+}
+function now(b){
+ return `<div class="panel"><b>目前</b> <span class="dim">實作 · 在等</span><dl><dt>在等</dt><dd>${b.map(x=>`<div>${ic(x[1],1)} <a href="#">#${x[0]}</a>（${x[2]??"所在站讀不到"}）${x[3]?`<div class="dim">　#${x[0]} 也在等 ${x[3].map(n=>"<a href=#>#"+n+"</a>").join(" ")}</div>`:""}</div>`).join("")}</dd></dl></div>`;
+}
+function rel(b){
+ return `<div class="panel"><b>相關</b> <span class="dim">父子關係、先後關係與被提到</span><p>在等：${b.map(x=>`<span>${ic(x[1],1)} <a href="#">#${x[0]}</a>${x[3]?`（也在等 ${x[3].map(n=>"#"+n).join(" ")}）`:""}</span>`).join("　")}</p></div>`;
+}
+let t="map";
+function draw(){const b=SC[document.getElementById("sc").value];document.getElementById("out").innerHTML={map,now,rel}[t](b);}
+document.querySelectorAll("nav button").forEach(e=>e.onclick=()=>{t=e.dataset.t;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===e));draw()});
+document.getElementById("sc").onchange=draw;draw();
+</script></body></html>

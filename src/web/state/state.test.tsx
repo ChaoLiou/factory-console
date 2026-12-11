@@ -40,10 +40,18 @@ describe("StateIcon：圖示加文字（R3.1、R3.2、R7.5）", () => {
       expect(html).not.toContain("state-text");
     });
   }
-  it("三個圖示的形狀各不相同", () => {
-    const shapes = rows.map(([s]) => shapeOf(render(<StateIcon state={s} />)));
+  it("五個圖示的形狀各不相同（含在等、關聯未知、問號圈）", () => {
+    const shapes = [
+      ...rows.map(([s]) => shapeOf(render(<StateIcon state={s} />))),
+      shapeOf(render(<StateIcon state="holding" />)),
+      shapeOf(render(<StateIcon state="unlinked" />)),
+    ];
     for (const p of shapes) expect(p).not.toBe("");
-    expect(new Set(shapes).size).toBe(3);
+    expect(new Set(shapes).size).toBe(5);
+    expect(shapes).not.toContain("tabler-icon tabler-icon-help-circle");
+  });
+  it("unlinked：compact 有 aria-label「關聯未知」", () => {
+    expect(render(<StateIcon state="unlinked" compact />)).toContain('aria-label="關聯未知"');
   });
   it("StateIcon.tsx 沒有手寫 <svg、<path", () => {
     const src = readFileSync(join(import.meta.dirname, "StateIcon.tsx"), "utf8");

@@ -1,7 +1,7 @@
 import type { StandingRuns, Station, Task } from "../../shared/model.ts";
 import { HIGH_FACTOR } from "../../shared/trace-rules.ts";
 import type { RelationsInput } from "../../shared/waiting-on.ts";
-import { classifyQueued } from "../map/classify.ts";
+import { classifyQueued, countsOf } from "../map/classify.ts";
 import { tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 
 // 狀態五張卡的筆數與下段清單。純函式：不讀時鐘，時間一律用呼叫的人給的 now。
@@ -39,6 +39,10 @@ export interface Card {
   failed: boolean;
   // 只有進行中卡可能有值：同時最多幾個工人。讀不到是 null，卡上只寫 n。
   max: number | null;
+  // 只有待派工卡可能有值：在等筆數，與產線圖的 counts.waiting 同源。
+  blocked: number;
+  // 只有待派工卡可能是 true：擋住關係還沒讀，畫面不寫 blocked。
+  blockedPending: boolean;
 }
 
 // 膠囊的時間長度：持續時間，不是時間戳。小於 0 當 0，只寫一個單位，無條件捨去。
@@ -118,16 +122,18 @@ export function computeCards(
   const open = tasks.filter((x) => x.state === "open" && x.place !== null);
   const waiting = waitingTasks(tasks);
   const running = open.filter((x) => x.place?.state === "running");
-  // 待派工只算 free：在等、不知道在不在等、關係還沒讀的都不算。與產線圖同一份分類。
+  // 待派工只算 free：在等、關聯未知、關係還沒讀的都不算。與產線圖同一份分類。
   const kinds = classifyQueued(tasks, relations);
   const queued = open.filter((x) => kinds.get(x.number)?.kind === "free");
-  const major = tasks.filter((x) => x.state === "open" && x.severity.level === "major");
+  const queuedCounts = countsOf(kinds);
+  const major = tasks.filter((x) => x.state === "open" && (x.severity.level === "major" || x.severity.level === "important"));
   const anomaly = tasksInBox(tasks, "異常");
   const isMajor = (x: Task): boolean => x.severity.level === "major";
 
   const waitingItems = [...waiting].sort(bySince).map((x) => itemOf(x, sinceSpan(t, x), `#/decide/${x.number}`));
   const majorItems = [...major]
     .sort((a, b) => {
+      if (isMajor(a) !== isMajor(b)) return isMajor(a) ? -1 : 1;
       const wa = a.place?.state === "waiting";
       const wb = b.place?.state === "waiting";
       if (wa !== wb) return wa ? -1 : 1;
@@ -141,8 +147,8 @@ export function computeCards(
     .map((x) => itemOf(x, anomalyReasons(x), `#/task/${x.number}`));
 
   return [
-    { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false, max: null },
-    { key: "major", label: "重大", count: major.length, items: majorItems, failed: false, max: null },
+    { key: "waiting", label: "待決定", count: waiting.length, items: waitingItems, failed: false, max: null, blocked: 0, blockedPending: false },
+    { key: "major", label: "重大與重要", count: major.length, items: majorItems, failed: false, max: null, blocked: 0, blockedPending: false },
     {
       key: "running",
       label: "進行中",
@@ -150,8 +156,19 @@ export function computeCards(
       items: runningList,
       failed: runs === null || !runs.ok,
       max: validMax(runs?.max),
+      blocked: 0,
+      blockedPending: false,
     },
-    { key: "queued", label: "待派工", count: queued.length, items: queuedItems, failed: false, max: null },
-    { key: "anomaly", label: "異常", count: anomaly.length, items: anomalyItems, failed: false, max: null },
+    {
+      key: "queued",
+      label: "待派工",
+      count: queued.length,
+      items: queuedItems,
+      failed: false,
+      max: null,
+      blocked: queuedCounts.waiting,
+      blockedPending: queuedCounts.pending > 0,
+    },
+    { key: "anomaly", label: "異常", count: anomaly.length, items: anomalyItems, failed: false, max: null, blocked: 0, blockedPending: false },
   ];
 }

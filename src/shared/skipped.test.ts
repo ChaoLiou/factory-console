@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PendingGate } from "./gate-notify.ts";
-import { addSkipped, parseSkipped, SKIP_LIMIT, type SkippedEntry } from "./skipped.ts";
+import { addSkipped, hasUnread, parseSkipped, SKIP_LIMIT, type SkippedEntry } from "./skipped.ts";
 
 function gate(number: number, g: PendingGate["gate"] = "審查關卡"): PendingGate {
   return { number, title: `任務 ${number}`, gate: g, key: `${number}:${g}` };
@@ -96,5 +96,25 @@ describe("parseSkipped", () => {
   it("多出來的欄位不在回傳裡", () => {
     const out = parseSkipped([{ ...entry(1), token: "secret", extra: 1 }]);
     expect(Object.keys(out[0]).sort()).toEqual(["at", "gate", "number", "reason", "title"]);
+  });
+});
+
+describe("hasUnread", () => {
+  const T = "2026-12-09T03:00:00.000Z";
+  it("seenAt 為 null 且清單有東西 → true", () => {
+    expect(hasUnread([entry(1)], null)).toBe(true);
+  });
+  it("清單空 → false（含 seenAt 為 null）", () => {
+    expect(hasUnread([], null)).toBe(false);
+    expect(hasUnread([], T)).toBe(false);
+  });
+  it("剛好相等不算未讀", () => {
+    expect(hasUnread([{ ...entry(1), at: T }], T)).toBe(false);
+  });
+  it("有一筆較新就算未讀", () => {
+    expect(hasUnread([{ ...entry(1), at: T }, { ...entry(2), at: "2026-12-09T03:00:00.001Z" }], T)).toBe(true);
+  });
+  it("全部較舊 → false", () => {
+    expect(hasUnread([{ ...entry(1), at: "2026-12-09T02:59:59.999Z" }], T)).toBe(false);
   });
 });

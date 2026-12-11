@@ -17,6 +17,7 @@ vi.mock("@mantine/core", async (orig) => {
 });
 import type { Box, Task } from "../../shared/model.ts";
 import { deriveSeverity, type SeverityLevel } from "../../shared/severity.ts";
+import type { BlockView } from "../../shared/waiting-on.ts";
 import { ageShort } from "../state/AgeBadge.tsx";
 import { MapCard } from "./MapCard.tsx";
 import { MapLegend } from "./MapLegend.tsx";
@@ -186,6 +187,59 @@ describe("MapCard", () => {
     expect(css).not.toMatch(/\.map-box \.task-link/);
     expect(css).not.toMatch(/\.task-link\.compact/);
     expect(css).not.toMatch(/\.legend-(waiting|running|anomaly)/);
+  });
+});
+
+describe("MapCard 左上角依分類挑圖示", () => {
+  const cardWith = (t: Task, view?: BlockView): HTMLElement => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      <MantineProvider withCssVariables={false} withGlobalClasses={false}>
+        <MapCard task={t} now={NOW} view={view} />
+      </MantineProvider>,
+    );
+    return host.firstElementChild as HTMLElement;
+  };
+  const queued = (n: number): Task => task(n, "normal", { state: "queued" });
+  const WAITING: BlockView = { kind: "waiting", blockers: [{ number: 9, via: "blocked-by" } as never] };
+  const headFirst = (el: HTMLElement): Element => el.querySelector(".mc-head")!.children[0]!;
+
+  it("在等：左上角是沙漏、「在等」那行沒有 svg、aria-label 結尾是「，在等」", () => {
+    const el = cardWith(queued(1), WAITING);
+    expect(headFirst(el).classList.contains("holding")).toBe(true);
+    expect(el.querySelector(".mc-block svg")).toBeNull();
+    expect(el.querySelector("a.mc-main")!.getAttribute("aria-label")!.endsWith("，在等")).toBe(true);
+  });
+
+  it("關聯未知：左上角是斷開的連結、不是時鐘、aria-label 結尾是「，關聯未知」", () => {
+    const el = cardWith(queued(2), { kind: "unknown", reason: "x" });
+    expect(headFirst(el).classList.contains("unlinked")).toBe(true);
+    expect(el.querySelector(".state-icon.queued")).toBeNull();
+    expect(el.getAttribute("aria-label")!.endsWith("，關聯未知")).toBe(true);
+  });
+
+  it("一般待派工、關係還沒讀、沒給 view：是時鐘，整張卡沒有 holding，aria-label 不變", () => {
+    for (const view of [{ kind: "free" } as BlockView, { kind: "pending" } as BlockView, undefined]) {
+      const el = cardWith(queued(3), view);
+      expect(headFirst(el).classList.contains("queued")).toBe(true);
+      expect(el.querySelector(".holding")).toBeNull();
+      expect(el.classList.contains("holding")).toBe(false);
+      expect(el.getAttribute("aria-label")).toBe("#3 任務 3，一般");
+    }
+  });
+
+  it("進行中與待決定不受 view 影響", () => {
+    for (const s of ["running", "waiting"] as const) {
+      const el = cardWith(task(4, "normal", { state: s }), { kind: "unknown", reason: "x" });
+      expect(headFirst(el).classList.contains(s)).toBe(true);
+      expect(el.getAttribute("aria-label")).toBe("#4 任務 4，一般");
+    }
+  });
+
+  it("在等的卡，第一行順序仍是狀態圖示、#編號", () => {
+    const kids = [...cardWith(queued(5), WAITING).querySelector(".mc-head")!.children];
+    expect(kids[0]!.classList.contains("state-icon")).toBe(true);
+    expect(kids[1]!.textContent).toBe("#5");
   });
 });
 

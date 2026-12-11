@@ -22,13 +22,13 @@
   - _Requirements: 1.6_
   - _Boundary: 頂端外框_
 
-- [ ] 2. 縮寫圓鈕
-- [ ] 2.1 `repoInitials` 縮寫規則
+- [x] 2. 縮寫圓鈕
+- [x] 2.1 `repoInitials` 縮寫規則
   - 新增 `src/web/nav/repoInitials.ts`，依設計 6.2 的規則取，用 `Array.from` 切字
   - 可觀察完成狀態：測試覆蓋 `factory-console`→`FC`、`a_b.c`→`AB`、`factory`→`FA`、`x`→`X`、多餘分隔符、中文、emoji；全部通過
   - _Requirements: 6.1, 6.2, 6.3_
   - _Boundary: 縮寫圓鈕_
-- [ ] 2.2 `RepoChip` 改成圓形縮寫
+- [x] 2.2 `RepoChip` 改成圓形縮寫
   - 圓鈕顯示縮寫，`aria-label` 是 repo 全名；沒有資料或 `repo` 是空字串時顯示「？」、`aria-label` 寫「還沒有資料」
   - 沒憑證時圓鈕上有紅色警示點；浮層沿用現在的內容與三種開法，只顯示文字
   - 可觀察完成狀態：測試看得到縮寫、`aria-label`、紅點、「？」；浮層含 repo 全名、憑證文字、更新時間；首頁浮層含 `UpdatedAt` 與讀不到的警告；Escape 與點外面收起；浮層裡沒有 `button`；長 repo 名不改變圓鈕的 class
@@ -36,28 +36,28 @@
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.4, 6.5, 6.6, 6.7_
   - _Boundary: 縮寫圓鈕_
 
-- [ ] 3. 設定浮層
-- [ ] 3.1 設定按鈕與浮層
+- [x] 3. 設定浮層
+- [x] 3.1 設定按鈕與浮層
   - 新增 `SettingsMenu`：圓形按鈕 `aria-label`「設定」，點開浮層；Escape 與點外面收起，焦點回按鈕
   - `icons/index.ts` 登記設定 icon；浮層用列的清單排版，目前只有「色彩」一列
   - 取代頂端右邊一組裡的亮暗下拉；`ThemeMenu` 本身不動，手機仍用它
   - 可觀察完成狀態：測試看得到設定按鈕與 `aria-expanded`；浮層只有一列；頂端沒有 `ThemeMenu`；`MobileMore` 的測試不改也通過
   - _Requirements: 4.1, 4.5, 4.9, 10.2_
   - _Boundary: 設定浮層_
-- [ ] 3.2 `ThemeSwitch` 三選項 switch
+- [x] 3.2 `ThemeSwitch` 三選項 switch
   - `radiogroup` 包三個 `radio`（亮、暗、跟著系統），只畫 icon；選了立刻改色彩、浮層不收；鍵盤可在三個間移動並選取
   - 可觀察完成狀態：測試看得到三個選項各有 `aria-label`、沒有可見文字、`aria-checked` 隨選擇變；ArrowLeft／ArrowRight 可移動；選了之後 `localStorage` 的 `console-color-scheme` 是新值、浮層仍開著；重新渲染還原；`localStorage` 不能用時不報錯
   - 驗證站證據：設定浮層展開的亮色與暗色截圖，三個選項各選一次
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.10_
   - _Boundary: 設定浮層_
 
-- [ ] 4. 鈴鐺紅點
-- [ ] 4.1 未讀判斷與已讀紀錄
+- [x] 4. 鈴鐺紅點
+- [x] 4.1 未讀判斷與已讀紀錄
   - `src/shared/skipped.ts` 加純函式 `hasUnread`；`skipStore.ts` 加 `readSeen`、`writeSeen`，key 是 `console-bell-seen`
   - 可觀察完成狀態：測試覆蓋 `seenAt` 為 `null` 且清單有東西、清單空、剛好相等不算未讀、較新算未讀、`localStorage` 壞掉回 `null`；全部通過
   - _Requirements: 3.2, 3.3, 3.6_
   - _Boundary: 鈴鐺紅點_
-- [ ] 4.2 `Bell` 的紅點
+- [x] 4.2 `Bell` 的紅點
   - `Bell` 加選填 `badge`，桌面頂端傳 `true`；有未讀畫紅點與隱藏文字「有未讀」，`aria-label` 仍是「跳過的通知」
   - 開鈴鐺時把已讀時間寫成最新的 `at`，紅點消失；開著時進來新的，紅點再亮
   - 沒給 `badge` 時與現在一致（手機走這條）

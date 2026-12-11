@@ -1,0 +1,224 @@
+// @vitest-environment jsdom
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Console, Line, PollResponse, Task } from "../../shared/model.ts";
+import { useGateWatch } from "../notify/useGateWatch.ts";
+import { mergeSlim } from "./mergeSlim.ts";
+import { usePoll, type PollView } from "./usePoll.ts";
+
+// 照原樣呼叫真的 mergeSlim，只多記一筆它被呼叫時的 known。
+vi.mock("./mergeSlim.ts", async (orig) => {
+  const real = await orig<typeof import("./mergeSlim.ts")>();
+  return {
+    ...real,
+    mergeSlim: (incoming: Task[], known: Map<number, Task>) => {
+      const knownHad = [...known.keys()];
+      const out = real.mergeSlim(incoming, known);
+      merged.push({ incoming, knownHad, out });
+      return out;
+    },
+  };
+});
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+const fullLine = (tag: string): Line =>
+  ({ stations: [{ station: "入口", tag }], edges: [{ from: "入口", to: "分辨", count: 1 }], waiting: [] }) as unknown as Line;
+const slimLine = (): Line => ({ stations: [], edges: [], waiting: [] }) as unknown as Line;
+
+const full = (n: number, over: Partial<Task> = {}): Task =>
+  ({
+    number: n,
+    title: `t${n}`,
+    body: `body-${n}`,
+    state: "closed",
+    status_labels: [],
+    line: fullLine(`full-${n}`),
+    label_events: [{ label: `ev-${n}` }],
+    place: null,
+    pulls: [],
+    closed_at: "2026-01-01T00:00:00Z",
+    ...over,
+  }) as unknown as Task;
+const slim = (n: number, over: Partial<Task> = {}): Task =>
+  ({ ...full(n), slim: true, line: slimLine(), body: "", label_events: [], ...over }) as unknown as Task;
+
+describe("mergeSlim", () => {
+  it("沒有 slim：原樣用，並記進 known（取代舊的）", () => {
+    const known = new Map<number, Task>([[1, full(1, { title: "舊" })]]);
+    const incoming = full(1, { title: "新" });
+    const out = mergeSlim([incoming], known);
+    expect(out[0]).toBe(incoming);
+    expect(known.get(1)).toBe(incoming);
+  });
+
+  it("slim 而且 known 有：line、body、label_events 用 known 的，其餘用 incoming 的", () => {
+    const old = full(2);
+    const known = new Map<number, Task>([[2, old]]);
+    const incoming = slim(2, {
+      state: "closed",
+      status_labels: ["新標籤"],
+      place: "上線" as unknown as Task["place"],
+      pulls: [{ number: 9 } as unknown as Task["pulls"][number]],
+      closed_at: "2026-02-02T00:00:00Z",
+    });
+    const [t] = mergeSlim([incoming], known);
+    expect(t!.line).toBe(old.line);
+    expect(t!.body).toBe(old.body);
+    expect(t!.label_events).toBe(old.label_events);
+    expect(t!.status_labels).toEqual(["新標籤"]);
+    expect(t!.place).toBe("上線");
+    expect(t!.pulls).toEqual(incoming.pulls);
+    expect(t!.closed_at).toBe("2026-02-02T00:00:00Z");
+    expect(t!.slim).toBeUndefined();
+  });
+
+  it("slim 而且 known 沒有：照瘦的用", () => {
+    const incoming = slim(3);
+    const [t] = mergeSlim([incoming], new Map());
+    expect(t).toBe(incoming);
+    expect(t!.line.stations).toEqual([]);
+  });
+
+  it("incoming 沒有的編號從 known 移掉", () => {
+    const known = new Map<number, Task>([
+      [1, full(1)],
+      [2, full(2)],
+    ]);
+    mergeSlim([full(1)], known);
+    expect([...known.keys()]).toEqual([1]);
+  });
+
+  it("開著變關掉：state 用 incoming 的，line 是關掉之前的樣子（已知落差）", () => {
+    const old = full(4, { state: "open" });
+    const known = new Map<number, Task>([[4, old]]);
+    const [t] = mergeSlim([slim(4, { state: "closed" })], known);
+    expect(t!.state).toBe("closed");
+    expect(t!.line).toBe(old.line);
+  });
+});
+
+// ---- hook 接上 ----
+const seedInfo: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
+let root: Root | null = null;
+let host: HTMLElement | null = null;
+let view: PollView;
+let answers: Task[][] = [];
+const merged: { incoming: Task[]; knownHad: number[]; out: Task[] }[] = [];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  answers = [];
+  vi.stubGlobal("fetch", async () => {
+    // 最後一份答案重複用：時鐘走過幾個間隔就讀幾次。
+    const tasks = (answers.length > 1 ? answers.shift() : answers[0]) ?? [];
+    return new Response(JSON.stringify({ now: "2026-01-01T00:00:30Z", tasks, gaps: [] } satisfies PollResponse));
+  });
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+  root = null;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function PollProbe(p: { initial: Task[] }): ReactNode {
+  view = usePoll({ active: true, info: seedInfo, search: "", tasks: p.initial });
+  return null;
+}
+function WatchProbe(p: { initial: Task[] }): ReactNode {
+  useGateWatch({ info: seedInfo, onHome: false, homeTasks: p.initial, search: "", tasks: p.initial });
+  return null;
+}
+async function mount(node: ReactNode): Promise<void> {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root!.render(node);
+  });
+}
+const tick = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+
+describe("usePoll 接上 mergeSlim", () => {
+  it("收到 slim 的已關掉任務：仍帶 ready.tasks 的 stations 與 edges", async () => {
+    const initial = [full(5)];
+    answers = [[slim(5)]];
+    await mount(<PollProbe initial={initial} />);
+    await tick(60_000);
+    expect(view.polled).toBe(true);
+    expect(view.tasks![0]!.line.stations.length).toBe(1);
+    expect(view.tasks![0]!.line.edges.length).toBe(1);
+    expect(view.tasks![0]!.body).toBe("body-5");
+  });
+
+  it("不帶 slim 的回應：輸出與收到的逐欄相同", async () => {
+    const next = full(5, { title: "改過" });
+    answers = [[next]];
+    await mount(<PollProbe initial={[full(5)]} />);
+    await tick(60_000);
+    expect(view.tasks).toEqual([next]);
+  });
+});
+
+describe("useGateWatch 接上 mergeSlim", () => {
+  it("非首頁自己讀到 slim：換回 ready.tasks 的完整版", async () => {
+    // useGateWatch 的輸出看不到 stations，所以包住 mergeSlim，看它拿到的 known 與回傳的值。
+    answers = [[slim(6)]];
+    const before = merged.length;
+    await mount(<WatchProbe initial={[full(6)]} />);
+    await tick(60_000);
+    const mine = merged.slice(before).filter((m) => m.incoming.some((t) => t.slim));
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine[0]!.knownHad).toEqual([6]);
+    expect(mine[0]!.out[0]!.line.stations.length).toBe(1);
+  });
+});
+
+// ---- 讀取點清單 ----
+// 掃 src/web 裡（非測試）讀 `.line.stations`、`.line.edges`、或把 line 傳進去讀 `line.stations/edges` 的檔案。
+// 每個檔案寫明：它讀的 task 一律來自 usePoll／useGateWatch 已過 mergeSlim 的 tasks，所以只對完整版；
+// 或寫明它會讀到空陣列時怎麼辦。多一個檔案讀、這份清單沒有，這個測試就紅。
+const READERS: Record<string, string> = {
+  "actions/Triage.tsx": "只對完整版：任務頁的 task，來自 mergeSlim 之後的 tasks；開著的任務才有分辨動作",
+  "decide/DecidePage.tsx": "只對完整版：決定頁的 task，來自 mergeSlim；空的 stations 讀 find 得 undefined，不當壞掉",
+  "detail/ContainerSlot.tsx": "只對完整版：任務頁，find 得 undefined 時不畫",
+  "detail/StationTabs.tsx": "任務頁：已關掉的任務由 mergeSlim 換回完整版（本檔的 usePoll 測試涵蓋）",
+  "detail/TaskSummary.tsx": "任務頁：同上；traceTotals 對空陣列得 0",
+  "detail/Timeline.tsx": "任務頁：同上；labelTimeline 對空陣列得空列",
+  "detail/Walked.tsx": "任務頁：同上；trail 對空 edges 得空",
+  "detail/factoryRows.ts": "只對完整版：find 得 undefined 時回 null",
+  "history/threads.ts": "歷史頁：讀 t.line 的筆數；用的是 /api/load 的完整版，不經 poll",
+  "line/LineView.tsx": "任務頁的線：同 StationTabs，由 mergeSlim 換回",
+  "line/graph.ts": "任務頁的線：同 StationTabs，空陣列畫出空圖，不丟錯",
+  "mobile/MobileAnswer.tsx": "只對完整版：手機不啟動 poll，用 /api/load 的完整版",
+};
+
+function webSources(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) webSources(p, out);
+    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+describe("讀取點清單", () => {
+  it("src/web 裡讀 line.stations／line.edges 的檔案與清單一致", () => {
+    const root = join(process.cwd(), "src/web");
+    const found = webSources(root)
+      .filter((f) => /\bline\??\.(stations|edges)\b/.test(readFileSync(f, "utf8")))
+      .map((f) => f.slice(root.length + 1))
+      .sort();
+    expect(found).toEqual(Object.keys(READERS).sort());
+  });
+});

@@ -1,0 +1,147 @@
+// 解讀 gates.json 與 factory.json，算出現在實際的設定。
+// 五格的名字與套餐只從 gates.json 讀。這個檔案不寫死任何一格或任何一個套餐的 id。
+import type { GateCell, GateSettings } from "../../shared/model.ts";
+
+export type FileResult = { ok: true; content: string; sha: string } | { ok: false; error: string };
+
+type Preset = GateSettings["presets"][number];
+type Json = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const isValue = (v: unknown): v is "stop" | "auto" => v === "stop" || v === "auto";
+
+interface GatesFile {
+  gates: GateSettings["gates"];
+  presets: Preset[];
+  always_stop: string[];
+}
+
+function parseJson(content: string): unknown {
+  try {
+    return JSON.parse(content) as unknown;
+  } catch (e) {
+    throw new Error(`不是合法的 JSON：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+export function parseGatesFile(content: string): GatesFile {
+  const doc = parseJson(content);
+  if (!isObject(doc)) throw new Error("不是物件");
+  const rawGates = doc.gates;
+  if (!Array.isArray(rawGates)) throw new Error("gates 不是清單");
+  const gates = rawGates.map((g) => {
+    if (!isObject(g) || typeof g.id !== "string" || typeof g.name !== "string") throw new Error("gates 的某一項沒有字串的 id 與 name");
+    return { id: g.id, name: g.name };
+  });
+  const rawPresets = doc.presets;
+  if (!Array.isArray(rawPresets)) throw new Error("presets 不是清單");
+  const presets = rawPresets.map((p): Preset => {
+    if (!isObject(p) || typeof p.id !== "string" || typeof p.name !== "string" || typeof p.label !== "string" || !isObject(p.gates)) {
+      throw new Error("presets 的某一項沒有字串的 id、name、label 與 gates");
+    }
+    const cells: Record<string, "stop" | "auto"> = {};
+    for (const g of gates) {
+      const v = p.gates[g.id];
+      if (!isValue(v)) throw new Error(`套餐 ${p.id} 的 ${g.id} 不是 stop 或 auto`);
+      cells[g.id] = v;
+    }
+    return { id: p.id, name: p.name, label: p.label, gates: cells };
+  });
+  if (!isStrings(doc.always_stop)) throw new Error("always_stop 不是字串清單");
+  return { gates, presets, always_stop: doc.always_stop };
+}
+
+// 舊的 dispatch.autopilot.when：「all」，或標籤清單（陣列，或 {labels: [...]}）。認不得的當成沒有標籤。
+function legacyWhen(when: unknown): "all" | string[] {
+  if (when === "all") return "all";
+  if (isStrings(when)) return when;
+  if (isObject(when) && isStrings(when.labels)) return when.labels;
+  return [];
+}
+
+function unreadable(error: string, gates?: GatesFile): GateSettings {
+  return {
+    status: "unreadable",
+    error,
+    gates: gates?.gates ?? [],
+    presets: gates?.presets ?? [],
+    cells: {},
+    preset: "unreadable",
+    parallel: null,
+    legacy: null,
+    factory_sha: "",
+    always_stop: gates?.always_stop ?? [],
+    saveable: false,
+  };
+}
+
+export function interpretSettings(gatesFile: FileResult, factoryFile: FileResult): GateSettings {
+  let gates: GatesFile | undefined;
+  const problems: string[] = [];
+  if (!gatesFile.ok) problems.push(`讀不到 gates.json：${gatesFile.error}`);
+  else {
+    try {
+      gates = parseGatesFile(gatesFile.content);
+    } catch (e) {
+      problems.push(`讀不懂 gates.json：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  let dispatch: Json = {};
+  if (!factoryFile.ok) problems.push(`讀不到 factory.json：${factoryFile.error}`);
+  else {
+    try {
+      const doc = parseJson(factoryFile.content);
+      if (!isObject(doc)) throw new Error("不是物件");
+      if (doc.dispatch !== undefined) {
+        if (!isObject(doc.dispatch)) throw new Error("dispatch 不是物件");
+        dispatch = doc.dispatch;
+      }
+    } catch (e) {
+      problems.push(`讀不懂 factory.json：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  if (problems.length > 0 || !gates || !factoryFile.ok) return unreadable(problems.join("；"), gates);
+
+  const ids = gates.gates.map((g) => g.id);
+  const cells: Record<string, GateCell> = {};
+  let legacy: GateSettings["legacy"] = null;
+
+  if (dispatch.gates !== undefined) {
+    const raw = dispatch.gates;
+    for (const id of ids) {
+      const v = isObject(raw) ? raw[id] : undefined;
+      cells[id] = isValue(v) ? v : "unreadable";
+    }
+  } else {
+    // 沒有 dispatch.gates：套餐是「全停」或「全自動」那一個，用值找，不用名字。
+    const everyCell = (p: Preset, v: "stop" | "auto") => ids.every((id) => p.gates[id] === v);
+    const autopilot = isObject(dispatch.autopilot) ? dispatch.autopilot : undefined;
+    const wantAuto = autopilot !== undefined && autopilot.enabled === true && autopilot.when === "all";
+    const picked = gates.presets.find((p) => everyCell(p, wantAuto ? "auto" : "stop"));
+    if (!picked) return unreadable(`gates.json 找不到五格全部${wantAuto ? "自動" : "停"}的套餐`, gates);
+    for (const id of ids) cells[id] = picked.gates[id] as GateCell;
+    if (autopilot !== undefined) legacy = { when: legacyWhen(autopilot.when) };
+  }
+
+  const hasUnreadable = ids.some((id) => cells[id] === "unreadable");
+  let preset: GateSettings["preset"] = "unreadable";
+  if (!hasUnreadable) {
+    preset = gates.presets.find((p) => ids.every((id) => p.gates[id] === cells[id]))?.id ?? "custom";
+  }
+  const parallel = dispatch.parallel;
+
+  return {
+    status: "ok",
+    gates: gates.gates,
+    presets: gates.presets,
+    cells,
+    preset,
+    parallel: typeof parallel === "number" && Number.isInteger(parallel) && parallel >= 1 ? parallel : null,
+    legacy,
+    factory_sha: factoryFile.sha,
+    always_stop: gates.always_stop,
+    saveable: !hasUnreadable,
+  };
+}

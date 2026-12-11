@@ -69,7 +69,8 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
   const item = card.items[index];
   const total = card.items.length;
   const alert = card.items.some((i) => i.alert);
-  const cls = ["status-card", `is-${card.key}`, card.count === 0 ? "is-zero" : ""].filter(Boolean).join(" ");
+  const faded = card.count === 0 && card.blocked === 0 && !card.blockedPending;
+  const cls = ["status-card", `is-${card.key}`, faded ? "is-zero" : ""].filter(Boolean).join(" ");
 
   return (
     <div
@@ -91,7 +92,7 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
             {card.key === "waiting" && lessSpecs ? <span className="count-warn">可能少算</span> : null}
             {help(card.key)}
           </div>
-          <Group gap={4} align="baseline" wrap="nowrap">
+          <Group gap={4} align="baseline" wrap={card.key === "queued" ? "wrap" : "nowrap"}>
             <Text fz={24} fw={700} className="num-tabular" c={alert ? "red.6" : undefined} data-count="">
               {card.count}
             </Text>
@@ -103,6 +104,16 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
             <Text fz="xs" c="dimmed">
               筆
             </Text>
+            {card.key !== "queued" ? null : card.blockedPending ? (
+              <Text fz="xs" c="dimmed" data-blocked-pending="">
+                ・關係還沒讀
+              </Text>
+            ) : card.blocked > 0 ? (
+              <Text fz="xs" c="dimmed" data-blocked="">
+                ・在等{" "}
+                <span className="num-tabular">{card.blocked}</span>
+              </Text>
+            ) : null}
           </Group>
         </div>
         <span className="status-icon">{glyph(card.key)}</span>
