@@ -19,8 +19,8 @@ function TipRow({ g }: { g: PendingGate }): ReactNode {
         </>
       )}{" "}
       {v.shown === "" ? "（沒有標題）" : v.shown} · {g.gate}
-      {g.auto ? " " : null}
-      {g.auto ? <HandlingNote handling="auto" label="代處理" /> : null}
+      {g.handling === "auto" ? " " : null}
+      {g.handling === "auto" ? <HandlingNote handling="auto" label="代處理" /> : null}
     </div>
   );
 }
