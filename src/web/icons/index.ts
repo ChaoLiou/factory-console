@@ -9,8 +9,6 @@ import {
   IconArrowDown,
   IconArrowRight,
   IconArrowUp,
-  IconArrowsMaximize,
-  IconArrowsMinimize,
   IconBan,
   IconBell,
   IconBolt,
@@ -108,9 +106,6 @@ export const Child = IconArrowDown;
 
 export const Expanded = IconChevronDown;
 export const Collapsed = IconChevronRight;
-
-export const BoxExpand = IconArrowsMaximize;
-export const BoxCollapse = IconArrowsMinimize;
 
 // 十六個框各自的圖示。
 export const BoxIcon: Record<Box, typeof IconFlag> = {

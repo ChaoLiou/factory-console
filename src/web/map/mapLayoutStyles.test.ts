@@ -95,16 +95,6 @@ describe("產線圖的寬度與展開", () => {
     expect(block(".map-box[data-resting] .box-head")).toMatch(/flex-wrap:\s*nowrap;/);
   });
 
-  it("展開的框最窄 320px、外圈藍框用 box-shadow", () => {
-    expect(block(".map-box[data-expanded]")).toMatch(/min-width:\s*320px;/);
-    expect(block(".map-box[data-expanded]")).toMatch(/box-shadow:/);
-  });
-
-  it("同條帶有展開時，其他有單的框讓到 110px", () => {
-    const sel = ".map-grid[data-has-expanded] .map-box:not([data-empty]):not([data-expanded])";
-    expect(block(sel)).toMatch(/min-width:\s*110px;/);
-  });
-
   it("空帶是八欄等寬的格線，框照 --col／--span 放", () => {
     expect(block(".map-grid[data-band-empty]")).toMatch(/display:\s*grid;/);
     expect(block(".map-grid[data-band-empty]")).toContain("repeat(8, minmax(0, 1fr))");
