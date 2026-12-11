@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    // 只限本機：同時開太多會擠到逾時。CI 不限。不放寬逾時。
+    ...(process.env.CI ? {} : { maxWorkers: 2 }),
     include: ["src/**/*.test.ts", "src/**/*.test.tsx","scripts/**/*.test.mjs"],
   },
 });
