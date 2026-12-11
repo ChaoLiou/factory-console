@@ -161,15 +161,15 @@ describe("現況列", () => {
   const cell = (host: HTMLElement): HTMLElement => host.querySelector<HTMLElement>('[data-cell="major"]')!;
   const row = (tasks: Task[]): React.ReactNode => <StatusRow tasks={tasks} now={NOW} gaps={[]} />;
 
-  it("最久仍是等最久的那一筆，不因等級而變", async () => {
+  it("待決定卡的下段與其他清單同序：同為要介入時，等級高的在前（decide-auto-mark R2）", async () => {
     const tasks = [
       task(1, "major", { since: "2026-01-10T11:00:00Z" }),
       task(2, "normal", { since: "2026-01-08T12:00:00Z" }),
     ];
     const host = await mount(row(tasks));
-    // 下段第一筆是等最久的那一筆（編號 2，等了 2 天），不因等級而變。
-    expect(host.querySelector('[data-cell="waiting"] .status-lower')?.textContent).toContain("2天");
-    expect(host.querySelector('[data-cell="waiting"] .status-no')?.textContent).toBe("#2");
+    // 沒有設定可用，全部當要介入；下段第一筆是等級最高的那一筆（編號 1，等了 1 時）。
+    expect(host.querySelector('[data-cell="waiting"] .status-lower')?.textContent).toContain("1時");
+    expect(host.querySelector('[data-cell="waiting"] .status-no')?.textContent).toBe("#1");
   });
 
   it("重大與重要卡：筆數與下段每一筆，重大在重要前，不含一般、null 與已關掉的", async () => {

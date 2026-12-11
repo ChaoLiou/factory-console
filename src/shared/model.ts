@@ -216,6 +216,10 @@ export interface WaitingItem {
   text: string;
   // 只有 spec-gate 有。
   gate?: "requirements" | "design" | "tasks";
+  // 這一條在等哪一格。spec-gate 是它的 gate，fac-evidence 是 verify。審查由前端補。
+  cell?: "requirements" | "design" | "tasks" | "review" | "verify";
+  // 該筆 spec.json 有非空的 hold 字串。只填在 spec-gate。
+  hold?: true;
 }
 
 export interface PullNote {

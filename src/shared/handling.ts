@@ -1,0 +1,88 @@
+// 待決定的處理方式：代處理（auto）或要介入（owner）。前後端同一份，純函式。
+// 判法見 specs/decide-auto-mark/design.md 6.1。
+import { effective } from "./effective.ts";
+import type { GateSettings, Task, WaitingItem } from "./model.ts";
+import { compareSeverity } from "./severity.ts";
+
+export type Handling = "auto" | "owner";
+
+// 判斷要用的兩樣東西：設定（null 是還沒讀到）與主任務。
+export interface HandlingCtx {
+  settings: GateSettings | null;
+  parent: (task: Task) => Pick<Task, "gate_labels"> | null;
+}
+
+const ALWAYS_OWNER = ["fac-needs-info", "fac-needs-decision", "fac-wont-do"];
+
+// item 沒給 cell 就是不認得，回 owner，不猜。
+export function handlingOf(
+  task: Task,
+  settings: GateSettings | null,
+  parent: Pick<Task, "gate_labels"> | null,
+  item: Pick<WaitingItem, "cell" | "hold">,
+): Handling {
+  if (settings === null || settings.status !== "ok") return "owner";
+  if (task.status_labels.some((l) => ALWAYS_OWNER.includes(l))) return "owner";
+  if (task.place?.box === "異常") return "owner";
+  if (task.severity.level === "major") return "owner";
+  if (item.hold === true) return "owner";
+  if (item.cell === undefined) return "owner";
+  return effective(task, settings, parent).cells[item.cell] === "auto" ? "auto" : "owner";
+}
+
+// 一筆任務可能有幾條在等：只要有一條是 owner 整筆就是 owner。
+// 沒有等待項目（只靠審查那一格加進來的）用 cell: "review"。
+export function taskHandling(task: Task, ctx: HandlingCtx): Handling {
+  // 舊資料可能沒有 waiting_items，當作沒有。
+  const own = task.line?.waiting_items ?? [];
+  const items: Pick<WaitingItem, "cell" | "hold">[] = own.length > 0 ? own : [{ cell: "review" }];
+  const parent = ctx.parent(task);
+  for (const item of items) {
+    if (handlingOf(task, ctx.settings, parent, item) === "owner") return "owner";
+  }
+  return "auto";
+}
+
+const sinceOf = (t: Task): number => {
+  const s = t.place?.since;
+  if (s === null || s === undefined) return Number.POSITIVE_INFINITY;
+  const n = Date.parse(s);
+  return Number.isNaN(n) ? Number.POSITIVE_INFINITY : n;
+};
+
+// 要介入在前，再等級高的在前，再等最久的在前（沒有 since 的最後），最後編號小的在前。
+export function compareWaiting(ctx: HandlingCtx): (a: Task, b: Task) => number {
+  const cache = new Map<number, Handling>();
+  const of = (t: Task): Handling => {
+    let h = cache.get(t.number);
+    if (h === undefined) {
+      h = taskHandling(t, ctx);
+      cache.set(t.number, h);
+    }
+    return h;
+  };
+  return (a, b) => {
+    const ha = of(a);
+    const hb = of(b);
+    if (ha !== hb) return ha === "owner" ? -1 : 1;
+    const sev = compareSeverity(a.severity, b.severity);
+    if (sev !== 0) return sev;
+    const ta = sinceOf(a);
+    const tb = sinceOf(b);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return a.number - b.number;
+  };
+}
+
+export function countByHandling(tasks: Task[], ctx: HandlingCtx): { owner: number; auto: number } {
+  let owner = 0;
+  let auto = 0;
+  for (const t of tasks) {
+    if (taskHandling(t, ctx) === "owner") owner += 1;
+    else auto += 1;
+  }
+  return { owner, auto };
+}
+
+// 沒有設定可用：全部當 owner。
+export const NO_HANDLING_CTX: HandlingCtx = { settings: null, parent: () => null };

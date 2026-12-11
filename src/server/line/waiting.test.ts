@@ -58,6 +58,20 @@ describe("等廠主", () => {
     expect(computeWaiting(open(1), ["fac-wont-do"], [])).toEqual(["關掉任務"]);
   });
 
+  it("fac-evidence 的項目 cell 是 verify，其他標籤沒有 cell", () => {
+    expect(computeWaitingItems(open(1), ["fac-evidence"], [])[0]?.cell).toBe("verify");
+    expect(computeWaitingItems(open(1), ["fac-needs-info"], [])[0]).not.toHaveProperty("cell");
+  });
+
+  it("spec.json 有非空 hold：spec-gate 項目 hold 為 true，cell 是那一道", () => {
+    const base = specJson("a", 2, { requirements: [true, false], design: [false, false], tasks: [false, false] });
+    const withHold = { ...base, content: JSON.stringify({ ...JSON.parse(base.content), hold: "等廠主" }) };
+    const emptyHold = { ...base, content: JSON.stringify({ ...JSON.parse(base.content), hold: "" }) };
+    expect(computeWaitingItems(open(2), [], [withHold])[0]).toMatchObject({ cell: "requirements", hold: true });
+    expect(computeWaitingItems(open(2), [], [base])[0]).not.toHaveProperty("hold");
+    expect(computeWaitingItems(open(2), [], [emptyHold])[0]).not.toHaveProperty("hold");
+  });
+
   it("別的狀態標籤不在等廠主", () => {
     for (const l of ["fac-triage", "fac-ready", "fac-needs-spec", "fac-in-pr", "fac-review-clean", "fac-review-flagged"]) {
       expect(computeWaiting(open(1), [l], []), l).toEqual([]);
@@ -95,7 +109,7 @@ describe("等廠主", () => {
       { kind: "triage-question", text: "回答分辨站的提問" },
     ]);
     expect(computeWaitingItems(open(2), [], specs)).toEqual([
-      { kind: "spec-gate", text: "核准或退回 design", gate: "design" },
+      { kind: "spec-gate", text: "核准或退回 design", gate: "design", cell: "design" },
     ]);
     expect(computeWaitingItems(open(1), ["fac-needs-decision"], [])).toEqual([
       { kind: "other", text: "決定送回分辨或判定不做" },

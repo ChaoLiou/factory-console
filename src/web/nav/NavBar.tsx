@@ -2,12 +2,13 @@ import { List } from "@mantine/core";
 import type { Task } from "../../shared/model.ts";
 import { navCount, oldestWaiting } from "../decide/queue.ts";
 import { waitingTasks } from "../map/PipelineMap.tsx";
+import { useReviewGate } from "../state/useHandlingCtx.ts";
 import type { Crumb, NavKey } from "./navModel.ts";
 
 // 主導覽五格。「等你決定」連到等最久的那一筆；沒有任務在等就連到 #/decide。
 // 筆數用 waitingTasks 算，與圖和清單同一份；不用通知的計數。
 export function MainNav({ current, tasks }: { current: NavKey | null; tasks: Task[] }) {
-  const oldest = oldestWaiting(tasks);
+  const oldest = oldestWaiting(tasks, useReviewGate());
   const count = navCount(waitingTasks(tasks).length);
   const items: { key: NavKey; label: string; href: string }[] = [
     { key: "home", label: "產線", href: "#/" },

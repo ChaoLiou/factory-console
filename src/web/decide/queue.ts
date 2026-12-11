@@ -1,6 +1,7 @@
 import { effective, REVIEW_GATE } from "../../shared/effective.ts";
 import type { GateSettings, Task } from "../../shared/model.ts";
-import { compareSince, sortInBox, waitingTasks } from "../map/PipelineMap.tsx";
+import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
+import { compareSince, waitingTasks } from "../map/PipelineMap.tsx";
 
 // 審查那一格要看的東西：設定，與每筆任務的主任務編號（沒有就 null）。
 export interface ReviewGate {
@@ -44,7 +45,18 @@ export interface Neighbours {
 
 // 決定頁的清單。右欄清單與前後筆都用它，不另寫一份比較。
 export function decisionQueue(tasks: Task[], gate?: ReviewGate): Task[] {
-  return waitingOnOwner(tasks, gate).sort(sortInBox);
+  const byNumber = new Map(tasks.map((t) => [t.number, t]));
+  const ctx: HandlingCtx =
+    gate === undefined
+      ? NO_HANDLING_CTX
+      : {
+          settings: gate.settings,
+          parent: (t) => {
+            const p = gate.parentOf(t.number);
+            return p === null ? null : (byNumber.get(p) ?? null);
+          },
+        };
+  return waitingOnOwner(tasks, gate).sort(compareWaiting(ctx));
 }
 
 export function neighbours(queue: Task[], number: number): Neighbours {
@@ -55,7 +67,7 @@ export function neighbours(queue: Task[], number: number): Neighbours {
 
 // 等最久的那一筆。主導覽「等你決定」的目標。
 export function oldestWaiting(tasks: Task[], gate?: ReviewGate): Task | null {
-  return waitingOnOwner(tasks, gate)[0] ?? null;
+  return decisionQueue(tasks, gate)[0] ?? null;
 }
 
 // 主導覽「等你決定」的筆數標。0 不畫，超過 99 寫 99+。
