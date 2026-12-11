@@ -5,6 +5,7 @@ import { waitingOn } from "../../shared/waiting-on.ts";
 import { Heading } from "../heading/Heading.tsx";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { STATE_TEXT } from "./Now.tsx";
+import { StateIcon } from "../state/StateIcon.tsx";
 import { sourceText } from "./sourceText.ts";
 
 // 詳細頁「目前」區的唯讀一段：在等誰、待裁決的來源。沒有就整段不畫。不加按鈕、不發請求。
@@ -33,8 +34,20 @@ export function BlockedNow({
           <dd>
             {view.blockers.map((b) => (
               <div key={b.number} className="blocker">
+                <StateIcon state={b.state} />{" "}
                 <a href={`#/task/${b.number}`}>#{b.number}</a>（{b.box ?? "所在站讀不到"}）
                 {b.via === "parent" ? <span className="via-parent">　主任務掛的</span> : null}
+                {b.waitingFor.length === 0 ? null : (
+                  <div className="also-waiting">
+                    　#{b.number} 也在等{" "}
+                    {b.waitingFor.map((m, j) => (
+                      <span key={m}>
+                        {j > 0 ? " " : null}
+                        <a href={`#/task/${m}`}>#{m}</a>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </dd>
