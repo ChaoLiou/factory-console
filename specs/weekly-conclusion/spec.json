@@ -3,10 +3,11 @@
   "issue": 874,
   "language": "zh-TW",
   "created_at": "2026-12-11T00:00:00Z",
-  "phase": "initialized",
+  "phase": "requirements-generated",
+  "hold": "不確定的地方有 2 題要廠主確認（Claude 的建議，廠主還沒答）",
   "approvals": {
     "requirements": {
-      "generated": false,
+      "generated": true,
       "approved": false
     },
     "design": {
@@ -18,5 +19,5 @@
       "approved": false
     }
   },
-  "updated_at": "2026-12-11T06:41:20Z"
+  "updated_at": "2026-12-11T06:44:25Z"
 }
