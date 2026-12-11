@@ -256,13 +256,13 @@ describe("TaskLink 與產線圖", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const light = css.match(/:root\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
     const dark = css.match(/:root\[data-mantine-color-scheme="dark"\]\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
-    expect(light).toMatch(/--sev-s3:\s*#e03131/);
-    expect(light).toMatch(/--sev-s2:\s*#f76707/);
-    expect(light).toMatch(/--sev-s1:\s*#fab005/);
+    expect(light).toMatch(/--sev-s3:\s*#b80f2e/);
+    expect(light).toMatch(/--sev-s2:\s*#ff7a00/);
+    expect(light).toMatch(/--sev-s1:\s*#ffcf1a/);
     expect(light).toMatch(/--sev-sub:\s*#59636e/);
-    expect(dark).toMatch(/--sev-s3:\s*#ff6b6b/);
-    expect(dark).toMatch(/--sev-s2:\s*#ff922b/);
-    expect(dark).toMatch(/--sev-s1:\s*#ffd43b/);
+    expect(dark).toMatch(/--sev-s3:\s*#f0324b/);
+    expect(dark).toMatch(/--sev-s2:\s*#ffa033/);
+    expect(dark).toMatch(/--sev-s1:\s*#ffe45c/);
     expect(dark).toMatch(/--sev-sub:\s*#a5adb5/);
   });
 

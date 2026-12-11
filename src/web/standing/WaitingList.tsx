@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { Heading } from "../heading/Heading.tsx";
+import { SEVERITY } from "../../shared/severity.ts";
+import { BAR } from "../map/MapCard.tsx";
 import { sortInBox, waitingTasks } from "../map/PipelineMap.tsx";
-import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { AgeBadge } from "../state/AgeBadge.tsx";
 import { relationLine } from "./relationLine.ts";
@@ -28,13 +29,19 @@ export function WaitingList({
       {list.map((t) => {
         const place = t.place!;
         const what = t.line.waiting.length > 0 ? t.line.waiting.join("；") : `在${place.box}等你`;
+        const level = t.severity.level;
+        const levelName = level === null ? "還沒分級" : SEVERITY[level].name;
         return (
-          <article key={t.number} data-card="" className="waiting-card">
+          <article
+            key={t.number}
+            data-card=""
+            className={`waiting-card ${BAR[level ?? "unrated"]}`}
+            title={levelName}
+          >
             <div className="waiting-card-head">
               <span className="waiting-box">{place.box}</span>
               <span className="task-no">#{t.number}</span>
               <AgeBadge now={now} since={place.since} />
-              <SeverityBadge severity={t.severity} />
             </div>
             <p className="waiting-title">{t.title}</p>
             <p className="waiting-what">{what}</p>

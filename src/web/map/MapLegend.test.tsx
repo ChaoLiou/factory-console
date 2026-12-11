@@ -40,6 +40,19 @@ describe("圖例第一組", () => {
   });
 });
 
+describe("圖例組數", () => {
+  it("只有狀態與等級兩組，沒有天與時", () => {
+    const html = renderToStaticMarkup(
+      <MantineProvider>
+        <MapLegend />
+      </MantineProvider>,
+    );
+    expect(html.match(/class="legend-group"/g)).toHaveLength(2);
+    expect(html).not.toContain("age-badge");
+    expect(html).not.toContain("≥");
+  });
+});
+
 describe("沙漏顏色", () => {
   it("在等與待派工亮色、深色底色相同", () => {
     expect(bg(".state-icon.holding .state-glyph")).toBe("#868e96");

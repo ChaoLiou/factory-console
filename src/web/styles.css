@@ -502,13 +502,9 @@
   --line-anomaly: #c92a2a;
   --line-edge-walked: #343a40;
   --line-edge-unwalked: #ced4da;
-  /* 等待標籤。深色是一天以上，淺橘是 4 小時以上，灰是其他。 */
-  --age-dark-bg: #5f3dc4;
-  --age-dark-fg: #ffffff;
-  --age-orange-bg: #b197fc;
-  --age-orange-fg: #24125f;
+  /* 等待時間：沒有底色，粗體字，等多久都同一個顏色。gray-bg 是沒資料的 repo 圓鈕用的。 */
+  --age-text: #5f3dc4;
   --age-gray-bg: #e5dbff;
-  --age-gray-fg: #5f3dc4;
   /* 首頁「有資料沒讀到」標示的警告色。不用紅色，紅色留給整個畫面停住的失敗。 */
   --warn: #b35900;
   /* 換框的卡片閃的顏色：底色與外圈。 */
@@ -525,12 +521,8 @@
   --line-anomaly: #ff8787;
   --line-edge-walked: #dee2e6;
   --line-edge-unwalked: #373a40;
-  --age-dark-bg: #d0bfff;
-  --age-dark-fg: #24125f;
-  --age-orange-bg: #6741d9;
-  --age-orange-fg: #ffffff;
+  --age-text: #d0bfff;
   --age-gray-bg: #34294f;
-  --age-gray-fg: #d0bfff;
 }
 
 /* 站的框。外框的形狀不靠顏色：現在加粗，異常虛線。 */
@@ -800,22 +792,10 @@
 }
 .age-badge {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 10px;
   font-size: 0.85em;
+  font-weight: 700;
+  color: var(--age-text);
   white-space: nowrap;
-}
-.age-dark {
-  background: var(--age-dark-bg);
-  color: var(--age-dark-fg);
-}
-.age-orange {
-  background: var(--age-orange-bg);
-  color: var(--age-orange-fg);
-}
-.age-gray {
-  background: var(--age-gray-bg);
-  color: var(--age-gray-fg);
 }
 .detail section {
   margin-bottom: 16px;
@@ -1330,9 +1310,26 @@ button.status-pos {
 .waiting-card {
   padding: 8px 10px;
   border: 1px solid var(--mantine-color-default-border);
+  border-left: 6px solid var(--sev-sub);
   border-radius: 8px;
   background: var(--mantine-color-body);
   overflow-wrap: anywhere;
+}
+.waiting-card.bar-major {
+  border-left-color: var(--sev-s3);
+}
+.waiting-card.bar-important {
+  border-left-color: var(--sev-s2);
+}
+.waiting-card.bar-notice {
+  border-left-color: var(--sev-s1);
+}
+.waiting-card.bar-normal {
+  border-left-color: var(--sev-sub);
+}
+.waiting-card.bar-unrated {
+  border-left-style: dashed;
+  border-left-color: var(--sev-sub);
 }
 .waiting-card-head {
   display: flex;
@@ -1696,10 +1693,9 @@ button.status-pos {
 .mc-age {
   flex: none;
   margin-left: auto;
-  padding: 0 5px;
-  border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
+  color: var(--age-text);
 }
 /* 在等的卡片：外層是 div（擋住者編號是連結，連結不能套連結），主體仍是整塊連結。虛線框與圖示、文字一起標示，不只靠顏色。 */
 .map-card.holding {
@@ -1760,17 +1756,17 @@ button.status-pos {
 }
 /* 等級標示與每一級的外框。粗細與線型不同，不只靠顏色。 */
 :root {
-  --sev-s3: #e03131;
-  --sev-s2: #f76707;
-  --sev-s1: #fab005;
+  --sev-s3: #b80f2e;
+  --sev-s2: #ff7a00;
+  --sev-s1: #ffcf1a;
   --sev-sub: #59636e;
   --sev-on: #fff;
   --sev-s3-on: #ffffff;
 }
 :root[data-mantine-color-scheme="dark"] {
-  --sev-s3: #ff6b6b;
-  --sev-s2: #ff922b;
-  --sev-s1: #ffd43b;
+  --sev-s3: #f0324b;
+  --sev-s2: #ffa033;
+  --sev-s1: #ffe45c;
   --sev-sub: #a5adb5;
   --sev-on: #141517;
   --sev-s3-on: #141517;

@@ -258,9 +258,9 @@ describe("MapLegend", () => {
     for (const n of ["重大", "重要", "留意", "一般", "未分級"]) expect(text).toContain(n);
   });
 
-  it("兩種等待顏色", () => {
-    expect(host.querySelector(".age-dark")).not.toBeNull();
-    expect(host.querySelector(".age-orange")).not.toBeNull();
+  it("沒有天與時那一組", () => {
+    expect(host.querySelector(".age-badge")).toBeNull();
+    expect(text).not.toContain("≥1 天");
   });
 
   it("不含「異常」與「重大：紫色外框」", () => {
