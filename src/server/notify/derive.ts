@@ -89,7 +89,7 @@ export function deriveNotifications(input: DeriveInput): NotificationItem[] {
 
     let owner: boolean | null = null;
     const needsOwner = (): boolean => {
-      if (owner === null) owner = taskHandling(task, handling) === "owner";
+      if (owner === null) owner = taskHandling(task, handling) !== "auto";
       return owner;
     };
     const level = task.severity?.level ?? null;

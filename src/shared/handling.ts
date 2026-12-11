@@ -4,7 +4,19 @@ import { effective } from "./effective.ts";
 import type { GateSettings, Task, WaitingItem } from "./model.ts";
 import { compareSeverity } from "./severity.ts";
 
-export type Handling = "auto" | "owner";
+export type Handling = "auto" | "owner" | "parked";
+
+// 先放著：廠主在對話裡開的任務，內文第一行寫這一句。判法見 specs/decide-three-groups/design.md 6.1。
+export const PARKED_LINE = "先放著，等廠主說開始。";
+
+// 取內文第一個換行之前，不跳過空行。body 缺欄位或不是字串一律 false。
+export function isParked(task: Task): boolean {
+  if (!task.status_labels.includes("fac-needs-decision")) return false;
+  const body: unknown = task.body;
+  if (typeof body !== "string") return false;
+  const first = body.split("\n", 1)[0] ?? "";
+  return first.replace(/\r/g, "").trim() === PARKED_LINE;
+}
 
 // 判斷要用的兩樣東西：設定（null 是還沒讀到）與主任務。
 export interface HandlingCtx {
@@ -33,6 +45,7 @@ export function handlingOf(
 // 一筆任務可能有幾條在等：只要有一條是 owner 整筆就是 owner。
 // 沒有等待項目（只靠審查那一格加進來的）用 cell: "review"。
 export function taskHandling(task: Task, ctx: HandlingCtx): Handling {
+  if (isParked(task)) return "parked";
   // 舊資料可能沒有 waiting_items，當作沒有。
   const own = task.line?.waiting_items ?? [];
   const items: Pick<WaitingItem, "cell" | "hold">[] = own.length > 0 ? own : [{ cell: "review" }];
@@ -50,7 +63,9 @@ const sinceOf = (t: Task): number => {
   return Number.isNaN(n) ? Number.POSITIVE_INFINITY : n;
 };
 
-// 要介入在前，再等級高的在前，再等最久的在前（沒有 since 的最後），最後編號小的在前。
+const RANK: Record<Handling, number> = { owner: 0, parked: 1, auto: 2 };
+
+// 要介入、先放著、代處理三段；段內再等級高的在前，再等最久的在前（沒有 since 的最後），最後編號小的在前。
 export function compareWaiting(ctx: HandlingCtx): (a: Task, b: Task) => number {
   const cache = new Map<number, Handling>();
   const of = (t: Task): Handling => {
@@ -64,7 +79,7 @@ export function compareWaiting(ctx: HandlingCtx): (a: Task, b: Task) => number {
   return (a, b) => {
     const ha = of(a);
     const hb = of(b);
-    if (ha !== hb) return ha === "owner" ? -1 : 1;
+    if (ha !== hb) return RANK[ha] - RANK[hb];
     const sev = compareSeverity(a.severity, b.severity);
     if (sev !== 0) return sev;
     const ta = sinceOf(a);
@@ -74,14 +89,10 @@ export function compareWaiting(ctx: HandlingCtx): (a: Task, b: Task) => number {
   };
 }
 
-export function countByHandling(tasks: Task[], ctx: HandlingCtx): { owner: number; auto: number } {
-  let owner = 0;
-  let auto = 0;
-  for (const t of tasks) {
-    if (taskHandling(t, ctx) === "owner") owner += 1;
-    else auto += 1;
-  }
-  return { owner, auto };
+export function countByHandling(tasks: Task[], ctx: HandlingCtx): { owner: number; parked: number; auto: number } {
+  const out = { owner: 0, parked: 0, auto: 0 };
+  for (const t of tasks) out[taskHandling(t, ctx)] += 1;
+  return out;
 }
 
 // 沒有設定可用：全部當 owner。
