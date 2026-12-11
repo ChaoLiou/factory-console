@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>用量頁第三區方案：用在哪裡</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --fg:#161616; --dim:#6f6f6f; --line:#e0e0e0; --blue:#1c7ed6; --yellow:#f08c00; --red:#e03131; --gray:#868e96; --green:#2f9e44; }
+  body { margin:0; font:14px/1.5 system-ui,"Noto Sans TC",sans-serif; background:var(--bg); color:var(--fg); }
+  .bar { display:flex; gap:12px; align-items:center; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .bar b { font-family:ui-monospace,monospace; font-size:18px; }
+  .nav { display:flex; gap:4px; background:#eceef1; border-radius:999px; padding:3px; }
+  .nav span { padding:4px 12px; border-radius:999px; color:var(--dim); }
+  .nav .cur { background:#fff; color:var(--fg); font-weight:600; }
+  .ctl { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  select, button { font:inherit; padding:3px 8px; }
+  main { max-width:1100px; margin:16px auto; padding:0 16px; }
+  .above { background:var(--card); border:1px dashed var(--line); border-radius:8px; padding:10px 16px; color:var(--dim); font-size:13px; }
+  h2 { font-size:16px; margin:20px 0 6px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#fff; }
+  .seg button { border:0; background:none; padding:3px 12px; cursor:pointer; }
+  .seg button[aria-pressed=true] { background:var(--blue); color:#fff; }
+  .mon { margin-left:auto; font-size:13px; color:var(--dim); font-weight:400; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0; }
+  .lab { font-size:12px; font-weight:500; color:var(--dim); }
+  .big { font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+  .num { font-variant-numeric:tabular-nums; font-family:ui-monospace,monospace; }
+  .sub { font-size:13px; color:var(--dim); }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:baseline; min-width:0; }
+  .trio { display:flex; gap:24px; flex-wrap:wrap; }
+  code { font-size:12px; background:#eceef1; padding:0 4px; border-radius:3px; }
+  .hb { display:grid; grid-template-columns:64px 1fr 56px 150px; gap:8px; align-items:center; margin:4px 0; }
+  @media (max-width:640px) { .hb { grid-template-columns:64px 1fr 56px; } .hb .med { grid-column:1 / -1; } }
+  .trio { justify-content:flex-start; }
+  .hb .t { height:10px; background:#e9ecef; border-radius:5px; overflow:hidden; } .hb .t > div { height:100%; background:var(--blue); }
+  table { width:100%; border-collapse:collapse; margin-top:6px; table-layout:fixed; }
+  th { font-size:12px; font-weight:500; color:var(--dim); text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  td { padding:5px 6px; border-bottom:1px solid #f0f0f0; vertical-align:top; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  td.r, th.r { text-align:right; }
+  a { color:var(--blue); text-decoration:none; }
+  .badge { font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; background:#fff4e0; display:inline-flex; gap:5px; align-items:center; }
+  .badge i { width:8px; height:8px; border-radius:50%; background:var(--yellow); display:inline-block; }
+  .det { background:#fafafa; font-size:13px; }
+  .det td { white-space:normal; color:var(--dim); }
+  .tog { border:0; background:none; color:var(--blue); cursor:pointer; padding:0; font-size:12px; }
+  .err { color:var(--red); font-weight:600; }
+  .empty { color:var(--dim); padding:8px 0; }
+  .wide { grid-column:1 / -1; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Console</b>
+  <div class="nav"><span>產線</span><span>待決定</span><span>完成</span><span>規格</span><span>學習</span><span class="cur">用量</span></div>
+  <div class="ctl">
+    <label>情境
+      <select id="scn">
+        <option value="normal">正常（最近 7 天）</option>
+        <option value="empty">這段時間沒有紀錄</option>
+        <option value="one">只有一筆任務、一輪</option>
+        <option value="nomon">還沒有監控紀錄</option>
+        <option value="fail">動作紀錄讀取失敗</option>
+        <option value="extreme">極端：很大、很長、缺值</option>
+      </select>
+    </label>
+  </div>
+</div>
+<main>
+  <div class="above">（上面是 #733 的四張卡，位置與大小不變。下面是這一筆新增的第三區，接在它們後面。）</div>
+  <h2>用在哪裡
+    <span class="seg" role="group" aria-label="看哪一段時間">
+      <button data-r="24h" aria-pressed="false">24 小時</button><button data-r="7d" aria-pressed="true">7 天</button><button data-r="all" aria-pressed="false">全部</button>
+    </span>
+    <span class="mon" id="mon"></span>
+  </h2>
+  <div class="grid" id="zone"></div>
+</main>
+<script>
+const long = "一個非常非常長的任務標題，用來測試截斷與提示的效果是否正常運作，再加一些字讓它超過一行";
+const D = {
+  normal: { mon:{at:"12-11 06:00", res:"成功"},
+    total:{ rounds:832, tok:"592M", cost:"$245.30", missing:0 },
+    st:[["實作",42,"1.12M"],["規格",22,"0.52M"],["驗證",19,"0.71M"],["審查",8,"0.30M"],["分辨",4,"0.09M"],["入口",3,"0.05M"],["監控",1,"0.20M"],["上線",1,"0.03M"]],
+    tasks:[["#485","這一筆的標題","9.80M","$4.10",31,"88","93%"],["#521","另一筆比較重的任務","7.19M","$3.00",22,"71","94%"],["#690","第三筆","5.02M","$2.10",18,"60","92%"]],
+    rounds:[["#521","實作","7.19M","$3.00","6.4","88","93%"],["#485","驗證","4.51M","$1.90","6.3","102","95%"],["#690","實作","2.40M","$1.00","2.1","64","92%"]] },
+  empty: { mon:{at:"12-11 06:00", res:"成功"}, none:true },
+  one: { mon:{at:"12-11 06:00", res:"成功"}, total:{rounds:1,tok:"0.31M",cost:"$0.13",missing:0},
+    st:[["實作",100,"0.31M"]], tasks:[["#735","只有一筆","0.31M","$0.13",1,"37","90%"]], rounds:[] },
+  nomon: { mon:null, total:{rounds:832,tok:"592M",cost:"$245.30",missing:0},
+    st:[["實作",60,"1.12M"],["驗證",40,"0.71M"]], tasks:[["#485","標題","9.80M","$4.10",31,"88","93%"]], rounds:[] },
+  fail: { mon:{at:"12-11 06:00", res:"成功"}, fail:true },
+  extreme: { mon:{at:"12-11 06:00", res:"失敗"},
+    total:{rounds:123456,tok:"12,345.6M",cost:"$123,456.78",missing:17},
+    st:[["實作",99,"123.45M"],["規格",1,"—"]],
+    tasks:Array.from({length:10},(_,i)=>["#"+(9000+i), long, "99.99M","$999.99",9999,"1,234","99%"]),
+    rounds:Array.from({length:10},(_,i)=>["#"+(9000+i), "實作", "99.99M","$999.99","123.4","1,234","99%"]) },
+};
+function det(cols, a, b){ return `<tr class="det" hidden><td colspan="${cols}">來回 <span class="num">${a}</span> 次　・　重讀占 <span class="num">${b}</span>（<code>cache_read</code> ÷ 輸入）</td></tr>`; }
+function render(k){
+  const s = D[k], z = document.getElementById("zone");
+  document.getElementById("mon").innerHTML = s.mon ? `監控上一次跑：<code>${s.mon.at}</code>（${s.mon.res}）` : "監控上一次跑：還沒有監控紀錄";
+  if (s.fail) { z.innerHTML = `<div class="card wide"><div class="err">動作紀錄讀取失敗</div></div>`; return; }
+  if (s.none) { z.innerHTML = `<div class="card wide"><div class="empty">這段時間沒有動作紀錄</div></div>`; return; }
+  const t = s.total;
+  const miss = t.missing ? `<div class="sub">有 ${t.missing} 輪缺 token，沒有加進去</div>` : "";
+  const maxShare = Math.max(...s.st.map(x=>x[1]));
+  z.innerHTML = `
+  <div class="card wide"><div class="lab">總量</div>
+    <div class="trio"><div><div class="lab">輪數</div><div class="big">${t.rounds.toLocaleString()}</div></div>
+    <div><div class="lab">token</div><div class="big">${t.tok}</div></div>
+    <div><div class="lab">換算金額</div><div class="big">${t.cost}</div></div></div>
+    ${miss}<div class="sub" style="margin-top:6px">依 API 定價換算，非帳單，也不是剩餘量</div></div>
+  <div class="card wide"><div class="lab">各站占全部幾成（token），與一輪平常多重（中位數）</div>
+    ${s.st.map(([n,p,m])=>`<div class="hb"><span>${n}站</span><div class="t"><div style="width:${p/maxShare*100}%"></div></div><span class="num" style="text-align:right">${p}%</span><span class="med sub">一輪平常 <span class="num">${m}</span></span></div>`).join("")}</div>
+  <div class="card wide"><div class="lab">最重的 10 筆任務</div>
+    <table><thead><tr><th style="width:70px">任務</th><th>標題</th><th class="r" style="width:80px">token</th><th class="r" style="width:80px">金額</th><th class="r" style="width:60px">輪數</th><th style="width:56px"></th></tr></thead><tbody>
+    ${s.tasks.map(r=>`<tr><td><a href="#">${r[0]}</a></td><td title="${r[1]}">${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td class="r num">${r[4]}</td><td><button class="tog" aria-expanded="false">細節</button></td></tr>${det(6,r[5],r[6])}`).join("")}
+    </tbody></table></div>
+  <div class="card wide"><div class="lab">特別重的幾輪</div>
+    ${s.rounds.length ? `<table><thead><tr><th style="width:70px">任務</th><th style="width:70px">站</th><th class="r" style="width:80px">token</th><th class="r" style="width:80px">金額</th><th>標示</th><th style="width:56px"></th></tr></thead><tbody>
+    ${s.rounds.map(r=>`<tr><td><a href="#">${r[0]}</a></td><td>${r[1]}站</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td><span class="badge"><i></i>平常的 ${r[4]} 倍</span></td><td><button class="tog" aria-expanded="false">細節</button></td></tr>${det(6,r[5],r[6])}`).join("")}</tbody></table>` : `<div class="empty">這段時間沒有特別重的輪</div>`}
+  </div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".tog"); if (b) { const d = b.closest("tr").nextElementSibling; d.hidden = !d.hidden; b.setAttribute("aria-expanded", String(!d.hidden)); b.textContent = d.hidden ? "細節" : "收起"; }
+  const r = e.target.closest(".seg button"); if (r) { document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed", String(x===r))); }
+});
+const sel = document.getElementById("scn");
+sel.addEventListener("change", () => render(sel.value));
+render("normal");
+</script>
+</body>
+</html>
