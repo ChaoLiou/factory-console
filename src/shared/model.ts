@@ -261,6 +261,115 @@ export interface WhereResponse {
   monitor: WhereMonitor;
 }
 
+// GET /api/usage/timeline：用量頁第二區「怎麼變化」。只有數字、站名、任務編號、時間與設定項名稱與值。
+export type TimelineRange = "24h" | "7d" | "all";
+export type TimelineBlockState = "ok" | "empty" | "failed";
+
+export interface TimelineSources {
+  traces: { state: "ok" | "failed"; since: string | null };
+  dispatch: { state: "ok" | "none" | "failed"; since: string | null; keep_days: number };
+  changes: { state: "ok" | "failed" };
+}
+
+export interface TimelineUsagePoint {
+  at: string;
+  cost: number | null;
+  tokens: number | null;
+}
+
+export type HaltReason = "github-quota" | "usage-limit" | "code-changed" | "max-starts" | "docker-down" | "other";
+
+export interface HaltSpan {
+  from: string;
+  to: string;
+  reason: HaltReason;
+  raw: string | null;
+}
+
+export interface TimelineUsage {
+  state: TimelineBlockState;
+  bucket: "hour" | "day" | "week";
+  points: TimelineUsagePoint[];
+  cost_missing: number;
+  tokens_missing: number;
+}
+
+export interface TimelineWorkers {
+  state: TimelineBlockState;
+  points: ({ at: string; running: number } | null)[];
+  halts: HaltSpan[];
+  halt_truncated: boolean;
+}
+
+export interface TimelineQuota {
+  state: TimelineBlockState;
+  points: ({ at: string; used: number } | null)[];
+  limit: number | null;
+  threshold: number | null;
+  max_used: number | null;
+  over_count: number | null;
+}
+
+export interface TimelineMachine {
+  state: TimelineBlockState;
+  points: ({ at: string; cpu: number | null; mem: number | null } | null)[];
+}
+
+export interface TimelineLimitHits {
+  state: TimelineBlockState;
+  count: number;
+  total_ms: number;
+  hits: { from: string; ms: number; before_range: boolean; ongoing: boolean }[];
+}
+
+export interface TimelineMark {
+  at: string;
+  label: string;
+  full: string;
+  fallback_title: string | null;
+}
+
+export interface TimelineChanges {
+  state: "ok" | "failed";
+  marks: TimelineMark[];
+}
+
+export interface CompareSide {
+  from: string;
+  to: string;
+  task_tokens_median: number | null;
+  stations: { station: Station; median_ms: number | null }[];
+  halt_ms: number | null;
+}
+
+export type TimelineCompare =
+  | {
+      state: "ok";
+      at: string;
+      label: string;
+      full: string;
+      before: CompareSide;
+      after: CompareSide;
+      shortened: boolean;
+      options: { at: string; label: string }[];
+    }
+  | { state: "no-change" }
+  | { state: "too-short" }
+  | { state: "failed" };
+
+export interface TimelineResponse {
+  range: TimelineRange;
+  now: string;
+  sources: TimelineSources;
+  usage: TimelineUsage;
+  workers: TimelineWorkers;
+  quota: TimelineQuota;
+  machine: TimelineMachine;
+  limit_hits: TimelineLimitHits;
+  changes: TimelineChanges;
+  compare: TimelineCompare;
+}
+
 // 本機（WSL）的用量。百分比是整數，GB 一位小數，不含主機名稱與路徑。
 export type MachineUsage =
   | { ok: false }

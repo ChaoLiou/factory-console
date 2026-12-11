@@ -3,6 +3,7 @@ import type { Station } from "../../shared/model.ts";
 import { STATION_SKILL } from "../line/table.ts";
 import { listDirCached, readJsonCached, type FsCache } from "./fs-cache.ts";
 import {
+  durationOf,
   isObj,
   isoOf,
   num,
@@ -31,6 +32,7 @@ export interface WhereRound {
   prompt: number | null;
   cache_read: number | null;
   result: RoundResult;
+  duration_ms: number | null; // 根 span 結束減開始，缺就是 null
 }
 
 type ReadCache = Pick<FsCache, "listDirCached" | "readJsonCached">;
@@ -60,6 +62,7 @@ function roundOf(root: Json, id: string): WhereRound | null {
     prompt: num(m, "llm.token_count.prompt"),
     cache_read: num(m, "llm.token_count.prompt_details.cache_read"),
     result: resultOf(m),
+    duration_ms: durationOf(root),
   };
 }
 

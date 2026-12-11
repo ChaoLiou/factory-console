@@ -21,6 +21,7 @@ function r(o: Partial<WhereRound> = {}): WhereRound {
     prompt: null,
     cache_read: null,
     result: "success",
+    duration_ms: null,
     ...o,
   };
 }

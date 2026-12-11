@@ -35,7 +35,7 @@ function sumOf(values: (number | null)[]): number | null {
   return any ? sum : null;
 }
 
-function medianOf(values: number[]): number | null {
+export function medianOf(values: number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
