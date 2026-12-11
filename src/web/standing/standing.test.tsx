@@ -155,10 +155,10 @@ describe("WaitingList", () => {
     for (const el of bare.querySelectorAll(".waiting-rel")) expect(el.textContent).toBe("還沒有資料");
   });
 
-  it("line.waiting 用「；」接起來，空的寫「在<框名>等你」", async () => {
+  it("沒有標籤也不是異常三句的，寫保底「在<框名>等你」", async () => {
     const host = await mount(<WaitingList tasks={sample} now={NOW} />);
     const cards = [...host.querySelectorAll("[data-card]")];
-    expect(cards[1]!.textContent).toContain("看風險說明；決定要不要合");
+    expect(cards[1]!.textContent).toContain("在審查關卡等你");
     expect(cards[0]!.textContent).toContain("在規格關卡等你");
   });
 

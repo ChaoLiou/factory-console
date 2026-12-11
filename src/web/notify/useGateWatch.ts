@@ -9,7 +9,7 @@ import type { ToastBatch } from "./matchToast.ts";
 
 export interface GateWatch {
   pendingCount: number;
-  // 分頁標題用：要介入與代處理各幾筆，合計等於 pendingCount。
+  // 分頁標題用：親自決定與自動決定各幾筆，合計等於 pendingCount。
   pendingByHandling: { owner: number; parked: number; auto: number };
   batch: PendingGate[];
   // 頁內提示用：這一批新到的關卡加新進異常的任務。每一批一個新物件；還沒有新批是 null。
@@ -27,7 +27,7 @@ export function useGateWatch(input: {
   search?: string;
   // /api/load 的完整版，瘦的任務換回去時的起點（mergeSlim）。
   tasks?: Task[] | null;
-  // 判處理方式用的設定與關係。沒給就全當要介入。
+  // 判處理方式用的設定與關係。沒給就全當親自決定。
   handling?: HandlingCtx;
 }): GateWatch {
   const { info, onHome, homeTasks } = input;
@@ -97,7 +97,7 @@ export function useGateWatch(input: {
   const tasks = onHome ? homeTasks : (own ?? homeTasks);
   const handlingCtx = input.handling ?? NO_HANDLING_CTX;
   const pending = useMemo(() => (tasks === null ? [] : pendingGates(tasks, handlingCtx)), [tasks, handlingCtx]);
-  // 分頁標題的三個數字：要介入與代處理照關卡項目數，合計等於 pending.length；待開工不進 pending，另外照任務算。
+  // 分頁標題的三個數字：親自決定與自動決定照關卡項目數，合計等於 pending.length；待開工不進 pending，另外照任務算。
   const pendingByHandling = useMemo(() => {
     const byNumber = new Map((tasks ?? []).map((t) => [t.number, t]));
     const out = { owner: 0, parked: 0, auto: 0 };

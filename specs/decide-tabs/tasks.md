@@ -1,7 +1,7 @@
 # 實作任務 — decide-tabs
 
-- [ ] 1. 名字與說明
-- [ ] 1.1 三段改名，一處定義
+- [x] 1. 名字與說明
+- [x] 1.1 三段改名，一處定義
   - `src/web/state/AutoMark.tsx` 的 `HANDLING_NAME`、`SECTIONS` 改成親自決定、待開工、自動決定
   - `StatusCard.tsx`、`cells.ts`：待決定卡上段與輪播標記換字
   - `src/web/notify/title.ts`、`desktop.ts`、`GateTip.tsx`：換字，GateTip 現在沒有標記就不新增
@@ -9,7 +9,7 @@
   - 可觀察完成狀態：測試掃 `src/web`（非測試檔）、`CONTEXT.md`、`scripts/seed-verify.mjs`，找不到「要你介入」「代處理」「等你說開始」「不用管」；分頁標題是「(親自決定 N・待開工 M・自動決定 K) Fac Console」；桌面通知單筆標題與多筆內文標「（自動決定）」
   - _Requirements: 1.1, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
   - _Boundary: 名字與說明_
-- [ ] 1.2 卡上那一句換字
+- [x] 1.2 卡上那一句換字
   - `noteText` 照 design 6.1 的表；`PARKED_NOTE` 拿掉；待開工的卡不畫那一句，也不畫空的 `<p>`
   - 自動決定那一句寫「停在<關卡>，等派工」
   - 可觀察完成狀態：單元測試涵蓋 design 6.1 表的每一列與五種關卡；異常三句的鍵與 `src/server/line/waiting.ts` 的整句相同，server 改字時測試紅；待開工的卡沒有 `waiting-what` 內容；標題很長時那一句仍完整；決定頁頭與手機首頁用同一份字

@@ -12,7 +12,7 @@ import { subtaskView } from "../../shared/subtask.ts";
 import { OfParent, ofNote, useSubtaskContext } from "../relations/SubtaskContext.tsx";
 import { relationLine } from "./relationLine.ts";
 
-// 右欄：等你決定的任務，分三段：要你介入、待開工、代處理。每段標題帶筆數，0 筆也寫。
+// 右欄：等你決定的任務，分三段：親自決定、待開工、自動決定。每段標題帶筆數，0 筆也寫。
 // 段內等級高的在最上面，同級等最久的在前，還沒分級的在已分級之後（同一個 compareWaiting）。
 // 只收 tasks 與 now，沒有函式 prop，沒有按鈕；「處理」是連到詳細頁的連結。
 // 標題與說明是別人寫的，一律當文字節點放。
@@ -49,9 +49,11 @@ export function WaitingList({
           <AgeBadge now={now} since={place.since} />
         </div>
         <p className="waiting-title" title={view.shown}>{view.shown}</p>
-        <p className="waiting-what">
-          <TaskHandlingNote task={t} handling={handling} />
-        </p>
+        {handling === "parked" ? null : (
+          <p className="waiting-what">
+            <TaskHandlingNote task={t} handling={handling} />
+          </p>
+        )}
         <div className="waiting-foot">
           <span className="waiting-rel">{relationLine(t, relations, tasks)}</span>
           <a className="waiting-go" href={`#/decide/${t.number}`}>

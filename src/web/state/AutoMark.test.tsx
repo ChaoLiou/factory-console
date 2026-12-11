@@ -10,7 +10,8 @@ import { GateSettingsContext } from "../settings/GateSettingsContext.tsx";
 import { StatusRow } from "../standing/StatusRow.tsx";
 import { WaitingList } from "../standing/WaitingList.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
-import { HandlingNote, noteText } from "./AutoMark.tsx";
+import { anomalyWaitingItems } from "../../server/line/waiting.ts";
+import { ANOMALY_NOTE, HANDLING_NAME, HandlingNote, noteText, SECTIONS } from "./AutoMark.tsx";
 
 const NOW = "2026-01-10T12:00:00Z";
 const settings = {
@@ -84,29 +85,94 @@ function parked(n: number): Task {
   return { ...task(n, "design"), status_labels: ["fac-needs-decision"], body: "先放著，等廠主說開始。\n其他", line: { waiting: ["待裁決"], edges: [], waiting_items: [] } } as unknown as Task;
 }
 
-describe("HandlingNote：三種都畫", () => {
-  it("auto 寫卡在哪一關與派工會自動過", async () => {
+describe("HandlingNote", () => {
+  it("auto 寫停在哪一關，等派工", async () => {
     const host = await mount(<HandlingNote handling="auto" gate="設計" />);
-    expect(host.textContent).toContain("卡在設計，派工會自動過");
+    expect(host.textContent).toContain("停在設計，等派工");
     expect(host.querySelectorAll("[data-auto-mark]")).toHaveLength(1);
   });
 
-  it("parked 寫說開始就會跑，不急", async () => {
+  it("parked 什麼都不畫", async () => {
     const host = await mount(<HandlingNote handling="parked" />);
-    expect(host.textContent).toContain("說開始就會跑，不急");
+    expect(host.textContent).toBe("");
+    expect(host.querySelector("[data-handling-note]")).toBeNull();
   });
 
-  it("owner 不再是什麼都不畫", async () => {
-    const host = await mount(<HandlingNote handling="owner" what="補充資料" />);
-    expect(host.textContent).toBe("補充資料");
+  it("owner 寫要做什麼", async () => {
+    const host = await mount(<HandlingNote handling="owner" what="回答分辨站的提問" />);
+    expect(host.textContent).toBe("回答分辨站的提問");
     expect(host.querySelector('[data-handling-note="owner"]')).not.toBeNull();
   });
 
-  it("noteText：待補充寫補充資料，待裁決寫裁決，規格關卡寫核准設計", () => {
-    expect(noteText({ ...task(1, "design"), status_labels: ["fac-needs-info"] } as Task).what).toBe("補充資料");
-    expect(noteText({ ...task(1, "design"), status_labels: ["fac-needs-decision"] } as Task).what).toBe("裁決");
-    expect(noteText(task(1, "design")).what).toBe("核准設計");
-    expect(noteText(task(1, "design")).gate).toBe("設計");
+  it("三段名字一處定義", () => {
+    expect(HANDLING_NAME).toEqual({ owner: "親自決定", parked: "待開工", auto: "自動決定" });
+    expect(SECTIONS.map((s) => s.title)).toEqual(["親自決定", "待開工", "自動決定"]);
+  });
+});
+
+describe("noteText（design 6.1 表，每一列）", () => {
+  const withLabels = (labels: string[]): Task => ({ ...task(1, "design"), status_labels: labels, line: { waiting: [], edges: [], waiting_items: [] } }) as unknown as Task;
+  const withWaiting = (text: string): Task => ({ ...withLabels([]), line: { waiting: [text], edges: [], waiting_items: [{ kind: "other", text }] } }) as unknown as Task;
+
+  it("fac-needs-info", () => expect(noteText(withLabels(["fac-needs-info"])).what).toBe("回答分辨站的提問"));
+  it("fac-needs-decision", () => expect(noteText(withLabels(["fac-needs-decision"])).what).toBe("決定要做還是不做"));
+  it("fac-wont-do", () => expect(noteText(withLabels(["fac-wont-do"])).what).toBe("確認不做，關掉任務"));
+  it("fac-evidence", () => expect(noteText(withLabels(["fac-evidence"])).what).toBe("看證據，合併或退回"));
+  it("規格三道", () => {
+    expect(noteText(task(1, "requirements")).what).toBe("看需求，核准或退回");
+    expect(noteText(task(1, "design")).what).toBe("看設計，核准或退回");
+    const tasks = task(1, "design");
+    tasks.line.waiting_items = [{ kind: "spec-gate", text: "核准", gate: "tasks", cell: "tasks" }];
+    expect(noteText(tasks).what).toBe("看拆任務，核准或退回");
+  });
+  it("fac-review-flagged", () => expect(noteText(withLabels(["fac-review-flagged"])).what).toBe("看風險說明，決定要不要往下走"));
+  it("異常三句", () => {
+    expect(noteText(withWaiting("異常：多狀態（同時帶兩個以上狀態標籤）")).what).toBe("同時帶兩個以上狀態標籤");
+    expect(noteText(withWaiting("異常：多PR（對到兩個以上的 PR）")).what).toBe("對到兩個以上的 PR");
+    expect(noteText(withWaiting("異常：例外（狀態標籤不在派工表裡）")).what).toBe("狀態標籤不在派工表裡");
+  });
+  it("異常三句的鍵與 server 產的整句相同", () => {
+    const multi = anomalyWaitingItems(["a", "b"], 0, []).map((i) => i.text);
+    const pr = anomalyWaitingItems(["a"], 2, []).map((i) => i.text);
+    const other = anomalyWaitingItems([], 0, []).map((i) => i.text);
+    expect(Object.keys(ANOMALY_NOTE).sort()).toEqual([...multi, ...pr, ...other].sort());
+  });
+  it("保底", () => {
+    expect(noteText(withLabels([])).what).toBe("在規格關卡等你");
+    expect(noteText({ ...withLabels([]), place: undefined } as unknown as Task).what).toBe("要你處理");
+  });
+  it("auto 的關卡名五種", () => {
+    for (const [cell, name] of [["requirements", "需求"], ["design", "設計"], ["tasks", "拆任務"], ["review", "審查"], ["verify", "驗證"]] as const) {
+      const t = withLabels([]);
+      t.line.waiting_items = [{ kind: "other", text: "x", cell }];
+      expect(noteText(t).gate).toBe(name);
+    }
+  });
+  it("標籤優先於規格關卡", () => {
+    expect(noteText({ ...task(1, "design"), status_labels: ["fac-needs-info"] } as Task).what).toBe("回答分辨站的提問");
+  });
+});
+
+describe("舊字掃描", () => {
+  it("src/web 非測試檔、CONTEXT.md、seed-verify.mjs 沒有舊字", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const files: string[] = [];
+    const walk = (d: string): void => {
+      for (const n of readdirSync(d)) {
+        const p = join(d, n);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (!/\.test\.[tj]sx?$/.test(n)) files.push(p);
+      }
+    };
+    walk(join(process.cwd(), "src/web"));
+    files.push(join(process.cwd(), "CONTEXT.md"), join(process.cwd(), "scripts/seed-verify.mjs"));
+    const old = ["要你介入", "代處理", "等你說開始", "不用管"];
+    const hits = files.flatMap((f) => {
+      const text = readFileSync(f, "utf8");
+      return old.filter((w) => text.includes(w)).map((w) => `${f}: ${w}`);
+    });
+    expect(hits).toEqual([]);
   });
 });
 
@@ -114,43 +180,44 @@ describe("三處分三段", () => {
   const tasks = [task(1, "requirements"), parked(3), task(2, "design")];
   const titles = (host: HTMLElement): string[] => [...host.querySelectorAll("[data-handling-section]")].map((e) => e.textContent ?? "");
 
-  it("待決定那一區：三個段標題與筆數，順序要介入、待開工、代處理", async () => {
+  it("待決定那一區：三個段標題與筆數，順序親自決定、待開工、自動決定", async () => {
     const host = await mount(<WaitingList tasks={tasks} now={NOW} />);
-    expect(titles(host)).toEqual(["要你介入1 筆", "待開工，等你說開始1 筆", "代處理，不用管1 筆"]);
+    expect(titles(host)).toEqual(["親自決定1 筆", "待開工1 筆", "自動決定1 筆"]);
     const cards = [...host.querySelectorAll(".waiting-card")];
     expect(cards.map((c) => c.getAttribute("data-handling-of"))).toEqual(["owner", "parked", "auto"]);
-    expect(cards[1]!.textContent).toContain("說開始就會跑，不急");
-    expect(cards[2]!.textContent).toContain("卡在設計，派工會自動過");
+    expect(cards[1]!.querySelector(".waiting-what")).toBeNull();
+    expect(cards[2]!.textContent).toContain("停在設計，等派工");
   });
 
   it("某一段 0 筆時標題與「0 筆」仍在", async () => {
     const host = await mount(<WaitingList tasks={[task(2, "design")]} now={NOW} />);
-    expect(titles(host)).toEqual(["要你介入0 筆", "待開工，等你說開始0 筆", "代處理，不用管1 筆"]);
+    expect(titles(host)).toEqual(["親自決定0 筆", "待開工0 筆", "自動決定1 筆"]);
   });
 
-  it("一百字標題下每一筆說明完整，且說明不帶截斷樣式", async () => {
+  it("一百字標題下每一筆說明完整，待開工不畫說明", async () => {
     const host = await mount(<WaitingList tasks={[task(1, "requirements", LONG), parked(3)]} now={NOW} />);
     const notes = [...host.querySelectorAll<HTMLElement>(".waiting-card .handling-note")];
-    expect(notes.map((n) => n.textContent)).toEqual(["核准需求", "說開始就會跑，不急"]);
+    expect(notes.map((n) => n.textContent)).toEqual(["看需求，核准或退回"]);
     expect(host.querySelector(".waiting-title")?.getAttribute("title")).toBe(LONG);
   });
 
   it("手機首頁同樣三段", async () => {
     const host = await mount(<MobileHome tasks={tasks} now={NOW} failure={null} specs={[]} />);
-    expect(titles(host)).toEqual(["要你介入1 筆", "待開工，等你說開始1 筆", "代處理，不用管1 筆"]);
+    expect(titles(host)).toEqual(["親自決定1 筆", "待開工1 筆", "自動決定1 筆"]);
     const cards = [...host.querySelectorAll(".m-card")];
     expect(cards).toHaveLength(3);
-    expect(cards[2]!.querySelector("[data-auto-mark]")?.textContent).toContain("卡在設計");
+    expect(cards[2]!.querySelector("[data-auto-mark]")?.textContent).toContain("停在設計，等派工");
+    expect(cards[1]!.querySelector("[data-handling-note]")).toBeNull();
   });
 
   it("手機首頁 0 筆的段也寫", async () => {
     const host = await mount(<MobileHome tasks={[parked(3)]} now={NOW} failure={null} specs={[]} />);
-    expect(titles(host)).toEqual(["要你介入0 筆", "待開工，等你說開始1 筆", "代處理，不用管0 筆"]);
+    expect(titles(host)).toEqual(["親自決定0 筆", "待開工1 筆", "自動決定0 筆"]);
   });
 
-  it("待決定卡的輪播：代處理短標沿用，要介入不畫", async () => {
+  it("待決定卡的輪播：自動決定短標，親自決定不畫", async () => {
     const host = await mount(<StatusRow tasks={[task(2, "design")]} now={NOW} gaps={[]} />);
-    expect(host.querySelector('[data-cell="waiting"] .status-item [data-auto-mark]')?.textContent).toContain("代處理");
+    expect(host.querySelector('[data-cell="waiting"] .status-item [data-auto-mark]')?.textContent).toContain("自動決定");
     const owner = await mount(<StatusRow tasks={[task(1, "requirements")]} now={NOW} gaps={[]} />);
     expect(owner.querySelector('[data-cell="waiting"] [data-auto-mark]')).toBeNull();
   });
@@ -159,15 +226,15 @@ describe("三處分三段", () => {
     const p = await mount(<Header task={parked(3)} now={NOW} handling="parked" />);
     const head = p.querySelector("[data-block='decide-header']")!;
     expect(head.querySelector("[data-handling-kind]")?.textContent).toBe("待開工");
-    expect(head.textContent).toContain("說開始就會跑，不急");
+    expect(head.querySelector("[data-handling-note]")).toBeNull();
     document.body.innerHTML = "";
     const a = await mount(<Header task={task(2, "design")} now={NOW} handling="auto" />);
-    expect(a.querySelector("[data-handling-kind]")?.textContent).toBe("代處理");
-    expect(a.textContent).toContain("卡在設計，派工會自動過");
+    expect(a.querySelector("[data-handling-kind]")?.textContent).toBe("自動決定");
+    expect(a.textContent).toContain("停在設計，等派工");
     document.body.innerHTML = "";
     const o = await mount(<Header task={task(1, "requirements")} now={NOW} handling="owner" />);
-    expect(o.querySelector("[data-handling-kind]")?.textContent).toBe("要你介入");
-    expect(o.querySelector('[data-handling-note="owner"]')?.textContent).toBe("核准需求");
+    expect(o.querySelector("[data-handling-kind]")?.textContent).toBe("親自決定");
+    expect(o.querySelector('[data-handling-note="owner"]')?.textContent).toBe("看需求，核准或退回");
   });
 });
 
@@ -175,7 +242,7 @@ describe("長標題", () => {
   it("標記文字仍在 DOM，且標記不被縮（flex-shrink: 0）", async () => {
     const host = await mount(<StatusRow tasks={[task(2, "design", LONG)]} now={NOW} gaps={[]} />);
     const mark = host.querySelector<HTMLElement>("[data-auto-mark]")!;
-    expect(mark.textContent).toContain("代處理");
+    expect(mark.textContent).toContain("自動決定");
     // jsdom 不載入 styles.css：標記自己要帶 class，樣式表另由下面這條檢查。
     expect(mark.className).toContain("auto-mark");
   });

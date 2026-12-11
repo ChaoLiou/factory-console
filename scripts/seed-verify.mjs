@@ -1072,7 +1072,7 @@ const blockedByWhoCases = [];
   const classified = issues.map((i) => ({ i, c: classify(i) })).filter((x) => x.c !== undefined);
   need(
     classified.some((x) => x.c.handling === "auto" && x.i.labels.includes("fac-needs-spec") && !x.i.labels.includes("fac-sev-major")),
-    NEED("代處理：停在設定是 auto 的那一格、沒有別的原因"),
+    NEED("自動決定：停在設定是 auto 的那一格、沒有別的原因"),
   );
   need(classified.some((x) => x.c.reasons.includes("cell-stop") && x.c.reasons.length === 1), NEED("要介入：只因為那一格是 stop"));
   need(classified.some((x) => x.i.labels.includes("fac-needs-info") && x.c.handling === "owner"), NEED("要介入：帶 fac-needs-info"));
@@ -1203,7 +1203,7 @@ for (const name of ["dispatch-rounds.jsonl", "dispatch-rounds-stale.jsonl"]) {
 
 // decide-three-groups 1.1：待決定的三種各至少一筆，而且有一筆先放著同時是 fac-sev-major。
 // 先放著 ＝ 帶 fac-needs-decision 而內文第一行是那一句（照 specs/decide-three-groups design，一個字都不差）。
-// 代處理與要介入是現有的：設定讓它自動的那幾格（見 seed/factory/）與 ALWAYS_OWNER；這裡只釘先放著與真的要裁決這兩種。
+// 自動決定與親自決定是現有的：設定讓它自動的那幾格（見 seed/factory/）與 ALWAYS_OWNER；這裡只釘先放著與真的要裁決這兩種。
 const PARKED_LINE = "先放著，等廠主說開始。";
 const threeGroupsCases = [];
 {
@@ -1214,7 +1214,7 @@ const threeGroupsCases = [];
     ["要介入的待裁決（fac-needs-decision、內文第一行不是先放著那一句）", decide.some((i) => !parked(i))],
     ["先放著而且是 fac-sev-major", decide.some((i) => parked(i) && i.labels.includes("fac-sev-major"))],
     [
-      "代處理（審查關卡或驗證關卡上、不是重大的任務）",
+      "自動決定（審查關卡或驗證關卡上、不是重大的任務）",
       placed.some((p) => ["審查關卡", "驗證關卡"].includes(p.box) && p.state === "waiting" && !byNumber.get(p.number).labels.includes("fac-sev-major")),
     ],
   ];

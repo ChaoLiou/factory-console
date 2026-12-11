@@ -1711,7 +1711,7 @@
   font-weight: 700;
   color: var(--card-red);
 }
-/* 代處理標記：灰色，不可被縮；標題才截斷。 */
+/* 自動決定標記：灰色，不可被縮；標題才截斷。 */
 .auto-mark {
   flex-shrink: 0;
   display: inline-flex;
