@@ -139,6 +139,25 @@ describe("計數輪詢", () => {
     expect(feed.unread).toBe(4);
   });
 
+  it("分頁看不見時不送 count；看得見之後恢復", async () => {
+    auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 0, total: 0 });
+    let state = "hidden";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+    try {
+      mount();
+      await tick(POLL_INTERVAL_MS * 4);
+      expect(counts().length).toBe(0);
+      state = "visible";
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await tick(POLL_INTERVAL_MS * 2);
+      expect(counts().length).toBe(2);
+    } finally {
+      delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+
   it("沒有已讀編號時不帶 read，base 照帶", async () => {
     auto = () => json({ now: SERVER_NOW, items: [], next: null, unread: 0, total: 0 });
     mount();
@@ -395,6 +414,34 @@ describe("已讀", () => {
     act(() => feed.close());
     expect(set).not.toHaveBeenCalled();
     expect(rm).not.toHaveBeenCalled();
+  });
+});
+
+describe("info 還沒到就打開（#889 退回）", () => {
+  const rerender = (i: Console | null): void => {
+    act(() => root!.render(<Probe info={i} search="" />));
+  };
+
+  it("打開時 info 是 null，info 到了補送一次第一頁並離開骨架", async () => {
+    mount(null);
+    act(() => feed.open());
+    await tick(10);
+    expect(pagesOnly().length).toBe(0);
+    rerender(info);
+    await flush();
+    expect(pagesOnly().length).toBe(1);
+    expect(pagesOnly()[0]!.url.searchParams.get("tab")).toBe("unread");
+    await answer(pagesOnly()[0]!, json(pageOf(1, null)));
+    expect(feed.tabs.unread.phase).toBe("ready");
+  });
+
+  it("打開、關掉、info 才到：不補送頁請求", async () => {
+    mount(null);
+    act(() => feed.open());
+    act(() => feed.close());
+    rerender(info);
+    await flush();
+    expect(pagesOnly().length).toBe(0);
   });
 });
 

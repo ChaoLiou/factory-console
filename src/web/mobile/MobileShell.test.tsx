@@ -43,7 +43,7 @@ async function renderShell(props: { route?: Route; pending?: number | null; info
   await act(async () => {
     root.render(
       <Providers forceColorScheme="light">
-        <MobileShell info={props.info === undefined ? info : props.info} {...(props.route ? { route: props.route } : {})} skipped={[]} pending={props.pending ?? null}>
+        <MobileShell info={props.info === undefined ? info : props.info} {...(props.route ? { route: props.route } : {})} pending={props.pending ?? null}>
           <p>內容</p>
         </MobileShell>
       </Providers>,
@@ -62,7 +62,7 @@ describe("手機頂端", () => {
     const text = header.textContent ?? "";
     expect(header.querySelector(".m-repo")!.textContent).toBe("Fac Console");
     for (const bad of ["工廠控制台", "widgets", "acme", "派工", "新任務"]) expect(text, bad).not.toContain(bad);
-    expect(header.querySelector('button[aria-label="跳過的通知"]')).not.toBeNull();
+    expect(header.querySelector('button[aria-label="通知"]')).not.toBeNull();
     expect(header.querySelector('button[aria-label="色彩"]')).toBeNull();
     expect(header.querySelector("h1")).toBeNull();
   });

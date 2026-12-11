@@ -6,8 +6,10 @@ import { Providers } from "../Providers.tsx";
 import { SubtaskProvider } from "../relations/SubtaskContext.tsx";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
-import { Bell } from "./Bell.tsx";
+import type { NotificationItem } from "../../shared/notify.ts";
+import { Bell, IDLE_FEED } from "./Bell.tsx";
 import { GateTip } from "./GateTip.tsx";
+import type { BellFeed } from "./useBellFeed.ts";
 
 beforeAll(() => {
   window.matchMedia ??= ((query: string) => ({
@@ -43,6 +45,34 @@ const TASKS = [
   { number: 2, title: "demo-feat 第 3 塊：做那件事" },
   { number: 3, title: "" },
 ];
+const FEED: BellFeed = {
+  ...IDLE_FEED,
+  now: "2026-12-09T03:12:00.000Z",
+  tabs: {
+    unread: {
+      phase: "ready",
+      pages: [
+        TASKS.slice(1).map(
+          (x): NotificationItem => ({
+            id: `${x.number}.decide.1780000000`,
+            number: x.number,
+            title: x.title,
+            kind: "decision",
+            level: null,
+            from: { type: "box", box: "審查" },
+            to: { type: "box", box: "審查關卡" },
+            reason: null,
+            at: "2026-12-09T03:07:45.000Z",
+            handled: null,
+          }),
+        ),
+      ],
+      next: null,
+      more: "idle",
+    },
+    all: { phase: "loading" },
+  },
+};
 const LOADED: RelationsState = { phase: "loaded", status: "ok", relations: { 1: rel(null), 2: rel(1), 3: rel(1) } };
 const LOADING: RelationsState = { phase: "loading" };
 
@@ -54,15 +84,13 @@ async function mount(relations: RelationsState): Promise<HTMLElement> {
     root.render(
       <Providers forceColorScheme="light">
         <SubtaskProvider tasks={TASKS} relations={relations}>
-          <Bell
-            skipped={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "審查關卡", reason: "被新的取代", at: "2026-12-09T03:07:45.000Z" }))}
-          />
+          <Bell feed={FEED} />
           <GateTip batch={TASKS.slice(1).map((x) => ({ number: x.number, title: x.title, gate: "驗證關卡", key: `${x.number}`, handling: "owner" }))} permission="granted" />
         </SubtaskProvider>
       </Providers>,
     );
   });
-  await act(async () => document.querySelector<HTMLButtonElement>('button[aria-label="跳過的通知"]')!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>('button[aria-label="通知"]')!.click());
   return host;
 }
 
