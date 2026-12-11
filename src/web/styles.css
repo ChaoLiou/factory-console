@@ -2939,6 +2939,28 @@ svg.tabler-icon {
 .usage-grid > * {
   min-width: 0;
 }
+/* 機器卡：外框顏色跟結論走（blue／yellow／red），圓點只是裝飾，結論是文字。 */
+.machine-card {
+  border-width: 2px;
+}
+.machine-ok {
+  border-color: var(--mantine-color-blue-6);
+}
+.machine-warn {
+  border-color: var(--mantine-color-yellow-6);
+}
+.machine-full,
+.machine-fail {
+  border-color: var(--mantine-color-red-6);
+}
+.machine-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
 /* 額度卡：GraphQL 那一條的「截至」與「資料過舊」。 */
 .quota-as-of {
   margin-top: 2px;
