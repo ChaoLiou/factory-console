@@ -95,6 +95,11 @@ describe("首頁：用 usePoll 的輸出", () => {
     expect(view.batch).toEqual([]);
   });
 
+  it("沒有設定可判時，兩種筆數全算要介入，合計等於 pendingCount", async () => {
+    await mount({ homeTasks: [mk(1, "fac-evidence"), mk(2, "fac-needs-spec")] });
+    expect(view.pendingByHandling).toEqual({ owner: 2, auto: 0 });
+  });
+
   it("第一次拿到清單不通知也不設 batch，但筆數算進去", async () => {
     await mount({ homeTasks: [mk(1, "fac-evidence")] });
     expect(view.pendingCount).toBe(1);

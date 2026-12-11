@@ -5,6 +5,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { HELP_RETURN_ATTR } from "../help/HelpProvider.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
+import { AutoMark } from "../state/AutoMark.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import type { Card, CellKey } from "./cells.ts";
 import { useCarousel } from "./useCarousel.ts";
@@ -120,6 +121,12 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
               </Text>
             ) : null}
           </Group>
+          {card.handling === undefined ? null : (
+            <div className="status-handling" data-handling="">
+              要介入 <span className="num-tabular" data-owner="">{card.handling.owner}</span>
+              ・代處理 <span className="num-tabular" data-auto="">{card.handling.auto}</span>
+            </div>
+          )}
         </div>
         <span className="status-icon">{glyph(card.key)}</span>
       </div>
@@ -146,6 +153,7 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
                 </Text>
               </Tooltip>
             )}
+            <AutoMark handling={item.auto === true ? "auto" : "owner"} />
           </a>
           {total >= 2 ? (
             reduced ? (

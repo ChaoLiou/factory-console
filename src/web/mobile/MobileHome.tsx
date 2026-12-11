@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Task, WaitingItem } from "../../shared/model.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
-import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX } from "../../shared/handling.ts";
+import { compareWaiting, type HandlingCtx, NO_HANDLING_CTX, taskHandling } from "../../shared/handling.ts";
+import { AutoMark } from "../state/AutoMark.tsx";
 import { useHandlingCtx } from "../state/useHandlingCtx.ts";
 import { ageOf } from "../state/AgeBadge.tsx";
 import { stoppedFromText } from "../stoppedFrom.ts";
@@ -95,6 +96,7 @@ function MobileHomeBody({ tasks, now, failure, specs }: MobileHomeProps): ReactN
             <p className="m-card-title">
               #{t.number}　{t.title}
             </p>
+            <AutoMark handling={taskHandling(t, ctx)} />
             {t.place?.box === "待裁決" ? <p className="m-card-source">{stoppedFromText(t.place.stopped_from)}</p> : null}
             <p className="m-card-what">{r.item.text}</p>
             {r.kind === "other" ? (

@@ -1,6 +1,8 @@
 import { Badge, Group } from "@mantine/core";
 import type { ReactNode } from "react";
+import type { Handling } from "../../shared/handling.ts";
 import type { Task } from "../../shared/model.ts";
+import { AutoMark } from "../state/AutoMark.tsx";
 import { STATE_TEXT } from "../detail/Now.tsx";
 import { Walked } from "../detail/Walked.tsx";
 import { Heading } from "../heading/Heading.tsx";
@@ -13,7 +15,17 @@ import { StateIcon } from "../state/StateIcon.tsx";
 export const NO_DATA = "還沒有資料";
 
 // 決定頁頂端一塊。每個欄位的來源見 design 6.4。pager 放右邊。
-export function Header({ task, now, pager = null }: { task: Task; now: string; pager?: ReactNode }): ReactNode {
+export function Header({
+  task,
+  now,
+  pager = null,
+  handling = "owner",
+}: {
+  task: Task;
+  now: string;
+  pager?: ReactNode;
+  handling?: Handling;
+}): ReactNode {
   const place = task.place;
   return (
     <section data-block="decide-header" aria-label="頂端" className="decide-header">
@@ -32,6 +44,7 @@ export function Header({ task, now, pager = null }: { task: Task; now: string; p
             {task.kind_labels.map((l) => (
               <Badge key={l} className="label kind" variant="outline" color="grape" tt="none">{l}</Badge>
             ))}
+            <AutoMark handling={handling} />
             <SeverityBadge severity={task.severity} />
             {place === null ? <span className="age-badge age-gray">{NO_DATA}</span> : <AgeBadge now={now} since={place.since} />}
           </Group>
