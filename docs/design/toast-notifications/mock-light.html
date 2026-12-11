@@ -1,0 +1,456 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>右上角通知</title><style>*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,"Noto Sans CJK TC",sans-serif}svg{display:block;flex:none}i{font-style:normal}
+.page{display:flex;gap:40px;padding:24px 32px 32px;width:max-content;align-items:flex-start;background:var(--page);color:var(--fg)}
+.light{--page:#f1f3f5;--bg:#fff;--fg:#1a1b1e;--dim:#6b737c;--line:#e3e6ea;--chip:#f1f3f5;--un:#f7f5ff;--p:#7048e8;--pbg:#ebe4ff;--r:#c92a2a;--rbg:#ffe3e3;--g:#237b3a;--gbg:#dcf5e2;--s3:#b80f2e;--s2:#ff7a00;--s1:#ffcf1a;--sub:#59636e}
+.dark{--page:#141517;--bg:#242529;--fg:#e9ecef;--dim:#9aa2ab;--line:#3a3c42;--chip:#34363c;--un:#2b2839;--p:#c3adff;--pbg:#43356f;--r:#ffa8a8;--rbg:#5c2327;--g:#8ce99a;--gbg:#204a2c;--s3:#f0324b;--s2:#ffa033;--s1:#ffe45c;--sub:#a5adb5}
+.wrap{width:440px}.bellbtn{position:relative;margin:0 0 8px auto;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--bg)}.bellbtn i{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#fa5252}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0002;overflow:hidden;padding-bottom:4px}
+.head{display:flex;align-items:center;padding:14px 16px 6px;gap:14px}.head b{font-size:17px;margin-right:auto}.all{display:flex;gap:4px;align-items:center;font-size:12.5px;color:var(--dim)}.x{color:var(--dim)}
+.tabs{display:flex;margin:0 16px;border-bottom:1px solid var(--line)}.tabs span{flex:1;text-align:center;padding:9px 0;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs .on{color:var(--fg);font-weight:600;border-color:var(--fg)}.tabs em{font-style:normal;font-size:11.5px;background:var(--fg);color:var(--bg);border-radius:9px;padding:1px 7px;margin-left:6px}
+.day{font-size:12.5px;font-weight:600;color:var(--dim);padding:12px 16px 6px}
+.row{display:flex;gap:12px;padding:11px 16px 11px 12px;border-left:4px solid var(--bar);border-bottom:1px solid var(--line)}.row.un{background:var(--un)}
+.kind{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:8px}.wait.kind,.to.wait{background:var(--pbg);color:var(--p)}.fail.kind,.to.fail{background:var(--rbg);color:var(--r)}.done.kind,.to.done{background:var(--gbg);color:var(--g)}
+.mid{flex:1;min-width:0}.route{display:flex;align-items:center;gap:5px}.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 8px 2px 6px;border-radius:6px;background:var(--chip);color:var(--dim);white-space:nowrap}.to{font-weight:700}.arr{color:var(--dim)}
+.ttl{display:flex;align-items:baseline;gap:6px;margin-top:6px;white-space:nowrap}.ttl b{font-size:13px}.ttl small{font-size:11px;color:var(--dim);margin-left:-2px}.t{overflow:hidden;text-overflow:ellipsis}
+.end{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;flex:none}.dot{width:8px;height:8px;border-radius:50%;margin-top:6px}.un .dot{background:var(--p)}time{font-size:11.5px;color:var(--dim)}
+.past .kind,.past .to{background:var(--chip);color:var(--dim)}.past .to{font-weight:400}.past .ttl{color:var(--dim)}
+.page{gap:32px}.cap{margin:0 0 4px;font-size:13px;color:var(--dim)}
+.toast{border-radius:14px;padding-bottom:0;box-shadow:0 1px 2px rgb(0 0 0/.06),0 6px 16px rgb(0 0 0/.08),0 18px 44px rgb(0 0 0/.14)}
+.dark .toast{box-shadow:0 1px 2px rgb(0 0 0/.4),0 18px 44px rgb(0 0 0/.55)}
+.toast .head{padding:12px 16px 10px;gap:8px;border-bottom:1px solid var(--line)}.toast .head b{font-size:15px;margin:0}.toast .head em{font-style:normal;font-size:11.5px;background:var(--fg);color:var(--bg);border-radius:9px;padding:1px 7px;margin-right:auto}.toast .head .x{margin-left:auto}
+.toast .row:last-child{border-bottom:0}.toast .dot{background:var(--p)}
+.more{display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 16px;font-size:12.5px;font-weight:600;color:var(--p)}
+.perm{display:flex;align-items:center;gap:8px;padding:9px 12px 9px 16px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--line);margin-top:-1px}.perm button{margin-left:auto;font:600 12.5px Inter,"Noto Sans CJK TC",sans-serif;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+</style><div class="page light"><div class="wrap"><p class="cap">一筆</p><div class="bellbtn"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-bell"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" />
+  <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
+</svg><i></i></div><div class="panel toast"><div class="head"><b>新通知</b><span class="x"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></span></div><div class="row" style="--bar:var(--s1)"><span class="kind wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="17"
+  height="17"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-user"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg></span><div class="mid"><div class="route"><span class="chip"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-video"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4" />
+  <path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+</svg>驗證</span><span class="arr"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M13 18l6 -6" />
+  <path d="M13 6l6 6" />
+</svg></span><span class="chip to wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-flag"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9" />
+  <path d="M5 21v-7" />
+</svg>驗證關卡</span></div><div class="ttl"><b>#729</b><small>of #666</small><span class="t">任務頁、新任務視窗、決定頁</span></div></div><div class="end"><i class="dot"></i><time>剛剛</time></div></div></div></div><div class="wrap"><p class="cap">一次來很多筆：最多列三筆</p><div class="bellbtn"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-bell"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" />
+  <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
+</svg><i></i></div><div class="panel toast"><div class="head"><b>新通知</b><em>5</em><span class="x"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></span></div><div class="row" style="--bar:var(--s1)"><span class="kind wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="17"
+  height="17"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-user"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg></span><div class="mid"><div class="route"><span class="chip"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-video"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4" />
+  <path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+</svg>驗證</span><span class="arr"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M13 18l6 -6" />
+  <path d="M13 6l6 6" />
+</svg></span><span class="chip to wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-flag"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9" />
+  <path d="M5 21v-7" />
+</svg>驗證關卡</span></div><div class="ttl"><b>#729</b><small>of #666</small><span class="t">任務頁、新任務視窗、決定頁</span></div></div><div class="end"><i class="dot"></i><time>剛剛</time></div></div><div class="row" style="--bar:var(--sub)"><span class="kind fail"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="17"
+  height="17"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></span><div class="mid"><div class="route"><span class="chip"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-code"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M7 8l-4 4l4 4" />
+  <path d="M17 8l4 4l-4 4" />
+  <path d="M14 4l-4 16" />
+</svg>實作</span><span class="arr"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M13 18l6 -6" />
+  <path d="M13 6l6 6" />
+</svg></span><span class="chip to fail"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-alert-circle"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+  <path d="M12 8v4" />
+  <path d="M12 16h.01" />
+</svg>失敗 3 次</span></div><div class="ttl"><b>#756</b><small>of #741</small><span class="t">產線圖卡片</span></div></div><div class="end"><i class="dot"></i><time>剛剛</time></div></div><div class="row" style="--bar:var(--s2)"><span class="kind wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="17"
+  height="17"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-user"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg></span><div class="mid"><div class="route"><span class="chip"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-git-fork"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+  <path d="M5 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+  <path d="M15 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+  <path d="M7 8v2a2 2 0 0 0 2 2h6a2 2 0 0 0 2 -2v-2" />
+  <path d="M12 12l0 4" />
+</svg>分辨</span><span class="arr"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M13 18l6 -6" />
+  <path d="M13 6l6 6" />
+</svg></span><span class="chip to wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-sign-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M8 21h4" />
+  <path d="M10 21v-10" />
+  <path d="M10 6v-3" />
+  <path d="M6 6h10l2 2.5l-2 2.5h-10l0 -5" />
+</svg>待裁決</span></div><div class="ttl"><b>#735</b><span class="t">用量頁第三區：token 用在哪一站、哪一筆任務</span></div></div><div class="end"><i class="dot"></i><time>剛剛</time></div></div><div class="more">還有 2 筆，打開鈴鐺看全部 <svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M13 18l6 -6" />
+  <path d="M13 6l6 6" />
+</svg></div></div></div><div class="wrap"><p class="cap">還沒允許桌面通知</p><div class="bellbtn"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-bell"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" />
+  <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
+</svg><i></i></div><div class="panel toast"><div class="head"><b>新通知</b><span class="x"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></span></div><div class="row" style="--bar:var(--s1)"><span class="kind wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="17"
+  height="17"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-user"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg></span><div class="mid"><div class="route"><span class="chip"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-video"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4" />
+  <path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+</svg>驗證</span><span class="arr"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-right"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M13 18l6 -6" />
+  <path d="M13 6l6 6" />
+</svg></span><span class="chip to wait"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-flag"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9" />
+  <path d="M5 21v-7" />
+</svg>驗證關卡</span></div><div class="ttl"><b>#729</b><small>of #666</small><span class="t">任務頁、新任務視窗、決定頁</span></div></div><div class="end"><i class="dot"></i><time>剛剛</time></div></div><div class="perm"><svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-bell"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" />
+  <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
+</svg><span>控制台沒開在前面也想知道？</span><button>允許桌面通知</button></div></div></div></div>
