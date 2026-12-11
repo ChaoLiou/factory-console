@@ -93,10 +93,8 @@ textarea,input[type=text],select.f{width:100%;padding:8px;border:1px solid var(-
   <div class="card">
     <div class="row"><h2 class="grow">關卡的套餐</h2><span class="badge" id="cur">目前：—</span></div>
     <div class="sub">每一筆任務的預設。單一任務可以另外設，會蓋過這裡。</div>
-    <div class="note hide" id="legacy-note">這座工廠還在用舊的 autopilot 設定（整座工廠都開），下面是它現在實際的樣子。儲存之後改用這裡的五格，舊設定不會被刪，派工不再看它。</div>
     <div class="presets" role="group" aria-label="套餐" id="presets"></div>
     <table class="g" id="gates"></table>
-    <div class="sub" style="margin-top:8px">不論怎麼設，照樣停：待補充、待裁決、工人失敗、難撤銷 × 大範圍、規格站寫了 hold 的那一道、外迴圈。</div>
   </div>
 
   <div class="card">
@@ -105,7 +103,7 @@ textarea,input[type=text],select.f{width:100%;padding:8px;border:1px solid var(-
       <button class="btn" id="reset" disabled>還原</button>
       <span id="msg" role="status"></span>
     </div>
-    <div class="sub" style="margin-top:6px">儲存會直接 commit 到預設分支的 <span class="mono">.factory/factory.json</span>，不開 PR。下一次排任務起生效，不是馬上生效。</div>
+    <div class="sub" style="margin-top:6px">儲存會直接 commit 到預設分支的 <span class="mono">.factory/factory.json</span>，不開 PR。</div>
   </div>
 </section>
 
@@ -183,7 +181,7 @@ var saved,cur,par=4,parSaved=4;
 function nameOf(v){for(var k in P){if(P[k][1].join()===v.join())return P[k][0]}return '自訂'}
 function load(){var s=$('st').value;
  saved=s==='engineer'?[1,1,1,1,1]:s==='legacy'?[0,0,0,0,0]:[1,0,1,0,1];cur=saved.slice();par=parSaved=4;$('par').value=4;
- $('legacy-note').classList.toggle('hide',s!=='legacy');render();task();newtask()}
+ render();task();newtask()}
 function loosened(from,to){var o=[];for(var i=0;i<5;i++){if(from[i]&&!to[i])o.push(G[i][0])}return o}
 function render(){
  $('presets').innerHTML='';
@@ -215,7 +213,7 @@ function result(el,okText){var r=$('res').value;
  el.textContent=r==='stale'?'別人在你打開之後改了 factory.json，沒有送出。已重新載入最新的，請再看一次':r==='nocred'?'沒有憑證，沒有送出':'送出失敗：GitHub 回 422（原文在這裡）';
  return false}
 $('save').onclick=function(){confirmLoosen(loosened(saved,cur),function(){
- if(result($('msg'),'已儲存。下一次排任務起生效。')){saved=cur.slice();parSaved=+$('par').value;render()}
+ if(result($('msg'),'已儲存')){saved=cur.slice();parSaved=+$('par').value;render()}
  else if($('res').value==='stale'){saved=[0,1,1,1,1];cur=saved.slice();render()}
 })};
 // 任務頁
