@@ -33,8 +33,8 @@
   - 可觀察完成狀態：測試證明 (a) seed 模式預設回有餘裕的 `machine`（兩個百分比 < 80、`cpu.avg` 有值）；(b) 四個新值各產生 design 6.3 描述的效果，`machine-warming` 的 `cpu.avg` 是 `null`；(c) seed 模式不呼叫 `os`；(d) github 模式帶 `?seed-usage=machine-full` 的回應與不帶的相同；(e) `npm run seed:verify` 通過，把 `seed/usage.json` 的 `machine` 拿掉再跑會紅並說出缺什麼；(f) `contract.json` 是合法 JSON，新增每一條 `how` 裡的值都是 design 列的
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
   - _Boundary: 機器讀取路由與初始資料_
-- [ ] 3. 機器卡
-- [ ] 3.1 機器卡元件與版面
+- [x] 3. 機器卡
+- [x] 3.1 機器卡元件與版面
   - 新增 `src/web/usage/MachineCard.tsx`，`UsagePage.tsx` 把它放進 `.usage-grid`（第四格）；`styles.css` 加樣式
   - 結論一句話加圓點與原因；記憶體與 CPU 主數字加進度條；CPU 下面「近 5 分鐘平均」；記憶體旁 `用掉 / 共 GB` 與「分給 WSL 的那一份」；`avg` 為 `null` 寫「還在量」並說明結論只依記憶體；`minutes` 小於 5 寫「只有 N 分鐘的資料」
   - 外框顏色照 `docs/design-system.md`：有餘裕 blue、快滿 yellow、滿了 red、讀不到 red。數字用等寬數字的樣式類別。沒有按鈕、沒有計時器
