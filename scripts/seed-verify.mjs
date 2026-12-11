@@ -1097,6 +1097,25 @@ const blockedByWhoCases = [];
     need(typeof usageDoc?.cooldown_hit_minutes_ago === "number", "seed/usage.json 缺 cooldown_hit_minutes_ago");
     const many = Array.isArray(usageDoc?.many_workers) ? usageDoc.many_workers : [];
     need(many.length >= 6, `seed/usage.json 的 many_workers 不到 6 筆（現在 ${many.length} 筆）`);
+    // usage-machine 第 2 塊：機器用量的預設值，要是有餘裕的那一種。
+    const mc = usageDoc?.machine;
+    const pct = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
+    need(mc && typeof mc === "object", "seed/usage.json 缺 machine");
+    if (mc && typeof mc === "object") {
+      need(pct(mc.cpu?.now) || mc.cpu?.now === null, "seed/usage.json 的 machine.cpu.now 要是 0 到 100 的數字或 null");
+      need(pct(mc.cpu?.avg), "seed/usage.json 的 machine.cpu.avg 要是 0 到 100 的數字（預設要有值）");
+      need(Number.isSafeInteger(mc.cpu?.minutes) && mc.cpu.minutes >= 0, "seed/usage.json 的 machine.cpu.minutes 要是非負整數");
+      need(pct(mc.memory?.percent), "seed/usage.json 的 machine.memory.percent 要是 0 到 100 的數字");
+      const { used_gb: u, total_gb: t } = mc.memory ?? {};
+      need(
+        typeof u === "number" && typeof t === "number" && u >= 0 && t > 0 && u <= t,
+        "seed/usage.json 的 machine.memory 的 used_gb 與 total_gb 要是數字且 used_gb ≤ total_gb",
+      );
+      need(
+        pct(mc.cpu?.avg) && pct(mc.memory?.percent) && mc.cpu.avg < 80 && mc.memory.percent < 80,
+        "seed/usage.json 的 machine 預設要有餘裕（CPU 平均與記憶體都要小於 80）",
+      );
+    }
   }
   const runningDoc = existsSync(join(seed, "dispatch-running.json")) ? JSON.parse(readFileSync(join(seed, "dispatch-running.json"), "utf8")) : {};
   const runningWorkers = Object.keys(runningDoc).filter((k) => /^\d+$/.test(k)).length;

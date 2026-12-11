@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
-import type { QuotaLine, UsageResponse } from "../../shared/model.ts";
+import type { MachineUsage, QuotaLine, UsageResponse } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
+import { readMemory, type MachineSampler } from "../local/machine-sampler.ts";
 import { readGraphqlFromRounds } from "../local/dispatch-rounds-tail.ts";
 import { readJsonCached } from "../local/fs-cache.ts";
 import { readLimitCooldown } from "../local/limit-hits.ts";
@@ -31,8 +32,11 @@ export interface UsageRouteOptions {
   tracker?: QuotaTracker;
   // 動作紀錄讀取用的快取。測試換成數呼叫次數的那一個；沒給就用共用的。
   cache?: Parameters<typeof readUsageRounds>[1];
+  // 由 main.ts 在 github 模式注入。沒給，機器那一塊是 ok: false。seed 模式不用它。
+  machine?: Pick<MachineSampler, "snapshot">;
   // 測試用：換掉某一塊的來源，看一塊丟錯時其他塊照回。
   deps?: {
+    readMemory?: () => { percent: number; used_gb: number; total_gb: number };
     readCooldown?: () => UsageResponse["cooldown"];
     readWorkers?: () => UsageResponse["workers"]["runs"];
     readClaude?: () => UsageResponse["claude"];
@@ -53,10 +57,50 @@ export const SEED_USAGE_VALUES = [
   "graphql-stale",
   "graphql-no-file",
   "graphql-unreadable",
+  "machine-warn",
+  "machine-full",
+  "machine-warming",
+  "fail-machine",
 ] as const;
 type SeedValue = (typeof SEED_USAGE_VALUES)[number];
 
 const QUOTA_LOW_REMAINING = 312;
+
+// 機器情境的數字，寫在這裡（同 QUOTA_LOW_REMAINING）。判結論的門檻不在這裡。
+const MACHINE_SCENARIOS: Record<string, MachineUsage> = {
+  "machine-warn": {
+    ok: true,
+    cpu: { now: 88, avg: 84, minutes: 5 },
+    memory: { percent: 71, used_gb: 5.5, total_gb: 7.8 },
+  },
+  "machine-full": {
+    ok: true,
+    cpu: { now: 99, avg: 97, minutes: 5 },
+    memory: { percent: 96, used_gb: 7.5, total_gb: 7.8 },
+  },
+  "machine-warming": {
+    ok: true,
+    cpu: { now: 22, avg: null, minutes: 0 },
+    memory: { percent: 52, used_gb: 4.1, total_gb: 7.8 },
+  },
+  "fail-machine": { ok: false },
+};
+
+function seedMachine(v: unknown): MachineUsage {
+  if (typeof v !== "object" || v === null) return { ok: false };
+  const { cpu, memory } = v as { cpu?: Record<string, unknown>; memory?: Record<string, unknown> };
+  const pct = (x: unknown): number | null | undefined =>
+    x === null ? null : typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100 ? x : undefined;
+  const now = pct(cpu?.now);
+  const avg = pct(cpu?.avg);
+  const minutes = posNum(cpu?.minutes);
+  const percent = pct(memory?.percent);
+  const used = posNum(memory?.used_gb);
+  const total = posNum(memory?.total_gb);
+  if (now === undefined || avg === undefined || minutes === undefined) return { ok: false };
+  if (percent === undefined || percent === null || used === undefined || total === undefined) return { ok: false };
+  return { ok: true, cpu: { now, avg, minutes }, memory: { percent, used_gb: used, total_gb: total } };
+}
 
 function scenarios(raw: string | undefined): Set<SeedValue> {
   const out = new Set<SeedValue>();
@@ -94,6 +138,7 @@ interface SeedUsage {
   quota: { rest?: SeedLine; graphql?: SeedLine };
   cooldownHitMinutesAgo: number | undefined;
   manyWorkers: UsageResponse["workers"]["runs"];
+  machine: MachineUsage;
 }
 interface SeedLine {
   remaining: number;
@@ -132,6 +177,7 @@ function readSeedUsage(path: string | undefined): SeedUsage {
     quota: { ...(rest ? { rest } : {}), ...(graphql ? { graphql } : {}) },
     cooldownHitMinutesAgo: posNum(o.cooldown_hit_minutes_ago),
     manyWorkers: many,
+    machine: seedMachine(o.machine),
   };
 }
 
@@ -224,11 +270,22 @@ export function registerUsageRoutes(app: Hono, opts: UsageRouteOptions): void {
       return { ok: true, ...usageOf(read.rounds, nowMs) };
     };
 
+    const machine = (): MachineUsage => {
+      if (seedUsage) {
+        for (const k of Object.keys(MACHINE_SCENARIOS)) if (want.has(k as SeedValue)) return MACHINE_SCENARIOS[k]!;
+        return seedUsage.machine;
+      }
+      if (!opts.machine) return { ok: false };
+      const cpu = opts.machine.snapshot();
+      return { ok: true, cpu, memory: (opts.deps?.readMemory ?? readMemory)() };
+    };
+
     const body: UsageResponse = {
       cooldown: guarded(cooldown, { ok: false, minutes_left: 0 }),
       workers: guarded(workers, { ok: false, runs: [], limit: config.parallel }),
       quota: guarded(quota, { rest: FAILED, graphql: FAILED }),
       claude: guarded(claude, { ok: false, today: { cost: 0, tokens: 0 }, avg7: null }),
+      machine: guarded(machine, { ok: false }),
     };
     return c.json(body);
   });
