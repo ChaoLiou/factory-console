@@ -75,7 +75,7 @@ export function WhereSection({
   }
 
   return (
-    <section aria-label="用在哪裡" className="where-section">
+    <section id="where-section" aria-label="用在哪裡" className="where-section">
       <div className="where-head">
         <Text component="h2" fz={16} fw={600} m={0}>
           用在哪裡

@@ -130,7 +130,8 @@ describe("用量頁只留空狀態與第三區（8.1–8.3）", () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
     const urls = fetchMock.mock.calls.map((c) => String((c as unknown[])[0]));
-    expect(urls.filter((u) => u.includes("/api/usage"))).toEqual([]);
+    // 每週結論（/api/usage/weekly）是先合併的那一塊，不算即時用量
+    expect(urls.filter((u) => u.includes("/api/usage") && !u.includes("/api/usage/weekly"))).toEqual([]);
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
     vi.useRealTimers();

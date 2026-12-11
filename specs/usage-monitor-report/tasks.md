@@ -31,15 +31,17 @@
   - _Requirements: 6.2, 6.3, 8.2_
   - _Boundary: 路由_
 
-- [ ] 3. 預覽初始資料
-- [ ] 3.1 報告與設定檔
+- [x] 3. 預覽初始資料
+- [x] 3.1 報告與設定檔
   - 新增 `seed/reports/2026-11-20.md`、`2026-11-27.md`、`2026-12-03.md`：合成的，照真的報告格式（有「四個量測指標」表）。最新一份交付量與 token 時間的上一段是數字，人的時間與判準落差寫「沒有來源」；最舊一份的上一段寫「沒有（這是第一份）」
   - 新增 `seed/reports-extreme/`：40 份以上的日期、一份很長（超過一個畫面很多倍）的報告、最新一份指標值很長而且少一列
   - `seed/factory.json` 加 `"monitor": { "report_every_days": 7 }`，其餘不動
   - 可觀察完成狀態：用第 2 塊的路由讀預設目錄得到 3 個日期、`next` 是準時（`seed/now.txt` 下）；`seed/factory.json` 加了那一格而 `/api/usage/where` 的 `ratio` 仍是 2；現有各頁的測試不改仍全綠
   - _Requirements: 8.1, 8.2, 8.5_
   - _Boundary: 預覽初始資料_
-- [ ] 3.2 `seed-verify` 與 `contract.json`
+- [x] 3.2 `seed-verify` 與 `contract.json`
+  - _偏離原計畫：「seed/traces、seed/where-traces 沒有改」沒有可比對的基準，改成在 seed-verify 釘兩個目錄內容的 sha256。要改那兩個目錄，連雜湊一起改。_
+  - _偏離原計畫：很長的那一份報告約 75 行，每行含 HTML 與像連結的字；長度仍是一個畫面的數倍。_
   - `scripts/seed-verify.mjs` 加設計 6.4 那幾條檢查，並檢查 `seed/traces/`、`seed/where-traces/` 沒有改
   - 改 `contract.json` 的 `preview.scenarios`：加六條，`from` 都寫 `specs/usage-monitor-report/`（逾期、只有一份、沒有任何報告、報告目錄讀取失敗、有一份報告讀取失敗、極端量），`how` 寫「seed 模式，開 #/usage，網址加 ?seed-reports=<值>」
   - 可觀察完成狀態：`npm run seed:verify` 通過；故意刪掉最新一份報告的「沒有來源」時它紅；`contract.json` 的 `preview.scenarios` 多六條、每條的 `how` 裡的值是第 2 塊開關認得的六個值之一

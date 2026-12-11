@@ -1,1 +1,1 @@
-{"dispatch":{"parallel":4,"limit_cooldown_minutes":15}}
+{"dispatch":{"parallel":4,"limit_cooldown_minutes":15},"monitor":{"report_every_days":7}}

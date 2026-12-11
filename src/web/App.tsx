@@ -283,7 +283,7 @@ function AppBody(): ReactNode {
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
     return (
       <Shell info={state.info} route={route} tasks={pageTasks} toast={watch.toast} feed={feed}>
-        <UsagePage tasks={tasksFailed ? null : pageTasks} active={polling && poll.status !== "reading"} tick={usageTick} />
+        <UsagePage tasks={tasksFailed ? null : pageTasks} active={polling && poll.status !== "reading"} tick={usageTick} repo={state.info.repo} />
       </Shell>
     );
   }
