@@ -111,7 +111,7 @@ function render(k){
   document.getElementById("workers").innerHTML = w.fail
     ? `<div class="lab">工人</div><div class="err">${w.fail}</div>`
     : `<div class="lab">工人</div><div class="big">${w.n} / ${w.d}</div>
-       <div class="sub">實作站與審查站 / 上限（<code>dispatch.parallel</code>）</div>
+       <div class="sub">實作、審查、驗證、規格 / 上限（<code>dispatch.parallel</code>）</div>
        ${w.list.length ? "<ul>"+w.list.map(([a,b])=>`<li class="row"><span title="${a}">${a}</span><code>${b}</code></li>`).join("")+(w.more?`<li class="sub">另外 ${w.more} 個在跑</li>`:"")+"</ul>" : '<div class="sub" style="margin-top:6px">沒有工人在跑</div>'}`;
   document.getElementById("quota").innerHTML = `<div class="lab">GitHub 額度</div>` + bar("REST", s.rest) + bar("GraphQL", s.gql);
   const c = s.claude;
