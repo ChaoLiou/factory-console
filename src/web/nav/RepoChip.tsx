@@ -5,9 +5,13 @@ import { Icon } from "../icons/Icon.tsx";
 import { External } from "../icons/index.ts";
 import { hasNewVersion, type VersionState } from "../version/useVersion.ts";
 import { versionLabel } from "../version/versionLabel.ts";
+import type { UsageState } from "../usage/useUsage.ts";
 import { repoInitials } from "./repoInitials.ts";
+import { UsageMenuSection } from "./UsageMenuSection.tsx";
 
 export const NO_DATA = "還沒有資料";
+
+const NO_USAGE: UsageState = { usage: null, stale: false };
 
 const NO_VERSION: VersionState = { loaded: null, current: null };
 const reloadPage = (): void => window.location.reload();
@@ -30,10 +34,15 @@ export function RepoChip({
   info,
   version = NO_VERSION,
   onReload = reloadPage,
+  usage = NO_USAGE,
+  onOpenChange,
 }: {
   info: Console | null;
   version?: VersionState | undefined;
   onReload?: (() => void) | undefined;
+  usage?: UsageState | undefined;
+  // 選單開關回報給外層：用量只在開著時讀。
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }): ReactNode {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -45,6 +54,11 @@ export function RepoChip({
   useEffect(() => {
     if (data === null) setOpen(false);
   }, [data === null]);
+
+  // 實際看得到的開關（含沒資料強制收起）回報給外層。
+  useEffect(() => {
+    onOpenChange?.(shown);
+  }, [shown]);
 
   useEffect(() => {
     if (!shown) return;
@@ -152,6 +166,7 @@ export function RepoChip({
               </UnstyledButton>
             </div>
           ) : null}
+          <UsageMenuSection state={usage} />
           <div className="repo-popover-foot">{versionRow}</div>
         </div>
       ) : null}

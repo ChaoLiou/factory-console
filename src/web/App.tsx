@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Task } from "../shared/model.ts";
 import { DecidePage } from "./decide/DecidePage.tsx";
 import { oldestWaiting } from "./decide/queue.ts";
@@ -38,7 +38,9 @@ import { MobileSpec } from "./mobile/MobileSpec.tsx";
 import { MobileSpecs, MobileSpecView } from "./mobile/MobileSpecs.tsx";
 import { useIsMobile } from "./useIsMobile.ts";
 import { UsagePage } from "./usage/UsagePage.tsx";
+import { UsageMenuProvider } from "./usage/UsageMenuContext.tsx";
 import { useUsage } from "./usage/useUsage.ts";
+import { useUsageOnTick } from "./usage/useUsageOnTick.ts";
 import { VersionProvider } from "./version/VersionContext.tsx";
 import { useVersion } from "./version/useVersion.ts";
 
@@ -165,7 +167,11 @@ function AppBody(): ReactNode {
   // 用量頁：跟著同一條重讀，每一輪結束讀一次，不另起計時器。
   const usageActive = route.page === "usage" && polling && poll.status !== "reading";
   const usageTick = `${poll.status}|${poll.lastOk ?? ""}`;
-  const usage = useUsage(usageActive, usageTick);
+  const usage = useUsageOnTick(usageActive, usageTick);
+  // 選單的用量：選單開著才讀，每 10 秒。持有者在這裡，與路由無關，每一頁一樣。
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuUsage = useUsage(menuOpen);
+  const usageMenu = useMemo(() => ({ state: menuUsage, onOpenChange: setMenuOpen }), [menuUsage]);
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];
@@ -307,9 +313,11 @@ function AppBody(): ReactNode {
   };
   return (
     <VersionProvider value={version}>
-      <SubtaskProvider tasks={pageTasks} relations={relations}>
-        {render()}
-      </SubtaskProvider>
+      <UsageMenuProvider value={usageMenu}>
+        <SubtaskProvider tasks={pageTasks} relations={relations}>
+          {render()}
+        </SubtaskProvider>
+      </UsageMenuProvider>
     </VersionProvider>
   );
 }

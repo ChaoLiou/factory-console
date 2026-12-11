@@ -16,7 +16,7 @@ import { hhmm, percentVsAvg } from "./format.ts";
 import { QuotaCard } from "./QuotaCard.tsx";
 import { StatusCard } from "./StatusCard.tsx";
 import { statusLine } from "./statusLine.ts";
-import { useUsage } from "./useUsage.ts";
+import { useUsageOnTick } from "./useUsageOnTick.ts";
 import { WorkersCard } from "./WorkersCard.tsx";
 
 const html = (n: unknown): string => renderToStaticMarkup(createElement(MantineProvider, null, n as never));
@@ -81,9 +81,9 @@ describe("format", () => {
   });
 });
 
-describe("useUsage", () => {
+describe("useUsageOnTick", () => {
   it("原始碼沒有 setInterval、setTimeout", () => {
-    const src = readFileSync("src/web/usage/useUsage.ts", "utf8");
+    const src = readFileSync("src/web/usage/useUsageOnTick.ts", "utf8");
     expect(src).not.toMatch(/setInterval|setTimeout/);
   });
   it("第二次讀失敗仍回第一次的資料與 stale", async () => {
@@ -91,9 +91,9 @@ describe("useUsage", () => {
     const seq: (UsageResponse | null)[] = [first, null];
     let i = 0;
     const fetcher = (() => Promise.resolve(seq[i++] ?? null)) as never;
-    let latest: ReturnType<typeof useUsage> | null = null;
+    let latest: ReturnType<typeof useUsageOnTick> | null = null;
     function Probe({ tick }: { tick: number }) {
-      latest = useUsage(true, tick, fetcher);
+      latest = useUsageOnTick(true, tick, fetcher);
       return null;
     }
     const el = document.createElement("div");
