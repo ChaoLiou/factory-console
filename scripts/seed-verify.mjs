@@ -1,5 +1,6 @@
 // 檢查 seed/ 涵蓋 design 第 9 節最後一段列的每一種情況。
 // 用法：node scripts/seed-verify.mjs [seed 目錄]
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1348,6 +1349,88 @@ if (nowOk) {
     );
     for (const v of ["empty", "no-monitor", "fail", "extreme"]) {
       need(mine.some((s) => s.how.includes(`seed-where=${v}`)), `contract.json 沒有 seed-where=${v} 的情境`);
+    }
+  }
+}
+
+// usage-monitor-report 的初始資料（specs/usage-monitor-report design 6.4，Requirement 8.1 至 8.5）。
+{
+  const DATE_FILE = /^(\d{4})-(\d{2})-(\d{2})\.md$/;
+  const realDate = (name) => {
+    const m = DATE_FILE.exec(name);
+    if (!m) return false;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.toISOString().slice(0, 10) === name.slice(0, 10);
+  };
+  const reportFiles = (dir) => {
+    const full = join(seed, dir);
+    return existsSync(full) ? readdirSync(full).filter(realDate).sort() : [];
+  };
+  const METRIC_NAMES = ["交付量", "人的時間", "token 時間", "判準落差"];
+  // 照設計 6.1 的簡化版：標題後第一個連續的表，每列切成 [名, 這段期間, 上一段]。
+  const metricRows = (text) => {
+    const lines = text.split(/\r?\n/);
+    const h = lines.findIndex((l) => l.trim() === "## 四個量測指標");
+    if (h < 0) return new Map();
+    let k = h + 1;
+    while (k < lines.length && !lines[k].startsWith("|")) k++;
+    const rows = new Map();
+    for (; k < lines.length && lines[k].startsWith("|"); k++) {
+      const cells = lines[k].split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.length >= 3 && METRIC_NAMES.includes(cells[0])) rows.set(cells[0], cells);
+    }
+    return rows;
+  };
+
+  const normal = reportFiles("reports");
+  need(normal.length >= 3, `seed/reports/ 只有 ${normal.length} 份合法檔名的報告，要至少 3 份`);
+  if (normal.length > 0) {
+    const rows = metricRows(readFileSync(join(seed, "reports", normal.at(-1)), "utf8"));
+    need(METRIC_NAMES.every((n) => rows.has(n)), `seed/reports/${normal.at(-1)} 沒有四個指標都在的「四個量測指標」表`);
+    const cells = [...rows.values()];
+    need(cells.some((c) => c[1].includes("沒有來源") || c[2].includes("沒有來源")), `seed/reports/${normal.at(-1)} 沒有任何指標寫「沒有來源」`);
+    need(cells.some((c) => /^\d/.test(c[2])), `seed/reports/${normal.at(-1)} 沒有任何指標的上一段是數字`);
+  }
+  const extreme = reportFiles("reports-extreme");
+  need(extreme.length >= 40, `seed/reports-extreme/ 只有 ${extreme.length} 份報告，要至少 40 份`);
+  for (const dir of ["reports", "reports-extreme"]) {
+    const full = join(seed, dir);
+    if (!existsSync(full)) continue;
+    for (const n of readdirSync(full)) need(realDate(n), `seed/${dir}/${n} 的檔名不是真的日期加 .md`);
+  }
+
+  let cfg;
+  try {
+    cfg = readJson("factory.json");
+  } catch {
+    need(false, "seed/factory.json 讀不到或不是合法的 JSON");
+  }
+  const every = cfg?.monitor?.report_every_days;
+  need(Number.isInteger(every) && every > 0, "seed/factory.json 的 monitor.report_every_days 不是正整數");
+
+  // seed/traces/ 與 seed/where-traces/ 沒有改：內容的雜湊釘在這裡。真的要改它們，連這一行一起改。
+  const dirHash = (dir) => {
+    const h = createHash("sha256");
+    const full = join(seed, dir);
+    for (const n of existsSync(full) ? readdirSync(full).sort() : []) h.update(`${n}\0`).update(readFileSync(join(full, n))).update("\0");
+    return h.digest("hex");
+  };
+  const PINNED = {
+    traces: "c80644cdfefba090ee6fb1e91895cef8585a97ff0df7cf17b7e7e7a4e6564263",
+    "where-traces": "f1edf0cf2ae36dc63b6d712f6e57dc3a76f28503cea9315c86fe05efaa71fa6b",
+  };
+  for (const [dir, want] of Object.entries(PINNED)) {
+    const got = dirHash(dir);
+    need(got === want, `seed/${dir}/ 的內容變了（雜湊 ${got}）。這一塊不該改它`);
+  }
+
+  // contract.json 的六個情境（Requirement 8.3）：from 是 specs/usage-monitor-report/，how 的值是路由認得的六個之一。
+  const contractFile = join(root, ".factory", "contract.json");
+  if (existsSync(contractFile)) {
+    const mine = (JSON.parse(readFileSync(contractFile, "utf8")).preview?.scenarios ?? []).filter((s) => s.from === "specs/usage-monitor-report/");
+    need(mine.length >= 6, `contract.json 的 preview.scenarios 只有 ${mine.length} 條 from 是 specs/usage-monitor-report/ 的（要 6 條）`);
+    for (const v of ["overdue", "one", "empty", "fail", "fail-file", "extreme"]) {
+      need(mine.some((s) => typeof s.how === "string" && s.how.includes(`seed-reports=${v}`)), `contract.json 沒有 seed-reports=${v} 的情境`);
     }
   }
 }
