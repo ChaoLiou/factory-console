@@ -1314,6 +1314,34 @@
   border-radius: 999px;
   background: var(--mantine-color-default-hover);
 }
+/* 說明不截斷：長了就換行，不縮、不省略。 */
+.handling-note {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.handling-note-owner {
+  color: #6741d9;
+  background: transparent;
+  padding-left: 0;
+}
+.handling-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding-bottom: 2px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.handling-sec-owner { color: #6741d9; }
+.handling-sec-parked { color: var(--mantine-color-dimmed); }
+.handling-sec-auto { color: #868e96; }
+.handling-sec-title, .handling-sec-count, .handling-kind { font-weight: 700; }
+.waiting-card-parked,
+.waiting-card-auto {
+  opacity: 0.85;
+}
 .status-handling {
   font-size: 12px;
   color: var(--mantine-color-dimmed);

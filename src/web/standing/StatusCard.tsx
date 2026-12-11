@@ -6,7 +6,7 @@ import { HELP_RETURN_ATTR } from "../help/HelpProvider.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { SeverityMajor, Warn } from "../icons/index.ts";
 import { OfParent, ofNote, useSubtask } from "../relations/SubtaskContext.tsx";
-import { AutoMark } from "../state/AutoMark.tsx";
+import { HandlingNote } from "../state/AutoMark.tsx";
 import { StateIcon } from "../state/StateIcon.tsx";
 import type { Card, CellKey } from "./cells.ts";
 import { useCarousel } from "./useCarousel.ts";
@@ -157,7 +157,7 @@ export function StatusCard({ card, lessSpecs = false }: { card: Card; lessSpecs?
                 </Text>
               </Tooltip>
             )}
-            <AutoMark handling={item.auto === true ? "auto" : "owner"} />
+            {item.auto === true ? <HandlingNote handling="auto" label="代處理" /> : null}
           </a>
           {total >= 2 ? (
             reduced ? (
