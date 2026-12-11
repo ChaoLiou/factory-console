@@ -5,7 +5,7 @@
 在 #527 的修法之上加三道守門，讓兩類 bug 在 `npm test` 就紅：
 
 1. 前端：用型別把「輪詢帶來的時間」與「時鐘每秒的時間」分開。重讀的 hook 只收前者。
-2. 前端：一個請求次數測試，首頁在假時間下跑 60 秒，每支 API 的次數對預算。
+2. 前端：一個請求次數測試，首頁在假時間下跑 30 秒，每支 API 的次數對預算。
 3. 後端：`src/server/` 讀檔一律走一個有快取的模組；一支不帶依賴的檢查腳本擋掉直接呼叫，進 `npm test` 與 CI。
 
 ## 2. Goals / Non-Goals
@@ -13,7 +13,7 @@
 | 做 | 不做 |
 |---|---|
 | 把 `ClockTick` 傳進重讀的 hook 就 `tsc` 失敗 | 改 #527 的行為（`useStationRuns` 只改參數型別） |
-| 首頁 60 秒的請求次數有上限，超標指出路徑與次數 | 首頁以外的畫面的預算 |
+| 首頁 30 秒的請求次數有上限，超標指出路徑與次數 | 首頁以外的畫面的預算 |
 | `src/server/` 非測試檔不直接呼叫 `readdirSync`、`readFileSync` | 非同步的 `readFile`、`readdir`；寫入類函式 |
 | 檢查腳本不新增任何依賴 | 裝 eslint 或別的 lint |
 
@@ -22,7 +22,7 @@
 | # | Boundary | 內容 |
 |---|---|---|
 | 1 | 時間型別 | `PollStamp`、`ClockTick`；`usePoll`、`useClock` 各回一種；`useStationRuns` 只收 `PollStamp`；型別測試 |
-| 2 | 請求預算測試 | 首頁 60 秒計次與預算判斷，含故意違規的對照 |
+| 2 | 請求預算測試 | 首頁 30 秒計次與預算判斷，含故意違規的對照 |
 | 3 | 快取讀取模組 | `src/server/local/fs-cache.ts`，與把 13 個既有的直接讀檔改走它 |
 | 4 | 靜態檢查 | `scripts/check-fs-reads.mjs`、它的測試、`npm run check:fs-reads`、登記進 `checks.json` |
 
@@ -102,16 +102,16 @@ flowchart LR
 多種做法、碰判斷標準，所以寫完整。
 
 - 位置：`src/web/home-request-budget.test.tsx`，jsdom 環境，沿用 `useStationRuns.test.tsx` 的 `createTestRoot`、`act`、`stubGlobal("fetch")` 寫法。
-- 假時間：`vi.useFakeTimers`，`toFake` 含 `setTimeout`、`setInterval`、`performance`，使 `usePoll` 的排程與 `useClock` 的每秒更新都受控。推進 60 秒用 `advanceTimersByTimeAsync`，分成一秒一步，每步都包 `act`。
+- 假時間：`vi.useFakeTimers`，`toFake` 含 `setTimeout`、`setInterval`、`performance`，使 `usePoll` 的排程與 `useClock` 的每秒更新都受控。推進 30 秒（對照 12 秒）用 `advanceTimersByTimeAsync`，分成一秒一步，每步都包 `act`。
 - 掛的東西：首頁整頁（`App`，帶 `seed` 模式的 `info`），不是單一 hook。這才擋得住「新加的元件自己發請求」。
 - 假 `fetch`：一個函式，每次呼叫把網址去掉查詢字串與 hash 後，以路徑為鍵計次（需求 2.4）。有預備回應的路徑回預備的；沒有的回 `404` 並照樣計次（需求 2.5）。預備回應從 `seed/` 與既有測試用的形狀拿，不寫死筆數。
 - 預算：`budget(path) = pollCount + 1`，`pollCount` 是同一次跑裡 `/api/poll` 被打的次數（需求 2.1）。`/api/poll` 自己也套同一條。
 - 失敗訊息：列出每個超標的路徑與實際次數、預算（需求 2.2）。
 - 判斷寫成純函式 `overBudget(counts): { path, count, budget }[]`，測試與對照共用同一套。
-- 對照（需求 2.6）：一個測試用元件，`useEffect` 以每秒的 `ClockTick` 當依賴去 `fetch("/api/probe")`，掛在同一個假環境，跑同樣 60 秒，斷言 `overBudget` 回的清單含 `/api/probe`。這證明守門抓得到，而不是預算被放太寬。
+- 對照（需求 2.6）：一個測試用元件，`useEffect` 以每秒的 `ClockTick` 當依賴去 `fetch("/api/probe")`，掛在同一個假環境，跑 12 秒，斷言 `overBudget` 回的清單含 `/api/probe`。這證明守門抓得到，而不是預算被放太寬。
 - 不起預覽、不連網路：全部 `fetch` 被取代（需求 2.3）。
 
-邊界：`/api/poll` 在 60 秒內預期被打 2 次（30 秒一次）；實作時以實際計次為準，不寫死。
+邊界：`/api/poll` 的次數依 `POLL_INTERVAL_MS`（10 秒）推算；實作時以實際計次為準，不寫死。
 
 ### 6.3 快取讀取模組（Full Block）
 
@@ -211,7 +211,7 @@ flowchart LR
 | ClockTick 傳進重讀的 hook 編譯失敗（需求 1.4、1.5） | `stamps.test.ts` 的 `@ts-expect-error` |
 | 型別分開、各 hook 回的型別（需求 1.1、1.2） | 同一個測試檔，用指派的方向驗：`usePoll` 的 `lastOk` 指派給 `PollStamp` 通過，`useClock` 的回傳指派給 `ClockTick` 通過 |
 | 顯示用的元件收 ClockTick 不改（需求 1.3、1.6） | `tsc` 通過本身就是證明：`AgeBadge`、`computeCells` 的 `now: string` 不動 |
-| 60 秒預算（需求 2.1 至 2.5） | `home-request-budget.test.tsx` |
+| 30 秒預算（需求 2.1 至 2.5） | `home-request-budget.test.tsx` |
 | 故意違規的對照（需求 2.6） | 同一個檔，會每秒發請求的元件，`overBudget` 回非空 |
 | 快取命中與重讀（需求 3.2、3.3） | `fs-cache.test.ts`：讀兩次，第二次不呼叫底層；改內容與大小後再讀，內容變。用注入的 `node:fs` 計次，或 `vi.spyOn` |
 | 目錄簽名（需求 3.4） | 加檔、改一個檔的大小，簽名變；沒變回同一個物件 |
