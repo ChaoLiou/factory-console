@@ -1780,10 +1780,6 @@ button.status-pos {
     display: none;
   }
 }
-.mc-sev {
-  flex: none;
-  font-weight: 700;
-}
 .mc-age {
   flex: none;
   margin-left: auto;
