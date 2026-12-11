@@ -27,6 +27,7 @@ interface SpanOpts {
   prompt?: number;
   cacheRead?: number;
   parent?: string;
+  end?: number; // 結束時間，毫秒
 }
 
 function span(o: SpanOpts) {
@@ -47,6 +48,7 @@ function span(o: SpanOpts) {
     spanId: o.id ?? `s${seq}`,
     ...(o.parent ? { parentSpanId: o.parent } : {}),
     ...(at === null ? {} : { startTimeUnixNano: String(BigInt(at) * 1_000_000n) }),
+    ...(o.end === undefined ? {} : { endTimeUnixNano: String(BigInt(o.end) * 1_000_000n) }),
     attributes,
   };
 }
@@ -67,6 +69,23 @@ function countingCache() {
   });
   return { cache, reads };
 }
+
+describe("readWhereRounds：ms", () => {
+  it("結束減開始；缺結束時間是 null；結束早於開始是 null", () => {
+    writeTrace("a.json", [
+      span({ id: "ok", at: 1000, end: 4500 }),
+      span({ id: "noend", at: 2000 }),
+      span({ id: "rev", at: 3000, end: 2000 }),
+      span({ id: "zero", at: 5000, end: 5000 }),
+    ]);
+    const r = readWhereRounds([dir], createFsCache());
+    const by = new Map(r.rounds.map((x) => [x.id, x.ms]));
+    expect(by.get("ok")).toBe(3500);
+    expect(by.get("noend")).toBeNull();
+    expect(by.get("rev")).toBeNull();
+    expect(by.get("zero")).toBe(0);
+  });
+});
 
 describe("readWhereRounds", () => {
   it("缺 token、金額、站別、任務編號的輪都收，缺的欄位是 null", () => {
