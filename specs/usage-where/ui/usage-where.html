@@ -30,7 +30,9 @@
   .row { display:flex; justify-content:space-between; gap:8px; align-items:baseline; min-width:0; }
   .trio { display:flex; gap:24px; flex-wrap:wrap; }
   code { font-size:12px; background:#eceef1; padding:0 4px; border-radius:3px; }
-  .hb { display:grid; grid-template-columns:64px 1fr 56px; gap:8px; align-items:center; margin:4px 0; }
+  .hb { display:grid; grid-template-columns:64px 1fr 56px 150px; gap:8px; align-items:center; margin:4px 0; }
+  @media (max-width:640px) { .hb { grid-template-columns:64px 1fr 56px; } .hb .med { grid-column:1 / -1; } }
+  .trio { justify-content:flex-start; }
   .hb .t { height:10px; background:#e9ecef; border-radius:5px; overflow:hidden; } .hb .t > div { height:100%; background:var(--blue); }
   table { width:100%; border-collapse:collapse; margin-top:6px; table-layout:fixed; }
   th { font-size:12px; font-weight:500; color:var(--dim); text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
@@ -79,20 +81,20 @@ const long = "一個非常非常長的任務標題，用來測試截斷與提示
 const D = {
   normal: { mon:{at:"12-11 06:00", res:"成功"},
     total:{ rounds:832, tok:"592M", cost:"$245.30", missing:0 },
-    st:[["實作",42,"1.12M","46%"],["規格",22,"0.52M","31%"],["驗證",19,"0.71M","38%"],["審查",8,"0.30M","12%"],["分辨",4,"0.09M","—"],["入口",3,"0.05M","—"],["監控",1,"0.20M","—"],["上線",1,"0.03M","—"]],
+    st:[["實作",42,"1.12M"],["規格",22,"0.52M"],["驗證",19,"0.71M"],["審查",8,"0.30M"],["分辨",4,"0.09M"],["入口",3,"0.05M"],["監控",1,"0.20M"],["上線",1,"0.03M"]],
     tasks:[["#485","這一筆的標題","9.80M","$4.10",31,"88","93%"],["#521","另一筆比較重的任務","7.19M","$3.00",22,"71","94%"],["#690","第三筆","5.02M","$2.10",18,"60","92%"]],
-    rounds:[["#521","實作","7.19M","$3.00",true,"88","93%"],["#485","驗證","4.51M","$1.90",true,"102","95%"]] },
+    rounds:[["#521","實作","7.19M","$3.00","6.4","88","93%"],["#485","驗證","4.51M","$1.90","6.3","102","95%"],["#690","實作","2.40M","$1.00","2.1","64","92%"]] },
   empty: { mon:{at:"12-11 06:00", res:"成功"}, none:true },
   one: { mon:{at:"12-11 06:00", res:"成功"}, total:{rounds:1,tok:"0.31M",cost:"$0.13",missing:0},
-    st:[["實作",100,"0.31M","—"]], tasks:[["#735","只有一筆","0.31M","$0.13",1,"37","90%"]], rounds:[] },
+    st:[["實作",100,"0.31M"]], tasks:[["#735","只有一筆","0.31M","$0.13",1,"37","90%"]], rounds:[] },
   nomon: { mon:null, total:{rounds:832,tok:"592M",cost:"$245.30",missing:0},
-    st:[["實作",60,"1.12M","46%"],["驗證",40,"0.71M","—"]], tasks:[["#485","標題","9.80M","$4.10",31,"88","93%"]], rounds:[] },
+    st:[["實作",60,"1.12M"],["驗證",40,"0.71M"]], tasks:[["#485","標題","9.80M","$4.10",31,"88","93%"]], rounds:[] },
   fail: { mon:{at:"12-11 06:00", res:"成功"}, fail:true },
   extreme: { mon:{at:"12-11 06:00", res:"失敗"},
     total:{rounds:123456,tok:"12,345.6M",cost:"$123,456.78",missing:17},
-    st:[["實作",99,"123.45M","99%"],["規格",1,"—","—"]],
+    st:[["實作",99,"123.45M"],["規格",1,"—"]],
     tasks:Array.from({length:10},(_,i)=>["#"+(9000+i), long, "99.99M","$999.99",9999,"1,234","99%"]),
-    rounds:Array.from({length:12},(_,i)=>["#"+(9000+i), "實作", "99.99M","$999.99",true,"1,234","99%"]) },
+    rounds:Array.from({length:10},(_,i)=>["#"+(9000+i), "實作", "99.99M","$999.99","123.4","1,234","99%"]) },
 };
 function det(cols, a, b){ return `<tr class="det" hidden><td colspan="${cols}">來回 <span class="num">${a}</span> 次　・　重讀占 <span class="num">${b}</span>（<code>cache_read</code> ÷ 輸入）</td></tr>`; }
 function render(k){
@@ -104,20 +106,20 @@ function render(k){
   const miss = t.missing ? `<div class="sub">有 ${t.missing} 輪缺 token，沒有加進去</div>` : "";
   const maxShare = Math.max(...s.st.map(x=>x[1]));
   z.innerHTML = `
-  <div class="card"><div class="lab">總量</div>
+  <div class="card wide"><div class="lab">總量</div>
     <div class="trio"><div><div class="lab">輪數</div><div class="big">${t.rounds.toLocaleString()}</div></div>
     <div><div class="lab">token</div><div class="big">${t.tok}</div></div>
     <div><div class="lab">換算金額</div><div class="big">${t.cost}</div></div></div>
     ${miss}<div class="sub" style="margin-top:6px">依 API 定價換算，非帳單，也不是剩餘量</div></div>
-  <div class="card"><div class="lab">各站占全部幾成（token）</div>
-    ${s.st.map(([n,p,m])=>`<div class="hb"><span>${n}站</span><div class="t"><div style="width:${p/maxShare*100}%"></div></div><span class="num" style="text-align:right">${p}%</span></div>`).join("")}</div>
+  <div class="card wide"><div class="lab">各站占全部幾成（token），與一輪平常多重（中位數）</div>
+    ${s.st.map(([n,p,m])=>`<div class="hb"><span>${n}站</span><div class="t"><div style="width:${p/maxShare*100}%"></div></div><span class="num" style="text-align:right">${p}%</span><span class="med sub">一輪平常 <span class="num">${m}</span></span></div>`).join("")}</div>
   <div class="card wide"><div class="lab">最重的 10 筆任務</div>
     <table><thead><tr><th style="width:70px">任務</th><th>標題</th><th class="r" style="width:80px">token</th><th class="r" style="width:80px">金額</th><th class="r" style="width:60px">輪數</th><th style="width:56px"></th></tr></thead><tbody>
     ${s.tasks.map(r=>`<tr><td><a href="#">${r[0]}</a></td><td title="${r[1]}">${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td class="r num">${r[4]}</td><td><button class="tog" aria-expanded="false">細節</button></td></tr>${det(6,r[5],r[6])}`).join("")}
     </tbody></table></div>
   <div class="card wide"><div class="lab">特別重的幾輪</div>
     ${s.rounds.length ? `<table><thead><tr><th style="width:70px">任務</th><th style="width:70px">站</th><th class="r" style="width:80px">token</th><th class="r" style="width:80px">金額</th><th>標示</th><th style="width:56px"></th></tr></thead><tbody>
-    ${s.rounds.map(r=>`<tr><td><a href="#">${r[0]}</a></td><td>${r[1]}站</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td><span class="badge"><i></i>偏高</span></td><td><button class="tog" aria-expanded="false">細節</button></td></tr>${det(6,r[5],r[6])}`).join("")}</tbody></table>` : `<div class="empty">這段時間沒有特別重的輪</div>`}
+    ${s.rounds.map(r=>`<tr><td><a href="#">${r[0]}</a></td><td>${r[1]}站</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td><span class="badge"><i></i>平常的 ${r[4]} 倍</span></td><td><button class="tog" aria-expanded="false">細節</button></td></tr>${det(6,r[5],r[6])}`).join("")}</tbody></table>` : `<div class="empty">這段時間沒有特別重的輪</div>`}
   </div>`;
 }
 document.addEventListener("click", e => {
