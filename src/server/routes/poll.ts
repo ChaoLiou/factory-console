@@ -2,7 +2,8 @@ import type { Hono } from "hono";
 import type { PollResponse } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
 import { lightRead } from "../poll/light-read.ts";
-import { createMemo } from "../poll/memo.ts";
+import type { NotifyCache } from "../notify/cache.ts";
+import { createMemo, type Memo } from "../poll/memo.ts";
 import { applyChange, gatesToClose, resolveSeedScript } from "../poll/overlay.ts";
 import { closeSpecGates } from "../source/seed.ts";
 import type { ReadSource } from "../source/types.ts";
@@ -36,9 +37,13 @@ export function registerPollRoutes(
     source: Source;
     now: () => string;
     seedDir?: string;
+    // 成功時餵通知暫存；回應不變。
+    cache?: NotifyCache;
+    // 與通知路由共用的暫存。沒給就自己建。
+    memo?: Memo;
   },
 ): void {
-  const memo = createMemo();
+  const memo = opts.memo ?? createMemo();
 
   app.get("/api/poll", async (c) => {
     const { reader, line } = opts;
@@ -54,6 +59,8 @@ export function registerPollRoutes(
       // 額度在讀完之後才問：這一次讀的標頭才算數。沒有就不放這個欄位。
       const rate = reader.rateLimit?.();
       const body: PollResponse = { now, ...read, ...(rate ? { rate } : {}) };
+      // 模擬過的來源（seed-script）讀到的是假的變化，不餵。
+      if (source === reader) opts.cache?.feed({ now, tasks: read.tasks });
       c.header("Cache-Control", "no-store");
       return c.json(body);
     } catch (e) {

@@ -11,6 +11,7 @@ import type { LoadGap } from "../load/gaps.ts";
 import { cellOf } from "../map/layout.ts";
 import { PipelineMap,tasksInBox, waitingTasks } from "../map/PipelineMap.tsx";
 import { Providers } from "../Providers.tsx";
+import { Shell } from "../Shell.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { StatusRow } from "./StatusRow.tsx";
 import { WaitingList } from "./WaitingList.tsx";
@@ -199,10 +200,9 @@ describe("WaitingList", () => {
     expect(host.querySelector("b")).toBeNull();
   });
 
-  it("沒有任務在等：不畫「無」；只有標題與「0 筆」", async () => {
+  it("沒有任務在等：外框裡寫「沒有」，不寫舊句；標題與「0 筆」仍在", async () => {
     const host = await mount(<WaitingList tasks={[]} now={NOW} />);
-    expect(host.querySelector(".waiting-empty")).toBeNull();
-    expect(host.textContent).not.toContain("無");
+    expect(host.querySelector(".waiting-empty")?.textContent).toBe("沒有");
     expect(host.textContent).not.toContain("沒有任務在等你");
     expect(host.querySelector("[data-card]")).toBeNull();
     expect(host.querySelector(".heading-title")?.textContent).toBe("待決定");
@@ -228,13 +228,39 @@ describe("WaitingList", () => {
     expect(b.querySelector(".waiting-col")).not.toBeNull();
   });
 
-  it("styles.css：右欄沒有框線，卡片框線不是橘色；捲動、min-width、窄螢幕上限都還在", () => {
+  it("首頁才有 is-home：首頁的 main 有，別頁沒有", async () => {
+    const info = null;
+    const a = await mount(<Shell info={info} route={{ page: "home" }}>x</Shell>);
+    expect(a.querySelector("main.shell-main")?.classList.contains("is-home")).toBe(true);
+    document.body.innerHTML = "";
+    const b = await mount(<Shell info={info} route={{ page: "done" }}>x</Shell>);
+    expect(b.querySelector("main.shell-main")?.classList.contains("is-home")).toBe(false);
+  });
+
+  it("Home 的根有 home-page", async () => {
+    const host = await mount(<Home tasks={[]} now={NOW} />);
+    expect(host.querySelector(".home-page .standing-grid")).not.toBeNull();
+  });
+
+  it("styles.css：寬視窗高度鏈在 min-width: 1100px 區塊，窄視窗區塊沒有", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
-    expect(css).not.toMatch(/\.waiting-col\s*\{[^}]*border/);
+    const wide = [...css.matchAll(/@media \(min-width: 1100px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+    const narrow = /@media \(max-width: 1099px\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
+    expect(wide).toMatch(/\.standing-grid\s*\{[^}]*flex:/);
+    expect(wide).toMatch(/\.shell-main\.is-home\s*\{[^}]*flex-direction:\s*column/);
+    expect(wide).toMatch(/\.waiting-scroll\s*\{[^}]*position:\s*static/);
+    expect(wide).toMatch(/\.map-foot\s*\{[^}]*margin-top:\s*auto/);
+    expect(narrow).not.toMatch(/is-home|home-page|margin-top:\s*auto|\.standing-grid\s*\{[^}]*flex:/);
+    expect(narrow).toMatch(/\.waiting-col\s*\{[^}]*order:\s*-1/);
+  });
+
+  it("styles.css：右欄有框線與圓角，卡片框線不是橘色；min-width、窄螢幕上限都還在", () => {
+    const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8");
+    expect(css).toMatch(/\.waiting-col\s*\{[^}]*border:\s*1px solid var\(--map-idle-border\)/);
+    expect(css).toMatch(/\.waiting-col\s*\{[^}]*border-radius:\s*10px/);
     expect(css).not.toMatch(/\.waiting-card\s*\{[^}]*--map-waiting-border/);
     expect(css).toMatch(/\.waiting-col\s*\{[^}]*min-width:\s*0/);
     expect(css).toMatch(/\.waiting-scroll\s*\{[^}]*padding:/);
-    expect(css).toMatch(/\.waiting-scroll\s*\{[^}]*overflow-y:\s*auto/);
     expect(css).toMatch(/@media[^{]*max-width:\s*1099px[^{]*\{[^@]*\.waiting-col\s*\{[^}]*max-height:\s*50vh/);
   });
 

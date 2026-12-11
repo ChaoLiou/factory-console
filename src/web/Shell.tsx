@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { Console, Task } from "../shared/model.ts";
 import type { PendingGate } from "../shared/gate-notify.ts";
-import type { SkippedEntry } from "../shared/skipped.ts";
 import { GateTip } from "./notify/GateTip.tsx";
+import type { BellFeed } from "./notify/useBellFeed.ts";
 import { Breadcrumb } from "./nav/NavBar.tsx";
 import { navModel } from "./nav/navModel.ts";
 import { TopBar, type PollView } from "./nav/TopBar.tsx";
@@ -18,8 +18,7 @@ export function Shell({
   tasks = [],
   poll,
   gate,
-  skipped,
-  onDismiss,
+  feed,
   children,
 }: {
   info: Console | null;
@@ -27,17 +26,14 @@ export function Shell({
   tasks?: Task[];
   poll?: PollView;
   gate?: PendingGate[];
-  skipped?: SkippedEntry[];
-  onDismiss?: (batch: PendingGate[]) => void;
+  feed?: BellFeed;
   children: ReactNode;
 }): ReactNode {
   return (
     <div className="shell">
-      <TopBar info={info} route={route} tasks={tasks} poll={poll} skipped={skipped} />
-      <main className="shell-main">
-        {gate !== undefined && gate.length > 0 ? (
-          <GateTip batch={gate} {...(onDismiss === undefined ? {} : { onDismiss })} />
-        ) : null}
+      <TopBar info={info} route={route} tasks={tasks} poll={poll} feed={feed} />
+      <main className={route.page === "home" ? "shell-main is-home" : "shell-main"}>
+        {gate !== undefined && gate.length > 0 ? <GateTip batch={gate} /> : null}
         {poll !== undefined && route.page === "home" ? <StaleBanner stale={poll.stale} /> : null}
         <Breadcrumb crumbs={navModel(route, tasks).crumbs} />
         {children}

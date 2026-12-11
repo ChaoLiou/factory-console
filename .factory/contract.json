@@ -22,7 +22,9 @@
       {"name": "整張產線圖沒有任務", "how": "seed 模式，網址加 ?seed-board=empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "只有下帶沒有任務", "how": "seed 模式，網址加 ?seed-board=bottom-empty", "from": "specs/pipeline-map-empty-width/"},
       {"name": "任務是從快取讀的", "how": "seed 模式，網址加 ?seed-cache=<任務編號>，那一筆的 cached_at 是固定的過去時間", "from": "specs/github-read-cache/"},
-      {"name": "鈴鐺：紀錄有幾筆", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,change:arrivals。等提示出現後先不按，等下一批取代它，再按鈴鐺：列出「被新的取代」。另外在提示出現時按「知道了」，再按鈴鐺：列出「按了知道了」。紀錄是空的就直接開預覽，不加參數", "from": "specs/bell-skipped/"},
+      {"name": "鈴鐺：沒有通知", "how": "`seed` 模式，網址加 `?seed-notify=empty`，開鈴鐺：兩個分頁都寫空的", "from": "specs/bell-notifications/"},
+      {"name": "鈴鐺：超過三頁", "how": "`seed` 模式，網址加 `?seed-notify=many`，開鈴鐺，在「全部」分頁一路捲到底再捲回頂端。`data-pages` 最多是 3", "from": "specs/bell-notifications/"},
+      {"name": "鈴鐺：讀取失敗", "how": "`seed` 模式，網址加 `?seed-notify=fail`（第一頁失敗）或 `?seed-notify=fail-next`（捲到第二頁失敗），開鈴鐺", "from": "specs/bell-notifications/"},
       {"name": "重讀之後出現新任務、換了狀態", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:task-refresh", "from": "specs/task-page-refresh/"},
       {"name": "規格在打開決定頁之後才推進", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:spec-advance，開 #327 的決定頁（#/decide/327）。第 1 次輪詢之後 design 變成已核准", "from": "specs/spec-auto-refresh/"},
       {"name": "GitHub 額度不多", "how": "seed 模式，網址加 ?seed-quota=low", "from": "specs/disk-read-cache/"},
@@ -42,7 +44,11 @@
       {"name": "用量：機器快滿", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-warn", "from": "specs/usage-machine/"},
       {"name": "用量：機器滿了", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-full", "from": "specs/usage-machine/"},
       {"name": "用量：機器剛啟動", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-warming", "from": "specs/usage-machine/"},
-      {"name": "用量：機器讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=fail-machine", "from": "specs/usage-machine/"}
+      {"name": "用量：機器讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=fail-machine", "from": "specs/usage-machine/"},
+      {"name": "用量：這段時間沒有紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-where=empty", "from": "specs/usage-where/"},
+      {"name": "用量：還沒有監控紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-where=no-monitor", "from": "specs/usage-where/"},
+      {"name": "用量：動作紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-where=fail", "from": "specs/usage-where/"},
+      {"name": "用量：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-where=extreme（讀 seed/where-extreme/：很大的 token、缺 token 與缺金額、不帶站別的輪）", "from": "specs/usage-where/"}
     ]
   },
   "seed": {
@@ -78,7 +84,12 @@
     {
       "kind": "selector",
       "value": ".bell-time",
-      "why": "鈴鐺紀錄的時間由前端時鐘算，預覽的秒數隨驗證站操作的快慢而不同"
+      "why": "鈴鐺每一列的「多久以前」由前端時鐘算，預覽的秒數隨驗證站操作的快慢而不同；停上去的完整時間是本地時間，容器與驗證站的時區不一定相同"
+    },
+    {
+      "kind": "selector",
+      "value": ".bell-foot-loading",
+      "why": "清單底端「讀取中」那一列只在讀的那一刻出現，驗證站截圖的時間點不同，有時有、有時沒有"
     },
     {
       "kind": "selector",
@@ -91,5 +102,5 @@
       "why": "子任務編號旁的 of #N。關係是分批讀回來的，驗證站截圖的時間點不同，同一張卡有時有、有時沒有；放不下時也會藏起來"
     }
   ],
-  "allowance_why": "七項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比、等了多久的標籤（每秒會變）、鈴鐺紀錄的時間、產線圖框標題的筆數（關係讀回來之前與之後會變）、子任務編號旁的 of #N（關係讀回來之前沒有）。頂端的更新時間在 seed 模式是固定的 seed/now.txt，不用列。沒有動畫與隨機排序"
+  "allowance_why": "八項：容器卡上的「跑了多久」、容器 log 的時間欄、讀取畫面的秒數與百分比、等了多久的標籤（每秒會變）、鈴鐺每一列的時間、鈴鐺清單底端的「讀取中」、產線圖框標題的筆數（關係讀回來之前與之後會變）、子任務編號旁的 of #N（關係讀回來之前沒有）。頂端的更新時間在 seed 模式是固定的 seed/now.txt，不用列。沒有動畫與隨機排序"
 }

@@ -84,6 +84,27 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
     expect(out).toContain("來源不明");
   });
 
+  it("待開工：BlockedNow 與 Now 都只寫「待開工」", () => {
+    const me = task(1, {
+      box: "待裁決",
+      ps: "waiting",
+      stopped_from: "上線",
+      status_labels: ["fac-needs-decision"],
+      body: "先放著，等廠主說開始。\n標題之外的字",
+    });
+    const out = html(me, [me], loaded({ 1: rel() }));
+    expect(out).toContain("待開工");
+    expect(out).not.toContain("上線站停下");
+    const now = renderToStaticMarkup(
+      <TestShell>
+        <Now task={me} spec={{ phase: "idle" } as never} onSpecDone={() => {}} />
+      </TestShell>,
+    );
+    expect(now).toContain("待開工");
+    expect(now).not.toContain("來源：待開工");
+    expect(now).not.toContain("上線站停下");
+  });
+
   it("關聯未知", () => {
     const me = task(1);
     const out = html(me, [me], { phase: "failed", reason: "x" });

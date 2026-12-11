@@ -41,15 +41,27 @@ function task(n: number, cell: "design" | "requirements", level: string | null, 
   } as unknown as Task;
 }
 
-// 混合：代處理（design）與要介入（requirements），等級與時間錯開。
+// 先放著：帶 fac-needs-decision，內文第一行是那一句。
+function parked(n: number, level: string, since: string): Task {
+  return {
+    ...task(n, "requirements", level, since),
+    body: "先放著，等廠主說開始。\n其餘",
+    status_labels: ["fac-needs-decision"],
+    line: { waiting: ["裁決"], waiting_items: [{ kind: "other", text: "裁決" }] },
+  } as unknown as Task;
+}
+
+// 混合：要介入（requirements）、先放著、代處理（design），等級與時間錯開。
 const tasks = [
+  parked(7, "normal", "2026-01-04T00:00:00Z"),
+  parked(6, "important", "2026-01-05T00:00:00Z"),
   task(1, "design", "important", "2026-01-01T00:00:00Z"),
   task(2, "requirements", "normal", "2026-01-09T00:00:00Z"),
   task(3, "design", "normal", "2026-01-02T00:00:00Z"),
   task(4, "requirements", "important", "2026-01-08T00:00:00Z"),
   task(5, "requirements", null, "2026-01-03T00:00:00Z"),
 ];
-const EXPECTED = [4, 2, 5, 1, 3];
+const EXPECTED = [4, 2, 5, 6, 7, 1, 3];
 
 beforeAll(() => {
   window.matchMedia ??= ((query: string) => ({
@@ -84,7 +96,7 @@ const wrap = (node: ReactNode): ReactNode => (
 );
 
 describe("四個清單同一個順序", () => {
-  it("決定頁、手機首頁、輪播的順序相同，要介入全在代處理之前", () => {
+  it("決定頁、手機首頁、輪播的順序相同，要介入、先放著、代處理三段", () => {
     const numbers = (l: Task[]) => l.map((t) => t.number);
     expect(numbers(decisionQueue(tasks, { settings, parentOf: () => null }))).toEqual(EXPECTED);
     expect(numbers(waitingCards(tasks, ctx))).toEqual(EXPECTED);
