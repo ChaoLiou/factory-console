@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>機器卡（草圖）</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 16px; }
+  .bar { margin-bottom: 12px; font-size: 13px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { border: 2px solid #868e96; border-radius: 8px; padding: 12px; min-width: 0; }
+  .card.ph { border-style: dashed; opacity: .55; }
+  .card.ok { border-color: #228be6; }
+  .card.warn { border-color: #fab005; }
+  .card.err { border-color: #fa5252; }
+  h2 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+  .lbl { font-size: 12px; color: gray; }
+  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sec { font-size: 13px; color: gray; font-variant-numeric: tabular-nums; }
+  .meter { height: 8px; background: rgba(128,128,128,.25); border-radius: 4px; margin: 4px 0 10px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: #228be6; }
+  .warn .meter i { background: #fab005; }
+  .err .meter i { background: #fa5252; }
+  .verdict { font-weight: 600; margin: 8px 0; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+  .note { font-size: 12px; color: gray; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  情境：
+  <select id="sc">
+    <option value="ok">有餘裕</option>
+    <option value="warn">快滿（CPU）</option>
+    <option value="err">滿了（記憶體）</option>
+    <option value="wait">剛啟動，還沒有 5 分鐘</option>
+    <option value="fail">讀取失敗</option>
+  </select>
+  （草圖，假資料。左邊三張是 #733 已定的卡，只畫虛線示意位置）
+</div>
+<div class="row">
+  <div class="card ph"><h2>工人</h2><div class="big">2 / 4</div></div>
+  <div class="card ph"><h2>GitHub 額度</h2><div class="big">4,812</div></div>
+  <div class="card ph"><h2>Claude</h2><div class="big">$38.20</div></div>
+  <div class="card" id="m" aria-labelledby="mt">
+    <h2 id="mt">機器</h2>
+    <div id="body"></div>
+  </div>
+</div>
+<script>
+const S = {
+  ok:   { cls: 'ok',   cpu: 41, cpu5: 38, mem: 52, used: 6.2, total: 12, word: '有餘裕' },
+  warn: { cls: 'warn', cpu: 77, cpu5: 86, mem: 58, used: 7.0, total: 12, word: '快滿' },
+  err:  { cls: 'err',  cpu: 60, cpu5: 63, mem: 96, used: 11.5, total: 12, word: '滿了' },
+  wait: { cls: 'ok',   cpu: 35, cpu5: null, mem: 50, used: 6.0, total: 12, word: '有餘裕', young: '1 分鐘' },
+  fail: null
+};
+function pick(k) {
+  const s = S[k]; const m = document.getElementById('m'); const b = document.getElementById('body');
+  if (!s) {
+    m.className = 'card err';
+    b.innerHTML = '<div class="verdict"><span class="dot"></span>機器用量讀取失敗</div><div class="sec">不是「有餘裕」。其他三張卡不受影響。</div>';
+    return;
+  }
+  m.className = 'card ' + s.cls;
+  b.innerHTML =
+   '<div class="verdict"><span class="dot"></span>' + s.word + '</div>' +
+   '<div class="lbl">CPU（現在）</div><div class="big">' + s.cpu + '%</div>' +
+   '<div class="meter"><i style="width:' + s.cpu + '%"></i></div>' +
+   '<div class="sec">' + (s.cpu5 === null ? '近 5 分鐘平均：只有 ' + s.young + '的資料，平均僅供參考' : '近 5 分鐘平均 ' + s.cpu5 + '%') + '</div>' +
+   '<div class="lbl" style="margin-top:10px">記憶體（現在）</div><div class="big">' + s.mem + '%</div>' +
+   '<div class="meter"><i style="width:' + s.mem + '%"></i></div>' +
+   '<div class="sec">' + s.used + ' / ' + s.total + ' GB</div>' +
+   '<div class="note">記憶體是分給 WSL 的那一份，不是整台筆電。</div>';
+}
+document.getElementById('sc').addEventListener('change', e => pick(e.target.value));
+pick('ok');
+</script>
+</body>
+</html>
