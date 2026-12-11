@@ -521,3 +521,59 @@ export interface EffectiveGates {
   // 帶了兩個以上的套餐標籤（不該發生）。
   multiple: boolean;
 }
+
+// 每週結論（specs/weekly-conclusion design 6.1）。
+// pass：過關；over：超過標準或變差；watch：要注意；better：變好；
+// worse：變差（顏色同 over）；unknown：沒有資料；plain：沒有判斷。
+export type Verdict = "pass" | "over" | "watch" | "better" | "worse" | "unknown" | "plain";
+
+// 一句話拆成片段：num 用等寬粗，verdict 上色。
+export interface Seg {
+  t: string;
+  num?: true;
+  verdict?: Verdict;
+}
+
+export type WeeklyTrace =
+  | { kind: "tasks"; label: string; rows: { task: number; value: string }[] }
+  | {
+      kind: "spans";
+      label: string;
+      rows: { from: string; to: string; reason: "usage-limit" | "github-quota" | "cpu"; share_pct: number | null }[];
+    }
+  | {
+      kind: "changes";
+      label: string;
+      log: { date: string; title: string }[];
+      commits: { sha: string; at: string }[] | null;
+    }
+  | { kind: "where"; label: string }
+  | { kind: "none"; label: string };
+
+export interface WeeklyStep {
+  key: string;
+  seen: Seg[];
+  standard: string;
+  so: { verdict: Verdict; text: string };
+  trace: WeeklyTrace;
+}
+
+export type WeeklyQuestion =
+  | {
+      ok: true;
+      conclusion: Seg[];
+      verdict: Verdict;
+      steps: WeeklyStep[];
+      stopped_at: string | null;
+      skipped_why: string | null;
+    }
+  | { ok: false };
+
+export interface WeeklyResponse {
+  now: string;
+  week: { from: string; to: string };
+  prev: { from: string; to: string };
+  upgrade: WeeklyQuestion;
+  better: WeeklyQuestion;
+  focus: WeeklyQuestion;
+}
