@@ -161,7 +161,9 @@ function AppBody(): ReactNode {
   const fetchedQuota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
   const quota = poll.rate ? quotaFromRate(poll.rate, Date.now()) : fetchedQuota;
   // 用量頁：跟著同一條重讀，每一輪結束讀一次，不另起計時器。
-  const usage = useUsage(route.page === "usage" && polling && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
+  const usageActive = route.page === "usage" && polling && poll.status !== "reading";
+  const usageTick = `${poll.status}|${poll.lastOk ?? ""}`;
+  const usage = useUsage(usageActive, usageTick);
   const speed = ready?.info.source === "seed" ? parseSeedSpeed(window.location.search) : 1;
   const clockNow = useClock(poll.lastOk, polling, speed);
   const pageTasks = poll.tasks ?? ready?.tasks ?? [];
@@ -274,7 +276,7 @@ function AppBody(): ReactNode {
     const tasksFailed = load.lines.some((l) => l.key === "tasks" && l.state === "fail");
     return (
       <Shell info={state.info} route={route} tasks={pageTasks} gate={watch.batch} feed={feed}>
-        <UsagePage state={usage} tasks={tasksFailed ? null : pageTasks} />
+        <UsagePage state={usage} tasks={tasksFailed ? null : pageTasks} active={usageActive} tick={usageTick} />
       </Shell>
     );
   }

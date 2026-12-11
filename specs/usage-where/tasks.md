@@ -39,8 +39,8 @@
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
   - _Boundary: 預覽初始資料_
 
-- [ ] 4. 畫面
-- [ ] 4.1 第三區的元件與接上用量頁
+- [x] 4. 畫面
+- [x] 4.1 第三區的元件與接上用量頁
   - 新增 `src/web/usage/where/`：`WhereSection.tsx`（標題列：切換、監控上一次跑）、`TotalCard.tsx`、`StationShareCard.tsx`、`TopTasksTable.tsx`、`HeavyRoundsTable.tsx`、`useWhere.ts`、`api.ts`、`format.ts`
   - `src/web/usage/UsagePage.tsx`、`src/web/App.tsx` 把 `tick` 與 `active` 傳下去，第三區掛在四張卡下面；`src/web/styles.css` 加樣式
   - `useWhere(active, tick, range)`：`range` 變立即讀並中止還在飛的那一次；失敗保留上一次並標 `stale`；沒有自己的計時器；`api.ts` 只放行三個 `range` 與四個 `seed-where` 值

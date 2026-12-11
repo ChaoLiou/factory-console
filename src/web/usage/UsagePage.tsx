@@ -8,15 +8,32 @@ import { QuotaCard } from "./QuotaCard.tsx";
 import { StatusCard } from "./StatusCard.tsx";
 import { statusLine } from "./statusLine.ts";
 import type { UsageState } from "./useUsage.ts";
+import type { fetchWhere } from "./where/api.ts";
+import { WhereSection } from "./where/WhereSection.tsx";
 import { WorkersCard } from "./WorkersCard.tsx";
 
 // tasks 是 null：任務清單讀不到。四塊各自讀、各自失敗；整條讀不到又沒有上一次的結果，四塊都寫讀取失敗。
-export function UsagePage({ state, tasks }: { state: UsageState; tasks: Task[] | null }): ReactNode {
+// 第三區（用在哪裡）自己讀、自己失敗，第一區讀不到也照樣掛在下面。active 與 tick 是首頁同一條重讀的。
+export function UsagePage({
+  state,
+  tasks,
+  active = false,
+  tick = null,
+  whereFetcher,
+}: {
+  state: UsageState;
+  tasks: Task[] | null;
+  active?: boolean;
+  tick?: unknown;
+  whereFetcher?: typeof fetchWhere;
+}): ReactNode {
   const { usage, stale } = state;
+  const where = <WhereSection active={active} tick={tick} tasks={tasks} {...(whereFetcher ? { fetcher: whereFetcher } : {})} />;
   if (usage === null) {
     return (
       <section aria-label="用量" className="usage-page">
         <Text fz="sm">{stale ? "用量讀取失敗" : "讀取中"}</Text>
+        {where}
       </section>
     );
   }
@@ -34,6 +51,7 @@ export function UsagePage({ state, tasks }: { state: UsageState; tasks: Task[] |
         <ClaudeCard claude={usage.claude} stale={stale} />
         <MachineCard machine={usage.machine} stale={stale} />
       </div>
+      {where}
     </section>
   );
 }
