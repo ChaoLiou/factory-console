@@ -15,14 +15,14 @@
 
 **給其他任務：** 沒有。
 
-- [ ] 1. A 通知的型別與判斷
-- [ ] 1.1 共用型別與「未讀」判斷
+- [x] 1. A 通知的型別與判斷
+- [x] 1.1 共用型別與「未讀」判斷
   - 新增 `src/shared/notify.ts`：`NotifyKind`、`Where`、`NotificationItem`、`NotificationPage`、`ReadState`、`NOTIFY_PAGE_SIZE`（20）、`NOTIFY_WINDOW_DAYS`（30）、`READ_IDS_MAX`（200）、`idPattern`、`parseCursor`、`isUnread`
   - 新增 `src/shared/notify.test.ts`
   - 可觀察完成狀態：`isUnread` 的測試涵蓋「已處理不是未讀」「`at` 等於 `base` 不是未讀」「編號在已讀裡不是未讀」「其餘是未讀」四種；`parseCursor` 對不合格的字串回 `null`；`idPattern` 擋掉缺段與多餘字元的編號；三個常數的值寫在測試裡
   - _Requirements: 3.3, 4.4, 5.1_
   - _Boundary: A 通知的型別與判斷_
-- [ ] 1.2 把任務算成通知
+- [x] 1.2 把任務算成通知
   - 新增 `src/server/notify/derive.ts`：`deriveNotifications`，規則照 `design.md` 6.1 的表
   - 新增 `src/server/notify/derive.test.ts`
   - 狀態標籤對 `Box` 用 `labelStation(table, label)` 與 `table.nodeOf`（`src/server/line/table.ts`），不另抄派工表
