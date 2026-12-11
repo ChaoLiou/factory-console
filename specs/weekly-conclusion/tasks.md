@@ -38,13 +38,13 @@
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.10, 5.4, 5.6, 7.3_
   - _Boundary: 計算_
 
-- [ ] 3. 路由與初始資料
-- [ ] 3.1 路由與重算的快取
+- [x] 3. 路由與初始資料
+- [x] 3.1 路由與重算的快取
   - 新增 `routes/usage-weekly.ts`：`GET /api/usage/weekly`、`Cache-Control: no-store`、只有 GET；三題各自 try／catch；結果以 design 6.3 的鍵快取；`app.ts` 註冊並傳入與 `usage-where` 同一份目錄、派工紀錄、帳本、設定、本機路徑；`main.ts` 給 github 模式三個檔案路徑與 `local_path`
   - 可觀察完成狀態：路由測試：一題丟錯另外兩題照回；目錄不存在三題都是 `{ ok: false }`；回應序列化後找不到固定的標題、內文、路徑、commit 訊息字串；github 模式沒有任何 octokit 呼叫；請求預算測試（design 第 9 節：60 秒每 30 秒呼叫，檔案沒變時派工紀錄、帳本、`factory.json`、每個動作紀錄檔的 `readFileSync` 各 ≤ 1 次、`git log` ≤ 1 次、octokit 呼叫 0；連呼叫 where 與 weekly，動作紀錄檔內容仍 ≤ 1 次）在 `commands.test` 裡執行，超過就紅
   - _Requirements: 4.9, 5.7, 8.1, 8.3, 8.4, 9.4, 9.5, 9.6, 10.1, 10.2, 10.3, 10.4, 10.6_
   - _Boundary: 路由與初始資料_
-- [ ] 3.2 seed 情境與預覽登記
+- [x] 3.2 seed 情境與預覽登記
   - 新增 `seed/weekly/weekly.json`：預設、`thin`、`quiet`、`unclear`、`worse`、`fail-upgrade`、`fail-better`、`fail-focus`，追查名單有一份 ≥ 100 筆、有一個很長的標題；seed 模式讀 `?seed-weekly=` 指到的情境，其餘值丟掉，github 模式不看這個參數；`main.ts` seed 模式給該檔；`scripts/seed-verify.mjs` 檢查涵蓋；改 `.factory/contract.json` 的 `preview.scenarios` 加五條（design 第 10 節，`from` 是 `specs/weekly-conclusion/`）
   - 可觀察完成狀態：`npm run seed:verify` 通過且在 `weekly.json` 缺任何一種情境時變紅；`contract.json` 的 `preview.scenarios` 多出五條且格式通過合約檢查；路由測試：seed 模式回指定情境、不認得的值回預設、github 模式忽略該參數
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_

@@ -1352,6 +1352,56 @@ if (nowOk) {
   }
 }
 
+// 每週結論的初始資料（specs/weekly-conclusion design 第 9、10 節）：seed/weekly/weekly.json。
+{
+  const file = join(seed, "weekly", "weekly.json");
+  need(existsSync(file), "seed/weekly/weekly.json 不存在");
+  let doc = {};
+  if (existsSync(file)) {
+    try {
+      doc = JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+      need(false, "seed/weekly/weekly.json 不是合法的 JSON");
+    }
+  }
+  const NAMES = ["default", "thin", "quiet", "unclear", "worse", "fail-upgrade", "fail-better", "fail-focus"];
+  for (const k of NAMES) need(doc[k] !== undefined && typeof doc[k] === "object", `seed/weekly/weekly.json 沒有「${k}」這一種情境`);
+  const Q = ["upgrade", "better", "focus"];
+  const textOf = (q) => JSON.stringify(q?.conclusion ?? []);
+  const stoppedFirst = (q) => q?.ok === true && q.stopped_at === "enough" && q.steps?.length === 1;
+  if (doc.default) {
+    need(doc.default.upgrade?.verdict === "over", "weekly.json 的 default：第一題要指出 Claude（verdict over）");
+    need(doc.default.better?.verdict === "better", "weekly.json 的 default：第二題要是變好");
+    need(doc.default.focus?.ok === true && doc.default.focus.verdict === "watch", "weekly.json 的 default：第三題要指出一站");
+  }
+  if (doc.thin) need(Q.every((q) => stoppedFirst(doc.thin[q])), "weekly.json 的 thin：三題都要停在第一步");
+  if (doc.quiet) need(textOf(doc.quiet.upgrade).includes("這週沒有明顯被擋"), "weekly.json 的 quiet：第一題要寫「這週沒有明顯被擋」");
+  if (doc.unclear) need(doc.unclear.better?.verdict === "plain" && textOf(doc.unclear.better).includes("看不出來"), "weekly.json 的 unclear：第二題要是看不出來");
+  if (doc.worse) need(doc.worse.better?.verdict === "over" && textOf(doc.worse.better).includes("變差"), "weekly.json 的 worse：第二題要是變差");
+  for (const q of Q) {
+    const d = doc[`fail-${q}`];
+    if (d) need(d[q]?.ok === false && Q.filter((o) => o !== q).every((o) => d[o]?.ok === true), `weekly.json 的 fail-${q}：只有 ${q} 是 ok: false`);
+  }
+  const traces = Object.values(doc).flatMap((r) => Q.flatMap((q) => (r?.[q]?.ok ? r[q].steps.map((s) => s.trace) : [])));
+  need(
+    traces.some((tr) => Array.isArray(tr.rows) && tr.rows.length >= 100),
+    "weekly.json 沒有 100 筆以上的追查名單",
+  );
+  need(
+    traces.some((tr) => Array.isArray(tr.log) && tr.log.some((l) => Array.from(l.title).length >= 60)),
+    "weekly.json 沒有很長的標題（60 字以上）",
+  );
+  const cpath = join(root, ".factory", "contract.json");
+  if (existsSync(cpath)) {
+    const mine = (JSON.parse(readFileSync(cpath, "utf8")).preview?.scenarios ?? []).filter((s) => s.from === "specs/weekly-conclusion/");
+    need(mine.length >= 5, `contract.json 的 preview.scenarios 只有 ${mine.length} 條 from 是 specs/weekly-conclusion/ 的（要 5 條）`);
+    need(mine.every((s) => typeof s.name === "string" && s.name !== "" && typeof s.how === "string" && s.how !== ""), "contract.json 裡 specs/weekly-conclusion/ 的情境缺 name 或 how");
+    for (const v of ["thin", "quiet", "unclear", "worse", "fail-upgrade"]) {
+      need(mine.some((s) => s.how.includes(`seed-weekly=${v}`)), `contract.json 沒有 seed-weekly=${v} 的情境`);
+    }
+  }
+}
+
 // 全部合成：任務與 PR 的標題都以「範例：」開頭，不會是這個 repo 真實任務的標題。
 // 例外：子任務的標題必須以英文代號開頭（subtask-of-parent），合成的代號一律是 demo-
 const SYNTHETIC_SUBTASK = /^demo-[\w-]+ 第 \d+ 塊：/;
