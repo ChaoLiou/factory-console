@@ -19,7 +19,13 @@ export interface Blocker {
   parent?: number;
   // 擋住者現在的框。不在清單裡是 null。
   box: Box | null;
+  state: BlockerState;
+  // 只有 state === "holding" 時非空，由小到大。
+  waitingFor: number[];
 }
+
+// 與前端 StateKind 同一組字串。
+export type BlockerState = "running" | "waiting" | "queued" | "holding" | "unlinked";
 
 export type BlockView =
   | { kind: "free" }
@@ -39,7 +45,19 @@ export function sourceText(from: NonNullable<Task["place"]>["stopped_from"]): st
   return from === "來源不明" ? "來源不明" : `來源：${from}站`;
 }
 
-export function waitingOn(task: WaitTask, relations: RelationsInput, all: ListedTask[]): BlockView {
+// 排隊的任務的分類對到哪個狀態。卡片左上角與擋住者圖示共用這一張。
+// pending 在卡片上是排隊（時鐘）；擋住者圖示不能留白，blockerState 另把它當 unlinked。
+export const QUEUED_STATE: Record<BlockView["kind"], BlockerState> = {
+  free: "queued",
+  waiting: "holding",
+  unknown: "unlinked",
+  pending: "queued",
+};
+
+// 不帶狀態的判斷。不遞迴：blockerState 只用它，所以先後成環不會無限遞迴。
+type Plain = { kind: "free" } | { kind: "waiting"; blockers: Omit<Blocker, "state" | "waitingFor">[] } | { kind: "unknown"; reason: string } | { kind: "pending" };
+
+function classify(task: WaitTask, relations: RelationsInput, byNumber: Map<number, ListedTask>): Plain {
   const place = task.place;
   if (!place || place.state !== "queued") return FREE;
   if (!place.blocker_station) return FREE;
@@ -57,9 +75,8 @@ export function waitingOn(task: WaitTask, relations: RelationsInput, all: Listed
     if (!parent || parent.status !== "ok") return { kind: "unknown", reason: parent?.reason ?? "主任務的關係讀不到" };
   }
 
-  const byNumber = new Map(all.map((t) => [t.number, t]));
-  const found = new Map<number, Blocker>();
-  const add = (numbers: number[], via: Blocker["via"], parentNumber?: number) => {
+  const found = new Map<number, Omit<Blocker, "state" | "waitingFor">>();
+  const add = (numbers: number[], via: "self" | "parent", parentNumber?: number) => {
     for (const n of numbers) {
       if (n === task.number || found.has(n)) continue;
       const listed = byNumber.get(n);
@@ -77,4 +94,44 @@ export function waitingOn(task: WaitTask, relations: RelationsInput, all: Listed
 
   if (found.size === 0) return FREE;
   return { kind: "waiting", blockers: [...found.values()].sort((a, b) => a.number - b.number) };
+}
+
+// 對一個擋住者編號：它現在是什麼狀態。排隊的就對它自己 classify 一次（只一層）。
+export function blockerState(
+  n: number,
+  relations: RelationsInput,
+  all: ListedTask[],
+): { state: BlockerState; waitingFor: number[]; box: Box | null } {
+  return stateOf(n, relations, new Map(all.map((t) => [t.number, t])));
+}
+
+function stateOf(
+  n: number,
+  relations: RelationsInput,
+  byNumber: Map<number, ListedTask>,
+): { state: BlockerState; waitingFor: number[]; box: Box | null } {
+  const listed = byNumber.get(n);
+  const place = listed?.place ?? null;
+  const box = place?.box ?? null;
+  if (!listed || !place) return { state: "unlinked", waitingFor: [], box };
+  if (place.state !== "queued") return { state: place.state, waitingFor: [], box };
+  const view = classify(listed, relations, byNumber);
+  if (view.kind === "waiting") {
+    return { state: "holding", waitingFor: view.blockers.map((b) => b.number), box };
+  }
+  if (view.kind === "unknown" || view.kind === "pending") return { state: "unlinked", waitingFor: [], box };
+  return { state: "queued", waitingFor: [], box };
+}
+
+export function waitingOn(task: WaitTask, relations: RelationsInput, all: ListedTask[]): BlockView {
+  const byNumber = new Map(all.map((t) => [t.number, t]));
+  const view = classify(task, relations, byNumber);
+  if (view.kind !== "waiting") return view;
+  return {
+    kind: "waiting",
+    blockers: view.blockers.map((b) => {
+      const { state, waitingFor } = stateOf(b.number, relations, byNumber);
+      return { ...b, state, waitingFor };
+    }),
+  };
 }

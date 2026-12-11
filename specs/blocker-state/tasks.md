@@ -8,8 +8,8 @@
 
 沒有二進位檔、沒有改 `.factory/` 與 `fac-*`、沒有改工廠自己的零件、沒有改 `contract.json`。有畫面的兩塊（3、4）的真瀏覽器完成狀態寫成驗證站證據。
 
-- [ ] 1. 擋住者的狀態
-- [ ] 1.1 `blockerState` 與 `Blocker` 的新欄位
+- [x] 1. 擋住者的狀態
+- [x] 1.1 `blockerState` 與 `Blocker` 的新欄位
   - `src/shared/waiting-on.ts`：把現有判斷搬成不遞迴的 `classify`；`Blocker` 加 `state`、`waitingFor`；匯出 `blockerState` 與 `BlockerState`
   - `src/web/state/StateIcon.tsx`：匯出 `stateText`
   - `src/web/map/cardState.ts`：改用共用對照，行為不變
