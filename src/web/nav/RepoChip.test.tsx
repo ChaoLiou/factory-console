@@ -2,14 +2,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { Console } from "../../shared/model.ts";
-import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
-import type { Route } from "../route.ts";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Console, VersionInfo } from "../../shared/model.ts";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
+import type { VersionState } from "../version/useVersion.ts";
 import { RepoChip } from "./RepoChip.tsx";
-import type { PollView } from "./TopBar.tsx";
 
 beforeAll(() => {
   window.matchMedia ??= ((query: string) => ({
@@ -28,18 +26,27 @@ beforeAll(() => {
 afterEach(() => {
   expect(cleanupTestRoots(), "測試結束時還有沒清掉的計時器").toBe(0);
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
 });
 
 const info: Console = { repo: "o/r", has_credential: false, source: "seed", now: "2026-01-01T03:20:00Z" };
 
-async function mount(props: { info?: Console | null; route?: Route; poll?: PollView }): Promise<HTMLElement> {
+const C1 = "a".repeat(40);
+const C2 = "b".repeat(40);
+const v1: VersionInfo = { commit: C1, merged_at: "2026-01-01T10:05:00Z", url: `https://github.com/o/r/commit/${C1}` };
+const v2: VersionInfo = { commit: C2, merged_at: "2026-01-02T11:30:00Z", url: `https://github.com/o/r/commit/${C2}` };
+const none: VersionInfo = { commit: null };
+const same: VersionState = { loaded: v1, current: v1 };
+const newer: VersionState = { loaded: v1, current: v2 };
+
+async function mount(props: { info?: Console | null; version?: VersionState; onReload?: () => void }): Promise<HTMLElement> {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
     createTestRoot(host).render(
       <Providers forceColorScheme="light">
         <p id="outside">外面</p>
-        <RepoChip info={props.info === undefined ? info : props.info} route={props.route ?? { page: "specs" }} poll={props.poll} />
+        <RepoChip info={props.info === undefined ? info : props.info} version={props.version} onReload={props.onReload} />
       </Providers>,
     );
   });
@@ -49,14 +56,12 @@ async function mount(props: { info?: Console | null; route?: Route; poll?: PollV
 const chip = (h: HTMLElement): HTMLElement => h.querySelector<HTMLElement>(".repo-chip")!;
 const button = (h: HTMLElement): HTMLButtonElement => h.querySelector<HTMLButtonElement>(".repo-chip-button")!;
 const pop = (h: HTMLElement): HTMLElement | null => h.querySelector<HTMLElement>(".repo-popover");
+const open = (h: HTMLElement): Promise<void> => act(async () => button(h).click());
+const dots = (h: HTMLElement): HTMLElement[] => [...button(h).querySelectorAll<HTMLElement>(".repo-chip-dot")];
 
 const hoverIn = (el: HTMLElement): Promise<void> =>
   act(async () => {
     el.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
-  });
-const hoverOut = (el: HTMLElement): Promise<void> =>
-  act(async () => {
-    el.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
   });
 const key = (k: string): Promise<void> =>
   act(async () => {
@@ -64,14 +69,11 @@ const key = (k: string): Promise<void> =>
   });
 
 describe("RepoChip 平常的畫面", () => {
-  it("浮層沒開：查不到憑證文字與「HH:MM 更新」，圓鈕只有縮寫，aria-label 是全名", async () => {
+  it("選單沒開：圓鈕只有縮寫，aria-label 是全名", async () => {
     for (const has of [true, false]) {
       document.body.innerHTML = "";
       const h = await mount({ info: { ...info, repo: "factory-console", has_credential: has } });
       expect(pop(h)).toBeNull();
-      expect(h.textContent).not.toContain("有憑證，按鈕會送出");
-      expect(h.textContent).not.toContain("按鈕不會送出");
-      expect(h.textContent).not.toMatch(/\d\d:\d\d.*更新/);
       expect(button(h).textContent).toBe("FC");
       expect(button(h).getAttribute("aria-label")).toBe("factory-console");
       expect(button(h).getAttribute("aria-expanded")).toBe("false");
@@ -88,15 +90,7 @@ describe("RepoChip 平常的畫面", () => {
     expect(button(b).textContent).toBe("AV");
   });
 
-  it("沒憑證：元件上有紅點；有憑證：沒有", async () => {
-    let h = await mount({ info: { ...info, has_credential: false } });
-    expect(button(h).querySelector(".repo-chip-dot")).not.toBeNull();
-    document.body.innerHTML = "";
-    h = await mount({ info: { ...info, has_credential: true } });
-    expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
-  });
-
-  it("info 是 null 或 repo 是空字串：停用的灰圓，沒有字、紅點、aria 開關屬性；hover、focus、click 都不開浮層", async () => {
+  it("info 是 null 或 repo 是空字串：停用的灰圓，沒有字、紅點、aria 開關屬性；hover、focus、click 都不開選單", async () => {
     for (const i of [null, { ...info, repo: "" }]) {
       document.body.innerHTML = "";
       const h = await mount({ info: i });
@@ -113,7 +107,7 @@ describe("RepoChip 平常的畫面", () => {
     }
   });
 
-  it("浮層開著時 info 變成 null：浮層消失；再給資料不會自動彈開", async () => {
+  it("選單開著時 info 變成 null：選單消失；再給資料不會自動彈開", async () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createTestRoot(host);
@@ -121,12 +115,12 @@ describe("RepoChip 平常的畫面", () => {
       act(async () => {
         root.render(
           <Providers forceColorScheme="light">
-            <RepoChip info={i} route={{ page: "specs" }} />
+            <RepoChip info={i} />
           </Providers>,
         );
       });
     await render(info);
-    await act(async () => button(host).click());
+    await open(host);
     expect(pop(host)).not.toBeNull();
     await render(null);
     expect(pop(host)).toBeNull();
@@ -134,63 +128,59 @@ describe("RepoChip 平常的畫面", () => {
     expect(pop(host)).toBeNull();
   });
 
-  it("是一顆 button，不是連結；aria-controls 有值", async () => {
+  it("圓鈕是一顆 button；aria-controls 有值", async () => {
     const h = await mount({});
     expect(button(h).tagName).toBe("BUTTON");
     expect(button(h).getAttribute("type")).toBe("button");
-    expect(chip(h).querySelector("a")).toBeNull();
     expect(button(h).getAttribute("aria-controls")).toBeTruthy();
   });
 });
 
-describe("RepoChip 開與收", () => {
-  it("hover 開，移開收", async () => {
+describe("RepoChip 點了才開", () => {
+  it("點一下開、再點一下收；aria-expanded 跟著", async () => {
     const h = await mount({});
-    await hoverIn(chip(h));
+    await open(h);
     expect(pop(h)).not.toBeNull();
     expect(button(h).getAttribute("aria-expanded")).toBe("true");
     expect(pop(h)!.id).toBe(button(h).getAttribute("aria-controls"));
-    await hoverOut(chip(h));
+    await open(h);
     expect(pop(h)).toBeNull();
   });
 
-  it("鍵盤聚焦開，焦點離開收", async () => {
+  it("滑鼠移上去不開，鍵盤聚焦也不開", async () => {
     const h = await mount({});
+    await hoverIn(chip(h));
+    expect(pop(h)).toBeNull();
     await act(async () => button(h).focus());
-    expect(pop(h)).not.toBeNull();
-    await act(async () => button(h).blur());
     expect(pop(h)).toBeNull();
   });
 
-  it("點一下開；點開之後滑鼠移開不收", async () => {
+  it("開了之後焦點離開不收", async () => {
     const h = await mount({});
-    await act(async () => button(h).click());
-    expect(pop(h)).not.toBeNull();
-    await hoverOut(chip(h));
+    await open(h);
+    await act(async () => button(h).blur());
     expect(pop(h)).not.toBeNull();
   });
 
   it("Escape 收", async () => {
     const h = await mount({});
-    await act(async () => button(h).click());
-    expect(pop(h)).not.toBeNull();
+    await open(h);
     await key("Escape");
     expect(pop(h)).toBeNull();
   });
 
   it("點外面收", async () => {
     const h = await mount({});
-    await act(async () => button(h).click());
-    expect(pop(h)).not.toBeNull();
+    await open(h);
     await act(async () => {
       h.querySelector("#outside")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
     expect(pop(h)).toBeNull();
   });
 
-  it("點浮層裡面不收", async () => {
+  it("點選單裡面不收", async () => {
     const h = await mount({});
-    await act(async () => button(h).click());
+    await open(h);
     await act(async () => {
       pop(h)!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
@@ -198,53 +188,166 @@ describe("RepoChip 開與收", () => {
   });
 });
 
-describe("RepoChip 浮層內容", () => {
-  it("非首頁：全名、憑證狀態、HH:MM 更新", async () => {
+describe("RepoChip 頂端身分", () => {
+  it("縮寫圓圖、repo 名稱、帳號分開寫；名稱與帳號單行截斷並給 title", async () => {
     const h = await mount({ info: { ...info, repo: "owner/some-repo" } });
-    await act(async () => button(h).click());
-    const t = pop(h)!.textContent!;
-    expect(t).toContain("owner/some-repo");
-    expect(t).toContain("沒有憑證，按鈕不會送出");
-    expect(t).toContain("03:20 UTC 更新");
-    expect(t).not.toContain("重讀");
+    await open(h);
+    const p = pop(h)!;
+    expect(p.querySelector(".repo-popover-avatar")!.textContent).toBe("OR");
+    const name = p.querySelector<HTMLElement>(".repo-popover-repo")!;
+    expect(name.textContent).toBe("some-repo");
+    expect(name.getAttribute("title")).toBe("some-repo");
+    const account = p.querySelector<HTMLElement>(".repo-popover-account")!;
+    expect(account.textContent).toBe("owner");
+    expect(account.getAttribute("title")).toBe("owner");
   });
 
-  it("有憑證：寫「有憑證，按鈕會送出」", async () => {
+  it("外部連結：新分頁、noopener noreferrer、有 aria-label、指到 repo 頁", async () => {
+    const h = await mount({ info: { ...info, repo: "owner/some-repo" } });
+    await open(h);
+    const a = pop(h)!.querySelector<HTMLAnchorElement>("a.repo-popover-link")!;
+    expect(a.getAttribute("href")).toBe("https://github.com/owner/some-repo");
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(a.getAttribute("aria-label")).toBeTruthy();
+  });
+
+  it("有憑證：沒有憑證列", async () => {
     const h = await mount({ info: { ...info, has_credential: true } });
-    await act(async () => button(h).click());
-    expect(pop(h)!.textContent).toContain("有憑證，按鈕會送出");
+    await open(h);
+    expect(pop(h)!.querySelector('[data-top="credential"]')).toBeNull();
+    expect(pop(h)!.textContent).not.toContain("GitHub 未登入");
+    expect(pop(h)!.textContent).not.toContain("gh auth login");
   });
 
-  it("首頁給 poll：用 UpdatedAt 的文字", async () => {
-    const h = await mount({ route: { page: "home" }, poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
-    await act(async () => button(h).click());
-    expect(pop(h)!.textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
+  it("沒有憑證：頂端下方兩行 `GitHub 未登入` 與 `gh auth login`", async () => {
+    const h = await mount({});
+    await open(h);
+    const lines = [...pop(h)!.querySelectorAll('[data-top="credential"] > *')].map((e) => e.textContent);
+    expect(lines).toEqual(["GitHub 未登入", "gh auth login"]);
   });
 
-  it("首頁 stale 有值：浮層含警告文字，元件上只有紅點、沒有另外的記號", async () => {
-    const h = await mount({
-      info: { ...info, has_credential: true },
-      route: { page: "home" },
-      poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: { at: "2026-01-01T03:20:00Z", reason: "額度用完" } as PollView["stale"] },
-    });
-    expect(button(h).textContent).toBe("O/");
-    expect(button(h).querySelector(".repo-chip-dot")).toBeNull();
-    await act(async () => button(h).click());
-    expect(pop(h)!.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
+  it("選單裡不放更新時間，也沒有送出事件的表單", async () => {
+    const h = await mount({});
+    await open(h);
+    expect(pop(h)!.textContent).not.toMatch(/更新/);
+    expect(pop(h)!.querySelector("form, input")).toBeNull();
+  });
+});
+
+describe("RepoChip 底部版本", () => {
+  it("`版本 MM-DD HH:mm`，Code 樣式，提示給 commit 前 7 碼，點了在新分頁開 url", async () => {
+    const h = await mount({ version: same });
+    await open(h);
+    const a = pop(h)!.querySelector<HTMLAnchorElement>("a.repo-popover-version")!;
+    expect(a.textContent).toBe("版本 01-01 10:05");
+    expect(a.querySelector("code")).not.toBeNull();
+    expect(a.getAttribute("title")).toBe("a".repeat(7));
+    expect(a.getAttribute("href")).toBe(v1.url);
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
-  it("浮層裡沒有按鈕、連結或表單，也沒有任何送出", async () => {
-    const h = await mount({ route: { page: "home" }, poll: { lastOk: null, intervalMs: POLL_INTERVAL_MS, stale: null } });
-    await act(async () => button(h).click());
-    expect(pop(h)!.querySelector("button, a, form, input")).toBeNull();
+  it("commit 是 null：寫 `版本未知`，不是連結", async () => {
+    const h = await mount({ version: { loaded: none, current: none } });
+    await open(h);
+    const el = pop(h)!.querySelector<HTMLElement>(".repo-popover-version")!;
+    expect(el.textContent).toBe("版本未知");
+    expect(el.tagName).not.toBe("A");
+    expect(el.hasAttribute("href")).toBe(false);
+  });
+
+  it("還沒讀到版本：寫 `版本未知`", async () => {
+    const h = await mount({});
+    await open(h);
+    expect(pop(h)!.querySelector(".repo-popover-version")!.textContent).toBe("版本未知");
+  });
+});
+
+describe("RepoChip 新版本", () => {
+  it("沒有新版本：沒有新版本那一列，沒有藍點", async () => {
+    const h = await mount({ version: same, info: { ...info, has_credential: true } });
+    expect(dots(h)).toHaveLength(0);
+    await open(h);
+    expect(pop(h)!.querySelector('[data-top="new-version"]')).toBeNull();
+    expect(pop(h)!.textContent).not.toContain("重新整理");
+  });
+
+  it("任一邊 commit 是 null 不判新版本", async () => {
+    for (const version of [{ loaded: none, current: v2 }, { loaded: v1, current: none }]) {
+      document.body.innerHTML = "";
+      const h = await mount({ version, info: { ...info, has_credential: true } });
+      expect(dots(h)).toHaveLength(0);
+      await open(h);
+      expect(pop(h)!.querySelector('[data-top="new-version"]')).toBeNull();
+    }
+  });
+
+  it("有新版本：頂端與用量之間多一列 `新版本 MM-DD HH:mm` 與 `重新整理`；選單不自己彈開", async () => {
+    const h = await mount({ version: newer, info: { ...info, has_credential: true } });
+    expect(pop(h)).toBeNull();
+    await open(h);
+    const row = pop(h)!.querySelector<HTMLElement>('[data-top="new-version"]')!;
+    expect(row.textContent).toContain("新版本 01-02 11:30");
+    expect([...row.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["重新整理"]);
+  });
+
+  it("重新整理只呼叫 reload，沒有任何網路請求", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    const onReload = vi.fn();
+    const h = await mount({ version: newer, onReload });
+    await open(h);
+    await act(async () => pop(h)!.querySelector<HTMLButtonElement>('[data-top="new-version"] button')!.click());
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("有新版本不自動重載", async () => {
+    const onReload = vi.fn();
+    await mount({ version: newer, onReload });
+    expect(onReload).not.toHaveBeenCalled();
+  });
+});
+
+describe("RepoChip 圓鈕的點", () => {
+  it("沒憑證、沒新版本：只有紅點，aria-label `沒有憑證`", async () => {
+    const h = await mount({ version: same });
+    expect(dots(h).map((d) => d.getAttribute("aria-label"))).toEqual(["沒有憑證"]);
+    expect(dots(h)[0]!.className).not.toContain("repo-chip-dot-new");
+  });
+
+  it("有憑證、有新版本：只有藍點，aria-label `有新版本`", async () => {
+    const h = await mount({ version: newer, info: { ...info, has_credential: true } });
+    expect(dots(h).map((d) => d.getAttribute("aria-label"))).toEqual(["有新版本"]);
+    expect(dots(h)[0]!.className).toContain("repo-chip-dot-new");
+  });
+
+  it("沒憑證又有新版本：只亮紅點，新版本那一列照樣在", async () => {
+    const h = await mount({ version: newer });
+    expect(dots(h).map((d) => d.getAttribute("aria-label"))).toEqual(["沒有憑證"]);
+    await open(h);
+    expect(pop(h)!.querySelector('[data-top="new-version"]')).not.toBeNull();
+  });
+
+  it("有憑證、沒新版本：沒有點", async () => {
+    const h = await mount({ version: same, info: { ...info, has_credential: true } });
+    expect(dots(h)).toHaveLength(0);
   });
 });
 
 describe("RepoChip 樣式規則", () => {
+  const css = (): string => readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const block = (sel: string): string => new RegExp(`\\.${sel}\\s*\\{[^}]*\\}`).exec(css())?.[0] ?? "";
+
   it("styles.css：圓鈕沒有自己的寬高（與鈴鐺共用 round-btn），紅點定位在圓鈕角上", () => {
-    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
-    const block = (sel: string): string => new RegExp(`\\.${sel}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
     expect(block("repo-chip-button")).not.toMatch(/(^|[^-])(width|height):/);
     expect(block("repo-chip-dot")).toContain("position: absolute");
+  });
+
+  it("styles.css：選單固定 360px 寬；名稱與帳號單行截斷", () => {
+    expect(block("repo-popover")).toMatch(/(^|[^-])width:\s*360px/);
+    expect(block("repo-popover-clip")).toContain("text-overflow: ellipsis");
+    expect(block("repo-popover-clip")).toContain("white-space: nowrap");
   });
 });

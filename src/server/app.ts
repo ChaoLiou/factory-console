@@ -26,6 +26,7 @@ import type { MachineSampler } from "./local/machine-sampler.ts";
 import { registerUsageRoutes, type UsageDirs } from "./routes/usage.ts";
 import { registerUsageWeeklyRoutes } from "./routes/usage-weekly.ts";
 import { registerUsageWhereRoutes } from "./routes/usage-where.ts";
+import { registerUsageReportsRoutes, type ReportsDirs } from "./routes/usage-reports.ts";
 import { registerVersionRoutes } from "./routes/version.ts";
 import { registerReadRoutes, type LineContext } from "./routes/read.ts";
 import type { CacheControl, ReadSource } from "./source/types.ts";
@@ -59,6 +60,8 @@ export interface AppOptions {
   standing?: { runningFile: string; traceDir: string; configFile?: string };
   // 用量頁讀的檔案與目錄。由 main.ts 注入（seed 模式指到 seed/）；沒給就讀不到。
   usage?: UsageDirs;
+  // 用量頁最後一區讀的報告目錄。由 main.ts 注入；沒給就讀不到。
+  reports?: ReportsDirs;
   // 區網模式。由 main.ts 注入；沒給就是關。
   lan?: LanGuard;
   // 測試用：任何一次要打 GitHub 的動作都會先呼叫它。
@@ -212,6 +215,12 @@ export function createApp(opts: AppOptions): Hono {
           },
         }
       : {}),
+  });
+  // 用量頁最後一區：同樣只讀本機檔案，各自讀、各自失敗。
+  registerUsageReportsRoutes(app, {
+    source: opts.source,
+    now: () => (opts.now ? opts.now() : new Date().toISOString()),
+    ...(opts.reports ? { dirs: opts.reports } : {}),
   });
   registerActionRoutes(app, {
     events: opts.events,

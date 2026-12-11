@@ -15,8 +15,8 @@
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.4, 3.6_
   - _Boundary: 計算_
 
-- [ ] 2. 路由
-- [ ] 2.1 兩條 GET 路由
+- [x] 2. 路由
+- [x] 2.1 兩條 GET 路由
   - 新增 `src/server/routes/usage-reports.ts`：`GET /api/usage/reports`、`GET /api/usage/reports/:date`；`Cache-Control: no-store`；只有 GET
   - `src/server/app.ts` 註冊；`src/server/main.ts` 新增 `reportsDirs()`：github 模式 `<local_path>/docs/reports`，seed 模式 `seed/reports` 與 `seed/reports-extreme`；`factory.json` 沿用 `usageDirs` 的 `configFile`
   - `:date` 先過 `^\d{4}-\d{2}-\d{2}$` 再在清單裡找；找不到與讀不到同樣回 `content: null`；路徑由清單的檔名組
@@ -24,7 +24,7 @@
   - 可觀察完成狀態：路由測試證明 `ok: false` 時只有 `ok`；`:date` 為 `../x`、`%2f`、不在清單的日期都回 `content: null`，而且用假的 `FsOps` 看，沒有讀到 `docs/reports/` 以外的路徑；回應裡沒有檔案路徑；`factory.json` 缺或壞時 `next.state` 是 `no-interval`；github 模式忽略 `seed-reports`；seed 專用的目錄不存在時當沒有檔，不當失敗
   - _Requirements: 2.5, 3.3, 3.6, 3.7, 4.1, 4.2, 4.3, 4.7, 5.2, 7.1, 7.2, 7.3_
   - _Boundary: 路由_
-- [ ] 2.2 seed 情境開關與請求預算
+- [x] 2.2 seed 情境開關與請求預算
   - 只有 seed 模式讀 `?seed-reports=`（逗號可接多個），值：`overdue`（「今天」往後撥 10 天）、`one`（只留最新一份）、`empty`、`fail`、`fail-file`（最舊一份讀不到）、`extreme`（讀 `seed/reports-extreme/`）；兩條路由都讀同一個值
   - 請求預算測試：注入假的 `FsOps` 呼叫 `GET /api/usage/reports` N 次（模擬 60 秒、每 30 秒一次、目錄沒變），每個報告檔 `readFileSync` ≤ 1 次、`readdirSync` ≤ N 次，假的 octokit `request` 呼叫數 = 0；另一條：同一個測試連呼叫 `/api/usage`、`/api/usage/where`、這一條，報告與動作紀錄檔的內容各 ≤ 1 次
   - 可觀察完成狀態：六個情境值各有一條路由測試，結果符合設計第 8 節那張表；請求預算測試在 `npm test` 裡，超過上限就紅
