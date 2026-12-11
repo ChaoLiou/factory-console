@@ -24,22 +24,22 @@
   - 可觀察完成狀態：單元測試證明 (a) 今天以本機日 00:00 為界，前後各一輪分在兩邊；(b) 夏令時間那一天的邊界正確；(c) 前 7 天都沒有輪時 `avg7` 是 `null`；(d) 有輪時平均是 7 日合計除以 7；(e) 缺 cost 或缺 token 的輪整輪跳過；(f) 沒有 `fac.task` 的根 span 也算；(g) 壞檔略過、目錄讀不到回 `ok: false`；(h) 注入假的 `FsOps`，目錄沒變時第二次呼叫對每個動作紀錄檔的 `readFileSync` 次數是 0；(i) `readTraceIndex` 既有測試全過
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 5.10, 5.11_
   - _Boundary: 讀取來源_
-- [ ] 2. 用量路由
-- [ ] 2.1 `GET /api/usage`
+- [x] 2. 用量路由
+- [x] 2.1 `GET /api/usage`
   - 新增 `src/shared/model.ts` 的 `UsageResponse`、`src/server/routes/usage.ts`；`app.ts` 註冊；`main.ts` 組出目錄（github 模式讀 `.factory/`，seed 模式讀 `seed/`）
   - 四塊各自 try／catch；`workers.limit` 是 `factory.json` 的 `dispatch.parallel` 原值（正整數才算，否則 `null`），不動 `standing.ts`
   - 回應只有數字與時間，沒有路徑與標頭原文；`Cache-Control: no-store`；只有 GET
   - 可觀察完成狀態：路由測試證明 (a) 一塊的來源丟錯時那一塊 `ok: false`、其他三塊照回、HTTP 200；(b) `workers.limit` 在 `parallel` 是 4 時回 4（不是 5），不是正整數時回 `null`；(c) 回應 JSON 的字串值不含 `/`開頭的路徑；(d) `/api/quota` 與 `/api/standing/runs` 的既有測試全過；(e) 對 `/api/usage` 發 POST 回 404 或 405
   - _Requirements: 3.1, 3.7, 3.8, 5.9, 6.1, 6.3, 6.5, 7.6_
   - _Boundary: 用量路由_
-- [ ] 2.2 seed 模式的情境開關
+- [x] 2.2 seed 模式的情境開關
   - seed 模式讀 `?seed-usage=`，可用逗號接多個：`cooldown`、`no-workers`、`many-workers`、`quota-low`、`quota-out`、`fail-workers`、`fail-cooldown`、`fail-quota`、`fail-claude`
   - 額度初始值、冷卻的「幾分鐘前撞到」、極端量的工人清單讀 `seed/usage.json`；檔案不在就是空狀態（額度 `none`、沒有冷卻、沒有極端量）
   - github 模式不看這個參數
   - 可觀察完成狀態：路由測試證明 (a) github 模式帶 `?seed-usage=cooldown` 的回應與不帶的相同；(b) seed 模式每一個值各產生第 8 節描述的效果；(c) 不認得的值被丟掉；(d) `seed/usage.json` 不存在時路由仍回 200
   - _Requirements: 4.6, 8.2_
   - _Boundary: 用量路由_
-- [ ] 2.3 請求預算測試
+- [x] 2.3 請求預算測試
   - 測試裡用假的 `FsOps` 與假的 octokit，模擬 60 秒、每 30 秒一次呼叫 `/api/usage`，目錄沒變
   - 可觀察完成狀態：測試通過，而且上限寫死在測試裡：每個動作紀錄檔的 `readFileSync` 總共 ≤ 1、`readdirSync` ≤ 呼叫次數、octokit 的 `request` 呼叫數 = 0。把快取拿掉測試會紅
   - _Requirements: 4.8, 5.11_

@@ -25,11 +25,13 @@ describe(".factory/contract.json：讀取畫面", () => {
     });
     // 第四項 .age-badge 是 pipeline-standing 3.4 加的，第五項 .bell-time 是 bell-skipped 3.3 加的。
     // 第六項 .box-count 是 blocked-by-who 3.2 加的（產線圖框標題的筆數）。
-    expect(contract.allowance).toHaveLength(6);
+    // 第七項 .of-parent 是 subtask-of-parent 2.2 加的（子任務編號旁的 of #N）。
+    expect(contract.allowance).toHaveLength(7);
     expect(contract.allowance.map((a) => a.value)).toContain(".bell-time");
     expect(contract.allowance.map((a) => a.value)).toContain(".box-count");
+    expect(contract.allowance.map((a) => a.value)).toContain(".of-parent");
     for (const a of contract.allowance) expect(a.why).not.toBe("");
-    expect(contract.allowance_why).toContain("六項");
+    expect(contract.allowance_why).toContain("七項");
   });
 });
 
