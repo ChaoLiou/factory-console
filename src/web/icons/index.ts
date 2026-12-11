@@ -23,6 +23,7 @@ import {
   IconCode,
   IconDeviceDesktop,
   IconDots,
+  IconEqual,
   IconExternalLink,
   IconFileText,
   IconFlag,
@@ -116,6 +117,11 @@ export const External = IconExternalLink;
 export const GoBack = IconArrowBackUp;
 export const Parent = IconArrowUp;
 export const Child = IconArrowDown;
+
+// 前後比較的變化欄：變多或變長、變少或變短、差不多。只描述數字怎麼動，不判好壞。
+export const ChangeUp = IconArrowUp;
+export const ChangeDown = IconArrowDown;
+export const ChangeSame = IconEqual;
 
 export const Expanded = IconChevronDown;
 export const Collapsed = IconChevronRight;

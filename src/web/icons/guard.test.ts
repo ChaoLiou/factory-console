@@ -9,7 +9,15 @@ import { describe, expect, it } from "vitest";
 export const PENDING: string[] = [];
 
 // 第 11 節第 1 條：React Flow 連線的線段與箭頭是圖的幾何，不是圖示。
-const SVG_EXEMPT = ["line/LineView.tsx", "relations/BlockedGraph.tsx"];
+// 用量頁第二區的圖（長條、階梯、折線）同理：座標算出來的幾何，不是圖示。設計定了手寫 SVG、不加圖表套件（usage-timeline 6.6）。
+const SVG_EXEMPT = [
+  "line/LineView.tsx",
+  "relations/BlockedGraph.tsx",
+  "usage/timeline/UsageBars.tsx",
+  "usage/timeline/WorkersStep.tsx",
+  "usage/timeline/QuotaLine.tsx",
+  "usage/timeline/MachineLine.tsx",
+];
 
 // requirements 範圍清單列出的符號。「?」「!」「·」在字串裡太常當標點，掃不準，不列。
 const SYMBOLS = "✔✖✓✗✕▶▮◐▲△↩→↑↓▾▸⇤⇥⛔↻";

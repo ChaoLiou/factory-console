@@ -3666,6 +3666,164 @@ svg.tabler-icon {
   color: #fff;
   font-weight: 600;
 }
+/* 用量頁第二區「怎麼變化」。圖手寫 SVG，高度由 viewBox 固定。 */
+.timeline-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.tl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  background: var(--mantine-color-body);
+}
+.tl-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tl-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .tl-grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+.tl-num {
+  font-variant-numeric: tabular-nums;
+}
+.tl-right {
+  text-align: right;
+}
+.tl-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.tl-chart text {
+  fill: var(--mantine-color-dimmed);
+  font-size: 11px;
+}
+.tl-grid {
+  stroke: var(--mantine-color-default-border);
+}
+.tl-line {
+  stroke-width: 2;
+}
+.tl-line-blue {
+  stroke: var(--mantine-color-blue-6);
+}
+.tl-line-yellow {
+  stroke: var(--mantine-color-yellow-7);
+}
+.tl-dashed {
+  stroke-dasharray: 6 3;
+}
+.tl-dot {
+  fill: var(--mantine-color-blue-6);
+}
+.tl-bar-rect {
+  fill: var(--mantine-color-blue-6);
+}
+.tl-bar:focus-visible,
+.tl-halt:focus-visible,
+.tl-mark:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+}
+.tl-threshold {
+  stroke: var(--mantine-color-red-6);
+  stroke-dasharray: 5 4;
+}
+.tl-chart text.tl-threshold-text {
+  fill: var(--mantine-color-red-6);
+}
+.tl-mark-line {
+  stroke: var(--mantine-color-text);
+  stroke-dasharray: 2 3;
+}
+.tl-chart text.tl-mark-text {
+  fill: var(--mantine-color-text);
+}
+.tl-halt-red {
+  fill: var(--mantine-color-red-6);
+  background: var(--mantine-color-red-6);
+  opacity: 0.25;
+}
+.tl-halt-yellow {
+  fill: var(--mantine-color-yellow-6);
+  background: var(--mantine-color-yellow-6);
+  opacity: 0.25;
+}
+.tl-halt-gray {
+  fill: var(--mantine-color-gray-6);
+  background: var(--mantine-color-gray-6);
+  opacity: 0.25;
+}
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+.tl-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.tl-swatch-line {
+  height: 0;
+  border-top: 2px solid var(--mantine-color-blue-6);
+}
+.tl-swatch-dash {
+  height: 0;
+  border-top: 2px dashed var(--mantine-color-yellow-7);
+}
+.tl-msg {
+  padding: 16px;
+  text-align: center;
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: 6px;
+}
+.tl-msg-failed {
+  border-color: var(--mantine-color-red-6);
+}
+.tl-stats {
+  display: flex;
+  gap: 32px;
+}
+.tl-trunc {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.tl-pick {
+  max-width: 100%;
+}
+.tl-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .where-card {
   min-width: 0;
 }

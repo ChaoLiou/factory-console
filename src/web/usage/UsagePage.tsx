@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import type { ReportsFetcher } from "./reports/api.ts";
 import { ReportsSection } from "./reports/ReportsSection.tsx";
+import type { TimelineFetcher } from "./timeline/api.ts";
+import { TimelineSection } from "./timeline/TimelineSection.tsx";
 import type { fetchWhere } from "./where/api.ts";
 import type { fetchWeekly } from "./weekly/api.ts";
 import { WeeklySection } from "./weekly/WeeklySection.tsx";
@@ -15,6 +17,7 @@ export function UsagePage({
   active = false,
   tick = null,
   whereFetcher,
+  timelineFetcher,
   reportsFetcher,
   weeklyFetcher,
   repo = "",
@@ -23,6 +26,7 @@ export function UsagePage({
   active?: boolean;
   tick?: unknown;
   whereFetcher?: typeof fetchWhere;
+  timelineFetcher?: TimelineFetcher;
   reportsFetcher?: ReportsFetcher;
   weeklyFetcher?: typeof fetchWeekly;
   repo?: string;
@@ -32,6 +36,7 @@ export function UsagePage({
     <section aria-label="用量" className="usage-page">
       {weekly}
       <Text fz="sm">沒有內容。即時用量在右上角的選單</Text>
+      <TimelineSection active={active} tick={tick} tasks={tasks} {...(timelineFetcher ? { fetcher: timelineFetcher } : {})} />
       <WhereSection active={active} tick={tick} tasks={tasks} {...(whereFetcher ? { fetcher: whereFetcher } : {})} />
       <ReportsSection active={active} tick={tick} {...(reportsFetcher ? { fetcher: reportsFetcher } : {})} />
     </section>
