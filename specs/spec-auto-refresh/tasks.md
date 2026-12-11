@@ -1,12 +1,12 @@
 # 實作任務 — spec-auto-refresh
 
-- [ ] 1. 預覽規格跟著 step
-- [ ] 1.1 seed 模式的規格讀取套用 seed-script
+- [x] 1. 預覽規格跟著 step
+- [x] 1.1 seed 模式的規格讀取套用 seed-script
   - `/api/specs` 與 `/api/specs/:feature` 在 seed 模式讀 `step`、`seed-script`，用與 `/api/poll` 同一個函式套 `closeSpecGates`；`fail` 的 step 回 502
   - 可觀察完成狀態：server 測試中，帶 `step=1` 與該 seed-script 時，`/api/specs/<名>` 的核准進度比沒帶時多一道；該 step 是 `fail` 時回 502；GitHub 模式帶同樣參數，回應與沒帶相同
   - _Requirements: 3.1_
   - _Boundary: 預覽規格跟著 step_
-- [ ] 1.2 初始資料加一筆規格關卡任務與推進腳本
+- [x] 1.2 初始資料加一筆規格關卡任務與推進腳本
   - 新增任務、其 `spec.json`（requirements 已核准、design 未核准）與一份 seed-script，第 1 步讓它的 design 變成已核准
   - 改 `contract.json` 的 `preview.scenarios`，登記這份 seed-script
   - 可觀察完成狀態：seed 的任務列表含這一筆，其位置是規格關卡，首頁有連到 `#/decide/<編號>`；`contract.json` 的 `preview.scenarios` 有一條對到這份腳本；現有的 seed 一致性測試仍綠
