@@ -26,6 +26,8 @@ export const ACTION_ROUTES = [
   "/api/tasks/:number/answer",
   "/api/tasks/:number/status",
   "/api/tasks/:number/kind",
+  "/api/tasks/:number/gate",
+  "/api/tasks/:number/reviewed",
   "/api/tasks/:number/step-back",
   "/api/pulls/:number/review",
   "/api/pulls/:number/merge",
@@ -85,12 +87,14 @@ export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
   }
   const isTask = (x: Task | EventResult): x is Task => "number" in x;
 
-  // 1. 入口：標題與內文。不收 labels，不貼任何 fac- 標籤。
+  // 1. 入口：標題與內文。可以帶一個套餐標籤，其他標籤 writer 一律拒絕；不帶就不貼任何 fac- 標籤。
   route("/api/tasks", async (_c, body, events) => {
     const title = str(body.title)?.trim();
     const text = str(body.body);
     if (!title) return fail("標題不能空白");
-    return writer.createTask(events, { title, body: text ?? "" });
+    const labels = body.labels === undefined ? undefined : strList(body.labels);
+    if (labels === null) return fail("labels 要是字串清單");
+    return writer.createTask(events, { title, body: text ?? "", ...(labels ? { labels } : {}) });
   });
 
   // 2. 回答分辨站的提問：一則留言加一次 fac-needs-info 換 fac-triage。
@@ -143,6 +147,24 @@ export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
     const current = task.kind_labels[0] ?? null;
     if (to === current) return fail("跟現在的類型標籤一樣");
     return writer.swapKindLabel(events, { issue: task.number, seen: task.kind_labels, add: to, remove: current });
+  });
+
+  // 4a. 換這一筆的套餐。add 是 null 是「照預設」。已關掉的任務 freshTask 與 writer 都拒絕。
+  route("/api/tasks/:number/gate", async (c, body, events) => {
+    const seen = strList(body.seen);
+    const add = body.add === null ? null : str(body.add);
+    if (!seen) return fail("缺少畫面上的套餐標籤");
+    if (add === null && body.add !== null) return fail("缺少要換成的套餐標籤");
+    const task = await freshTask(c, null);
+    if (!isTask(task)) return task;
+    return writer.setGateLabel(events, { issue: task.number, seen, add });
+  });
+
+  // 4b. 看過了。只作用在路徑上這一筆。
+  route("/api/tasks/:number/reviewed", async (c, _body, events) => {
+    const task = await freshTask(c, null);
+    if (!isTask(task)) return task;
+    return writer.markReviewed(events, { issue: task.number });
   });
 
   // 5. 退回上一個標籤。上一個狀態由 server 重算，跟請求帶的不同就不送。

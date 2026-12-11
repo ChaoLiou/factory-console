@@ -23,6 +23,8 @@ const LABELS: Record<number, string[]> = {
   111: ["fac-ready", "fac-in-pr", "fac-kind-bug"],
   112: ["fac-ready", "fac-kind-feature"],
   113: [],
+  401: ["fac-review-clean", "fac-kind-feature"],
+  402: ["fac-ready", "fac-gate-pm", "fac-kind-feature"],
 };
 
 function make(opts: { failRoutes?: string[] } = {}) {
@@ -80,10 +82,25 @@ describe("POST /api/tasks（開任務）", () => {
     expect(t.writes()[0]!.params.labels).toBeUndefined();
   });
 
-  it("請求帶 labels 也不會送出去", async () => {
+  it("請求帶狀態標籤等非套餐標籤：被拒，寫入次數是 0", async () => {
     const t = make();
-    await t.post("/api/tasks", { title: "a", body: "b", labels: ["fac-ready"] });
-    expect(t.writes()[0]!.params.labels).toBeUndefined();
+    const r = await t.post("/api/tasks", { title: "a", body: "b", labels: ["fac-ready"] });
+    expect(r.json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("請求帶套餐標籤：建立時一起送，不帶狀態標籤", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks", { title: "a", body: "b", labels: ["fac-gate-pm"] });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes()).toHaveLength(1);
+    expect(t.writes()[0]!.params.labels).toEqual(["fac-gate-pm"]);
+  });
+
+  it("labels 不是字串清單：被拒", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks", { title: "a", body: "b", labels: "fac-gate-pm" })).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
   });
 
   it("標題空白回失敗、寫入次數是 0", async () => {
@@ -96,6 +113,44 @@ describe("POST /api/tasks（開任務）", () => {
   it("請求不是 JSON 回失敗", async () => {
     const t = make();
     expect((await t.post("/api/tasks", "不是 json")).json.ok).toBe(false);
+    expect(t.writes()).toHaveLength(0);
+  });
+});
+
+describe("POST /api/tasks/:number/gate 與 /reviewed", () => {
+  it("換套餐：先貼新的、再撕舊的，只作用在路徑上那一筆", async () => {
+    const t = make();
+    const r = await t.post("/api/tasks/402/gate", { seen: ["fac-gate-pm"], add: "fac-gate-general" });
+    expect(r.json.ok).toBe(true);
+    expect(t.writes().map((c) => c.route)).toEqual([LABELS_ROUTE, REMOVE_ROUTE]);
+    expect(t.writes().every((c) => c.params.issue_number === 402)).toBe(true);
+  });
+
+  it("add 是 null：照預設，只撕", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/402/gate", { seen: ["fac-gate-pm"], add: null })).json.ok).toBe(true);
+    expect(t.writes().map((c) => c.route)).toEqual([REMOVE_ROUTE]);
+  });
+
+  it("缺 seen、缺 add、add 不是字串：被拒，寫入次數是 0", async () => {
+    const t = make();
+    for (const body of [{ add: "fac-gate-pm" }, { seen: [] }, { seen: [], add: 3 }, { seen: [], add: "fac-ready" }]) {
+      expect((await t.post("/api/tasks/402/gate", body)).json.ok).toBe(false);
+    }
+    expect(t.writes()).toHaveLength(0);
+  });
+
+  it("看過了：只貼 fac-gate-reviewed，不動狀態標籤", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/401/reviewed", {})).json.ok).toBe(true);
+    expect(t.writes().map((c) => c.route)).toEqual([LABELS_ROUTE]);
+    expect(t.writes()[0]!.params).toMatchObject({ issue_number: 401, labels: ["fac-gate-reviewed"] });
+  });
+
+  it("任務編號不合法：被拒", async () => {
+    const t = make();
+    expect((await t.post("/api/tasks/abc/reviewed", {})).json.ok).toBe(false);
+    expect((await t.post("/api/tasks/abc/gate", { seen: [], add: null })).json.ok).toBe(false);
     expect(t.writes()).toHaveLength(0);
   });
 });

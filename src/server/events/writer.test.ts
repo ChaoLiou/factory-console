@@ -56,11 +56,22 @@ const issueLabels = (names: string[]) => () => ({ labels: names.map((name) => ({
 const STALE = "畫面上的狀態已經舊了，請重新整理";
 
 describe("writer 的介面", () => {
-  it("匯出八個事件函式（第 3 塊再加兩個，共十個）加一個 STALE 文字", () => {
+  it("匯出十個事件函式加一個 STALE 文字", () => {
     const { FACTORY_STALE, ...fns } = writer;
     expect(typeof FACTORY_STALE).toBe("string");
     expect(Object.keys(fns).sort()).toEqual(
-      ["commitFactoryJson", "commitFile", "createTask", "mergePull", "postComment", "submitReview", "swapKindLabel", "swapStatusLabel"].sort(),
+      [
+        "commitFactoryJson",
+        "commitFile",
+        "createTask",
+        "markReviewed",
+        "mergePull",
+        "postComment",
+        "setGateLabel",
+        "submitReview",
+        "swapKindLabel",
+        "swapStatusLabel",
+      ].sort(),
     );
     for (const fn of Object.values(fns)) expect(typeof fn).toBe("function");
   });

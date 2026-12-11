@@ -15,6 +15,7 @@ interface GatesFile {
   gates: GateSettings["gates"];
   presets: Preset[];
   always_stop: string[];
+  reviewed_label: string;
 }
 
 function parseJson(content: string): unknown {
@@ -49,7 +50,8 @@ export function parseGatesFile(content: string): GatesFile {
     return { id: p.id, name: p.name, label: p.label, gates: cells };
   });
   if (!isStrings(doc.always_stop)) throw new Error("always_stop 不是字串清單");
-  return { gates, presets, always_stop: doc.always_stop };
+  if (typeof doc.reviewed_label !== "string" || doc.reviewed_label === "") throw new Error("reviewed_label 不是字串");
+  return { gates, presets, always_stop: doc.always_stop, reviewed_label: doc.reviewed_label };
 }
 
 // 舊的 dispatch.autopilot.when：「all」，或標籤清單（陣列，或 {labels: [...]}）。認不得的當成沒有標籤。
@@ -72,6 +74,7 @@ function unreadable(error: string, gates?: GatesFile): GateSettings {
     legacy: null,
     factory_sha: "",
     always_stop: gates?.always_stop ?? [],
+    reviewed_label: gates?.reviewed_label ?? "",
     saveable: false,
   };
 }
@@ -142,6 +145,7 @@ export function interpretSettings(gatesFile: FileResult, factoryFile: FileResult
     legacy,
     factory_sha: factoryFile.sha,
     always_stop: gates.always_stop,
+    reviewed_label: gates.reviewed_label,
     saveable: !hasUnreadable,
   };
 }
