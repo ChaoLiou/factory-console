@@ -52,7 +52,7 @@ export function readAttrs(span: Json): Map<string, AttrValue> {
   return out;
 }
 
-function str(m: Map<string, AttrValue>, key: string): string | null {
+export function str(m: Map<string, AttrValue>, key: string): string | null {
   const v = m.get(key);
   return typeof v === "string" && v !== "" ? v : null;
 }
@@ -63,7 +63,7 @@ export function num(m: Map<string, AttrValue>, key: string): number | null {
 }
 
 // fac.task：trace.py 寫成 intValue。字串形式的整數也認，其他丟掉。
-function taskOf(m: Map<string, AttrValue>): number | null {
+export function taskOf(m: Map<string, AttrValue>): number | null {
   const v = m.get("fac.task");
   if (typeof v === "number") return Number.isSafeInteger(v) ? v : null;
   if (typeof v === "string" && /^\d+$/.test(v)) {
@@ -105,7 +105,7 @@ function durationOf(span: Json): number | null {
   return Number.isSafeInteger(ms) ? ms : null;
 }
 
-function resultOf(m: Map<string, AttrValue>): RoundResult {
+export function resultOf(m: Map<string, AttrValue>): RoundResult {
   const r = m.get("fac.result");
   const exit = num(m, "fac.exit_code");
   if (r === "success") return exit === null || exit === 0 ? "success" : "failure";
