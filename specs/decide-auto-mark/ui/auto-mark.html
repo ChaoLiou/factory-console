@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>待決定：代處理標記（草圖）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; max-width: 720px; }
+  label { font-size: 13px; color: #666; }
+  select { margin: 0 12px 12px 6px; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .card.auto { background: #fafafa; }
+  .num { font-family: ui-monospace, monospace; font-size: 12px; background: #eee; padding: 1px 6px; border-radius: 4px; }
+  .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .wait { font-size: 12px; color: #666; font-variant-numeric: tabular-nums; }
+  .need { font-size: 12px; color: #6741d9; background: #f3f0ff; padding: 1px 8px; border-radius: 10px; }
+  .auto-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #666; background: #eee; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+  .auto-tag svg { width: 14px; height: 14px; }
+  .top { display: flex; gap: 16px; align-items: baseline; margin-bottom: 8px; }
+  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .small { font-size: 13px; color: #666; }
+  .empty { color: #888; padding: 12px 0; }
+  .notice { border-left: 3px solid #999; padding: 8px 12px; background: #f6f6f6; margin: 8px 0; font-size: 14px; }
+  h3 { margin: 20px 0 4px; font-size: 14px; color: #555; }
+</style>
+</head>
+<body>
+<h2>待決定：代處理標記</h2>
+<label>情況
+  <select id="scene">
+    <option value="mix">混合（3 筆要介入、2 筆代處理）</option>
+    <option value="none">沒有任何待決定</option>
+    <option value="one-auto">只有 1 筆，代處理</option>
+    <option value="only-auto">全是代處理</option>
+    <option value="many">很多筆（128）</option>
+  </select>
+</label>
+
+<h3>待決定卡</h3>
+<div id="topcard"></div>
+<h3>待決定清單（桌面）</h3>
+<div id="list"></div>
+<h3>桌面通知／頁內提示</h3>
+<div id="notice"></div>
+
+<script>
+const AUTO_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 6.5 3h1L11 12M4.3 9h5.4"/><path d="M12.5 4.5a3.5 3.5 0 0 1 0 5M12.5 4.5l-1.5.2M12.5 4.5l.2 1.5"/></svg>';
+const long = "這是一筆標題非常非常長的任務，用來看標題被截斷的時候標記還在不在，而且標記不能被擠掉";
+const base = [
+  {n: 811, t: "標明哪些派工會代為處理", sev: "重要", w: "3 小時", auto: false},
+  {n: 790, t: long, sev: "重要", w: "1 小時", auto: true},
+  {n: 802, t: "待補充：缺少設計稿", sev: "一般", w: "5 小時", auto: false},
+  {n: 805, t: "審查風險說明", sev: "一般", w: "2 小時", auto: true},
+  {n: 807, t: "驗證證據", sev: "一般", w: "20 分", auto: false},
+];
+function data(s) {
+  if (s === "none") return [];
+  if (s === "one-auto") return [base[1]];
+  if (s === "only-auto") return base.filter(x => x.auto);
+  if (s === "many") return Array.from({length: 128}, (_, i) => ({n: 900 + i, t: "任務 " + i, sev: "一般", w: (i + 1) + " 分", auto: i % 3 === 0}));
+  return base;
+}
+function row(x) {
+  const mark = x.auto ? `<span class="auto-tag">${AUTO_SVG}代處理</span>` : `<span class="need">要介入</span>`;
+  return `<div class="card ${x.auto ? "auto" : ""}"><span class="num">#${x.n}</span><span class="title" title="${x.t}">${x.t}</span>${x.auto ? mark : ""}<span class="wait">${x.sev}・等 ${x.w}</span></div>`;
+}
+function render() {
+  const d = data(document.getElementById("scene").value);
+  const need = d.filter(x => !x.auto), auto = d.filter(x => x.auto);
+  const sorted = [...need, ...auto];
+  document.getElementById("topcard").innerHTML =
+    `<div class="top"><span class="small">待決定</span><span class="big">${need.length}</span><span class="small">要介入</span><span class="big">${auto.length}</span><span class="small">代處理</span></div>` +
+    (sorted.length ? row(sorted[0]) + `<div class="small">1/${sorted.length}</div>` : `<div class="empty">沒有</div>`);
+  document.getElementById("list").innerHTML = sorted.length ? sorted.slice(0, 8).map(row).join("") + (sorted.length > 8 ? `<div class="small">＋${sorted.length - 8} 筆</div>` : "") : `<div class="empty">沒有待決定的任務</div>`;
+  document.getElementById("notice").innerHTML = sorted.length
+    ? `<div class="notice"><b>#${sorted[0].n}</b> ${sorted[0].t}${sorted[0].auto ? ` <span class="auto-tag">${AUTO_SVG}代處理</span>・派工會處理，不用你動手` : "・要你決定"}</div>` : `<div class="empty">沒有新的</div>`;
+}
+document.getElementById("scene").onchange = render;
+render();
+</script>
+</body>
+</html>
