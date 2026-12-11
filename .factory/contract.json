@@ -42,7 +42,11 @@
       {"name": "用量：機器快滿", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-warn", "from": "specs/usage-machine/"},
       {"name": "用量：機器滿了", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-full", "from": "specs/usage-machine/"},
       {"name": "用量：機器剛啟動", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=machine-warming", "from": "specs/usage-machine/"},
-      {"name": "用量：機器讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=fail-machine", "from": "specs/usage-machine/"}
+      {"name": "用量：機器讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-usage=fail-machine", "from": "specs/usage-machine/"},
+      {"name": "用量：這段時間沒有紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-where=empty", "from": "specs/usage-where/"},
+      {"name": "用量：還沒有監控紀錄", "how": "seed 模式，開 #/usage，網址加 ?seed-where=no-monitor", "from": "specs/usage-where/"},
+      {"name": "用量：動作紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-where=fail", "from": "specs/usage-where/"},
+      {"name": "用量：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-where=extreme（讀 seed/where-extreme/：很大的 token、缺 token 與缺金額、不帶站別的輪）", "from": "specs/usage-where/"}
     ]
   },
   "seed": {
