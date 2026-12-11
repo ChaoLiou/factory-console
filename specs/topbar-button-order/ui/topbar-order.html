@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>頂端右側順序：草圖</title>
+<style>
+  body { font-family: sans-serif; margin: 24px; background: #f4f4f5; }
+  .bar { display: flex; align-items: center; gap: 16px; background: #fff; padding: 8px 16px; border-radius: 12px; margin: 8px 0 4px; }
+  .grow { flex: 1; color: #888; }
+  .right { display: flex; align-items: center; gap: 8px; }
+  .round { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccc; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .pill { height: 36px; border-radius: 18px; border: 1px solid #ccc; background: #fff; padding: 0 14px; cursor: pointer; }
+  .avatar.loading { background: #d4d4d8; border-color: #d4d4d8; color: transparent; cursor: default; }
+  .wrap { position: relative; }
+  .pop { position: absolute; right: 0; top: 44px; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 10px; width: 220px; display: none; z-index: 1; }
+  .pop.show { display: block; }
+  h3 { margin: 20px 0 0; font-size: 14px; }
+  .note { color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+<p class="note">草圖，寫死的假資料。左到右：鈴鐺、動作、齒輪、avatar。</p>
+
+<h3>1. 載入中，或一直讀不到（全灰、沒有字、不能點、移上去沒有浮層）</h3>
+<div class="bar"><b>Console</b><span class="grow">主導覽（略）</span>
+  <div class="right">
+    <button class="round" title="鈴鐺">🔔</button>
+    <button class="pill">動作 ▾</button>
+    <button class="round" title="設定">⚙</button>
+    <button class="round avatar loading" disabled aria-label="載入中"></button>
+  </div>
+</div>
+
+<h3>2. 載入完（顯示縮寫，可點）</h3>
+<div class="bar"><b>Console</b><span class="grow">主導覽（略）</span>
+  <div class="right">
+    <button class="round">🔔</button>
+    <button class="pill">動作 ▾</button>
+    <button class="round">⚙</button>
+    <span class="wrap">
+      <button class="round" id="av" aria-label="factory-console">FC</button>
+      <div class="pop" id="pop">factory-console<br>有憑證<br>12:00 更新</div>
+    </span>
+  </div>
+</div>
+<script>
+  document.getElementById('av').onclick = function () { document.getElementById('pop').classList.toggle('show'); };
+</script>
+
+<h3>3. 極端：repo 名很長</h3>
+<div class="bar"><b>Console</b><span class="grow">主導覽（略）</span>
+  <div class="right">
+    <button class="round">🔔</button>
+    <button class="pill">動作 ▾</button>
+    <button class="round">⚙</button>
+    <button class="round" aria-label="a-very-long-repository-name-that-goes-on">AV</button>
+  </div>
+</div>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { getCredential } from "../credential.ts";
 import { isSpecBranchName } from "./spec-branch.ts";
 import type {
   CiState,
+  DefaultBranchFile,
   EvidenceBlob,
   EvidenceFile,
   IssueRef,
@@ -12,6 +13,7 @@ import type {
   PullMemo,
   RawRelations,
   ReadSource,
+  SettingsPath,
   SpecFile,
   TimelineEvent,
 } from "./types.ts";
@@ -272,6 +274,16 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
 
   const source: ReadSource = {
     rateLimit: () => lastRate,
+
+    // 預設分支那一版的一個檔。請求層的條件式請求讓檔沒變時不耗額度（304）。
+    async readDefaultBranchFile(path: SettingsPath): Promise<DefaultBranchFile> {
+      const ref = await defaultBranch();
+      const f = (await get("GET /repos/{owner}/{repo}/contents/{path}", { path, ref })) as Json;
+      if (Array.isArray(f) || f.type !== "file" || typeof f.content !== "string" || typeof f.sha !== "string") {
+        throw new Error(`${path} 不是一個檔案`);
+      }
+      return { content: Buffer.from(f.content, "base64").toString("utf8"), sha: f.sha };
+    },
 
     async listTasks(): Promise<IssueRef[]> {
       const issues = await getPaged("GET /repos/{owner}/{repo}/issues", { state: "all" });

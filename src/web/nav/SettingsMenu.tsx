@@ -2,10 +2,11 @@ import { UnstyledButton } from "@mantine/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Settings } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { SettingsContent } from "../settings/SettingsContent.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
 
-// 設定按鈕與浮層。浮層是一個列的清單（`.settings-row`），目前只有「色彩」一列；
-// 之後加列只要多放一個 `.settings-row`，不必改外框。不送事件，不碰資料。
+// 設定按鈕與浮層。浮層是一個列的清單（`.settings-row`）：「色彩」一列、「工廠」一列。
+// 之後加列只要多放一個 `.settings-row`，不必改外框。「工廠」那一列才送事件（儲存設定）。
 export function SettingsMenu(): ReactNode {
   const [opened, setOpened] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -58,6 +59,10 @@ export function SettingsMenu(): ReactNode {
             <div className="settings-row" role="listitem">
               <span className="settings-row-label">色彩</span>
               <ThemeSwitch />
+            </div>
+            <div className="settings-row settings-row-block" role="listitem">
+              <span className="settings-row-label">工廠</span>
+              <SettingsContent />
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 import { act, useEffect, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Console, LoadEvent, PollResponse, StandingRuns, Task } from "../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../shared/poll.ts";
 import { App } from "./App.tsx";
 import { useClock } from "./poll/clock.ts";
 import { Providers } from "./Providers.tsx";
@@ -95,7 +96,7 @@ const pathOf = (url: string): string => url.split("#")[0]!.split("?")[0]!;
 function prepared(path: string, pollNo: number): Response | null {
   if (path === "/api/load") return new Response(loadEvents.map((e) => `${JSON.stringify(e)}\n`).join(""));
   if (path === POLL_PATH) {
-    const body: PollResponse = { now: new Date(Date.parse(info.now) + pollNo * 30_000).toISOString(), tasks, gaps: [] };
+    const body: PollResponse = { now: new Date(Date.parse(info.now) + pollNo * POLL_INTERVAL_MS).toISOString(), tasks, gaps: [] };
     return new Response(JSON.stringify(body));
   }
   if (path === "/api/standing/runs") return new Response(JSON.stringify(runs));
@@ -151,6 +152,9 @@ describe("首頁 60 秒的請求預算", () => {
   it("每支 API 的次數都在預算內", async () => {
     const counts = await runSixtySeconds();
     expect(counts[POLL_PATH] ?? 0, "60 秒內 /api/poll 一次都沒打，計次環境沒有跑起來").toBeGreaterThan(0);
+    expect(counts[POLL_PATH] ?? 0, "60 秒內 /api/poll 超過 60 / 間隔 + 1 次").toBeLessThanOrEqual(
+      (RUN_SECONDS * 1000) / POLL_INTERVAL_MS + 1,
+    );
     const over = overBudget(counts);
     expect(over, `超過預算的路徑：\n${describeOver(over)}\n全部次數：${JSON.stringify(counts)}`).toEqual([]);
   });

@@ -1,5 +1,39 @@
-import type { Task } from "../../shared/model.ts";
-import { sortInBox, waitingTasks } from "../map/PipelineMap.tsx";
+import { effective, REVIEW_GATE } from "../../shared/effective.ts";
+import type { GateSettings, Task } from "../../shared/model.ts";
+import { compareSince, sortInBox, waitingTasks } from "../map/PipelineMap.tsx";
+
+// 審查那一格要看的東西：設定，與每筆任務的主任務編號（沒有就 null）。
+export interface ReviewGate {
+  settings: GateSettings;
+  parentOf: (number: number) => number | null;
+}
+
+const REVIEWED_STATES = ["fac-review-clean", "fac-review-flagged"];
+
+// 待決定：原本的判法（place 是 waiting），再加審查那一格的規則。
+// 實際生效的 review 是「停」：帶審查標籤而且沒有 reviewed_label 的算進來，已帶的拿掉（R8.1、8.3）。
+// 是「自動」或讀不出來：照原來的判法（R8.4）。
+export function waitingOnOwner(tasks: Task[], gate?: ReviewGate): Task[] {
+  const base = waitingTasks(tasks);
+  if (!gate || gate.settings.status !== "ok" || gate.settings.reviewed_label === "") return base;
+  const { settings } = gate;
+  const byNumber = new Map(tasks.map((t) => [t.number, t]));
+  const stopsReview = (t: Task): boolean => {
+    const parentNumber = gate.parentOf(t.number);
+    const parent = parentNumber === null ? undefined : byNumber.get(parentNumber);
+    return effective(t, settings, parent).cells[REVIEW_GATE] === "stop";
+  };
+  const atReview = (t: Task): boolean => t.state === "open" && t.status_labels.some((l) => REVIEWED_STATES.includes(l));
+  const seen = (t: Task): boolean => (t.gate_labels ?? []).includes(settings.reviewed_label);
+
+  const kept = base.filter((t) => !(atReview(t) && stopsReview(t) && seen(t)));
+  const inKept = new Set(kept.map((t) => t.number));
+  // 加進來的在等廠主：place 照它改成 waiting，排序與畫面才跟其他待決定一致。
+  const added = tasks
+    .filter((t) => atReview(t) && !inKept.has(t.number) && stopsReview(t) && !seen(t))
+    .map((t): Task => (t.place && t.place.state !== "waiting" ? { ...t, place: { ...t.place, state: "waiting" } } : t));
+  return [...kept, ...added].sort(compareSince);
+}
 
 export interface Neighbours {
   index: number | null;
@@ -9,8 +43,8 @@ export interface Neighbours {
 }
 
 // 決定頁的清單。右欄清單與前後筆都用它，不另寫一份比較。
-export function decisionQueue(tasks: Task[]): Task[] {
-  return waitingTasks(tasks).sort(sortInBox);
+export function decisionQueue(tasks: Task[], gate?: ReviewGate): Task[] {
+  return waitingOnOwner(tasks, gate).sort(sortInBox);
 }
 
 export function neighbours(queue: Task[], number: number): Neighbours {
@@ -20,8 +54,8 @@ export function neighbours(queue: Task[], number: number): Neighbours {
 }
 
 // 等最久的那一筆。主導覽「等你決定」的目標。
-export function oldestWaiting(tasks: Task[]): Task | null {
-  return waitingTasks(tasks)[0] ?? null;
+export function oldestWaiting(tasks: Task[], gate?: ReviewGate): Task | null {
+  return waitingOnOwner(tasks, gate)[0] ?? null;
 }
 
 // 主導覽「等你決定」的筆數標。0 不畫，超過 99 寫 99+。

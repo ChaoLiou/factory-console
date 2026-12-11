@@ -9,6 +9,7 @@ import { Top } from "../detail/DetailPage.tsx";
 import { compareSince, PipelineMap, sortInBox } from "../map/PipelineMap.tsx";
 import { TaskLink } from "../map/StationList.tsx";
 import { Providers } from "../Providers.tsx";
+import { computeCards } from "../standing/cells.ts";
 import { StatusRow } from "../standing/StatusRow.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 import { SeverityBadge } from "./SeverityBadge.tsx";
@@ -171,24 +172,55 @@ describe("現況列", () => {
     expect(host.querySelector('[data-cell="waiting"] .status-no')?.textContent).toBe("#2");
   });
 
-  it("重大卡：筆數與下段每一筆，待決定的在前，不含 null 與已關掉的", async () => {
+  it("重大與重要卡：筆數與下段每一筆，重大在重要前，不含一般、null 與已關掉的", async () => {
     const tasks = [
-      task(1, "major", { since: NOW }),
+      task(1, "important", { state: "waiting", since: NOW }),
       task(2, "major", { state: "running" }),
       task(3, null),
       task(4, "major", { closed: true }),
       task(5, "normal"),
       task(6, null, { severity: deriveSeverity(["fac-sev-major", "fac-sev-normal"]) }),
+      task(7, "major", { state: "waiting", since: NOW }),
     ];
     const card = cell(await mount(row(tasks)));
-    expect(card.textContent).toContain("重大");
-    expect(card.querySelector("[data-count]")?.textContent).toBe("2");
-    expect(card.querySelector(".status-no")?.textContent).toBe("#1");
+    expect(card.textContent).toContain("重大與重要");
+    expect(card.querySelector("[data-count]")?.textContent).toBe("3");
+    // 第一筆是重大而且待決定的 #7，膠囊寫「決定」。
+    expect(card.querySelector(".status-no")?.textContent).toBe("#7");
     expect(card.querySelector(".status-pill")?.textContent).toBe("決定");
-    expect(card.querySelector(".status-pos")?.textContent).toBe("1/2");
+    expect(card.querySelector(".status-pos")?.textContent).toBe("1/3");
   });
 
-  it("沒有重大與 tasks 為空：數字是 0、下段寫「沒有」，卡還在", async () => {
+  it("computeCards 第二張卡：重大 2、重要 1、一般 1、沒等級 1、關掉的重大 1，筆數 3，順序正確", () => {
+    const tasks = [
+      task(1, "important", { state: "waiting", since: "2026-01-01T00:00:00Z" }),
+      task(2, "major", { state: "running", since: "2026-01-02T00:00:00Z" }),
+      task(3, "normal"),
+      task(4, null),
+      task(5, "major", { closed: true }),
+      task(6, "major", { state: "waiting", since: "2026-01-09T00:00:00Z" }),
+    ];
+    const card = computeCards(tasks, NOW, null)[1]!;
+    expect(card.key).toBe("major");
+    expect(card.label).toBe("重大與重要");
+    expect(card.count).toBe(3);
+    // 重大在前（待決定的 6 在 2 前），重要的 1 最後，即使它等最久。
+    expect(card.items.map((i) => i.number)).toEqual([6, 2, 1]);
+  });
+
+  it("computeCards 第二張卡：同級同狀態，等最久的在前，再編號小的在前", () => {
+    const tasks = [
+      task(9, "major", { state: "waiting", since: "2026-01-05T00:00:00Z" }),
+      task(8, "major", { state: "waiting", since: "2026-01-05T00:00:00Z" }),
+      task(7, "major", { state: "waiting", since: "2026-01-06T00:00:00Z" }),
+      task(3, "important", { state: "waiting", since: "2026-01-04T00:00:00Z" }),
+    ];
+    const card = computeCards(tasks, NOW, null)[1]!;
+    expect(card.items.map((i) => i.number)).toEqual([8, 9, 7, 3]);
+  });
+
+  it("沒有重大與重要、tasks 為空：數字是 0、下段寫「沒有」，卡還在", async () => {
+    expect(computeCards([task(1, "normal")], NOW, null)[1]).toMatchObject({ count: 0, items: [] });
     for (const tasks of [[task(1, "normal")], []]) {
       const host = await mount(row(tasks));
       expect(cell(host).querySelector("[data-count]")?.textContent).toBe("0");
@@ -220,25 +252,25 @@ describe("TaskLink 與產線圖", () => {
     expect(css).toMatch(/\.task-title\s*\{[^}]*min-width:\s*0/);
   });
 
-  it("styles.css：亮暗兩組各有四個 --sev-*，重大是黃、重要是紫", () => {
+  it("styles.css：亮暗兩組各有四個 --sev-*，重大紅、重要橘、留意黃、一般灰", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const light = css.match(/:root\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
     const dark = css.match(/:root\[data-mantine-color-scheme="dark"\]\s*\{[^}]*--sev-s3:[^}]*\}/)![0];
-    expect(light).toMatch(/--sev-s3:\s*#f5a800/);
-    expect(light).toMatch(/--sev-s2:\s*#7048e8/);
-    expect(light).toMatch(/--sev-s1:\s*#1971c2/);
+    expect(light).toMatch(/--sev-s3:\s*#b80f2e/);
+    expect(light).toMatch(/--sev-s2:\s*#ff7a00/);
+    expect(light).toMatch(/--sev-s1:\s*#ffcf1a/);
     expect(light).toMatch(/--sev-sub:\s*#59636e/);
-    expect(dark).toMatch(/--sev-s3:\s*#ffd43b/);
-    expect(dark).toMatch(/--sev-s2:\s*#b197fc/);
-    expect(dark).toMatch(/--sev-s1:\s*#74c0fc/);
+    expect(dark).toMatch(/--sev-s3:\s*#f0324b/);
+    expect(dark).toMatch(/--sev-s2:\s*#ffa033/);
+    expect(dark).toMatch(/--sev-s1:\s*#ffe45c/);
     expect(dark).toMatch(/--sev-sub:\s*#a5adb5/);
   });
 
-  it("styles.css：.sev.s3 字色是固定深色，.sev.s2 讀 --sev-on", () => {
+  it("styles.css：徽章字色。重大讀 --sev-s3-on，重要與留意是固定深色，留意是黃底", () => {
     const css = readFileSync(join(ROOT, "src/web/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(css).toMatch(/\.sev\.s3\s*\{[^}]*color:\s*#2b1d00/);
-    expect(css).not.toMatch(/\.sev\.s3\s*\{[^}]*var\(--sev-on\)/);
-    expect(css).toMatch(/\.sev\.s2\s*\{[^}]*color:\s*var\(--sev-on\)/);
+    expect(css).toMatch(/\.sev\.s3\s*\{[^}]*color:\s*var\(--sev-s3-on\)/);
+    expect(css).toMatch(/\.sev\.s2\s*\{[^}]*color:\s*#2b1400/);
+    expect(css).toMatch(/\.sev\.s1\s*\{[^}]*background:\s*var\(--sev-s1\)[^}]*color:\s*#2b1d00/);
   });
 });
 

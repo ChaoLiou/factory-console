@@ -252,6 +252,8 @@ export interface Task {
   state: "open" | "closed";
   status_labels: string[];
   kind_labels: string[];
+  // 關卡標籤（fac-gate- 開頭）：套餐標籤與看過了。沒有就是 []；舊資料沒有這個欄位時當作 []。
+  gate_labels?: string[];
   // 從 fac-sev-* 標籤讀的等級。每一筆都有，每一次請求重算。
   severity: SeverityView;
   line: Line;
@@ -264,6 +266,8 @@ export interface Task {
   closed_at?: string;
   // 這一筆的時間線是從快取回的才有，值是當初讀 GitHub 的時間（ISO）。讀線上的沒有這個欄位。
   cached_at?: string;
+  // /api/poll 對已關掉的任務送瘦的版本：line.stations 與 line.edges 是空的。前端用 mergeSlim 換回先前讀過的完整版。
+  slim?: true;
 }
 
 export interface SpecFeature {
@@ -306,7 +310,7 @@ export type LoadEvent =
   | { type: "tasks"; tasks: Task[] } // ready 之後，規格檔案與動作紀錄都讀完，補完整的任務清單
   | { type: "relations"; body: RelationsResponse };
 
-// /api/poll 的回應。首頁每 30 秒重讀一次。
+// /api/poll 的回應。首頁每 10 秒重讀一次。
 export interface PollResponse {
   now: string;
   tasks: Task[];
@@ -350,3 +354,40 @@ export interface ContainerView {
 export type ContainersResult =
   | { status: "ok"; containers: ContainerView[] }
   | { status: "unreadable"; reason: string };
+
+// 設定：現在實際的關卡與最大工人數量。server 讀 gates.json 與 factory.json 算出來，前端只拿這一份。
+// 五格的 id、套餐的 id 都是 gates.json 的值，這裡與 server 的 code 都不寫死。
+export type GateCell = "stop" | "auto" | "unreadable";
+
+export interface GateSettings {
+  // 讀不到或讀不懂 gates.json 或 factory.json 時是 unreadable，error 寫原因原文。
+  status: "ok" | "unreadable";
+  error?: string;
+  // 來自 gates.json，順序照檔。
+  gates: { id: string; name: string }[];
+  presets: { id: string; name: string; label: string; gates: Record<string, "stop" | "auto"> }[];
+  // 讀失敗時是空的，不填預設值。
+  cells: Record<string, GateCell>;
+  // 五格等於哪個套餐。有讀不懂的格是 unreadable。
+  preset: string | "custom" | "unreadable";
+  // 沒有 dispatch.parallel，或不是 1 以上的整數時是 null。
+  parallel: number | null;
+  // 沒有 dispatch.gates 而有 dispatch.autopilot 時。
+  legacy: null | { when: "all" | string[] };
+  // 打開時 factory.json 的 sha。儲存時帶回比對。
+  factory_sha: string;
+  // gates.json 的 always_stop，原文。
+  always_stop: string[];
+  // gates.json 的 reviewed_label。讀失敗時是空字串。
+  reviewed_label: string;
+  // status 是 ok 而且沒有讀不懂的格。
+  saveable: boolean;
+}
+
+// 一筆任務實際生效的五格與來源。
+export interface EffectiveGates {
+  cells: Record<string, GateCell>;
+  source: "own" | "parent" | "default";
+  // 帶了兩個以上的套餐標籤（不該發生）。
+  multiple: boolean;
+}

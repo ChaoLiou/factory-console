@@ -3,6 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Console, PollResponse, Task } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import * as desktop from "./desktop.ts";
 import { SKIPPED_KEY } from "./skipStore.ts";
 import { useGateWatch, type GateWatch } from "./useGateWatch.ts";
@@ -233,9 +234,9 @@ describe("跳過的紀錄", () => {
   it("讀取失敗不記", async () => {
     await mount({ onHome: false, homeTasks: [mk(1, null)] });
     answers.push(ok([ev(2)]));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     answers.push(bad());
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.skipped).toEqual([]);
   });
 
@@ -249,15 +250,15 @@ describe("跳過的紀錄", () => {
 });
 
 describe("非首頁：自己讀 /api/poll", () => {
-  it("每 30 秒讀一次，只打 /api/poll、GET，同時只有一個請求", async () => {
+  it("每個間隔讀一次，只打 /api/poll、GET，同時只有一個請求", async () => {
     await mount({ onHome: false, homeTasks: [mk(1, null)] });
     expect(calls).toHaveLength(0);
     answers.push(ok([mk(1, null)]));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toEqual(["/api/poll"]);
     let release: (r: Response) => void = () => {};
     answers.push(() => new Promise<Response>((r) => (release = r)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     await advance(90_000);
     expect(calls).toHaveLength(2);
     release(new Response("x", { status: 502 }));
@@ -266,10 +267,10 @@ describe("非首頁：自己讀 /api/poll", () => {
   it("第二次讀到新的：通知並設 batch；第一次的清單是基準", async () => {
     await mount({ onHome: false, homeTasks: [mk(1, null)] });
     answers.push(ok([mk(1, null)]));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(sent).toHaveLength(0);
     answers.push(ok([mk(1, null), mk(2, "fac-evidence")]));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.pendingCount).toBe(1);
     expect(view.batch.map((g) => g.key)).toEqual(["2:驗證關卡"]);
     expect(sent).toHaveLength(1);
@@ -278,15 +279,15 @@ describe("非首頁：自己讀 /api/poll", () => {
   it("讀取失敗：不通知，已有的 batch 不清掉，之後再試", async () => {
     await mount({ onHome: false, homeTasks: [mk(1, null)] });
     answers.push(ok([mk(1, "fac-evidence")]));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.batch).toHaveLength(1);
     const b = view.batch;
     answers.push(bad());
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.batch).toBe(b);
     expect(sent).toHaveLength(1);
     answers.push(ok([mk(1, "fac-evidence")]));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toHaveLength(3);
   });
 
@@ -298,7 +299,7 @@ describe("非首頁：自己讀 /api/poll", () => {
       signal = init?.signal ?? undefined;
       return new Promise<Response>(() => {});
     });
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(signal?.aborted).toBe(false);
     await set({ onHome: true });
     expect(signal?.aborted).toBe(true);

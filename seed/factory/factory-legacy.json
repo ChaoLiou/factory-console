@@ -1,0 +1,14 @@
+{
+  "declaration_version": 1,
+  "dispatch": {
+    "poll": "cron",
+    "parallel": 4,
+    "limit_cooldown_minutes": 15,
+    "autopilot": {
+      "enabled": true,
+      "when": "all",
+      "merge_method": "merge"
+    }
+  },
+  "deploy": { "wait_minutes": 15 }
+}

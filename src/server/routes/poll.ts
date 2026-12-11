@@ -9,9 +9,24 @@ import type { ReadSource } from "../source/types.ts";
 import type { LineContext } from "./read.ts";
 
 // 預覽模擬的失敗，訊息寫死，不含路徑與憑證。
-const SIM_FAIL = "預覽模擬的讀取失敗";
+export const SIM_FAIL = "預覽模擬的讀取失敗";
 
-// 首頁每 30 秒重讀。只有 GET，不送任何 GitHub 事件，不寫檔。
+// seed 模式照 step 與 seed-script 得到這一次的讀取來源；/api/poll 與 /api/specs* 共用。
+// 模擬參數只有 seed 模式才讀，github 模式連看都不看，回原本的 reader。
+export function simulatedReader(
+  reader: ReadSource,
+  source: Source,
+  seedDir: string | undefined,
+  query: (name: string) => string | undefined,
+): { fail: true } | { fail: false; reader: ReadSource } {
+  if (source !== "seed" || !seedDir) return { fail: false, reader };
+  const sim = resolveSeedScript(seedDir, query("seed-script"), query("step"));
+  if (sim.fail) return { fail: true };
+  if (!sim.change) return { fail: false, reader };
+  return { fail: false, reader: closeSpecGates(applyChange(reader, sim.change), gatesToClose(sim.change)) };
+}
+
+// 首頁每 10 秒重讀。只有 GET，不送任何 GitHub 事件，不寫檔。
 // 暫存只在這個行程的記憶體裡；seed 模式讀檔，不暫存。見 specs/pipeline-standing/design.md 6.1。
 export function registerPollRoutes(
   app: Hono,
@@ -29,19 +44,12 @@ export function registerPollRoutes(
     const { reader, line } = opts;
     if (!reader || !line) return c.text("找不到", 404);
 
-    // 模擬參數只有 seed 模式才讀，github 模式連看都不看。
-    const sim =
-      opts.source === "seed" && opts.seedDir
-        ? resolveSeedScript(opts.seedDir, c.req.query("seed-script"), c.req.query("step"))
-        : { fail: false as const };
+    const sim = simulatedReader(reader, opts.source, opts.seedDir, (n) => c.req.query(n));
     if (sim.fail) return c.text(SIM_FAIL, 502);
 
     try {
       const now = opts.now();
-      const source =
-        "change" in sim && sim.change
-          ? closeSpecGates(applyChange(reader, sim.change), gatesToClose(sim.change))
-          : reader;
+      const source = sim.reader;
       const read = await lightRead(source, line, now, opts.source === "seed" ? undefined : memo);
       // 額度在讀完之後才問：這一次讀的標頭才算數。沒有就不放這個欄位。
       const rate = reader.rateLimit?.();

@@ -24,8 +24,12 @@
       {"name": "任務是從快取讀的", "how": "seed 模式，網址加 ?seed-cache=<任務編號>，那一筆的 cached_at 是固定的過去時間", "from": "specs/github-read-cache/"},
       {"name": "鈴鐺：紀錄有幾筆", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:change,change:arrivals。等提示出現後先不按，等下一批取代它，再按鈴鐺：列出「被新的取代」。另外在提示出現時按「知道了」，再按鈴鐺：列出「按了知道了」。紀錄是空的就直接開預覽，不加參數", "from": "specs/bell-skipped/"},
       {"name": "重讀之後出現新任務、換了狀態", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:task-refresh", "from": "specs/task-page-refresh/"},
+      {"name": "規格在打開決定頁之後才推進", "how": "seed 模式，網址加 ?seed-poll-ms=2000&seed-poll-script=change:spec-advance，開 #327 的決定頁（#/decide/327）。第 1 次輪詢之後 design 變成已核准", "from": "specs/spec-auto-refresh/"},
       {"name": "GitHub 額度不多", "how": "seed 模式，網址加 ?seed-quota=low", "from": "specs/disk-read-cache/"},
-      {"name": "GitHub 額度用完", "how": "seed 模式，網址加 ?seed-quota=out", "from": "specs/disk-read-cache/"}
+      {"name": "GitHub 額度用完", "how": "seed 模式，網址加 ?seed-quota=out", "from": "specs/disk-read-cache/"},
+      {"name": "設定：factory.json 還是舊的 dispatch.autopilot", "how": "seed 模式，網址加 ?seed-factory=legacy（不加也是這一種）。檔在 seed/factory/factory-legacy.json", "from": "specs/factory-settings/"},
+      {"name": "設定：dispatch.gates 等於某個套餐", "how": "seed 模式，網址加 ?seed-factory=preset。檔在 seed/factory/factory-preset.json", "from": "specs/factory-settings/"},
+      {"name": "設定：dispatch.gates 不等於任何套餐", "how": "seed 模式，網址加 ?seed-factory=custom。檔在 seed/factory/factory-custom.json，沒有 dispatch.parallel", "from": "specs/factory-settings/"}
     ]
   },
   "seed": {

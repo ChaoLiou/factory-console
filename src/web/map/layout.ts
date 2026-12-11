@@ -47,19 +47,10 @@ export const CARD_GAP = 5;
 // 一排放幾張。內寬不到一張也回 1（格線欄寬用 min(130px, 100%)，卡縮到內寬）。
 export const cardsPerRow = (innerWidth: number): number => Math.max(1, Math.floor((innerWidth + CARD_GAP) / (CARD_MIN + CARD_GAP)));
 
-// 一框的份數。沒單是 0（直欄，不分寬度）；展開是 7（比最多 6 份再多 1，同條帶裡一定最大）；其餘 1 到 6。
-export const weightOf = (count: number, expanded: boolean): number => {
+// 一框的份數。沒單是 0（直欄，不分寬度）；其餘 1 到 6。
+export const weightOf = (count: number): number => {
   if (count <= 0) return 0;
-  if (expanded) return 7;
   return Math.min(Math.max(count, 1), 6);
-};
-
-// 回傳新集合，不改傳進來的那一份。
-export const toggleExpanded = (set: ReadonlySet<Box>, box: Box): ReadonlySet<Box> => {
-  const next = new Set(set);
-  if (next.has(box)) next.delete(box);
-  else next.add(box);
-  return next;
 };
 
 export const BANDS: readonly { row: Row; name: string }[] = [

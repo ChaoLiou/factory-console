@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../shared/model.ts";
-import { BANDS, CARD_GAP, CARD_MIN, cardsPerRow, cellOf, CELLS, toggleExpanded, weightOf } from "./layout.ts";
+import { BANDS, CARD_GAP, CARD_MIN, cardsPerRow, cellOf, CELLS, weightOf } from "./layout.ts";
 
 const ALL: Box[] = [
   "畫面稿", "規格關卡", "審查關卡", "驗證關卡",
@@ -72,31 +72,10 @@ describe("cardsPerRow", () => {
 
 describe("weightOf", () => {
   it("沒單是 0、一筆是 1、六筆是 6、七筆以上封頂 6", () => {
-    expect(weightOf(0, false)).toBe(0);
-    expect(weightOf(1, false)).toBe(1);
-    expect(weightOf(6, false)).toBe(6);
-    expect(weightOf(7, false)).toBe(6);
-    expect(weightOf(30, false)).toBe(6);
-  });
-
-  it("展開是 7，比任何未展開的框大", () => {
-    expect(weightOf(1, true)).toBe(7);
-    expect(weightOf(30, true)).toBe(7);
-    expect(weightOf(30, true)).toBeGreaterThan(weightOf(30, false));
-  });
-});
-
-describe("toggleExpanded", () => {
-  it("不在就加、在就拿掉", () => {
-    const a = toggleExpanded(new Set<Box>(), "入口");
-    expect(a.has("入口")).toBe(true);
-    expect(toggleExpanded(a, "入口").has("入口")).toBe(false);
-  });
-
-  it("不改傳進去的集合，可以同時展開兩框", () => {
-    const base: ReadonlySet<Box> = new Set<Box>(["入口"]);
-    const next = toggleExpanded(base, "實作");
-    expect([...base]).toEqual(["入口"]);
-    expect([...next].sort()).toEqual(["入口", "實作"].sort());
+    expect(weightOf(0)).toBe(0);
+    expect(weightOf(1)).toBe(1);
+    expect(weightOf(6)).toBe(6);
+    expect(weightOf(7)).toBe(6);
+    expect(weightOf(30)).toBe(6);
   });
 });

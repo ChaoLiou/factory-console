@@ -13,8 +13,10 @@ import type { DispatchTable } from "../line/table.ts";
 import { anomalyWaitingItems, computeWaitingItems } from "../line/waiting.ts";
 import type { Source } from "../config.ts";
 import { relate, type RawResult } from "../relations/relate.ts";
+import { readSettings } from "../settings/read.ts";
 import type { IssueRef, OnProgress, PullInfo, ReadSource, SpecFile } from "../source/types.ts";
 import { isValidFeature, listSpecs, readSpec } from "../specs/specs.ts";
+import { SIM_FAIL, simulatedReader } from "./poll.ts";
 
 // B3 要的兩樣東西：派工表（啟動時讀好）與派工紀錄（每一次請求重讀）。
 export interface LineContext {
@@ -86,6 +88,7 @@ function toTask(
     state: issue.state,
     status_labels: statusLabels,
     kind_labels: issue.labels.filter((l) => l.startsWith("fac-kind-")),
+    gate_labels: issue.labels.filter((l) => l.startsWith("fac-gate-")),
     severity: deriveSeverity(issue.labels),
     line: finalLine,
     label_events: taskLabelEvents(timeline, line.table),
@@ -123,8 +126,13 @@ export function assembleTasks(
   specs: SpecFile[],
   line: LineContext,
   traces: TraceIndex,
+  // 給了就由它決定每一筆怎麼算（輪詢用它暫存已關掉的任務）。build 是現算。
+  wrap?: (issue: IssueRef, matched: PullInfo[], build: () => Task) => Task,
 ): Task[] {
-  return issues.map((i, k) => toTask(i, timelines[k] ?? [], pulls, specs, line, traces));
+  return issues.map((i, k) => {
+    const build = () => toTask(i, timelines[k] ?? [], pulls, specs, line, traces);
+    return wrap ? wrap(i, matchPulls(i.number, pulls), build) : build();
+  });
 }
 
 // /api/relations 的回應。每一筆各自成敗：一筆失敗只標那一筆，不丟例外。
@@ -190,6 +198,7 @@ export function registerReadRoutes(
   line?: LineContext,
   glossaryDir?: string,
   source?: Source,
+  seedDir?: string,
 ): void {
   // 名詞定義：每一次請求重讀，不快取。檔名固定，不收請求帶來的路徑。
   app.get("/api/glossary", async (c) => {
@@ -201,6 +210,14 @@ export function registerReadRoutes(
   app.get("/api/block-help", async (c) => {
     if (!glossaryDir) return c.text("找不到", 404);
     return c.json(await readBlockHelp(glossaryDir));
+  });
+
+  // 設定：現在實際的關卡與最大工人數量。每一次請求問來源，不在這裡快取。
+  // 讀失敗不丟 502：失敗的原因在 GateSettings 裡，畫面要寫出來。
+  // seed 模式才看 ?seed-factory=，選哪一種 factory.json；github 模式不看。
+  app.get("/api/settings", async (c) => {
+    const variant = source === "seed" ? c.req.query("seed-factory") : undefined;
+    return c.json(await readSettings(reader, variant));
   });
 
   // 每一次請求從來源重讀，不快取。
@@ -248,8 +265,10 @@ export function registerReadRoutes(
 
   app.get("/api/specs", async (c) => {
     if (!reader) return c.text("找不到", 404);
+    const sim = simulatedReader(reader, source ?? "github", seedDir, (n) => c.req.query(n));
+    if (sim.fail) return c.text(SIM_FAIL, 502);
     try {
-      return c.json({ specs: await listSpecs(reader) });
+      return c.json({ specs: await listSpecs(sim.reader) });
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);
     }
@@ -258,8 +277,10 @@ export function registerReadRoutes(
   app.get("/api/specs/:feature", async (c) => {
     if (!isValidFeature(c.req.param("feature"))) return c.text("功能名稱不合法", 400);
     if (!reader) return c.text("找不到", 404);
+    const sim = simulatedReader(reader, source ?? "github", seedDir, (n) => c.req.query(n));
+    if (sim.fail) return c.text(SIM_FAIL, 502);
     try {
-      const feature = await readSpec(reader, c.req.param("feature"));
+      const feature = await readSpec(sim.reader, c.req.param("feature"));
       return feature ? c.json(feature) : c.text("找不到", 404);
     } catch (e) {
       return c.text(`讀取失敗：${e instanceof Error ? e.message : String(e)}`, 502);

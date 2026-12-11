@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icon } from "./Icon.tsx";
-import { BoxIcon, Done } from "./index.ts";
+import { BoxIcon, Done, Help, SeverityUnrated } from "./index.ts";
 
 describe("Icon", () => {
   it("沒有 label：裝飾用，aria-hidden，16 × 16", () => {
@@ -24,5 +24,12 @@ describe("Icon", () => {
   });
   it("十六個框都有圖示", () => {
     expect(Object.keys(BoxIcon)).toHaveLength(16);
+  });
+  it("待補充是圈起來的 i，不是問號；還沒分級與說明仍是問號", () => {
+    const html = (c: typeof Done) => renderToStaticMarkup(<Icon of={c} />);
+    expect(html(BoxIcon.待補充)).toContain("tabler-icon-info-circle");
+    expect(html(BoxIcon.待補充)).not.toContain("tabler-icon-help-circle");
+    expect(html(SeverityUnrated)).toContain("tabler-icon-help-circle");
+    expect(html(Help)).toContain("tabler-icon-help-circle");
   });
 });

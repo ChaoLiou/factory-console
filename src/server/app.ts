@@ -65,12 +65,15 @@ const POST_ROUTES = [
   "/api/tasks/:number/answer",
   "/api/tasks/:number/status",
   "/api/tasks/:number/kind",
+  "/api/tasks/:number/gate",
+  "/api/tasks/:number/reviewed",
   "/api/tasks/:number/step-back",
   "/api/specs/:feature/files/:file",
   "/api/specs/:feature/approve",
   "/api/specs/:feature/return",
   "/api/pulls/:number/review",
   "/api/pulls/:number/merge",
+  "/api/settings",
   "/api/dispatch/run",
 ];
 
@@ -114,7 +117,7 @@ export function createApp(opts: AppOptions): Hono {
     now: () => (opts.now ? opts.now() : new Date().toISOString()),
   });
 
-  registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source);
+  registerReadRoutes(app, opts.reader,opts.line, opts.glossaryDir, opts.source, opts.seedDir);
   registerRefreshRoutes(app, { reader: opts.reader, cache: opts.cache });
   registerLoadRoutes(app, { reader: opts.reader, line: opts.line, consoleInfo, source: opts.source });
   registerPollRoutes(app, {

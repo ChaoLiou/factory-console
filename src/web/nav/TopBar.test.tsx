@@ -2,6 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Box, Console, Task } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { COLOR_SCHEME_KEY } from "../colorScheme.ts";
 import { Providers } from "../Providers.tsx";
 import type { Route } from "../route.ts";
@@ -130,7 +131,7 @@ describe("2.1 頂端一條", () => {
     expect(part(host, "repo-slot").contains(part(host, "repo"))).toBe(true);
     expect(part(host, "settings").querySelector('button[aria-label="設定"]')).not.toBeNull();
     expect(bar(host).querySelector(".theme-menu")).toBeNull();
-    expect(part(host, "title").textContent).toBe("Console");
+    expect(part(host, "title").textContent).toBe("Fac Console");
     expect(bar(host).textContent).not.toContain("工廠控制台");
     expect(part(host, "repo").textContent).toBe("O/");
     expect(part(host, "repo").getAttribute("aria-label")).toBe("o/r");
@@ -233,10 +234,10 @@ describe("2.1 頂端一條", () => {
 
   it("首頁的更新時間（浮層裡）用 UpdatedAt（有重讀間隔）；其他頁寫「HH:MM 更新」，不寫每 N 秒重讀", async () => {
     stubFetch();
-    let host = await render({ poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: null } });
+    let host = await render({ poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
     expect(bar(host).textContent).not.toContain("更新");
     await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).toContain("03:20 UTC 更新 · 每 30 秒重讀");
+    expect(part(host, "updated").textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
     document.body.innerHTML = "";
     host = await render({ route: { page: "specs" } });
     await act(async () => part(host, "repo").click());
@@ -247,14 +248,14 @@ describe("2.1 頂端一條", () => {
     expect(part(host, "updated").textContent).not.toContain("重讀");
   });
 
-  it("讀取中（沒有 Console）：頂端照樣有，repo 元件與浮層欄位寫「還沒有資料」", async () => {
+  it("讀取中（沒有 Console）：頂端照樣有，repo 元件是停用的灰圓，點不開浮層", async () => {
     stubFetch();
     const host = await render({ info: null });
     expect(bar(host)).not.toBeNull();
-    expect(part(host, "repo").textContent).toBe("？");
-    expect(part(host, "repo").getAttribute("aria-label")).toBe("還沒有資料");
+    expect(part(host, "repo").textContent).toBe("");
+    expect((part(host, "repo") as HTMLButtonElement).disabled).toBe(true);
     await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).toBe("還沒有資料");
+    expect(host.querySelector(".repo-popover")).toBeNull();
     expect(navLinks(host)).toHaveLength(5);
   });
 
@@ -269,12 +270,23 @@ describe("2.1 頂端一條", () => {
     expect(css).not.toContain("shell-side");
   });
 
+  it("寬視窗：主導覽對整條頂端置中（三欄 1fr auto 1fr），窄的時候不套，照原本換行", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    const media = /@media\s*\(min-width:\s*\d+px\)\s*\{\s*\.top-bar\s*\{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(media).toContain("display: grid");
+    expect(media).toContain("grid-template-columns: 1fr auto 1fr");
+    expect(css).toMatch(/@media\s*\(min-width:\s*\d+px\)\s*\{[\s\S]*?\.top-bar \.top-right\s*\{[^}]*justify-self:\s*end/);
+  });
+
   it("樣式規則存在：固定一列高度、橘色圓角筆數標、現在這一頁字重加底線、靠右從跑派工開始", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
     const rule = (sel: string): string => new RegExp(`${sel.replace(/[.[\]"=]/g, "\\$&")}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
-    expect(rule(".top-bar")).toMatch(/min-height:\s*56px/);
+    expect(rule(".top-bar")).toMatch(/min-height:\s*64px/);
+    expect(rule(".top-bar")).toMatch(/padding:\s*0\.25rem 1\.25rem/);
     expect(rule(".nav-count")).toMatch(/border-radius/);
     expect(rule(".nav-count")).toMatch(/--nav-pill/);
     expect(rule(".main-nav-item.current")).toMatch(/font-weight:\s*700/);
@@ -313,6 +325,8 @@ describe("2.2 亮暗切換", () => {
     f.mockClear();
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBeNull();
     await act(async () => part(host, "settings").querySelector<HTMLElement>('button[aria-label="設定"]')!.click());
+    // 打開設定會讀一次「工廠」那一列的 /api/settings；選色彩本身不送任何東西。
+    f.mockClear();
     await act(async () => part(host, "settings").querySelector<HTMLElement>('[aria-label="暗"]')!.click());
     expect(window.localStorage.getItem(COLOR_SCHEME_KEY)).toBe("dark");
     expect(f).not.toHaveBeenCalled();

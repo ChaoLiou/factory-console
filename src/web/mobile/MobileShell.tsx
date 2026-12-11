@@ -3,7 +3,6 @@ import type { Console } from "../../shared/model.ts";
 import type { SkippedEntry } from "../../shared/skipped.ts";
 import { TabDone, TabLine, TabMore, TabSpecs, TabWaiting, type IconComponent } from "../icons/index.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { NO_DATA } from "../nav/RepoChip.tsx";
 import { Bell } from "../notify/Bell.tsx";
 import type { Route } from "../route.ts";
 
@@ -45,17 +44,10 @@ function badgeText(pending: number | null): string | null {
   return pending > 99 ? "99+" : String(pending);
 }
 
-// repo 的最後一段。沒有資料或空字串寫「還沒有資料」。
-function repoName(info: Console | null | undefined): string {
-  if (info === null || info === undefined || info.repo === "") return NO_DATA;
-  return info.repo.split("/").at(-1) || NO_DATA;
-}
-
-// 手機外殼：頂端一行（repo 名、鈴鐺）、內容區、底部固定五格分頁列。
+// 手機外殼：頂端一行（Fac Console、鈴鐺）、內容區、底部固定五格分頁列。
 // pending 是待決定筆數，由 App 用 waitingCards(tasks).length 算；null 是還沒讀完或讀失敗。
 export function MobileShell({
   children,
-  info,
   route,
   skipped = [],
   pending = null,
@@ -71,7 +63,7 @@ export function MobileShell({
   return (
     <div className="m-shell">
       <header className="m-header">
-        <span className="m-repo">{repoName(info)}</span>
+        <span className="m-repo">Fac Console</span>
         <Bell skipped={skipped} />
       </header>
       <main className="m-main">{children ?? <p>手機版建置中</p>}</main>

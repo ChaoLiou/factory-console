@@ -1,6 +1,8 @@
 import { Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
-import type { PullRequest, Task } from "../../shared/model.ts";
+import type { GateSettings, PullRequest, Task } from "../../shared/model.ts";
+import { useGateSettingsContext } from "../settings/GateSettingsContext.tsx";
+import { Reviewed } from "./Reviewed.tsx";
 import { reloadPage } from "../actions/common.tsx";
 import { GateContainerAlert } from "../gate/GateContainerAlert.tsx";
 import { Heading } from "../heading/Heading.tsx";
@@ -21,7 +23,6 @@ import { Pager } from "./Pager.tsx";
 import { decisionQueue } from "./queue.ts";
 import { RiskMatrix } from "./RiskMatrix.tsx";
 
-const isWaiting = (t: Task): boolean => t.state === "open" && t.place?.state === "waiting";
 const openPulls = (t: Task): PullRequest[] => t.pulls.filter((p) => p.state === "open");
 
 // 這一站花了什麼。取自現在所在那一站的 trace.summary；沒有動作紀錄整行寫「還沒有資料」。
@@ -50,7 +51,17 @@ function Decision({ task, spec, onSpecDone }: { task: Task; spec: SpecState; onS
   );
 }
 
-function Material({ task, repo }: { task: Task; repo: string }): ReactNode {
+function Material({
+  task,
+  repo,
+  parent,
+  settings,
+}: {
+  task: Task;
+  repo: string;
+  parent: Task | null;
+  settings: GateSettings | null;
+}): ReactNode {
   const pulls = task.pulls.filter((p) => p.risk_note !== null);
   const open = openPulls(task);
   return (
@@ -63,6 +74,7 @@ function Material({ task, repo }: { task: Task; repo: string }): ReactNode {
             <Text pull={p.number}>{p.risk_note?.body ?? ""}</Text>
           </div>
         ))}
+        <Reviewed task={task} parent={parent} settings={settings} />
         {open.map((p) => (
           <MText key={p.number} size="sm" className="decide-ci">{`CI 狀態：${CI_STATE[p.ci]}`}</MText>
         ))}
@@ -139,8 +151,17 @@ export function DecidePage({
   spec?: SpecState;
   onSpecDone?: () => void;
 }): ReactNode {
-  const queue = decisionQueue(tasks);
-  const task = number === null ? undefined : tasks.find((t) => t.number === number);
+  const settings = useGateSettingsContext();
+  const parentNumberOf = (n: number): number | null => {
+    const r = relations?.[n];
+    return r?.status === "ok" ? r.parent : null;
+  };
+  const gate = settings === null ? undefined : { settings, parentOf: parentNumberOf };
+  const queue = decisionQueue(tasks, gate);
+  // 審查停的任務被加進待決定時 place 已經改成 waiting，所以從 queue 找。
+  const task = number === null ? undefined : (queue.find((t) => t.number === number) ?? tasks.find((t) => t.number === number));
+  const parentNumber = task === undefined ? null : parentNumberOf(task.number);
+  const parent = parentNumber === null ? null : (tasks.find((t) => t.number === parentNumber) ?? null);
   if (task === undefined) {
     if (raw === "" && queue.length === 0) {
       return (
@@ -163,7 +184,7 @@ export function DecidePage({
       </article>
     );
   }
-  if (!isWaiting(task)) {
+  if (!queue.some((t) => t.number === task.number)) {
     return (
       <article className="decide" data-decide="not-waiting">
         <MText>{`#${task.number} 現在沒有要你決定的事`}</MText>
@@ -176,7 +197,7 @@ export function DecidePage({
       <Header task={task} now={now} pager={<Pager queue={queue} number={task.number} />} />
       <DecisionLayout
         left={<Related task={task} tasks={tasks} relation={relation} relations={relations} repo={repo} />}
-        middle={<Material task={task} repo={repo} />}
+        middle={<Material task={task} repo={repo} parent={parent} settings={settings} />}
         right={<Decision task={task} spec={spec} onSpecDone={onSpecDone} />}
         alert={<GateContainerAlert task={task} />}
       />

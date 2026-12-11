@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Box, Place, Relations, TaskState } from "./model.ts";
-import { waitingOn, type RelationsInput } from "./waiting-on.ts";
+import { blockerState, waitingOn, type RelationsInput } from "./waiting-on.ts";
 
 const place = (over: Partial<Place> = {}): Place => ({
   box: "實作",
@@ -37,13 +37,13 @@ describe("waitingOn 情況表", () => {
   it("自己擋：在等，via 是 self，box 是擋住者現在的框", () => {
     const all = [open(7), open(3, { box: "審查" as Box, state: "running" as TaskState })];
     const v = waitingOn(all[0]!, loaded({ 7: rel({ blocked_by: [3] }), 3: rel() }), all);
-    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 3, via: "self", box: "審查" }] });
+    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 3, via: "self", box: "審查", state: "running", waitingFor: [] }] });
   });
 
   it("主任務擋：via 是 parent，帶主任務編號", () => {
     const all = [open(7), open(5, { box: "規格關卡", state: "waiting" }), open(2)];
     const v = waitingOn(all[0]!, loaded({ 7: rel({ parent: 5 }), 5: rel({ blocked_by: [2] }), 2: rel() }), all);
-    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 2, via: "parent", parent: 5, box: "實作" }] });
+    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 2, via: "parent", parent: 5, box: "實作", state: "queued", waitingFor: [] }] });
   });
 
   it("擋住者已關：不在等", () => {
@@ -59,13 +59,13 @@ describe("waitingOn 情況表", () => {
   it("兩者重疊：自己與主任務擋同一筆，只留一筆，算自己的", () => {
     const all = [open(7), open(5), open(2)];
     const v = waitingOn(all[0]!, loaded({ 7: rel({ parent: 5, blocked_by: [2] }), 5: rel({ blocked_by: [2] }) }), all);
-    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 2, via: "self", box: "實作" }] });
+    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 2, via: "self", box: "實作", state: "unlinked", waitingFor: [] }] });
   });
 
   it("擋住者不在清單：當作還開著，box 是 null", () => {
     const all = [open(7)];
     const v = waitingOn(all[0]!, loaded({ 7: rel({ blocked_by_unlisted: [97] }) }), all);
-    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 97, via: "self", box: null }] });
+    expect(v).toEqual({ kind: "waiting", blockers: [{ number: 97, via: "self", box: null, state: "unlinked", waitingFor: [] }] });
   });
 
   it("擋住者是自己：丟掉", () => {
@@ -159,5 +159,66 @@ describe("讀不到", () => {
 
   it("主任務不在回應裡：unknown", () => {
     expect(waitingOn(t, loaded({ 7: rel({ parent: 5 }) }), all).kind).toBe("unknown");
+  });
+});
+
+describe("blockerState 判斷表", () => {
+  const rels = loaded({ 3: rel() });
+
+  it("不在清單：unlinked，空", () => {
+    expect(blockerState(99, rels, [open(7)])).toEqual({ state: "unlinked", waitingFor: [], box: null });
+  });
+
+  it("在清單但 place 是 null：unlinked，空", () => {
+    expect(blockerState(3, rels, [{ number: 3, state: "open", place: null }])).toMatchObject({ state: "unlinked", waitingFor: [] });
+  });
+
+  it("running：running，空", () => {
+    expect(blockerState(3, rels, [open(3, { state: "running" })])).toMatchObject({ state: "running", waitingFor: [] });
+  });
+
+  it("waiting：waiting，空", () => {
+    expect(blockerState(3, rels, [open(3, { state: "waiting" })])).toMatchObject({ state: "waiting", waitingFor: [] });
+  });
+
+  it("queued 且 classify 得 waiting：holding，帶它的擋住者", () => {
+    const all = [open(3), open(8)];
+    const r = loaded({ 3: rel({ blocked_by: [8] }) });
+    expect(blockerState(3, r, all)).toEqual({ state: "holding", waitingFor: [8], box: "實作" });
+  });
+
+  it("queued 且 classify 得 unknown 或 pending：unlinked，空", () => {
+    const all = [open(3)];
+    expect(blockerState(3, loaded({}), all)).toMatchObject({ state: "unlinked", waitingFor: [] });
+    expect(blockerState(3, { phase: "loading" }, all)).toMatchObject({ state: "unlinked", waitingFor: [] });
+  });
+
+  it("queued 且 classify 得 free：queued，空", () => {
+    expect(blockerState(3, rels, [open(3)])).toMatchObject({ state: "queued", waitingFor: [] });
+  });
+
+  it("waitingFor 由小到大", () => {
+    const all = [open(3), open(9), open(4)];
+    expect(blockerState(3, loaded({ 3: rel({ blocked_by: [9, 4] }) }), all).waitingFor).toEqual([4, 9]);
+  });
+
+  it("A 擋 B、B 擋 A：不無限遞迴，兩邊都是 holding", () => {
+    const all = [open(1), open(2)];
+    const r = loaded({ 1: rel({ blocked_by: [2] }), 2: rel({ blocked_by: [1] }) });
+    const v = waitingOn(all[0]!, r, all);
+    expect(v).toEqual({
+      kind: "waiting",
+      blockers: [{ number: 2, via: "self", box: "實作", state: "holding", waitingFor: [1] }],
+    });
+  });
+
+  it("沒有憑證、讀取失敗、還沒讀到：擋住者是 unlinked，空", () => {
+    const all = [open(3)];
+    const none: RelationsInput[] = [
+      { phase: "loaded", status: "no-credential", relations: {} },
+      { phase: "failed", reason: "502" },
+      { phase: "loading" },
+    ];
+    for (const r of none) expect(blockerState(3, r, all)).toMatchObject({ state: "unlinked", waitingFor: [] });
   });
 });

@@ -56,20 +56,20 @@ const tabs = (h: HTMLElement): HTMLAnchorElement[] => [...h.querySelectorAll<HTM
 const label = (a: HTMLElement): string => a.querySelector(".m-tab-label")!.textContent ?? "";
 
 describe("手機頂端", () => {
-  it("只有 repo 名（最後一段）與鈴鐺，沒有標題、組織名、派工、新任務、亮暗切換", async () => {
+  it("只有「Fac Console」與鈴鐺，沒有 repo 名、組織名、派工、新任務、亮暗切換", async () => {
     const host = await renderShell({ route: { page: "m-home" } });
     const header = host.querySelector(".m-header")!;
     const text = header.textContent ?? "";
-    expect(text).toContain("widgets");
-    for (const bad of ["工廠控制台", "acme", "派工", "新任務"]) expect(text, bad).not.toContain(bad);
+    expect(header.querySelector(".m-repo")!.textContent).toBe("Fac Console");
+    for (const bad of ["工廠控制台", "widgets", "acme", "派工", "新任務"]) expect(text, bad).not.toContain(bad);
     expect(header.querySelector('button[aria-label="跳過的通知"]')).not.toBeNull();
     expect(header.querySelector('button[aria-label="色彩"]')).toBeNull();
     expect(header.querySelector("h1")).toBeNull();
   });
 
-  it("沒有資料時寫還沒有資料，不是空白", async () => {
+  it("沒有資料時照樣寫「Fac Console」", async () => {
     const host = await renderShell({ info: null });
-    expect(host.querySelector(".m-header")!.textContent).toContain("還沒有資料");
+    expect(host.querySelector(".m-header")!.textContent).toContain("Fac Console");
   });
 
   it("每頁都沒有「電腦版」連結（只在更多頁）", async () => {

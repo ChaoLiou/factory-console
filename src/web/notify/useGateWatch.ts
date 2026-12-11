@@ -4,6 +4,7 @@ import type { Console, PollResponse, Task } from "../../shared/model.ts";
 import { parseSeedPollMs, parseSeedPollScript, parseSeedSpeed, POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { addSkipped, type SkippedEntry, type SkipReason } from "../../shared/skipped.ts";
 import { createClock } from "../poll/clock.ts";
+import { mergeSlim } from "../poll/mergeSlim.ts";
 import { sendDesktop } from "./desktop.ts";
 import { readSkipped, writeSkipped } from "./skipStore.ts";
 
@@ -14,15 +15,20 @@ export interface GateWatch {
   dismiss: (batch: PendingGate[]) => void;
 }
 
-// 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 30 秒讀 /api/poll，
+// 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 10 秒讀 /api/poll，
 // 結果只拿來算標題與提示，不換掉頁面的 tasks。已知集合只在這個 ref 裡，頁面重載就沒了。
 export function useGateWatch(input: {
   info: Console | null;
   onHome: boolean;
   homeTasks: Task[] | null;
   search?: string;
+  // /api/load 的完整版，瘦的任務換回去時的起點（mergeSlim）。
+  tasks?: Task[] | null;
 }): GateWatch {
   const { info, onHome, homeTasks } = input;
+  const initialRef = useRef<Task[] | null>(null);
+  initialRef.current = input.tasks ?? null;
+  const knownTasks = useRef<Map<number, Task> | null>(null);
   const search = input.search ?? globalThis.location?.search ?? "";
   const seed = info?.source === "seed";
   const intervalMs = seed ? parseSeedPollMs(search) : POLL_INTERVAL_MS;
@@ -89,7 +95,8 @@ export function useGateWatch(input: {
         if (!res.ok) return;
         const body = (await res.json()) as Partial<PollResponse> | null;
         if (stopped || body === null || !Array.isArray(body.tasks)) return;
-        setOwn(body.tasks);
+        knownTasks.current ??= new Map((initialRef.current ?? []).map((t) => [t.number, t]));
+        setOwn(mergeSlim(body.tasks, knownTasks.current));
       } catch {
         // 讀取失敗：不通知，標題與提示照舊，下一輪再試。
       } finally {
