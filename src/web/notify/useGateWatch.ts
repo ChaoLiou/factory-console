@@ -15,7 +15,7 @@ export interface GateWatch {
   dismiss: (batch: PendingGate[]) => void;
 }
 
-// 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 30 秒讀 /api/poll，
+// 觀察者。首頁用 usePoll 的輸出（homeTasks）；非首頁自己每 10 秒讀 /api/poll，
 // 結果只拿來算標題與提示，不換掉頁面的 tasks。已知集合只在這個 ref 裡，頁面重載就沒了。
 export function useGateWatch(input: {
   info: Console | null;

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Quota } from "../../shared/model.ts";
 import { fetchQuota } from "./api.ts";
 
-// 首頁的額度。active 時讀一次，之後 tick 每變一次（首頁每 30 秒重讀結束一次）再讀一次。
+// 首頁的額度。active 時讀一次，之後 tick 每變一次（首頁每 10 秒重讀結束一次）再讀一次。
 // 沒讀到就是 null，橫幅不渲染。額度拿掉之後下一次重讀，橫幅就消失。
 export function useQuota(active: boolean, tick: unknown): Quota | null {
   const [quota, setQuota] = useState<Quota | null>(null);

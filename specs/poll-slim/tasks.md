@@ -48,15 +48,16 @@
   - _偏離原計畫：打 GitHub 次數的上限不用 `WARM_POLL_BUDGET`（6），改用 `budget.ts` 新增的 `warmPollBudgetForIssues`（底數 5 加第 2 頁起多出來的頁數，356 筆是 8）。原因：6 是照 issues 一頁算的，356 筆是 4 頁。`WARM_POLL_BUDGET` 與現有引用不動。大小 2 MB 與時間 1000 ms 不放寬。廠主 2026-12-11 裁決_
   - 驗證：沒有可操作的畫面。證據指向測試
 
-- [ ] 4. B4 間隔改 10 秒
-- [ ] 4.1 常數與文字
+- [x] 4. B4 間隔改 10 秒
+- [x] 4.1 常數與文字
   - `src/shared/poll.ts` 的 `POLL_INTERVAL_MS` 改 10000；註解裡的「30 秒」跟著改；現有測試寫死 30000 或「每 30 秒」的，改成引用常數
   - 可觀察完成狀態：首頁頂端那一行寫「每 10 秒重讀」；`seed-poll-ms=2000` 時照 2000；`npm test` 全綠，包含 B3 的測試
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
   - _Boundary: B4 間隔改 10 秒_
-- [ ] 4.2 請求預算
+- [x] 4.2 請求預算
   - `home-request-budget.test.tsx` 與 `poll-budget.test.ts` 的上限依 10 秒重算，同時進行的請求最多一個
   - 可觀察完成狀態：測試在假時鐘走 60 秒內數到的 `/api/poll` 不超過 `60 / 10 + 1`；請求還沒結束時不排下一次
   - _Requirements: 3.1, 3.6_
   - _Boundary: B4 間隔改 10 秒_
+  - _偏離原計畫：`poll-budget.test.ts` 沒改。它數的是每次重讀打 GitHub 的次數，與間隔無關，沒有東西要重算。`home-request-budget.test.tsx` 的相對預算（`/api/poll` 次數加 1）本來就隨間隔走，另加一條 `/api/poll` ≤ `60 / 間隔 + 1` 的斷言_
   - 驗證站證據：首頁頂端的更新文字寫「每 10 秒重讀」，錄到至少兩次重讀之間約 10 秒

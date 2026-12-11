@@ -3,6 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Console, PollResponse, Task } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { usePoll, type PollView } from "./usePoll.ts";
 
 beforeAll(() => {
@@ -82,10 +83,10 @@ const advance = async (ms: number): Promise<void> => {
 };
 
 describe("重讀狀態機", () => {
-  it("剛打開不發；30 秒後打一次 /api/poll", async () => {
+  it("剛打開不發；一個間隔後打一次 /api/poll", async () => {
     await mount({ info: ghInfo });
     expect(calls).toHaveLength(0);
-    await advance(29_999);
+    await advance(POLL_INTERVAL_MS - 1);
     expect(calls).toHaveLength(0);
     answers.push(ok(okBody("2026-01-01T00:00:30Z")));
     await advance(1);
@@ -97,17 +98,17 @@ describe("重讀狀態機", () => {
     await mount({ info: ghInfo });
     for (let i = 0; i < 3; i++) {
       answers.push(ok(okBody("2026-01-01T00:00:30Z")));
-      await advance(30_000);
+      await advance(POLL_INTERVAL_MS);
     }
     expect(calls.length).toBeGreaterThanOrEqual(3);
     for (const c of calls) expect((c.init?.method ?? "GET").toUpperCase()).toBe("GET");
   });
 
-  it("請求還沒回來，不發第二個；回來之後才排下一次 30 秒", async () => {
+  it("請求還沒回來，不發第二個；回來之後才排下一次", async () => {
     await mount({ info: ghInfo });
     let release: (r: Response) => void = () => {};
     answers.push(() => new Promise<Response>((r) => (release = r)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toHaveLength(1);
     expect(view.status).toBe("reading");
     await advance(90_000);
@@ -116,7 +117,7 @@ describe("重讀狀態機", () => {
     await act(async () => {
       release(new Response(JSON.stringify(okBody("2026-01-01T00:02:00Z"))));
     });
-    await advance(29_000);
+    await advance(POLL_INTERVAL_MS - 1_000);
     expect(calls).toHaveLength(1);
     await advance(1_000);
     expect(calls).toHaveLength(2);
@@ -126,7 +127,7 @@ describe("重讀狀態機", () => {
     await mount({ info: ghInfo });
     expect(view.tasks).toBeNull();
     answers.push(ok(okBody("2026-01-01T00:00:30Z", T1)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.tasks).toEqual(T1);
     expect(view.status).toBe("fresh");
     expect(view.stale).toBeNull();
@@ -136,10 +137,10 @@ describe("重讀狀態機", () => {
   it("成功帶回的 gaps 換掉舊的", async () => {
     await mount({ info: ghInfo });
     answers.push(ok({ now: "2026-01-01T00:00:30Z", tasks: T1, gaps: [{ key: "specs", reason: "壞了" }] }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.gaps).toEqual([{ key: "specs", reason: "壞了" }]);
     answers.push(ok(okBody("2026-01-01T00:01:00Z")));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.gaps).toEqual([]);
   });
 
@@ -148,10 +149,10 @@ describe("重讀狀態機", () => {
     expect(view.rate).toBeNull();
     const rate = { remaining: 42, reset: "2026-01-01T01:00:00.000Z" };
     answers.push(ok({ ...okBody("2026-01-01T00:00:30Z"), rate }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.rate).toEqual(rate);
     answers.push(ok(okBody("2026-01-01T00:01:00Z")));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.rate).toBeNull();
   });
 
@@ -164,7 +165,7 @@ describe("重讀狀態機", () => {
   ])("rate 壞值 %j：資料照收、rate 為 null", async (rate) => {
     await mount({ info: ghInfo });
     answers.push(ok({ ...okBody("2026-01-01T00:00:30Z", T1), rate }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.tasks).toEqual(T1);
     expect(view.stale).toBeNull();
     expect(view.rate).toBeNull();
@@ -173,7 +174,7 @@ describe("重讀狀態機", () => {
   it("502 帶 X-GitHub-Reset：rate.reset 等於標頭值，stale 照舊標記", async () => {
     await mount({ info: ghInfo });
     answers.push(async () => new Response("讀取失敗：限速", { status: 502, headers: { "X-GitHub-Reset": "2026-01-01T01:00:00.000Z" } }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.rate).toEqual({ remaining: 0, reset: "2026-01-01T01:00:00.000Z" });
     expect(view.stale?.reason).toBe("讀取失敗：限速");
   });
@@ -182,32 +183,32 @@ describe("重讀狀態機", () => {
     await mount({ info: ghInfo });
     const rate = { remaining: 42, reset: "2026-01-01T01:00:00.000Z" };
     answers.push(ok({ ...okBody("2026-01-01T00:00:30Z"), rate }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     answers.push(bad());
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.rate).toEqual(rate);
     expect(view.stale).not.toBeNull();
   });
 
-  it("失敗：tasks 不動、stale 記原因與最後一次成功的時間；之後成功就清掉；持續失敗每 30 秒再試", async () => {
+  it("失敗：tasks 不動、stale 記原因與最後一次成功的時間；之後成功就清掉；持續失敗每個間隔再試", async () => {
     await mount({ info: ghInfo });
     answers.push(ok(okBody("2026-01-01T00:00:30Z", T1)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     const before = view.tasks;
     answers.push(bad(502, "讀取失敗：額度用完"));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.tasks).toBe(before);
     expect(view.status).toBe("stale");
     expect(view.stale).toEqual({ at: "2026-01-01T00:00:30Z", reason: "讀取失敗：額度用完" });
     answers.push(bad());
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toHaveLength(3);
     answers.push(bad());
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toHaveLength(4);
     expect(view.stale?.at).toBe("2026-01-01T00:00:30Z");
     answers.push(ok(okBody("2026-01-01T00:02:30Z", T0)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.stale).toBeNull();
     expect(view.tasks).toEqual(T0);
   });
@@ -215,21 +216,21 @@ describe("重讀狀態機", () => {
   it("第一次就失敗：stale 的時間是打開時的 now", async () => {
     await mount({ info: ghInfo });
     answers.push(bad());
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.stale?.at).toBe(ghInfo.now);
   });
 
   it("回應壞掉（不是 JSON、缺欄位）當失敗", async () => {
     await mount({ info: ghInfo });
     answers.push(async () => new Response("<html>"));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.status).toBe("stale");
     answers.push(ok({ now: "2026-01-01T00:01:00Z" }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.status).toBe("stale");
     expect(view.tasks).toBeNull();
     answers.push(ok({ now: "2026-01-01T00:01:00Z", tasks: [], gaps: [{ key: "x", reason: "y" }] }));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.status).toBe("stale");
   });
 
@@ -238,14 +239,14 @@ describe("重讀狀態機", () => {
     answers.push(async () => {
       throw new Error("斷線了");
     });
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.stale?.reason).toContain("斷線了");
   });
 
   it("離開首頁：中止在路上的請求、取消排程；回首頁立刻發一次", async () => {
     const set = await mount({ info: ghInfo });
     answers.push(() => new Promise<Response>(() => {}));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toHaveLength(1);
     await set({ active: false });
     expect(abortedSignals[0]!.aborted).toBe(true);
@@ -284,7 +285,7 @@ describe("readAtOnce 與 polled", () => {
     await mount({ info: ghInfo });
     expect(view.polled).toBe(false);
     answers.push(ok(okBody("2026-01-01T00:00:30Z")));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(view.polled).toBe(true);
   });
 
@@ -310,10 +311,10 @@ describe("readAtOnce 與 polled", () => {
 
   it("中途改 readAtOnce：已排的下一次不被取消重來", async () => {
     const set = await mount({ info: ghInfo, readAtOnce: false });
-    await advance(20_000);
+    await advance(POLL_INTERVAL_MS / 2);
     await set({ readAtOnce: true });
     answers.push(ok(okBody("2026-01-01T00:00:30Z")));
-    await advance(10_000);
+    await advance(POLL_INTERVAL_MS / 2);
     expect(calls).toHaveLength(1);
   });
 
@@ -329,7 +330,7 @@ describe("預覽模擬參數", () => {
     await mount({ info: ghInfo, search: "?seed-poll-ms=2000&seed-poll-script=ok,fail,ok" });
     await advance(2_000);
     expect(calls).toHaveLength(0);
-    await advance(28_000);
+    await advance(POLL_INTERVAL_MS - 2_000);
     expect(calls[0]!.url).toBe("/api/poll");
     expect(calls[0]!.url).not.toContain("step");
     expect(calls[0]!.url).not.toContain("seed-script");
@@ -348,9 +349,9 @@ describe("預覽模擬參數", () => {
     }
   });
 
-  it("?seed-poll-ms=100 超出範圍：用預設 30 秒", async () => {
+  it("?seed-poll-ms=100 超出範圍：用預設間隔", async () => {
     await mount({ search: "?seed-poll-ms=100" });
-    await advance(29_000);
+    await advance(POLL_INTERVAL_MS - 1_000);
     expect(calls).toHaveLength(0);
     await advance(1_000);
     expect(calls).toHaveLength(1);
@@ -419,7 +420,7 @@ describe("背景分頁暫停", () => {
 
   it("看得見時開著，切走之後排好的計時器被清掉", async () => {
     await mount({ info: ghInfo });
-    await advance(20_000);
+    await advance(POLL_INTERVAL_MS / 2);
     await flip("hidden");
     await advance(60_000);
     expect(calls).toHaveLength(0);
@@ -429,7 +430,7 @@ describe("背景分頁暫停", () => {
     await mount({ info: ghInfo });
     let release: (r: Response) => void = () => {};
     answers.push(() => new Promise<Response>((r) => (release = r)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     expect(calls).toHaveLength(1);
     await flip("hidden");
     expect(abortedSignals[0]!.aborted).toBe(false);
@@ -446,7 +447,7 @@ describe("背景分頁暫停", () => {
     await mount({ info: ghInfo });
     let release: (r: Response) => void = () => {};
     answers.push(() => new Promise<Response>((r) => (release = r)));
-    await advance(30_000);
+    await advance(POLL_INTERVAL_MS);
     await flip("hidden");
     await flip("visible");
     expect(calls).toHaveLength(1);
@@ -454,29 +455,29 @@ describe("背景分頁暫停", () => {
     await act(async () => {
       release(new Response(JSON.stringify(okBody("2026-01-01T00:00:30Z"))));
     });
-    await advance(29_000);
+    await advance(POLL_INTERVAL_MS - 1_000);
     expect(calls).toHaveLength(1);
     await advance(1_000);
     expect(calls).toHaveLength(2);
   });
 
-  it("切回並讀成功後恢復 30 秒一次", async () => {
+  it("切回並讀成功後恢復每個間隔一次", async () => {
     setVisibility("hidden");
     await mount({ info: ghInfo });
     answers.push(ok(okBody("2026-01-01T00:01:00Z")));
     await flip("visible");
     expect(calls).toHaveLength(1);
     answers.push(ok(okBody("2026-01-01T00:01:30Z")));
-    await advance(29_999);
+    await advance(POLL_INTERVAL_MS - 1);
     expect(calls).toHaveLength(1);
     await advance(1);
     expect(calls).toHaveLength(2);
   });
 
-  it("沒有 visibilityState 照舊 30 秒", async () => {
+  it("沒有 visibilityState 照舊間隔", async () => {
     setVisibility(undefined);
     await mount({ info: ghInfo });
-    await advance(29_999);
+    await advance(POLL_INTERVAL_MS - 1);
     expect(calls).toHaveLength(0);
     answers.push(ok(okBody("2026-01-01T00:00:30Z")));
     await advance(1);

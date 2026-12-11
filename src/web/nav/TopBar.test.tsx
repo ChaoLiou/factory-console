@@ -2,6 +2,7 @@
 import { act } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Box, Console, Task } from "../../shared/model.ts";
+import { POLL_INTERVAL_MS } from "../../shared/poll.ts";
 import { COLOR_SCHEME_KEY } from "../colorScheme.ts";
 import { Providers } from "../Providers.tsx";
 import type { Route } from "../route.ts";
@@ -233,10 +234,10 @@ describe("2.1 頂端一條", () => {
 
   it("首頁的更新時間（浮層裡）用 UpdatedAt（有重讀間隔）；其他頁寫「HH:MM 更新」，不寫每 N 秒重讀", async () => {
     stubFetch();
-    let host = await render({ poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: 30000, stale: null } });
+    let host = await render({ poll: { lastOk: "2026-01-01T03:20:30Z", intervalMs: POLL_INTERVAL_MS, stale: null } });
     expect(bar(host).textContent).not.toContain("更新");
     await act(async () => part(host, "repo").click());
-    expect(part(host, "updated").textContent).toContain("03:20 UTC 更新 · 每 30 秒重讀");
+    expect(part(host, "updated").textContent).toContain(`03:20 UTC 更新 · 每 ${POLL_INTERVAL_MS / 1000} 秒重讀`);
     document.body.innerHTML = "";
     host = await render({ route: { page: "specs" } });
     await act(async () => part(host, "repo").click());
