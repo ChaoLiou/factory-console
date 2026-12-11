@@ -1,0 +1,15 @@
+{
+ "resourceSpans": [{
+  "resource": {"attributes": [
+   {"key": "service.name", "value": {"stringValue": "factory"}},
+   {"key": "fac.repo", "value": {"stringValue": "example-factory"}}
+  ]},
+  "scopeSpans": [{
+   "scope": {"name": "fac.trace", "version": "1"},
+   "spans": [
+    {"traceId": "a0000000000000000000000000000d06", "spanId": "d060000000000001", "name": "monitor-round", "kind": 1, "startTimeUnixNano": "1795867200000000000", "endTimeUnixNano": "1795867500000000000", "attributes": [{"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "85000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.8}}], "status": {"code": 1}},
+    {"traceId": "a0000000000000000000000000000d06", "spanId": "d060000000000002", "name": "monitor-round", "kind": 1, "startTimeUnixNano": "1795869000000000000", "endTimeUnixNano": "1795869300000000000", "attributes": [{"key": "llm.model_name", "value": {"stringValue": "example-model-a"}}, {"key": "llm.token_count.total", "value": {"intValue": "20000"}}, {"key": "llm.cost.total", "value": {"doubleValue": 0.2}}], "status": {"code": 1}}
+   ]
+  }]
+ }]
+}

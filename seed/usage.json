@@ -1,0 +1,21 @@
+{
+  "quota": {
+    "rest": { "remaining": 4210, "limit": 5000, "reset_in_min": 38 },
+    "graphql": { "remaining": 4890, "limit": 5000, "reset_in_min": 52 }
+  },
+  "cooldown_hit_minutes_ago": 3,
+  "many_workers": [
+    { "task": 101, "station": "實作", "started_at": "2026-12-04T11:50:00Z" },
+    { "task": 102, "station": "審查", "started_at": "2026-12-04T11:45:00Z" },
+    { "task": 103, "station": "驗證", "started_at": "2026-12-04T11:40:00Z" },
+    { "task": 104, "station": "規格", "started_at": "2026-12-04T11:35:00Z" },
+    { "task": 164, "station": "實作", "started_at": "2026-12-04T11:30:00Z" },
+    { "task": 107, "station": "分辨", "started_at": "2026-12-04T11:55:00Z" },
+    { "task": 108, "station": "上線", "started_at": "2026-12-04T11:25:00Z" },
+    { "task": 901, "station": "實作", "started_at": "2026-12-04T11:20:00Z" },
+    { "task": 902, "station": "審查", "started_at": "2026-12-04T11:15:00Z" },
+    { "task": 903, "station": "驗證", "started_at": "2026-12-04T11:10:00Z" },
+    { "task": 904, "station": "規格", "started_at": "2026-12-04T11:05:00Z" },
+    { "task": 905, "station": "實作", "started_at": "2026-12-04T11:00:00Z" }
+  ]
+}
