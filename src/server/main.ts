@@ -153,7 +153,9 @@ export function usageDirs(
     traceDir: standing.traceDir,
     outcomeFile: dispatchOutcomePath({ source: config.source, local_path: config.local_path, seedDir }),
     configFile: config.source === "seed" ? join(seedDir, "factory.json") : join(config.local_path, ".factory", "factory.json"),
-    ...(config.source === "seed" ? { seedUsageFile: join(seedDir, "usage.json") } : {}),
+    ...(config.source === "seed"
+      ? { seedUsageFile: join(seedDir, "usage.json") }
+      : { roundsFile: join(config.local_path, ".factory", "dispatch-rounds.jsonl") }),
   };
 }
 
