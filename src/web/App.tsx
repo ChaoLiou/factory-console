@@ -6,6 +6,7 @@ import { DetailPage } from "./detail/DetailPage.tsx";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { History } from "./history/History.tsx";
+import { GateSettingsProvider, useGateSettingsContext } from "./settings/GateSettingsContext.tsx";
 import { Home } from "./Home.tsx";
 import { LearnPage } from "./learn/LearnPage.tsx";
 import { parseSeedSpeed } from "../shared/poll.ts";
@@ -67,7 +68,10 @@ function DecideRoute(props: {
   loading: boolean;
 }): ReactNode {
   // 網址不帶編號而且有任務在等：用等最久那一筆（導覽列連的同一筆），並把網址換成帶編號的。
-  const oldest = props.raw === "" ? oldestWaiting(props.tasks) : null;
+  const settings = useGateSettingsContext();
+  const relationMap = props.relations.phase === "loaded" && props.relations.status === "ok" ? props.relations.relations : undefined;
+  const gate = settings === null ? undefined : { settings, parentOf: (n: number) => relationMap?.[n]?.parent ?? null };
+  const oldest = props.raw === "" ? oldestWaiting(props.tasks, gate) : null;
   const number = oldest === null ? props.number : oldest.number;
   const raw = oldest === null ? props.raw : String(oldest.number);
   const task = number === null ? undefined : props.tasks.find((t) => t.number === number);
@@ -114,7 +118,16 @@ function mobileFailure(load: LoadState): string | null {
   return failedLine ? (failedLine.reason ?? "沒有原因文字") : null;
 }
 
+// 設定讀一次，任務頁、新任務視窗、決定頁共用。
 export function App(): ReactNode {
+  return (
+    <GateSettingsProvider>
+      <AppBody />
+    </GateSettingsProvider>
+  );
+}
+
+function AppBody(): ReactNode {
   const load = useLoad();
   const isMobile = useIsMobile();
   const [rawRoute, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
