@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Console, Task } from "../shared/model.ts";
-import type { PendingGate } from "../shared/gate-notify.ts";
 import { GateTip } from "./notify/GateTip.tsx";
+import type { ToastBatch } from "./notify/matchToast.ts";
 import type { BellFeed } from "./notify/useBellFeed.ts";
 import { Breadcrumb } from "./nav/NavBar.tsx";
 import { navModel } from "./nav/navModel.ts";
@@ -17,7 +17,7 @@ export function Shell({
   route,
   tasks = [],
   poll,
-  gate,
+  toast,
   feed,
   children,
 }: {
@@ -25,7 +25,7 @@ export function Shell({
   route: Route;
   tasks?: Task[];
   poll?: PollView;
-  gate?: PendingGate[];
+  toast?: ToastBatch | null;
   feed?: BellFeed;
   children: ReactNode;
 }): ReactNode {
@@ -33,7 +33,7 @@ export function Shell({
     <div className="shell">
       <TopBar info={info} route={route} tasks={tasks} poll={poll} feed={feed} />
       <main className={route.page === "home" ? "shell-main is-home" : "shell-main"}>
-        {gate !== undefined && gate.length > 0 ? <GateTip batch={gate} /> : null}
+        {toast !== undefined && toast !== null && feed !== undefined ? <GateTip toast={toast} feed={feed} /> : null}
         {poll !== undefined && route.page === "home" ? <StaleBanner stale={poll.stale} /> : null}
         <Breadcrumb crumbs={navModel(route, tasks).crumbs} />
         {children}

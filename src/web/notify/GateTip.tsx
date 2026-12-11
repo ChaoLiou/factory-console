@@ -1,64 +1,113 @@
+// 頁內提示。新批一到向既有的 GET 取一次第一頁，配出這一批，每一筆用鈴鐺的 BellRow 畫。
+// 設計見 specs/toast-bell-style/design.md 6.2。叉、「還有 N 筆」、「允許桌面通知」只動這個畫面，不改任務。
 import { UnstyledButton } from "@mantine/core";
-import { useState, type ReactNode } from "react";
-import type { PendingGate } from "../../shared/gate-notify.ts";
-import { HandlingNote } from "../state/AutoMark.tsx";
-import { OfParent, useSubtask } from "../relations/SubtaskContext.tsx";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { NotificationItem } from "../../shared/notify.ts";
+import { Close } from "../icons/index.ts";
+import { Icon } from "../icons/Icon.tsx";
+import { createClock } from "../poll/clock.ts";
+import { BellRow } from "./BellRow.tsx";
 import { desktopState, type DesktopState } from "./desktop.ts";
+import { matchToast, type ToastBatch } from "./matchToast.ts";
+import { requestOpenBell } from "./openBell.ts";
+import type { BellFeed } from "./useBellFeed.ts";
 
 const MAX_SHOWN = 3;
+const TICK_MS = 30_000;
 
-function TipRow({ g }: { g: PendingGate }): ReactNode {
-  const v = useSubtask(g);
-  return (
-    <div className="gate-tip-row">
-      <a href={`#/task/${g.number}`}>#{g.number}</a>
-      {v.of === null ? null : (
-        <>
-          {" "}
-          <OfParent of={v.of} link={false} />
-        </>
-      )}{" "}
-      {v.shown === "" ? "（沒有標題）" : v.shown} · {g.gate}
-      {g.handling === "auto" ? " " : null}
-      {g.handling === "auto" ? <HandlingNote handling="auto" label="代處理" /> : null}
-    </div>
-  );
+interface Shown {
+  toast: ToastBatch;
+  items: NotificationItem[];
+  now: string;
 }
 
-// 頁內提示。一批新到的任務，最多列三筆。「知道了」與「允許桌面通知」只動這個畫面，不改任務。
-export function GateTip(props: { batch: PendingGate[]; permission?: DesktopState }): ReactNode {
+export function GateTip(props: { toast: ToastBatch | null; feed: BellFeed; permission?: DesktopState }): ReactNode {
+  const { toast, feed } = props;
   const [perm, setPerm] = useState<DesktopState>(props.permission ?? desktopState());
-  // 記下被關掉的那一批；下一批新到是另一個陣列，會取代它。
-  const [dismissed, setDismissed] = useState<PendingGate[] | null>(null);
-  const { batch } = props;
-  if (batch.length === 0 || dismissed === batch) return null;
+  const [shown, setShown] = useState<Shown | null>(null);
+  // 記下被關掉的那一批；下一批新到是另一個物件，會取代它。
+  const [dismissed, setDismissed] = useState<ToastBatch | null>(null);
+  const [tick, setTick] = useState(0);
+  const latest = feed.latest;
 
-  const more = batch.length - MAX_SHOWN;
+  // 新批一到取一次。同一個物件不重取；被新批取代就中斷舊的請求。失敗不畫。
+  useEffect(() => {
+    setShown(null);
+    if (toast === null) return;
+    const ctl = new AbortController();
+    latest(ctl.signal).then(
+      (page) => {
+        if (ctl.signal.aborted) return;
+        setShown({ toast, items: matchToast(toast, page.items), now: page.now });
+      },
+      () => {
+        // 取資料失敗：不畫提示。紅點、標題、桌面通知不受影響。
+      },
+    );
+    return () => ctl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toast]);
+
+  // 多久以前：server 的 now 對齊，performance.now() 往前走，每 30 秒重算。不讀瀏覽器的時鐘。
+  const clock = useMemo(() => createClock(1), []);
+  const serverNow = shown?.now ?? null;
+  useEffect(() => {
+    if (serverNow !== null) clock.sync(serverNow, performance.now());
+    setTick((t) => t + 1);
+  }, [clock, serverNow]);
+  const open = shown !== null && shown.items.length > 0 && dismissed !== shown.toast;
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setInterval(() => setTick((t) => t + 1), TICK_MS);
+    return () => window.clearInterval(id);
+  }, [open]);
+  const now = useMemo(
+    () => clock.read(performance.now()) ?? serverNow ?? "",
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clock, serverNow, tick],
+  );
+
+  if (!open || shown === null || toast === null || shown.toast !== toast) return null;
+
+  const { items } = shown;
+  const more = items.length - MAX_SHOWN;
   const allow = (): void => {
     void Notification.requestPermission().then(() => setPerm(desktopState()));
   };
 
   return (
     <div className="gate-tip" role="status">
-      <div className="gate-tip-head">新的：</div>
-      {batch.slice(0, MAX_SHOWN).map((g) => (
-        <TipRow key={g.key} g={g} />
-      ))}
-      {more > 0 ? <div className="gate-tip-more">另外 {more} 筆</div> : null}
-      {perm === "denied" ? (
-        <div className="gate-tip-perm">瀏覽器已拒絕桌面通知。分頁標題與頁內提示仍然有效</div>
-      ) : null}
-      {perm === "granted" ? null : <div className="gate-tip-perm">只在頁內提示，沒有桌面通知</div>}
-      <div className="gate-tip-actions">
-        {perm === "default" ? (
-          <UnstyledButton type="button" className="gate-tip-btn" onClick={allow}>
-            允許桌面通知
-          </UnstyledButton>
-        ) : null}
-        <UnstyledButton type="button" className="gate-tip-btn" onClick={() => setDismissed(batch)}>
-          知道了
+      <div className="gate-tip-head">
+        <b>新通知</b>
+        {items.length >= 2 ? <span className="gate-tip-count">{items.length} 筆</span> : null}
+        <UnstyledButton type="button" className="gate-tip-close" aria-label="關閉" onClick={() => setDismissed(toast)}>
+          <Icon of={Close} size={18} />
         </UnstyledButton>
       </div>
+      <div className="gate-tip-rows">
+        {items.slice(0, MAX_SHOWN).map((it) => (
+          <BellRow key={it.id} item={it} read={feed.read} now={now} onOpen={feed.mark} fresh />
+        ))}
+      </div>
+      {more > 0 ? (
+        <UnstyledButton type="button" className="gate-tip-more" onClick={requestOpenBell}>
+          還有 {more} 筆
+        </UnstyledButton>
+      ) : null}
+      {perm === "granted" ? null : (
+        <div className="gate-tip-foot">
+          {perm === "denied" ? (
+            <span>瀏覽器已拒絕桌面通知。分頁標題與頁內提示仍然有效</span>
+          ) : (
+            <>
+              <span>控制台沒開在前面也想知道？</span>
+              <UnstyledButton type="button" className="gate-tip-btn" onClick={allow}>
+                允許桌面通知
+              </UnstyledButton>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -48,15 +48,18 @@ export function BellRow({
   read,
   now,
   onOpen,
+  fresh = false,
 }: {
   item: NotificationItem;
   read: ReadState;
   now: string;
   onOpen: (id: string) => void;
+  // 頁內提示用：不畫未讀的紫底與紫點（畫空的 <i />，列寬不變）。
+  fresh?: boolean;
 }): ReactNode {
   const v = useSubtask(item);
   const title = v.shown === "" ? "（沒有標題）" : v.shown;
-  const unread = isUnread(item, read);
+  const unread = !fresh && isUnread(item, read);
   const past = item.handled !== null;
   const cls = [
     "bell-row",
