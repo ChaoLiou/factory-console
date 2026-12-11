@@ -79,6 +79,8 @@ ALL_STOP = {g: "stop" for g in GATE_IDS}
 ALL_AUTO = {g: "auto" for g in GATE_IDS}
 # 審查那一格停過的紀錄，放 dispatch-outcome.json 的這一格。同一個 head 只留言一次。
 REVIEW_HOLD_KEY = "review_gate"
+# 審查站的風險說明對不上 PR 的 head，派工讓它重跑過的那個 head（腳手架 #205）。同一個 head 只重跑一次。
+REVIEW_REDO_KEY = "review_redo"
 LEDGER = "docs/factory-log.md"
 
 # 要在隔離的 worktree 裡跑的站。
@@ -158,7 +160,9 @@ PARALLEL_MAX = 32
 
 # 可以並行的站。實作站各在自己的 worktree，審查站只讀，
 # 驗證站有自己的 verify-<n> worktree 與自己的 container，只把證據搬回工廠（腳手架 #128）。
+# 規格站各在自己的 spec worktree（腳手架 #172）。
 # 數量看 factory.json 的 dispatch.parallel。其他站跑在主 checkout，一次一個。
+# **哪幾站能並行只看這一行。** 別的地方要講就指過來，不要再抄一份站名（腳手架 #206）。
 PARALLEL_OK = {"fac-implement", "fac-review", "fac-verify", "fac-spec"}
 
 # 接力（腳手架 #128）：一個工人結束就重排，空出的位子馬上補，不等同一批其他工人。
@@ -943,6 +947,7 @@ def report(factory: Path, number: int, skill: str, result: str, code: int, tail,
     head = {
         "failed": f"派工：`{skill}` 的工人失敗了（結束碼 {code}）。任務的狀態沒有往前。",
         "stopped": f"派工：`{skill}` 的工人結束了，但任務的狀態沒有變。它停下來了，要人看一眼。",
+        "mismatch": f"派工：`{skill}` 的風險說明對不上這個 PR。派工停下來，要人看一眼。",
         "advanced": f"派工：`{skill}` 的工人做完了，過程中被擋了 {len(blocked)} 次。",
         "cut": f"派工：`{skill}` 的工人連續 {CUT_MAX} 次跑到一半被砍掉（機器重開、記憶體不夠，或行程被砍）。"
                "派工停下來，不再重派。先看這台機器怎麼了。",
@@ -1958,7 +1963,7 @@ def gates_for(factory: Path, conf, ap, number: int, labels):
         names = labels_of(factory, at) if at else None
         if names is None:
             print(f"#{number:<5} 讀不到主任務的標籤，不知道關卡怎麼設。這一輪五格都停")
-            return gate_result(conf, dict(ALL_STOP), "讀不到主任務")
+            return {**gate_result(conf, dict(ALL_STOP), "讀不到主任務"), "unread": True}
     mine = (conf.get("dispatch") or {}).get("gates")
     if mine is not None:
         # 寫壞的設定 fresh_conf 擋掉了。一開頭就是壞的會走到這裡：五格都停。
@@ -2001,6 +2006,29 @@ def hold_review(factory: Path, outcomes, number: int, label: str):
     if done.returncode == 0:
         mine["asked"] = head
         save_json(factory, OUTCOME_FILE, outcomes)
+
+
+def risk_mismatch(factory: Path, number: int):
+    """審查站往前了，最新的風險說明是不是對 PR 現在的 head 寫的（腳手架 #205）。
+
+    回 None 是對得上，或這一次讀不到 —— 讀不到不重跑，後面的 autopilot_merge 還會再看一次。
+    對不上回 (完整的 head, 那則留言的第一行)。完全沒有風險說明，第一行回空字串。"""
+    done = subprocess.run(["gh", "pr", "view", f"task/{number}", "--json", "headRefOid,comments"],
+                          cwd=factory, capture_output=True, text=True)
+    if done.returncode != 0:
+        return None
+    try:
+        d = json.loads(done.stdout)
+    except ValueError:
+        return None
+    head = d.get("headRefOid") or ""
+    if not head:
+        return None
+    bodies = [c.get("body") or "" for c in d.get("comments") or []]
+    risk = next((b for b in reversed(bodies) if b.startswith(RISK_HEAD)), "")
+    if first_line_has(risk, head):
+        return None
+    return head, (risk.splitlines() or [""])[0]
 
 
 def review_passed(factory: Path, outcomes, number: int, labels) -> bool:
@@ -2059,11 +2087,34 @@ def orphan_label(factory: Path, number: int):
     return None, None
 
 
-def guard_gate_labels(factory: Path, number: int, before, prefix=""):
-    """工人跑的那段時間，關卡的標籤被動過就改回去（腳手架 #188）。
+def gate_shift(factory: Path, conf, number: int, before, after):
+    """關卡標籤從 before 變成 after，這一筆實際停的格是變多還是變少（腳手架 #211）。
+
+    比的是五格的結果，不是標籤的名字：貼一張套餐是收緊還是放鬆，看它蓋過的那一份預設。
+    回 "keep" 是沒有任何一格放鬆；"looser" 是只有放鬆；"unclear" 是有鬆有緊，或讀不到主任務。"""
+    if parent_for_gates(factory, number) is None:
+        return "unclear"
+    ap, _ = autopilot(conf)
+    old = gates_for(factory, conf, ap, number, before)
+    new = gates_for(factory, conf, ap, number, after)
+    if old.get("unread") or new.get("unread"):
+        return "unclear"
+    old, new = old["gates"], new["gates"]
+    looser = any(old[g] == "stop" and new[g] == "auto" for g in GATE_IDS)
+    stricter = any(old[g] == "auto" and new[g] == "stop" for g in GATE_IDS)
+    return "keep" if not looser else "unclear" if stricter else "looser"
+
+
+def guard_gate_labels(factory: Path, conf, number: int, before, prefix=""):
+    """工人跑的那段時間，關卡的標籤被放鬆過就改回去（腳手架 #188）。
 
     工人拿得到 gh issue edit，而標籤決定這一筆停不停。只寫在 skill 裡，它就放寬得了自己的關卡。
-    派工分不出是工人還是廠主貼的（同一個帳號），所以一律改回去，並在任務上說：是廠主貼的就再貼一次。"""
+    派工分不出是工人還是廠主貼的（同一個帳號），所以看改的方向（腳手架 #211）：
+
+    - 收緊：留著。工人替自己加關卡沒有好處，而廠主常常是看到任務開始跑了才想到要停。
+    - 放鬆：改回去，並在任務上說。是廠主貼的就再貼一次。
+    - 分不出：改回去，回說明文字，呼叫的人要把任務停下來。只改回去的話，同一次重排就照預設替廠主核准，
+      留言還沒人看到。其他情況回空字串。"""
     presets, seen = set(gate_presets(factory)), reviewed_label(factory)
     done = subprocess.run(
         ["gh", "issue", "view", str(number), "--json", "labels", "--jq", "[.labels[].name]"],
@@ -2071,21 +2122,62 @@ def guard_gate_labels(factory: Path, number: int, before, prefix=""):
     )
     if done.returncode != 0:
         print(f"{prefix}       讀不到標籤，沒有比關卡標籤有沒有被動過")
-        return
+        return ""
     now = set(json.loads(done.stdout or "[]"))
     was = set(before) & presets
     add, drop = was - now, (now & presets) - was
+    shift = "keep"
+    if add or drop:
+        # 比五格時只換套餐標籤。其他標籤用現在的，舊的 autopilot 範圍可能看它們。
+        shift = gate_shift(factory, fresh_conf(factory, conf), number, sorted((now - presets) | was), sorted(now))
+        if shift == "keep":
+            print(f"{prefix}       工人跑的時候關卡標籤變了，沒有變鬆。留著，下一次重排照它")
+            add, drop = set(), set()
     if seen in now:
         drop.add(seen)
     if not add and not drop:
-        return
+        return ""
     ok = edit_labels(factory, number, sorted(add), sorted(drop))
     what = "、".join([f"撕掉 `{n}`" for n in sorted(drop)] + [f"貼回 `{n}`" for n in sorted(add)])
     print(f"{prefix}       工人跑的時候關卡標籤變了。{what}{'' if ok else '，但改不動'}")
+    note = f"派工：工人在跑的時候，這一筆的關卡標籤變了。{what}{'。' if ok else '，**但改不動，要你手動改**。'}"
+    if shift == "unclear":
+        return note
     subprocess.run(
         ["gh", "issue", "comment", str(number), "--body",
-         f"派工：工人在跑的時候，這一筆的關卡標籤變了。{what}{'。' if ok else '，**但改不動，要你手動改**。'}\n\n"
-         "工人不能改自己的關卡。是你改的話，現在再貼一次。"],
+         f"{note}\n\n工人不能改自己的關卡。是你改的話，現在再貼一次。"],
+        cwd=factory, capture_output=True, text=True)
+    return ""
+
+
+def gate_hold(factory: Path, state, number: int, note: str, prefix=""):
+    """分不出關卡標籤是收緊還是放鬆：任務停在 fac-needs-decision 等廠主，不照預設往下走（腳手架 #211）。
+
+    已經停在不派工的標籤（含工人停下來的那一條路）就不換，只留言。"""
+    labels = None
+    done = subprocess.run(
+        ["gh", "issue", "view", str(number), "--json", "state,labels"],
+        cwd=factory, capture_output=True, text=True,
+    )
+    if done.returncode == 0:
+        d = json.loads(done.stdout or "{}")
+        if d.get("state") == "CLOSED":
+            return
+        labels = [l["name"] for l in d.get("labels", [])]
+    label = status_label(labels) if labels is not None else None
+    back = None
+    if label and (DISPATCH.get(label, (None,))[0] or label == SHIP_LABEL):
+        back = to_decision(factory, number, label)
+        if back:
+            with WRITE_LOCK:
+                state[str(number)] = STOPPED_LABEL
+                save_state(factory, state)
+    how = (f"任務換成了 `{STOPPED_LABEL}`。要停在哪就貼那張套餐，然後把標籤換回 `{back}`。" if back
+           else "要停在哪就貼那張套餐，再讓任務往下走。")
+    print(f"{prefix}       分不出關卡是收緊還是放鬆。" + (f"換成 {STOPPED_LABEL}，等廠主" if back else "留言等廠主"))
+    subprocess.run(
+        ["gh", "issue", "comment", str(number), "--body",
+         f"{note}\n\n分不出是收緊還是放鬆，所以不照預設往下走。{how}"],
         cwd=factory, capture_output=True, text=True)
 
 
@@ -2784,7 +2876,7 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
     started = (load_json(factory, RUNNING_FILE).get(key) or {}).get("started")
     before = outcomes.get(key) or {}
     # 先改回關卡標籤再判往前了沒：主迴圈下一次排任務就會照標籤放行。
-    guard_gate_labels(factory, number, gate_labels, prefix)
+    unclear = guard_gate_labels(factory, conf, number, gate_labels, prefix)
     sent_back = False
     if hit_limit(code, tail):
         # 用量上限發生在任何副作用之前。撤掉簽名，下一輪重派。
@@ -2815,24 +2907,56 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
             send_back(factory, number, rework[0], rework[1])
             now = current_signature(factory, number)
             sent_back = True
+        redo, why = None, ""
         if code != 0:
             result = "failed"
         elif now == sig:
             result = "stopped"
         else:
             result = "advanced"
+            if skill == "fac-review" and now in REVIEW_LABELS:
+                redo = risk_mismatch(factory, number)
+                if not redo:
+                    (outcomes.get(REVIEW_REDO_KEY) or {}).pop(key, None)
+        if redo:
+            # 在這裡擋，不等證據貼完才由 autopilot 停下來（腳手架 #205）。
+            head, line = redo
+            wrote = f"第一行是「{line}」" if line else "PR 上沒有風險說明"
+            with WRITE_LOCK:
+                redone = outcomes.setdefault(REVIEW_REDO_KEY, {})
+                again = redone.get(key) == head
+                if again:
+                    redone.pop(key)
+                else:
+                    redone[key] = head
+            if again:
+                # 重跑過還是對不上。再派只是繞圈，等人看。照停下來的那條路走。
+                result, why = "stopped", "mismatch"
+                extra = (f"風險說明對不上 PR 的 head `{head[:7]}`：{wrote}。審查站重跑過一次還是這樣。")
+            elif edit_labels(factory, number, add=["fac-in-pr"], remove=[now]):
+                result = "redo"
+                with WRITE_LOCK:
+                    state.pop(key, None)
+                    save_state(factory, state)
+                print(f"{prefix}       風險說明對不上 head {head[:7]}（{wrote}）。換回 fac-in-pr，審查站重跑一次")
+            else:
+                with WRITE_LOCK:
+                    redone.pop(key, None)
+                print(f"{prefix}       風險說明對不上 head {head[:7]}（{wrote}），但換不回 fac-in-pr。照舊往下走")
         if result in ("failed", "stopped"):
-            moved = to_decision(factory, number, sig) if result == "stopped" else None
+            moved = to_decision(factory, number, now if why else sig) if result == "stopped" else None
+            if moved and why:
+                moved = "fac-in-pr"  # 換回去是再審一次，不是拿著對不上的風險說明往下走
             if moved:
                 with WRITE_LOCK:
                     state[key] = STOPPED_LABEL
                     save_state(factory, state)
             print(f"{prefix}       工人{'失敗了' if result == 'failed' else '停下來了'}。貼一則留言到 #{number}"
                   + (f"，換成 {STOPPED_LABEL}" if moved else ""))
-            report(factory, number, skill, result, code, tail, blocked, moved, extra)
+            report(factory, number, skill, why or result, code, tail, blocked, moved, extra)
         elif blocked:
             print(f"{prefix}       工人被擋了 {len(blocked)} 次。貼一則留言到 #{number}")
-            report(factory, number, skill, result, code, tail, blocked)
+            report(factory, number, skill, "advanced", code, tail, blocked)
         if skill == "fac-ship" and result == "advanced" and now is None:
             # 上線站先關任務再撕標籤（腳手架 #197）。撕的那一步失敗，關著的任務留著 fac-evidence，
             # 外迴圈算「從哪個標籤關掉」會被汙染（#104）。派工替它補撕，撕不掉也不影響派工。
@@ -2844,6 +2968,9 @@ def finish(factory: Path, conf, state, outcomes, job, prefix):
             with WRITE_LOCK:
                 state[key] = now
                 save_state(factory, state)
+    if unclear:
+        # 往前了沒已經判完。在這裡才換標籤，上面那一段看到的是工人自己留下的狀態。
+        gate_hold(factory, state, number, unclear, prefix)
     if sent_back:
         result = "no-commit"
     if result not in ("limit", "cut"):
