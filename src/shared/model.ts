@@ -177,6 +177,23 @@ export type QuotaLine =
   | { state: "ok"; remaining: number; limit: number; reset_at: string }
   | { state: "failed" };
 
+// GET /api/usage：四塊各自帶 ok，一塊壞不影響其他塊。只有數字與時間。
+export interface UsageResponse {
+  cooldown: { ok: boolean; minutes_left: number };
+  workers: {
+    ok: boolean;
+    runs: { task: number; station: Station; started_at: string }[];
+    // factory.json 的 dispatch.parallel 原值。不是正整數是 null。
+    limit: number | null;
+  };
+  quota: { rest: QuotaLine; graphql: QuotaLine };
+  claude: {
+    ok: boolean;
+    today: { cost: number; tokens: number };
+    avg7: { cost: number; tokens: number } | null;
+  };
+}
+
 export interface QuotaResponse {
   quota: Quota | null;
 }
