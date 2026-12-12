@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { PollResponse } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
-import { lightRead, lightReadAll } from "../poll/light-read.ts";
+import { lightRead } from "../poll/light-read.ts";
 import type { NotifyCache } from "../notify/cache.ts";
 import { createMemo, type Memo } from "../poll/memo.ts";
 import { applyChange, gatesToClose, resolveSeedScript } from "../poll/overlay.ts";
@@ -72,17 +72,12 @@ export function registerPollRoutes(
       const now = opts.now();
       const source = sim.reader;
       const useMemo = opts.source === "seed" ? undefined : memo;
-      // 有 open 參數（可為空字串）才走只讀開著的新路；沒有仍讀全部（過渡，第 2 塊拿掉）。
-      const rawOpen = c.req.query("open");
-      const read =
-        rawOpen === undefined
-          ? await lightReadAll(source, line, now, useMemo)
-          : await lightRead(source, line, now, useMemo, parseOpen(rawOpen));
+      // 只讀開著的。沒有 open 參數等於空的。
+      const read = await lightRead(source, line, now, useMemo, parseOpen(c.req.query("open") ?? ""));
       // 額度在讀完之後才問：這一次讀的標頭才算數。沒有就不放這個欄位。
       const rate = reader.rateLimit?.();
       const body: PollResponse = { now, ...read, ...(rate ? { rate } : {}) };
-      // 模擬過的來源（seed-script）讀到的是假的變化，不餵。
-      if (source === reader) opts.cache?.feed({ now, tasks: read.tasks });
+      // 不餵通知暫存：這一輪只有開著的，通知的「完成了」要已關的任務，通知路由自己讀全部。
       c.header("Cache-Control", "no-store");
       return c.json(body);
     } catch (e) {
