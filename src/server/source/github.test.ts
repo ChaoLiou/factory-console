@@ -230,6 +230,85 @@ describe("github 來源：關係（拆分與先後）", () => {
   });
 });
 
+describe("github 來源：關係請求同時發", () => {
+  const tick = () => new Promise<void>((r) => setTimeout(r, 5));
+
+  it("任何一個請求回來之前，4 個請求都已發出", async () => {
+    const started: string[] = [];
+    let startedWhenFirstReturned = -1;
+    const octokit: OctokitLike = {
+      request: async (route, params = {}) => {
+        started.push(route);
+        await tick();
+        if (startedWhenFirstReturned < 0) startedWhenFirstReturned = started.length;
+        return { data: relHandlers()[route]!(params) };
+      },
+    };
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    const r = await src.getRelations(6);
+    expect(startedWhenFirstReturned).toBe(4);
+    expect(r).toEqual({ parent: 2, sub_issues: [7], blocked_by: [4], mentioned_by: [] });
+  });
+
+  it("一個請求拒絕時整筆拒絕", async () => {
+    const octokit: OctokitLike = {
+      request: async (route, params = {}) => {
+        await tick();
+        if (route === BLOCKED) throw Object.assign(new Error("boom"), { status: 500 });
+        return { data: relHandlers()[route]!(params) };
+      },
+    };
+    const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+    await expect(src.getRelations(6)).rejects.toThrow("boom");
+  });
+});
+
+describe("github 來源：關係請求同時在飛上限 50", () => {
+  const tick = () => new Promise<void>((r) => setTimeout(r, 5));
+
+  function counting(failOn?: (n: number) => boolean) {
+    let inflight = 0;
+    let max = 0;
+    let total = 0;
+    const octokit: OctokitLike = {
+      request: async (route, params = {}) => {
+        const n = ++total;
+        inflight++;
+        max = Math.max(max, inflight);
+        try {
+          await tick();
+          if (failOn?.(n)) throw Object.assign(new Error("boom"), { status: 500 });
+          return { data: relHandlers()[route]!(params) };
+        } finally {
+          inflight--;
+        }
+      },
+    };
+    return { octokit, max: () => max, total: () => total };
+  }
+
+  it("很多任務同時問，最高同時在飛不超過 50，而且大於 4", async () => {
+    const c = counting();
+    const src = createGithubSource({ octokit: c.octokit, owner: "o", repo: "r" });
+    await Promise.all(Array.from({ length: 40 }, (_, i) => src.getRelations(i + 1)));
+    expect(c.total()).toBe(160);
+    expect(c.max()).toBeGreaterThan(4);
+    expect(c.max()).toBeLessThanOrEqual(50);
+  });
+
+  it("失敗的請求也釋放名額，後面排隊的仍然做完", async () => {
+    const c = counting((n) => n <= 10);
+    const src = createGithubSource({ octokit: c.octokit, owner: "o", repo: "r" });
+    const results = await Promise.allSettled(Array.from({ length: 40 }, (_, i) => src.getRelations(i + 1)));
+    expect(results.filter((r) => r.status === "fulfilled").length).toBeGreaterThan(0);
+    expect(results.every((r) => r.status === "fulfilled" || r.status === "rejected")).toBe(true);
+    expect(c.max()).toBeLessThanOrEqual(50);
+    // 名額沒有漏：失敗之後再問一次照樣完成
+    const again = await src.getRelations(99);
+    expect(again.sub_issues).toEqual([7]);
+  });
+});
+
 describe("github 來源：關係（提到它的）", () => {
   const withTimeline = (events: unknown[]) =>
     createGithubSource({ octokit: fake(relHandlers({ [TIMELINE]: () => events })).octokit, owner: "o", repo: "r" });

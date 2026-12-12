@@ -46,6 +46,8 @@ export interface GithubSourceOptions {
 
 const PER_PAGE = 100;
 const MAX_PAGES = 50;
+// getRelations 同時在飛的請求上限。寫死。
+const MAX_RELATION_INFLIGHT = 50;
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -78,10 +80,34 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
     }
   }
 
-  async function getPaged(route: string, params: Record<string, unknown> = {}): Promise<Json[]> {
+  // 限流器：只包 getRelations 的請求。失敗也釋放名額（finally）。
+  let inflight = 0;
+  const waiting: (() => void)[] = [];
+
+  async function limited(route: string, params: Record<string, unknown> = {}): Promise<unknown> {
+    if (inflight >= MAX_RELATION_INFLIGHT) {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    } else {
+      inflight++;
+    }
+    try {
+      return await get(route, params);
+    } finally {
+      // 名額直接交給下一個排隊的，inflight 不變；沒人排隊才減
+      const next = waiting.shift();
+      if (next) next();
+      else inflight--;
+    }
+  }
+
+  async function getPaged(
+    route: string,
+    params: Record<string, unknown> = {},
+    fetcher: (route: string, params: Record<string, unknown>) => Promise<unknown> = get,
+  ): Promise<Json[]> {
     const all: Json[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const data = (await get(route, { ...params, per_page: PER_PAGE, page })) as Json[];
+      const data = (await fetcher(route, { ...params, per_page: PER_PAGE, page })) as Json[];
       all.push(...data);
       if (data.length < PER_PAGE) break;
     }
@@ -301,18 +327,27 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
         }));
     },
 
-    // 四次讀取，依序，全是 GET。任何一次失敗就整筆丟例外。只取 GitHub 的欄位，不看內文。
+    // 四組讀取，同時發，全是 GET。任何一組失敗就整筆丟例外。只取 GitHub 的欄位，不看內文。
+    // 每一個請求都過限流器，同時在飛不超過 MAX_RELATION_INFLIGHT。
     async getRelations(number: number): Promise<RawRelations> {
-      const issue = (await get("GET /repos/{owner}/{repo}/issues/{issue_number}", { issue_number: number })) as Json;
-      const subs = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues", {
-        issue_number: number,
-      });
-      const blockers = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by", {
-        issue_number: number,
-      });
-      const timeline = await getPaged("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline", {
-        issue_number: number,
-      });
+      const [issue, subs, blockers, timeline] = await Promise.all([
+        limited("GET /repos/{owner}/{repo}/issues/{issue_number}", { issue_number: number }) as Promise<Json>,
+        getPaged(
+          "GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues",
+          { issue_number: number },
+          limited,
+        ),
+        getPaged(
+          "GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by",
+          { issue_number: number },
+          limited,
+        ),
+        getPaged(
+          "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline",
+          { issue_number: number },
+          limited,
+        ),
+      ]);
 
       const parentUrl = issue.parent_issue_url;
       const parent =
