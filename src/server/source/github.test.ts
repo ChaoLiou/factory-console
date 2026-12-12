@@ -389,6 +389,51 @@ describe("github 來源：關係請求同時在飛上限 50", () => {
   });
 });
 
+describe("github 來源：請求預算", () => {
+  const tick = () => new Promise<void>((r) => setTimeout(r, 5));
+
+  function metered() {
+    let now = 0;
+    let max = 0;
+    let total = 0;
+    const octokit: OctokitLike = {
+      request: async (route, params = {}) => {
+        total++;
+        now++;
+        max = Math.max(max, now);
+        await tick();
+        now--;
+        return { data: relHandlers()[route]!(params) };
+      },
+    };
+    return { octokit, total: () => total, max: () => max };
+  }
+
+  it("一筆任務（每個關係都只有一頁）剛好 4 個請求，而且同時在飛", async () => {
+    const m = metered();
+    await createGithubSource({ octokit: m.octokit, owner: "o", repo: "r" }).getRelations(6);
+    expect(m.total()).toBe(4);
+    expect(m.max()).toBe(4);
+  });
+
+  it("N 筆任務剛好 4N 個請求，同時在飛不超過 50 而且超過 4", async () => {
+    const m = metered();
+    const src = createGithubSource({ octokit: m.octokit, owner: "o", repo: "r" });
+    await Promise.all(Array.from({ length: 30 }, (_, i) => src.getRelations(i + 1)));
+    expect(m.total()).toBe(120);
+    expect(m.max()).toBeGreaterThan(4);
+    expect(m.max()).toBeLessThanOrEqual(50);
+  });
+
+  it("連續兩次呼叫同一筆，每次都重讀 4 個請求", async () => {
+    const m = metered();
+    const src = createGithubSource({ octokit: m.octokit, owner: "o", repo: "r" });
+    await src.getRelations(6);
+    await src.getRelations(6);
+    expect(m.total()).toBe(8);
+  });
+});
+
 describe("github 來源：關係（提到它的）", () => {
   const withTimeline = (events: unknown[]) =>
     createGithubSource({ octokit: fake(relHandlers({ [TIMELINE]: () => events })).octokit, owner: "o", repo: "r" });

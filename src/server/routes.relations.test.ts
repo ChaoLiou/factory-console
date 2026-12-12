@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { RelationsResponse } from "../shared/model.ts";
 import { createApp } from "./app.ts";
 import { loadDispatchTable } from "./line/table.ts";
+import { createCachedSource } from "./source/cached.ts";
+import { createGithubSource, type OctokitLike } from "./source/github.ts";
 import { createSeedSource } from "./source/seed.ts";
 import type { IssueRef, RawRelations, ReadSource } from "./source/types.ts";
 
@@ -76,6 +78,165 @@ describe("GET /api/relations：seed-fail=relations", () => {
     const without = await get(mk(), "/api/relations");
     expect(withParam.status).toBe(200);
     expect(await withParam.text()).toBe(await without.text());
+  });
+});
+
+// 整條路由接真的 createGithubSource 與 createCachedSource，只有 octokit 是假的，數每一個請求。
+describe("GET /api/relations：請求預算", () => {
+  const REPO_URL = "https://api.github.com/repos/o/r";
+  const ISSUES = "GET /repos/{owner}/{repo}/issues";
+  const ISSUE = "GET /repos/{owner}/{repo}/issues/{issue_number}";
+  const SUBS = "GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues";
+  const BLOCKED = "GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by";
+  const TIMELINE = "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline";
+  // 寫死的預算。數字改大要有理由。
+  const LIST_PAGES = 3;
+  const MAX_INFLIGHT = 50;
+
+  const tick = () => new Promise<void>((r) => setTimeout(r, 5));
+  const linkLast = (n: number) => ({
+    link: `<https://api.github.com/x?per_page=100&page=2>; rel="next", <https://api.github.com/x?per_page=100&page=${n}>; rel="last"`,
+  });
+
+  // 開著的是 1..open，關掉的是 open+1..open+closed。第 1 頁放全部，第 2、3 頁是空的，但清單頁數照樣是 3。
+  function world(open: number, closed: number) {
+    const log: { route: string; number?: number; page?: number }[] = [];
+    let now = 0;
+    let max = 0;
+    let listNow = 0;
+    let listMax = 0;
+    let listFirstDone = false;
+    let listStartedBeforeFirst = 0;
+    const issues = Array.from({ length: open + closed }, (_, i) => ({
+      number: i + 1,
+      title: `任務 ${i + 1}`,
+      body: "",
+      state: i < open ? "open" : "closed",
+      labels: [],
+      created_at: "2026-01-01T00:00:00Z",
+      ...(i < open ? {} : { closed_at: "2026-01-02T00:00:00Z" }),
+    }));
+    const octokit: OctokitLike = {
+      request: async (route, params = {}) => {
+        const number = params.issue_number as number | undefined;
+        log.push({ route, number, page: params.page as number | undefined });
+        now++;
+        max = Math.max(max, now);
+        const isList = route === ISSUES;
+        if (isList) {
+          listNow++;
+          listMax = Math.max(listMax, listNow);
+          if (!listFirstDone && params.page !== 1) listStartedBeforeFirst++;
+        }
+        try {
+          await tick();
+          if (isList) {
+            if (params.page === 1) listFirstDone = true;
+            return { data: params.page === 1 ? issues : [], headers: params.page === 1 ? linkLast(LIST_PAGES) : {} };
+          }
+          if (route === ISSUE) {
+            // 每一筆的父任務是前一筆，這樣回應有內容可以比
+            return { data: number === 1 ? { number } : { number, parent_issue_url: `${REPO_URL}/issues/${(number as number) - 1}` } };
+          }
+          if (route === SUBS) {
+            const next = (number as number) + 1;
+            return { data: next <= issues.length ? [{ number: next, repository_url: REPO_URL }] : [] };
+          }
+          if (route === BLOCKED || route === TIMELINE) return { data: [] };
+          throw new Error(`沒有假的 ${route}`);
+        } finally {
+          now--;
+          if (isList) listNow--;
+        }
+      },
+    };
+    const reader = createCachedSource(createGithubSource({ octokit, owner: "o", repo: "r" }), () => 0);
+    const relationCalls = (pick: (n: number) => boolean = () => true) =>
+      log.filter((c) => c.route !== ISSUES && pick(c.number as number));
+    return {
+      app: make(reader),
+      log,
+      max: () => max,
+      listMax: () => listMax,
+      listStartedBeforeFirst: () => listStartedBeforeFirst,
+      listCalls: () => log.filter((c) => c.route === ISSUES).length,
+      relationCalls,
+      clear: () => {
+        log.length = 0;
+      },
+    };
+  }
+
+  it("開著 N、關掉且已快取 M：第二次呼叫總請求數 = 4N + 清單頁數，不超過寫死的上限", async () => {
+    const N = 5;
+    const M = 4;
+    const w = world(N, M);
+    await get(w.app); // 第一次：讀進快取
+    w.clear();
+    const res = await get(w.app);
+    expect(res.status).toBe(200);
+    expect(w.log.length).toBe(4 * N + LIST_PAGES);
+    expect(w.listCalls()).toBe(LIST_PAGES);
+    expect(w.relationCalls().length).toBe(4 * N);
+    expect(w.log.length).toBeLessThanOrEqual(23);
+  });
+
+  it("第一次呼叫（快取是空的）：每一筆都讀，總請求數 = 4 × (N + M) + 清單頁數", async () => {
+    const w = world(5, 4);
+    await get(w.app);
+    expect(w.log.length).toBe(4 * 9 + LIST_PAGES);
+  });
+
+  it("清單：第一頁回來之後其餘頁同時在飛", async () => {
+    const w = world(2, 0);
+    await get(w.app);
+    expect(w.listStartedBeforeFirst()).toBe(0);
+    expect(w.listMax()).toBe(LIST_PAGES - 1);
+  });
+
+  it("一筆任務的 4 個請求同時在飛", async () => {
+    const w = world(1, 0);
+    await get(w.app);
+    expect(w.max()).toBe(4);
+  });
+
+  it("開著的任務多到超過上限：最高在飛數不超過 50，而且大於 4", async () => {
+    const w = world(30, 0); // 120 個請求同時要打
+    await get(w.app);
+    expect(w.relationCalls().length).toBe(120);
+    expect(w.max()).toBeGreaterThan(4);
+    expect(w.max()).toBeLessThanOrEqual(MAX_INFLIGHT);
+  });
+
+  it("關掉且已快取的任務：第二次請求數為 0", async () => {
+    const w = world(2, 3);
+    await get(w.app);
+    w.clear();
+    await get(w.app);
+    expect(w.relationCalls((n) => n > 2)).toEqual([]);
+    expect(w.relationCalls((n) => n <= 2).length).toBe(8);
+  });
+
+  it("開著的任務每次重讀：連續兩次都是每筆 4 個請求", async () => {
+    const w = world(3, 0);
+    for (let round = 0; round < 2; round++) {
+      w.clear();
+      await get(w.app);
+      for (const n of [1, 2, 3]) expect(w.relationCalls((x) => x === n).length).toBe(4);
+    }
+  });
+
+  it("回應與固定的預期值相等", async () => {
+    const w = world(3, 1);
+    const body = (await (await get(w.app)).json()) as RelationsResponse;
+    expect(body.status).toBe("ok");
+    expect(body.relations[1]).toMatchObject({ status: "ok", children: [2], blocked_by: [], blocks: [] });
+    expect(body.relations[2]).toMatchObject({ status: "ok", parent: 1, children: [3] });
+    expect(body.relations[3]).toMatchObject({ status: "ok", parent: 2, children: [4] });
+    expect(body.relations[4]).toMatchObject({ status: "ok", parent: 3, children: [] });
+    // 第二次（關掉的走快取）回應不變
+    const again = (await (await get(w.app)).json()) as RelationsResponse;
+    expect(again).toEqual(body);
   });
 });
 

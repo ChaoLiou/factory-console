@@ -25,8 +25,8 @@
   - _Boundary: 二、清單頁數同時讀_
   - 驗證：沒有可操作的畫面，證據指向測試
 
-- [ ] 3. 三、請求預算測試
-- [ ] 3.1 `/api/relations` 的請求預算與回應不變
+- [x] 3. 三、請求預算測試
+- [x] 3.1 `/api/relations` 的請求預算與回應不變
   - 在 `src/server/routes.relations.test.ts` 與 `src/server/source/github.test.ts` 加測試，跑在 `commands.test` 裡
   - 開著 N 筆、關掉且已快取 M 筆：總請求數 = 4N + 清單頁數（各自的分頁不算），超過寫死的上限就紅
   - 可觀察完成狀態：把 `getRelations` 改回一個等一個，或把清單改回一頁等一頁，或拿掉上限，這組測試就紅；同一份假資料的 `/api/relations` 回應與固定的預期值相等；關掉且已快取的任務請求數為 0；開著的任務連續兩次呼叫都是每筆 4 個請求
