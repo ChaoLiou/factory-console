@@ -47,18 +47,18 @@
 
 - [ ] 2. 發布與排程
 - [ ] 2.1 發布與頻率上限
-  - 新增 `publish.mjs`、`run.mjs`：暫存目錄 `git init`，放快照與 `dist/showcase`，單一 commit，`git push --force` 到 `factory-console-showcase` 的 `gh-pages`；推送用 `GIT_ASKPASS` 讀憑證檔，權杖不進命令列與 remote URL
-  - 單一鎖；狀態檔 `~/.local/state/factory-console-showcase/last.json`；一小時達 8 次就跳過；失敗只在本機日誌寫 `auth`、`network`、`rejected`、`other`，不更新狀態檔
+  - 新增 `publish.mjs`、`run.mjs`：暫存目錄 `git init`，放快照與 `dist/showcase`，單一 commit，`git push --force` 到 `factory-console-snapshot` 的 `gh-pages`；推送用 `GIT_ASKPASS` 讀憑證檔，權杖不進命令列與 remote URL
+  - 單一鎖；狀態檔 `~/.local/state/factory-console-snapshot/last.json`；一小時達 8 次就跳過；失敗只在本機日誌寫 `auth`、`network`、`rejected`、`other`，不更新狀態檔
   - `package.json` 加 `showcase:run`
   - 可觀察完成狀態：測試用假 remote，只推一個 commit 且只推到那一個 repo；假時鐘下一小時內第 9 次被跳過；上一輪還沒結束時這一輪被跳過；推送失敗後狀態檔不變；日誌與命令列不含權杖；掃描命中時 `publish` 沒被呼叫
   - _Requirements: 3.2, 3.4, 4.1, 4.2, 4.3, 4.5, 4.6_
   - _Boundary: 發布與排程_
 - [ ] 2.2 systemd timer 與權杖放置說明
-  - 新增 `deploy/factory-console-showcase.service`（`Type=oneshot`、`LoadCredential=`）與 `.timer`（`OnCalendar=*:0/15`、`Persistent=false`）；`deploy/README.md` 寫權杖放置與安裝
-  - 可觀察完成狀態：`.timer` 與 `.service` 檔內容含上述設定；README 寫明權杖路徑 `~/.config/factory-console-showcase/token`、權限 `600`，且 `factory-console` repo 裡沒有任何權杖檔
+  - 新增 `deploy/factory-console-snapshot.service`（`Type=oneshot`、`LoadCredential=`）與 `.timer`（`OnCalendar=*:0/15`、`Persistent=false`）；`deploy/README.md` 寫權杖放置與安裝
+  - 可觀察完成狀態：`.timer` 與 `.service` 檔內容含上述設定；README 寫明權杖路徑 `~/.config/factory-console-snapshot/token`、權限 `600`，且 `factory-console` repo 裡沒有任何權杖檔
   - _Requirements: 1.2, 4.3, 4.4_
   - _Boundary: 發布與排程_
-- 要有人補（不是完成狀態，實作站做不到）：廠主建公開 repo `factory-console-showcase`、從 `gh-pages` 分支開 Pages、建只授權該 repo 且只有 Contents 寫入的 fine-grained 權杖並放到上述路徑。第 2 塊的 PR 內文寫明這件事沒做之前 timer 不要啟用。
+- 要有人補（不是完成狀態，實作站做不到）：廠主建公開 repo `factory-console-snapshot`、從 `gh-pages` 分支開 Pages、建只授權該 repo 且只有 Contents 寫入的 fine-grained 權杖並放到上述路徑。第 2 塊的 PR 內文寫明這件事沒做之前 timer 不要啟用。
 - 要有人補：Requirement 4.7 已由廠主側在任務上對照過官方文件（2026-12-12）；實作不需再查。
 
 ## 跟別的規格重疊

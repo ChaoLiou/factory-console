@@ -15,7 +15,7 @@
 - 過濾：預設全放，路徑與帳號改寫，疑似機密的內容掃過才放
 - 推送前的機密掃描：掃到就整份不推
 - 展示版前端：建置旗標、資料讀快照、拿掉所有動作、標快照時間
-- 公開 repo `factory-console-showcase` 與 GitHub Pages，單一 commit 的分支，不留歷史
+- 公開 repo `factory-console-snapshot` 與 GitHub Pages，單一 commit 的分支，不留歷史
 - 只限那一個 repo 的推送權杖
 
 **本次範圍不包含（相鄰但不擁有）：**
@@ -31,7 +31,7 @@
 | # | 題目 | 照建議 | 猜錯了要改哪裡 |
 |---|---|---|---|
 | 1 | 快照產生器跑在哪 | 跟生產控制台同一個 systemd timer 體系，加一個 timer | design 的部署那一塊與 Requirement 1 第 1 條 |
-| 2 | 推送權杖 | 只限 `factory-console-showcase` 一個 repo 的 fine-grained 權杖，放在本機、不進 `factory-console`、不進工人的執行層 | design 的權杖那一塊與 Requirement 4 |
+| 2 | 推送權杖 | 只限 `factory-console-snapshot` 一個 repo 的 fine-grained 權杖，放在本機、不進 `factory-console`、不進工人的執行層 | design 的權杖那一塊與 Requirement 4 |
 | 3 | 白名單的粒度 | 依廠主補充：API 預設全放，欄位逐項判斷。派工狀態、token 用量、container 狀態都放 | design 的過濾規則表 |
 
 ## 待廠主答
@@ -86,7 +86,7 @@
 
 #### Acceptance Criteria
 
-1. The 發布 shall 只往 `factory-console-showcase` 推送。
+1. The 發布 shall 只往 `factory-console-snapshot` 推送。
 2. When 發布, the 發布 shall 以 force-push 把一個只有一個 commit 的分支推上去。
 3. The 發布 shall 使用只限那一個 repo 的權杖。
 4. The 推送權杖 shall 不進 `factory-console`、不進工人的執行層。

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-本機定時讀生產控制台的唯讀 API，過濾、掃機密，存成快照 JSON，force-push 到公開 repo `factory-console-showcase` 的單一 commit 分支，由 GitHub Pages 供應。展示版是同一份前端，加建置旗標 `VITE_SHOWCASE=1`：資料改讀快照、動作全部不渲染、頂端列標快照時間。生產建置不帶旗標，行為不變。
+本機定時讀生產控制台的唯讀 API，過濾、掃機密，存成快照 JSON，force-push 到公開 repo `factory-console-snapshot` 的單一 commit 分支，由 GitHub Pages 供應。展示版是同一份前端，加建置旗標 `VITE_SHOWCASE=1`：資料改讀快照、動作全部不渲染、頂端列標快照時間。生產建置不帶旗標，行為不變。
 
 ## 2. Goals / Non-Goals
 
@@ -31,7 +31,7 @@ flowchart LR
   B --> D[過濾]
   D --> E[機密掃描]
   E -->|乾淨且有變| F[發布]
-  F -->|force-push| G[showcase repo]
+  F -->|force-push| G[snapshot repo]
   G --> H[GitHub Pages]
   I[外人瀏覽器] --> H
 ```
@@ -53,8 +53,8 @@ flowchart LR
 | `scripts/check-secrets.mjs` | 不改。被 `scan.mjs` import | 1 |
 | `scripts/showcase/publish.mjs` | 新增：單一 commit、force-push、頻率上限 | 2 |
 | `scripts/showcase/run.mjs` | 新增：一輪的入口，串起 1、2，寫本機日誌 | 2 |
-| `deploy/factory-console-showcase.service` | 新增 | 2 |
-| `deploy/factory-console-showcase.timer` | 新增 | 2 |
+| `deploy/factory-console-snapshot.service` | 新增 | 2 |
+| `deploy/factory-console-snapshot.timer` | 新增 | 2 |
 | `deploy/README.md` | 改：加權杖放置與安裝說明 | 2 |
 | `vite.config.ts` | 改：`VITE_SHOWCASE` 時輸出到 `dist/showcase`，`base` 設為 repo 子路徑 | 3 |
 | `src/web/showcase/shim.ts` | 新增：取代 `fetch`，只回快照 | 3 |
@@ -111,21 +111,21 @@ flowchart LR
 
 **錯誤處理。** 任何一支讀取失敗（網路、非 2xx 且非 304、不是 JSON）：中止這一輪，不寫輸出目錄、不呼叫發布（Req 1.5）。
 
-**內容沒變。** 比對新 `manifest.files` 的 sha256 與上次推出去的那份（存在本機狀態檔 `~/.local/state/factory-console-showcase/last.json`）；`generated_at` 不參與比對（Req 1.4）。
+**內容沒變。** 比對新 `manifest.files` 的 sha256 與上次推出去的那份（存在本機狀態檔 `~/.local/state/factory-console-snapshot/last.json`）；`generated_at` 不參與比對（Req 1.4）。
 
 ### 6.2 發布與排程（Full Block）
 
-**推送。** 在暫存目錄 `git init`，只放快照與靜態前端，單一 commit，`git push --force` 到 `factory-console-showcase` 的 `gh-pages` 分支（Req 4.1、4.2）。不留歷史。
+**推送。** 在暫存目錄 `git init`，只放快照與靜態前端，單一 commit，`git push --force` 到 `factory-console-snapshot` 的 `gh-pages` 分支（Req 4.1、4.2）。不留歷史。
 
 **機密掃描（Req 3）。** 過濾完成、寫進輸出目錄後，對整個輸出目錄呼叫 `scanDir`。命中：不發布；本機日誌只寫「機密掃描命中，前綴 <前 4 字>，檔 <路徑>」，不寫命中的內容；上次的狀態檔不動（Req 3.2、3.3、3.4）。
 
-**權杖（Req 4.3、4.4）。** fine-grained 權杖，只授權 `factory-console-showcase`，只有 Contents 寫入。放在 `~/.config/factory-console-showcase/token`，權限 `600`，由 systemd 的 `LoadCredential=` 交給服務。不進 `factory-console` repo，不進 `.factory/`，不在工人的執行層可讀的路徑。推送用 `GIT_ASKPASS` 腳本讀憑證檔，不把權杖放進命令列或 remote URL。
+**權杖（Req 4.3、4.4）。** fine-grained 權杖，只授權 `factory-console-snapshot`，只有 Contents 寫入。放在 `~/.config/factory-console-snapshot/token`，權限 `600`，由 systemd 的 `LoadCredential=` 交給服務。不進 `factory-console` repo，不進 `.factory/`，不在工人的執行層可讀的路徑。推送用 `GIT_ASKPASS` 腳本讀憑證檔，不把權杖放進命令列或 remote URL。
 
 **推送頻率（Req 4.6、4.7）。** 每 15 分鐘一輪，最多每小時 4 次。另加本機上限：狀態檔記最近一小時的推送時間，已達 8 次就跳過這一輪。「每小時 10 次」這個數字來自 requirements，**這一輪沒有對照到 GitHub 官方文件**，見第 11 節。
 
 **推送失敗（Req 4.5）。** 本機日誌寫錯誤種類（`auth`、`network`、`rejected`、`other`），不更新狀態檔，下一輪自然重試。
 
-**排程。** `deploy/factory-console-showcase.timer` 的 `OnCalendar=*:0/15`，`Persistent=false`；`.service` 是 `Type=oneshot`，跑 `node scripts/showcase/run.mjs`。跟 `factory-console-update` 同一個 systemd user 體系（requirements 的建議 1）。
+**排程。** `deploy/factory-console-snapshot.timer` 的 `OnCalendar=*:0/15`，`Persistent=false`；`.service` 是 `Type=oneshot`，跑 `node scripts/showcase/run.mjs`。跟 `factory-console-update` 同一個 systemd user 體系（requirements 的建議 1）。
 
 ### 6.3 展示版前端（Full Block）
 
@@ -208,7 +208,7 @@ flowchart LR
 
 上線順序：1 快照核心 → 3 展示版前端（用第 1 塊的輸出格式）→ 2 發布與排程（要放第 3 塊的建置產物，所以等 3）。第 2 塊最後上，之前不會有任何東西被推出去。
 
-**廠主要先做的事（不在 code 裡）：** 建公開 repo `factory-console-showcase`、開 Pages（從 `gh-pages` 分支）、建 fine-grained 權杖放到第 6.2 節的路徑。這些是帳號操作，實作站做不到，寫成「要有人補」。
+**廠主要先做的事（不在 code 裡）：** 建公開 repo `factory-console-snapshot`、開 Pages（從 `gh-pages` 分支）、建 fine-grained 權杖放到第 6.2 節的路徑。這些是帳號操作，實作站做不到，寫成「要有人補」。
 
 `SPEC.md` 的「不對外網路」改動在 #1020，不在這一筆。
 
