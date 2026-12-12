@@ -109,6 +109,86 @@ describe("github 來源：任務", () => {
     expect(calls[0]?.params).toMatchObject({ owner: "o", repo: "r", state: "all" });
   });
 
+  describe("listTasks 的分頁", () => {
+    const ISSUES = "GET /repos/{owner}/{repo}/issues";
+    const mk = (n: number) => ({ number: n, title: `t${n}`, body: "", state: "open", labels: [], created_at: "a" });
+    const full = (page: number) => Array.from({ length: 100 }, (_, i) => mk(page * 1000 + i));
+    const link = (last: number) => ({
+      link: `<https://api.github.com/x?per_page=100&page=2>; rel="next", <https://api.github.com/x?per_page=100&page=${last}>; rel="last"`,
+    });
+
+    function paged(opts: { last?: number; failPage?: number; pages: number }) {
+      const inflight = { now: 0, max: 0, started: [] as number[], firstDone: false, startedBeforeFirst: 0 };
+      const octokit: OctokitLike = {
+        request: async (_route, params = {}) => {
+          const page = params.page as number;
+          inflight.started.push(page);
+          if (!inflight.firstDone && page !== 1) inflight.startedBeforeFirst++;
+          inflight.now++;
+          inflight.max = Math.max(inflight.max, inflight.now);
+          await new Promise((r) => setTimeout(r, page === 1 ? 5 : 10 + (page % 7)));
+          inflight.now--;
+          if (page === 1) inflight.firstDone = true;
+          if (page === opts.failPage) throw new Error(`第 ${page} 頁壞了`);
+          const data = page < opts.pages ? full(page) : [mk(page * 1000)];
+          return { data, headers: page === 1 && opts.last ? link(opts.last) : {} };
+        },
+      };
+      return { src: createGithubSource({ octokit, owner: "o", repo: "r" }), inflight };
+    }
+
+    it("給總頁數：第一頁回來後其餘 4 頁同時在飛，順序與一頁一頁讀相同", async () => {
+      const { src, inflight } = paged({ last: 5, pages: 5 });
+      const tasks = await src.listTasks();
+      expect(inflight.startedBeforeFirst).toBe(0);
+      expect(inflight.max).toBe(4);
+      expect(tasks.map((t) => t.number)).toEqual([
+        ...full(1).map((t) => t.number),
+        ...full(2).map((t) => t.number),
+        ...full(3).map((t) => t.number),
+        ...full(4).map((t) => t.number),
+        5000,
+      ]);
+    });
+
+    it("沒給總頁數：一頁一頁讀，結果相同", async () => {
+      const { src, inflight } = paged({ pages: 5 });
+      const tasks = await src.listTasks();
+      expect(inflight.max).toBe(1);
+      expect(inflight.started).toEqual([1, 2, 3, 4, 5]);
+      expect(tasks).toHaveLength(401);
+      expect(tasks[400]?.number).toBe(5000);
+    });
+
+    it("總頁數超過 MAX_PAGES 只讀到 50 頁", async () => {
+      const { src, inflight } = paged({ last: 80, pages: 80 });
+      await src.listTasks();
+      expect(Math.max(...inflight.started)).toBe(50);
+      expect(inflight.started).toHaveLength(50);
+    });
+
+    it("任何一頁拒絕，listTasks 拒絕", async () => {
+      const { src } = paged({ last: 5, pages: 5, failPage: 3 });
+      await expect(src.listTasks()).rejects.toThrow("第 3 頁壞了");
+    });
+
+    it("同時讀的頁也更新額度", async () => {
+      const octokit: OctokitLike = {
+        request: async (_r, params = {}) => ({
+          data: params.page === 1 ? full(1) : [],
+          headers: {
+            "x-ratelimit-remaining": String(100 - (params.page as number)),
+            "x-ratelimit-reset": "1767225600",
+            ...(params.page === 1 ? link(2) : {}),
+          },
+        }),
+      };
+      const src = createGithubSource({ octokit, owner: "o", repo: "r" });
+      await src.listTasks();
+      expect(src.rateLimit?.()?.remaining).toBe(98);
+    });
+  });
+
   it("timeline：標籤、留言、交叉引用、關閉", async () => {
     const { octokit } = fake({
       "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline": () => [

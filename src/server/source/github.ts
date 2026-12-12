@@ -69,15 +69,23 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
   // 最後一次回應給的額度，失敗的回應也算。只在這個閉包裡，不寫檔。
   let lastRate: RateInfo | undefined;
 
-  async function get(route: string, params: Record<string, unknown> = {}): Promise<unknown> {
+  // 讀回應標頭用。同樣更新 lastRate。
+  async function getWithHeaders(
+    route: string,
+    params: Record<string, unknown> = {},
+  ): Promise<{ data: unknown; headers?: Record<string, unknown> }> {
     try {
       const res = await octokit.request(route, { ...base, ...params });
       lastRate = parseRate(res.headers) ?? lastRate;
-      return res.data;
+      return res;
     } catch (e) {
       lastRate = parseRate((e as { response?: { headers?: unknown } } | null)?.response?.headers) ?? lastRate;
       throw e;
     }
+  }
+
+  async function get(route: string, params: Record<string, unknown> = {}): Promise<unknown> {
+    return (await getWithHeaders(route, params)).data;
   }
 
   // 限流器：只包 getRelations 的請求。失敗也釋放名額（finally）。
@@ -98,6 +106,43 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
       if (next) next();
       else inflight--;
     }
+  }
+
+  // 從 Link 標頭的 rel="last" 取總頁數。沒有或不是正整數就是 undefined。
+  function lastPage(headers: Record<string, unknown> | undefined): number | undefined {
+    const link = headers?.link ?? headers?.Link;
+    if (typeof link !== "string") return undefined;
+    for (const part of link.split(",")) {
+      if (!/rel="last"/.test(part)) continue;
+      const m = /[?&]page=(\d+)/.exec(part);
+      const n = m ? Number(m[1]) : NaN;
+      return Number.isInteger(n) && n >= 1 ? n : undefined;
+    }
+    return undefined;
+  }
+
+  // 第一頁讀完，有總頁數就把其餘頁同時發，依頁碼順序接起來；沒有就一頁一頁讀。
+  async function getPagedConcurrent(route: string, params: Record<string, unknown> = {}): Promise<Json[]> {
+    const first = await getWithHeaders(route, { ...params, per_page: PER_PAGE, page: 1 });
+    const all: Json[] = [...(first.data as Json[])];
+    const last = lastPage(first.headers);
+    if (last !== undefined) {
+      const total = Math.min(last, MAX_PAGES);
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, total - 1) }, (_, i) =>
+          get(route, { ...params, per_page: PER_PAGE, page: i + 2 }),
+        ),
+      );
+      for (const data of rest) all.push(...(data as Json[]));
+      return all;
+    }
+    if ((first.data as Json[]).length < PER_PAGE) return all;
+    for (let page = 2; page <= MAX_PAGES; page++) {
+      const data = (await get(route, { ...params, per_page: PER_PAGE, page })) as Json[];
+      all.push(...data);
+      if (data.length < PER_PAGE) break;
+    }
+    return all;
   }
 
   async function getPaged(
@@ -312,7 +357,7 @@ export function createGithubSource({ octokit, owner, repo }: GithubSourceOptions
     },
 
     async listTasks(): Promise<IssueRef[]> {
-      const issues = await getPaged("GET /repos/{owner}/{repo}/issues", { state: "all" });
+      const issues = await getPagedConcurrent("GET /repos/{owner}/{repo}/issues", { state: "all" });
       return issues
         .filter((i) => i.pull_request === undefined)
         .map((i) => ({
