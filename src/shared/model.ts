@@ -446,6 +446,8 @@ export interface Line {
   waiting: string[];
   // 與 waiting 同長同序，手機首頁用它決定卡片連到哪裡。
   waiting_items: WaitingItem[];
+  // 精簡版（slim）拿掉 stations 與 edges 之前算好的兩個數字。完整版沒有。
+  summary?: { visited: number; back: number };
 }
 
 export type WaitingKind = "spec-gate" | "triage-question" | "other";

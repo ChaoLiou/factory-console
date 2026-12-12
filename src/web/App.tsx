@@ -3,6 +3,7 @@ import type { Task } from "../shared/model.ts";
 import { DecidePage } from "./decide/DecidePage.tsx";
 import { oldestWaiting } from "./decide/queue.ts";
 import { DetailPage } from "./detail/DetailPage.tsx";
+import { useFullTask } from "./detail/useFullTask.ts";
 import { useGlossary } from "./detail/useGlossary.ts";
 import { useSpec } from "./detail/useSpec.ts";
 import { History } from "./history/History.tsx";
@@ -87,6 +88,12 @@ function DecideRoute(props: {
   const raw = oldest === null ? props.raw : String(oldest.number);
   const task = number === null ? undefined : props.tasks.find((t) => t.number === number);
   const spec = useSpec(task, props.pollAt, props.seedQuery);
+  // 已關的任務在清單裡是精簡版：讀完整版換進去給決定頁。
+  const full = useFullTask(task);
+  const tasks = useMemo(
+    () => (full.task === undefined || full.task === task ? props.tasks : props.tasks.map((t) => (t.number === full.task!.number ? full.task! : t))),
+    [props.tasks, task, full.task],
+  );
   const replaceTo = oldest === null ? null : oldest.number;
   useEffect(() => {
     if (replaceTo !== null) window.location.replace(`#/decide/${replaceTo}`);
@@ -95,7 +102,8 @@ function DecideRoute(props: {
     <DecidePage
       number={number}
       raw={raw}
-      tasks={props.tasks}
+      tasks={tasks}
+      full={{ state: full.state, reason: full.reason, retry: full.retry }}
       now={props.now}
       repo={props.repo}
       relation={number === null ? undefined : relationOf(props.relations, number)}

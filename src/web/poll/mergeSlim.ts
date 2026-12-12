@@ -12,7 +12,8 @@ export function mergeSlim(incoming: readonly Task[], known: Map<number, Task>): 
       return t;
     }
     const old = known.get(t.number);
-    if (old === undefined) return t;
+    // 舊版也是精簡的（/api/load 已精簡）：沒有完整版可換，照新版用，保留 slim。
+    if (old === undefined || old.slim === true) return t;
     const { slim: _slim, ...rest } = t;
     return { ...rest, line: old.line, body: old.body, label_events: old.label_events };
   });

@@ -1,23 +1,23 @@
 # 實作任務 — load-slim-closed
 
-- [ ] 1. 前端能吃精簡版
-- [ ] 1.1 型別與 `slimClosed` 帶 `summary`
+- [x] 1. 前端能吃精簡版
+- [x] 1.1 型別與 `slimClosed` 帶 `summary`
   - `src/shared/model.ts` 的 `Line` 加選填的 `summary: { visited: number; back: number }`
   - `src/server/poll/slim.ts` 的 `slimClosed` 在拿掉 `stations`／`edges` 之前算 `visited` 與 `back`，公式見 design 6.1
   - 可觀察完成狀態：單元測試在同一份夾具上，`slimClosed` 的 `summary` 等於 `history/threads.ts` 舊算法對完整版算出的兩個數字；開著的任務回傳同一個物件、沒有 `summary`；已關而 `stations` 為空的任務得 `{ visited: 0, back: 0 }`
   - _Requirements: 2.1_
   - _Boundary: 前端能吃精簡版_
-- [ ] 1.2 `mergeSlim` 精簡對精簡
+- [x] 1.2 `mergeSlim` 精簡對精簡
   - `src/web/poll/mergeSlim.ts`：舊版也是精簡的，照新版用並保留 `slim: true`
   - 可觀察完成狀態：測試涵蓋 design 6.2 那張表的四列；「精簡對精簡」那一列的輸出 `slim` 為 `true`、`line.stations` 為空陣列、`line.summary` 保留；`usePoll` 與 `useGateWatch` 在 `known` 是精簡版時重讀，輸出仍是精簡版
   - _Requirements: 2.4_
   - _Boundary: 前端能吃精簡版_
-- [ ] 1.3 歷史頁讀 `summary`
+- [x] 1.3 歷史頁讀 `summary`
   - `src/web/history/threads.ts`：`stations` 與 `back` 在有 `summary` 時讀它，沒有照舊算
   - 可觀察完成狀態：同一份夾具，完整版與精簡版（有 `summary`）各跑一次，每一筆的「走過幾站」「退回幾次」相同；開著的任務與 `line` 是 `undefined` 的任務結果與現在相同
   - _Requirements: 2.1, 2.2_
   - _Boundary: 前端能吃精簡版_
-- [ ] 1.4 `useFullTask` 與兩個畫面
+- [x] 1.4 `useFullTask` 與兩個畫面
   - 新增 `src/web/detail/useFullTask.ts`，行為照 design 6.3
   - `src/web/detail/DetailPage.tsx`、`src/web/App.tsx` 的 `DecideRoute`、`src/web/decide/DecidePage.tsx` 用它；`loading` 畫「讀取中」，`failed` 畫原因原文與重試，兩者都不畫站與時間線
   - `src/web/poll/mergeSlim.test.tsx` 的讀取點清單補這幾個檔案的處理方式

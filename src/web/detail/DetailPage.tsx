@@ -1,4 +1,4 @@
-import { Badge, Card, Group, Text as MText } from "@mantine/core";
+import { Badge, Button, Card, Group, Text as MText } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import type { Station, Task } from "../../shared/model.ts";
 import { stepBackOf, StepBack } from "../actions/StepBack.tsx";
@@ -31,6 +31,7 @@ import { TaskBody } from "./TaskBody.tsx";
 import { TaskSummary } from "./TaskSummary.tsx";
 import { Timeline } from "./Timeline.tsx";
 import type { GlossaryState } from "./useGlossary.ts";
+import { useFullTask } from "./useFullTask.ts";
 import { Walked } from "./Walked.tsx";
 
 export function Top({ task, now, onReloaded }: { task: Task; now: string; onReloaded?: (t: Task) => void }): ReactNode {
@@ -158,7 +159,23 @@ export function DetailPage({
   const gateSettings = useGateSettingsContext();
   const [fresh, setFresh] = useState<Task | undefined>(undefined);
   const listed = number === null ? undefined : tasks.find((t) => t.number === number);
-  const task = listed !== undefined && fresh?.number === number ? fresh : listed;
+  // 已關的任務在清單裡是精簡版（沒有站與時間線）：向 /api/tasks/:n 讀完整版。
+  const full = useFullTask(listed);
+  const task = listed !== undefined && fresh?.number === number ? fresh : full.task;
+  if (listed !== undefined && full.state !== "ready" && !(fresh?.number === number)) {
+    return (
+      <article className="detail" data-detail={full.state}>
+        {full.state === "loading" ? (
+          <MText>讀取中</MText>
+        ) : (
+          <>
+            <MText role="alert">{full.reason}</MText>
+            <Button type="button" variant="default" onClick={full.retry}>重試</Button>
+          </>
+        )}
+      </article>
+    );
+  }
   if (task === undefined) {
     if (loading) {
       return (

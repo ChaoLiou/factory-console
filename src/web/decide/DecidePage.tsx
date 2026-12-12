@@ -1,4 +1,4 @@
-import { Text as MText } from "@mantine/core";
+import { Button, Text as MText } from "@mantine/core";
 import type { ReactNode } from "react";
 import { taskHandling } from "../../shared/handling.ts";
 import type { GateSettings, PullRequest, Task } from "../../shared/model.ts";
@@ -138,9 +138,12 @@ export function DecidePage({
   spec = { phase: "idle" },
   onSpecDone = reloadPage,
   loading = false,
+  full = { state: "ready", reason: null, retry: () => {} },
 }: {
   // 重讀還沒回來。只在編號不在清單裡時有意義：寫讀取中，不寫找不到。
   loading?: boolean;
+  // 這一筆是精簡版時，讀完整版的進度（useFullTask）。讀取中與失敗都不畫站與時間線。
+  full?: { state: "ready" | "loading" | "failed"; reason: string | null; retry: () => void };
   number: number | null;
   raw: string;
   tasks: Task[];
@@ -182,6 +185,20 @@ export function DecidePage({
     return (
       <article className="decide" data-decide="not-found">
         <MText role="alert">{`找不到 #${number ?? raw}`}</MText>
+      </article>
+    );
+  }
+  if (full.state !== "ready") {
+    return (
+      <article className="decide" data-decide={full.state}>
+        {full.state === "loading" ? (
+          <MText>讀取中</MText>
+        ) : (
+          <>
+            <MText role="alert">{full.reason}</MText>
+            <Button type="button" variant="default" onClick={full.retry}>重試</Button>
+          </>
+        )}
       </article>
     );
   }
