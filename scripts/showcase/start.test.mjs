@@ -28,7 +28,8 @@ function runStart(port) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [START], {
       cwd: dir,
-      env: { PATH: process.env.PATH, SHOWCASE_PORT: String(port) },
+      // npm 沒有 HOME 會死在 uv_os_homedir（CI 的環境就是這樣），所以給它暫存目錄當 HOME
+      env: { PATH: process.env.PATH, HOME: dir, SHOWCASE_PORT: String(port) },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });
