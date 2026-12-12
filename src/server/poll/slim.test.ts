@@ -91,6 +91,28 @@ describe("slimClosed", () => {
     expect(closed.line.stations.length).toBe(1); // 輸入沒被改
   });
 
+  it("summary 等於舊算法對完整版算出的兩個數字；開著的沒有 summary；沒有紀錄得 0、0", () => {
+    const closed = fullTask(1, "closed");
+    closed.line.stations = [{ station: "a", visited: true }, { station: "b", visited: true }, { station: "c", visited: false }] as never;
+    closed.line.edges = [
+      { from: "a", to: "b", required: true, count: 5 },
+      { from: "b", to: "a", required: false, count: 2 },
+      { from: "c", to: "a", required: false, count: 3 },
+    ] as never;
+    const visited = closed.line.stations.filter((s) => s.visited).length;
+    const back = closed.line.edges.filter((e) => !e.required).reduce((n, e) => n + e.count, 0);
+    const empty = fullTask(2, "closed");
+    empty.line.stations = [];
+    empty.line.edges = [];
+    const open = fullTask(3, "open");
+    const out = slimClosed([closed, empty, open]);
+    expect(out[0]?.line.summary).toEqual({ visited, back });
+    expect(out[0]?.line.summary).toEqual({ visited: 2, back: 5 });
+    expect(out[1]?.line.summary).toEqual({ visited: 0, back: 0 });
+    expect(out[2]).toBe(open);
+    expect(out[2]?.line.summary).toBeUndefined();
+  });
+
   it("lightRead 的輸出：關掉的瘦、開著的完整", async () => {
     const { poll } = world();
     const { tasks } = await poll();
@@ -106,7 +128,8 @@ describe("slimClosed", () => {
       expect(s[k]).toBe(rest[k]);
     }
     const { stations: _s, edges: _e, ...keep } = line;
-    const { stations: _s2, edges: _e2, ...kept } = s.line;
+    // summary 是精簡版多帶的（design 6.1），不在「逐欄相同」的範圍
+    const { stations: _s2, edges: _e2, summary: _sum, ...kept } = s.line;
     expect(kept).toEqual(keep);
   });
 });
