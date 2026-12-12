@@ -203,6 +203,14 @@ describe("App 接上 useLoad", () => {
       expect(host.textContent).toContain("還沒有已完成的任務");
     });
 
+    it("已完成頁、關係讀失敗：照樣畫已完成頁，上面有提示列，不是讀取畫面", async () => {
+      window.location.hash = "#/done";
+      stubOpenLoad([...ready, { type: "fail", key: "relations", reason: "預覽模擬的讀取失敗" }]);
+      const host = await mount();
+      expect(host.querySelector(".loading-screen")).toBeNull();
+      expect(host.querySelector(".retry-bar")).not.toBeNull();
+    });
+
     it("決定頁不帶編號、要的類別還在讀：讀取畫面，沒有找不到也沒有空隊列字樣", async () => {
       window.location.hash = "#/decide";
       stubOpenLoad([...ready, { type: "run", key: "relations" }]);

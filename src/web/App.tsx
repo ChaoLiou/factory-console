@@ -236,7 +236,11 @@ function AppBody(): ReactNode {
   }
   const state = ready;
   // 這一頁要的類逐類看：全部 done 畫那一頁；否則內容區畫讀取畫面，導覽列照舊。
-  const waiting = neededKeys(route).filter((k) => load.lines.find((l) => l.key === k)?.state !== "done");
+  // relations 失敗不擋：頁面照畫，各頁的 RetryBar 讓人重試（specs/relations-retry-credential）。
+  const waiting = neededKeys(route).filter((k) => {
+    const s = load.lines.find((l) => l.key === k)?.state;
+    return s !== "done" && !(k === "relations" && s === "fail");
+  });
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (

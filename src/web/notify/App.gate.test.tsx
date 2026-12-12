@@ -37,7 +37,7 @@ const task = (n: number, label: string | null): Task =>
     state: "open",
     status_labels: label === null ? [] : [label],
     kind_labels: [],
-    line: { waiting: [] },
+    line: { waiting: [], edges: [], stations: [] },
     label_events: [],
     place: { box: "審查關卡", state: "waiting", since: "2026-01-01T00:00:00Z" },
     pulls: [],
@@ -53,6 +53,7 @@ function stub(initial: Task[]): void {
     { type: "ready", info, tasks: initial },
     { type: "done", key: "specs", total: null },
     { type: "done", key: "traces", total: null },
+    { type: "done", key: "relations", total: null },
     { type: "relations", body: { status: "ok", relations: {} } },
   ];
   vi.stubGlobal("fetch", async (url: string) => {
