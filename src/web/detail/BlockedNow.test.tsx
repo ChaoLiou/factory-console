@@ -130,7 +130,7 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
     expect(out).toContain("待派工");
   });
 
-  it("擋住者自己也等待中：寫「也等待中」，每個編號是連結，不再往下一層", () => {
+  it("擋住者自己也在等：寫「也等待」，每個編號是連結，不再往下一層", () => {
     const me = task(1);
     const holding = task(10, { box: "實作", ps: "queued" });
     const a = task(20, { box: "實作", ps: "running" });
@@ -140,7 +140,8 @@ describe("詳細頁「目前」段：在等誰與來源", () => {
       [me, holding, a, b],
       loaded({ 1: rel({ blocked_by: [10] }), 10: rel({ blocked_by: [30, 20] }), 30: rel({ blocked_by: [40] }) }),
     );
-    expect(out).toContain("也等待中");
+    expect(out).toContain("也等待 ");
+    expect(out).not.toContain("也等待中");
     expect(out).toMatch(/<a[^>]*href="#\/task\/20"[^>]*>#20</);
     expect(out).toMatch(/<a[^>]*href="#\/task\/30"[^>]*>#30</);
     expect(out.indexOf("#20")).toBeLessThan(out.indexOf("#30"));

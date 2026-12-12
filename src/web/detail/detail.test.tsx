@@ -82,9 +82,10 @@ describe("擋住者的狀態（blocker-state 4.1、4.2）", () => {
     const relation = relations.relations[332];
     const html = page(332, { relation: relation as RelationView, relations });
     expect(html).toContain('data-block="blocked"');
-    expect(html).toContain("也等待中");
+    expect(html).toContain("也等待");
+    expect(html).not.toContain("也等待中");
     expect(html).toContain('data-block="relations"');
-    expect(html.split("也等待中").length - 1).toBeGreaterThanOrEqual(2);
+    expect(html.split("也等待").length - 1).toBeGreaterThanOrEqual(2);
   });
 });
 

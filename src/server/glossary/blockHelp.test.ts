@@ -127,7 +127,7 @@ describe("真實的 CONTEXT.md", () => {
   it("「產線圖」說明：框標題兩個數字、等待中的卡片、來源", () => {
     const b = parseBlockHelp(text).blocks.find((x) => x.name === "產線圖")!;
     expect(b.terms).toContain("待派工 N ・等待中 M");
-    expect(b.terms).toContain("等待中 #N");
+    expect(b.terms).toContain("等待 #N");
     expect(b.terms).toContain("來源不明");
     expect(b.terms).not.toContain("停在這裡");
   });

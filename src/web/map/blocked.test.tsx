@@ -95,7 +95,7 @@ describe("MapCard：等待中", () => {
   const t = task(10, "實作", "queued");
   it("有圖示與「等待中 #N」文字，擋住者編號連到那一筆的畫面", () => {
     const host = html(<MapCard task={t} now={NOW} view={{ kind: "waiting", blockers: blockers(7, 8) }} relations={loaded({})} />);
-    expect(host.querySelector('[data-block="waiting"]')?.textContent).toContain("等待中 #7 #8");
+    expect(host.querySelector('[data-block="waiting"]')?.textContent).toContain("等待 #7 #8");
     expect(host.querySelector('[role="img"][aria-label="等待中"]')).not.toBeNull();
     const hrefs = [...host.querySelectorAll('[data-block="waiting"] a')].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(["#/task/7", "#/task/8"]);

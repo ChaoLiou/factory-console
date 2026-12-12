@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Task } from "../../shared/model.ts";
 import { blockerState } from "../../shared/waiting-on.ts";
 import { StateIcon } from "../state/StateIcon.tsx";
-import { openBlockers, WAITING } from "./graph.ts";
+import { openBlockers } from "./graph.ts";
 import type { RelationsState } from "./useRelations.ts";
 
 // 等待中：擋住者裡在清單而且還開著的，才標，並只列那幾筆。全部已關掉就不畫。
@@ -21,7 +21,7 @@ export function Blocked({
   if (open.length === 0) return null;
   return (
     <MText className="blocked">
-      {WAITING}：
+      等待{" "}
       {open.map((n, i) => {
         const { state, waitingFor } = blockerState(n, relations, tasks);
         return (
@@ -31,7 +31,7 @@ export function Blocked({
             <a href={`#task-${n}`}>#{n}</a>
             {waitingFor.length === 0 ? null : (
               <span className="also-waiting">
-                （也等待中{" "}
+                （也等待{" "}
                 {waitingFor.map((m, j) => (
                   <span key={m}>
                     {j > 0 ? " " : null}
