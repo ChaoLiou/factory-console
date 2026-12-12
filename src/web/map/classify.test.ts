@@ -71,18 +71,18 @@ describe("classifyQueued", () => {
   });
 });
 
-describe("unknownNote：四種各有字，原因不抄關係讀取回來的字", () => {
-  it("還沒讀", () => expect(unknownNote({ kind: "pending" }, { phase: "loading" })).toBe("關係還沒讀"));
+describe("unknownNote：讀取中與讀取失敗兩種字，原因不抄關係讀取回來的字", () => {
+  it("還沒讀", () => expect(unknownNote({ kind: "pending" }, { phase: "loading" })).toBe("關聯讀取中"));
   it("失敗", () => {
     const t = unknownNote({ kind: "unknown", reason: "<b>500 內部錯誤</b>" }, { phase: "failed", reason: "<b>500 內部錯誤</b>" });
-    expect(t).toBe("關聯未知");
+    expect(t).toBe("關聯讀取失敗");
   });
-  it("沒有憑證", () => {
+  it("沒有憑證：與失敗同一個字", () => {
     const t = unknownNote({ kind: "unknown", reason: "x" }, { phase: "loaded", status: "no-credential", relations: {} });
-    expect(t).toBe("關聯未知・沒有憑證");
+    expect(t).toBe("關聯讀取失敗");
   });
   it("只有這一筆讀不到", () => {
     const t = unknownNote({ kind: "unknown", reason: "x" }, loaded({}));
-    expect(t).toBe("關聯未知");
+    expect(t).toBe("關聯讀取失敗");
   });
 });
