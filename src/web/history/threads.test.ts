@@ -261,3 +261,36 @@ describe("buildThreads：排序與日期", () => {
     expect(buildThreads(tasks, rels)).toEqual(buildThreads(tasks, rels));
   });
 });
+
+describe("buildThreads：走過幾站與退回幾次（精簡版讀 summary）", () => {
+  const fullLine = {
+    stations: [{ visited: true }, { visited: true }, { visited: false }],
+    edges: [
+      { required: true, count: 4 },
+      { required: false, count: 2 },
+      { required: false, count: 1 },
+    ],
+  } as unknown as NonNullable<SourceTask["line"]>;
+  const slimLine = { stations: [], edges: [], summary: { visited: 2, back: 3 } } as unknown as NonNullable<SourceTask["line"]>;
+  const numbers = (line: SourceTask["line"] | undefined) => {
+    const t = { ...task(1, { closed_at: at(1) }), ...(line === undefined ? {} : { line }) };
+    const v = buildThreads([t], okFor([t]));
+    const e = entryOf(threadsOf(v)[0]!, 1).task;
+    return { stations: e.stations, back: e.back };
+  };
+
+  it("完整版與精簡版（有 summary）算出同樣的數字", () => {
+    expect(numbers(fullLine)).toEqual({ stations: 2, back: 3 });
+    expect(numbers(slimLine)).toEqual({ stations: 2, back: 3 });
+  });
+
+  it("沒有 summary 照舊算；line 是 undefined 仍是 null", () => {
+    expect(numbers({ stations: [], edges: [] })).toEqual({ stations: 0, back: 0 });
+    expect(numbers(undefined)).toEqual({ stations: null, back: null });
+  });
+
+  it("stations 不是空的時候，summary 不蓋過它", () => {
+    const both = { ...fullLine, summary: { visited: 9, back: 9 } } as NonNullable<SourceTask["line"]>;
+    expect(numbers(both)).toEqual({ stations: 2, back: 3 });
+  });
+});

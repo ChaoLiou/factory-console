@@ -85,6 +85,26 @@ describe("mergeSlim", () => {
     expect(t!.line.stations).toEqual([]);
   });
 
+  it("slim 而且 known 也是 slim：照 incoming 用，保留 slim 與 summary，不貼回空的 line", () => {
+    const summary = { visited: 3, back: 1 };
+    const oldSlim = slim(7, { line: { ...slimLine(), summary } as Line });
+    const known = new Map<number, Task>([[7, oldSlim]]);
+    const incoming = slim(7, { title: "新", line: { ...slimLine(), summary: { visited: 4, back: 2 } } as Line });
+    const [t] = mergeSlim([incoming], known);
+    expect(t).toBe(incoming);
+    expect(t!.slim).toBe(true);
+    expect(t!.line.stations).toEqual([]);
+    expect(t!.line.summary).toEqual({ visited: 4, back: 2 });
+  });
+
+  it("完整版 incoming：用 incoming，記進 known（known 是 slim 也一樣）", () => {
+    const known = new Map<number, Task>([[8, slim(8)]]);
+    const incoming = full(8);
+    const [t] = mergeSlim([incoming], known);
+    expect(t).toBe(incoming);
+    expect(known.get(8)).toBe(incoming);
+  });
+
   it("incoming 沒有的編號從 known 移掉", () => {
     const known = new Map<number, Task>([
       [1, full(1)],
@@ -170,6 +190,27 @@ describe("usePoll 接上 mergeSlim", () => {
   });
 });
 
+describe("known 是精簡版時重讀", () => {
+  it("usePoll：輸出仍是精簡版", async () => {
+    answers = [[slim(9)]];
+    await mount(<PollProbe initial={[slim(9)]} />);
+    await tick(60_000);
+    expect(view.polled).toBe(true);
+    expect(view.tasks![0]!.slim).toBe(true);
+    expect(view.tasks![0]!.line.stations).toEqual([]);
+  });
+
+  it("useGateWatch：mergeSlim 的輸出仍是精簡版", async () => {
+    answers = [[slim(10)]];
+    const before = merged.length;
+    await mount(<WatchProbe initial={[slim(10)]} />);
+    await tick(60_000);
+    const mine = merged.slice(before).filter((m) => m.incoming.some((t) => t.slim));
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine[0]!.out[0]!.slim).toBe(true);
+  });
+});
+
 describe("useGateWatch 接上 mergeSlim", () => {
   it("非首頁自己讀到 slim：換回 ready.tasks 的完整版", async () => {
     // useGateWatch 的輸出看不到 stations，所以包住 mergeSlim，看它拿到的 known 與回傳的值。
@@ -190,14 +231,14 @@ describe("useGateWatch 接上 mergeSlim", () => {
 // 或寫明它會讀到空陣列時怎麼辦。多一個檔案讀、這份清單沒有，這個測試就紅。
 const READERS: Record<string, string> = {
   "actions/Triage.tsx": "只對完整版：任務頁的 task，來自 mergeSlim 之後的 tasks；開著的任務才有分辨動作",
-  "decide/DecidePage.tsx": "只對完整版：決定頁的 task，來自 mergeSlim；空的 stations 讀 find 得 undefined，不當壞掉",
+  "decide/DecidePage.tsx": "只對完整版：DecideRoute 用 useFullTask 把精簡版換成完整版才傳進來；讀取中與失敗畫面不讀站與時間線",
   "detail/ContainerSlot.tsx": "只對完整版：任務頁，find 得 undefined 時不畫",
   "detail/StationTabs.tsx": "任務頁：已關掉的任務由 mergeSlim 換回完整版（本檔的 usePoll 測試涵蓋）",
   "detail/TaskSummary.tsx": "任務頁：同上；traceTotals 對空陣列得 0",
   "detail/Timeline.tsx": "任務頁：同上；labelTimeline 對空陣列得空列",
   "detail/Walked.tsx": "任務頁：同上；trail 對空 edges 得空",
   "detail/factoryRows.ts": "只對完整版：find 得 undefined 時回 null",
-  "history/threads.ts": "歷史頁：讀 t.line 的筆數；用的是 /api/load 的完整版，不經 poll",
+  "history/threads.ts": "歷史頁：stations 與 edges 是空的而有 line.summary 就讀 summary，沒有照舊算；不讀單筆",
   "line/LineView.tsx": "任務頁的線：同 StationTabs，由 mergeSlim 換回",
   "line/graph.ts": "任務頁的線：同 StationTabs，空陣列畫出空圖，不丟錯",
   "mobile/MobileAnswer.tsx": "只對完整版：手機不啟動 poll，用 /api/load 的完整版",

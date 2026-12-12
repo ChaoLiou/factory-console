@@ -6,7 +6,7 @@ import { relationOf, type RelationsState } from "../relations/useRelations.ts";
 // 內文是資料：只取第一行比對出的一個數字，其餘不進結果。
 
 export type SourceTask = Pick<Task, "number" | "title" | "body" | "state" | "kind_labels" | "closed_at" | "severity"> & {
-  line?: Pick<Task["line"], "stations" | "edges">;
+  line?: Pick<Task["line"], "stations" | "edges" | "summary">;
   pulls?: Pick<Task["pulls"][number], "number">[];
 };
 
@@ -65,6 +65,11 @@ function sourceOf(body: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+// 精簡版（stations 與 edges 是空的）有 summary 就讀它；其餘照舊從 stations／edges 算。
+function fromSummary(line: NonNullable<SourceTask["line"]>): { visited: number; back: number } | undefined {
+  return line.stations.length === 0 && line.edges.length === 0 ? line.summary : undefined;
+}
+
 function toHistoryTask(t: SourceTask): HistoryTask {
   return {
     number: t.number,
@@ -72,8 +77,11 @@ function toHistoryTask(t: SourceTask): HistoryTask {
     kind_labels: [...t.kind_labels],
     severity: t.severity,
     closed_at: t.closed_at ?? null,
-    stations: t.line === undefined ? null : t.line.stations.filter((s) => s.visited).length,
-    back: t.line === undefined ? null : t.line.edges.filter((e) => !e.required).reduce((n, e) => n + e.count, 0),
+    stations: t.line === undefined ? null : (fromSummary(t.line)?.visited ?? t.line.stations.filter((s) => s.visited).length),
+    back:
+      t.line === undefined
+        ? null
+        : (fromSummary(t.line)?.back ?? t.line.edges.filter((e) => !e.required).reduce((n, e) => n + e.count, 0)),
     prs: t.pulls === undefined ? null : t.pulls.map((p) => p.number),
   };
 }
