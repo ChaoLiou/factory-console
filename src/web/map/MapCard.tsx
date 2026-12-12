@@ -27,7 +27,7 @@ function Waiting({ view }: { view: Extract<BlockView, { kind: "waiting" }> }): R
   return (
     <span className="mc-block" data-block="waiting">
       <span className="mc-block-text">
-        等待中{" "}
+        等待{" "}
         {shown.map((b, i) => (
           <Fragment key={b.number}>
             {i > 0 ? " " : null}

@@ -25,9 +25,8 @@ export function countsOf(kinds: Map<number, BlockView>): QueuedCounts {
   return c;
 }
 
-// 「不知道」與「還沒讀」的字。原因只看關係的狀態，不抄讀取回來的文字（那是外面來的資料）。
-export function unknownNote(view: BlockView, relations: RelationsInput): string {
-  if (view.kind === "pending") return "關係還沒讀";
-  if (relations.phase === "loaded" && relations.status === "no-credential") return "關聯未知・沒有憑證";
-  return "關聯未知";
+// 「讀取中」與「讀取失敗」的字。有沒有憑證不影響卡片字；原因不抄讀取回來的文字（那是外面來的資料）。
+export function unknownNote(view: BlockView, _relations: RelationsInput): string {
+  if (view.kind === "pending") return "關聯讀取中";
+  return "關聯讀取失敗";
 }

@@ -86,7 +86,7 @@ describe("LogView（R3.5–R3.9）", () => {
         log={{ status: "ok", lines: [{ at: "2026-12-05T14:30:12Z", text: "x" }, { at: null, text: "y" }], total: 2, total_exceeds: false }}
       />,
     );
-    expect(html).toContain("2026-12-05 14:30 UTC");
+    expect(html).toContain("2026-12-05 14:30");
     expect(html).toContain('data-log-at=""');
   });
   it("log 空：看得到「還沒有輸出」", () => {

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>B：一框一顆重試</title>
+<style>
+  :root { --bg:#fff; --fg:#212529; --dim:#868e96; --warn:#b35900; --err:#c92a2a; --line:#ced4da; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141517; --fg:#e9ecef; --dim:#909296; --warn:#d29922; --err:#ff6b6b; --line:#373a40; } }
+  body { font:14px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); margin:16px; max-width:880px; }
+  h1 { font-size:15px; }
+  .ctl { margin:0 0 12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .mono { font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+  .banner { border:1px solid var(--err); border-left-width:6px; border-radius:8px; padding:12px 14px; margin-bottom:12px; background:color-mix(in srgb,var(--err) 10%,transparent); }
+  .box { border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:10px; }
+  .box h2 { font-size:14px; margin:0 0 6px; display:flex; gap:8px; align-items:center; }
+  .box h2 .warn { color:var(--warn); font-weight:400; font-size:13px; margin-left:auto; }
+  a.card { display:block; border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-bottom:6px; color:inherit; text-decoration:none; }
+  a.card .t { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  a.card .n { color:var(--dim); font-size:13px; }
+  .hide { display:none; }
+</style>
+<h1>B：一框一顆重試。按鈕在框標題旁；按任何一顆都是重讀全部（假資料）</h1>
+<div class="ctl">
+  情境：
+  <button data-s="ok">正常</button>
+  <button data-s="loading">關聯讀取中</button>
+  <button data-s="fail">關聯讀取失敗</button>
+  <button data-s="nocred">沒有憑證（頂端標示同 A）</button>
+</div>
+<div id="banner" class="banner hide"><b>⚠ 沒有憑證，大部分資料讀不到。先處理這個</b>（內容與複製按鈕同 A）</div>
+<div id="boxes"></div>
+<script>
+  const long = "一個非常非常長的任務標題用來測試截斷會不會把整列撐開";
+  function box(name, n, note, retry) {
+    let cs = "";
+    for (let i = 0; i < n; i++) cs += `<a class="card" href="#t${i}"><div class="t" title="${long}">${i === 0 ? long : "任務 " + (200 + i)}</div><div class="n mono">#${200 + i}${note ? "・" + note : ""}</div></a>`;
+    return `<div class="box"><h2>${name}　待派工 ${n}${retry ? '<span class="warn">關聯讀取失敗 <button class="retry">重試</button></span>' : ""}</h2>${cs}</div>`;
+  }
+  function render(s) {
+    const note = s === "loading" ? "關聯讀取中" : s === "ok" ? "" : "關聯讀取失敗";
+    const retry = s === "fail";
+    document.getElementById("boxes").innerHTML = box("實作", 3, note, retry) + box("審查", 1, note, retry) + box("驗證", 0, "", false);
+    document.getElementById("banner").classList.toggle("hide", s !== "nocred");
+    document.querySelectorAll(".retry").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll(".retry").forEach((x) => { x.disabled = true; x.textContent = "重讀中"; });
+      setTimeout(() => render("ok"), 800);
+    }));
+  }
+  document.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => render(b.dataset.s)));
+  render("fail");
+</script>
+</html>

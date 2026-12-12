@@ -39,7 +39,7 @@ export function BlockedNow({
                 {b.via === "parent" ? <span className="via-parent">　主任務掛的</span> : null}
                 {b.waitingFor.length === 0 ? null : (
                   <div className="also-waiting">
-                    　#{b.number} 也等待中{" "}
+                    　#{b.number} 也等待{" "}
                     {b.waitingFor.map((m, j) => (
                       <span key={m}>
                         {j > 0 ? " " : null}

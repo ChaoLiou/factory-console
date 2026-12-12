@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { Box, Task } from "../../shared/model.ts";
 import { PipelineMap, tasksInBox } from "../map/PipelineMap.tsx";
 import { StationList } from "../map/StationList.tsx";
+import { RetryBar } from "../retry/RetryBar.tsx";
 import type { RelationsState } from "../relations/useRelations.ts";
 import { GithubLinks } from "./GithubLinks.tsx";
 
@@ -23,6 +24,7 @@ export function MobileLine({ tasks, now, repo, failure, relations }: MobileLineP
   const toggle = (what: Box): void => setShown((cur) => (cur === what ? null : what));
   return (
     <GithubLinks repo={repo}>
+      <RetryBar />
       <PipelineMap tasks={tasks} now={now} onPick={toggle} {...(relations === undefined ? {} : { relations })} />
       {shown === null ? null : <StationList name={shown} tasks={tasksInBox(tasks, shown)} now={now} />}
     </GithubLinks>

@@ -51,6 +51,34 @@ function make(reader: ReadSource | undefined) {
 const get = (app: ReturnType<typeof make>, path = "/api/relations") => app.request(path, { headers: { Host: HOST } });
 const none: RawRelations = { sub_issues: [], blocked_by: [], mentioned_by: [] };
 
+describe("GET /api/relations：seed-fail=relations", () => {
+  const reader = () => fakeReader({ 1: none, 2: none, 3: none });
+  it("seed 模式：502", async () => {
+    const res = await get(make(reader()), "/api/relations?seed-fail=relations");
+    expect(res.status).toBe(502);
+  });
+  it("seed 模式帶 relations-once：被忽略，照讀", async () => {
+    const res = await get(make(reader()), "/api/relations?seed-fail=relations-once");
+    expect(res.status).toBe(200);
+  });
+  it("github 模式帶同一個參數：回應與沒帶完全相同", async () => {
+    const mk = () =>
+      createApp({
+        port: PORT,
+        repo: "a/b",
+        source: "github",
+        hasCredential: () => true,
+        webRoot: "/nonexistent",
+        reader: reader(),
+        line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
+      });
+    const withParam = await get(mk(), "/api/relations?seed-fail=relations");
+    const without = await get(mk(), "/api/relations");
+    expect(withParam.status).toBe(200);
+    expect(await withParam.text()).toBe(await without.text());
+  });
+});
+
 describe("GET /api/relations", () => {
   it("成功：200，關係算好", async () => {
     const reader = fakeReader({

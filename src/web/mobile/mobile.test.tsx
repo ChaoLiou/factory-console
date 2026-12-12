@@ -9,7 +9,7 @@ import { waitingCards } from "./MobileHome.tsx";
 import { Providers } from "../Providers.tsx";
 import { cleanupTestRoots, createTestRoot } from "../testRoots.ts";
 
-const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z", started_at: "2026-01-01T00:00:00Z" };
 
 // 假的 matchMedia：只認 max-width，寬度取自 width。其他查詢（色彩偏好）一律不符合。
 let width = 1024;

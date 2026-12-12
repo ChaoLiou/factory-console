@@ -72,8 +72,8 @@ describe("自己算的現在", () => {
 });
 
 describe("formatClock", () => {
-  it("只有時與分，UTC", () => {
-    expect(formatClock("2026-01-01T03:20:45.000Z")).toBe("03:20 UTC");
+  it("只有時與分，本地時區", () => {
+    expect(formatClock("2026-01-01T03:20:45.000Z")).toBe("03:20");
   });
   it("讀不懂就原字", () => {
     expect(formatClock("壞")).toBe("壞");

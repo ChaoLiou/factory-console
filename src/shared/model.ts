@@ -20,6 +20,8 @@ export interface Console {
   // 現在。github 模式是處理這次請求的時間，seed 模式是 seed/now.txt 那一行。
   // 前端算「等了多久」只用 now - since，不讀瀏覽器的時鐘。
   now: string;
+  // server 啟動的時間，ISO 字串。只放記憶體。seed 模式是 seed/now.txt 那一行，證據才穩。
+  started_at: string;
 }
 
 // 任務在產品產線圖上的哪一框。

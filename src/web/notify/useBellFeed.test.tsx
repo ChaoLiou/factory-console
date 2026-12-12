@@ -14,7 +14,7 @@ beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-const info: Console = { repo: "o/r", has_credential: true, source: "github", now: "2026-12-10T00:00:00.000Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "github", now: "2026-12-10T00:00:00.000Z", started_at: "2026-12-10T00:00:00.000Z" };
 const SERVER_NOW = "2026-12-10T00:05:00.000Z";
 
 const item = (n: number): NotificationItem => ({

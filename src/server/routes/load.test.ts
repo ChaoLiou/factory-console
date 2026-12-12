@@ -44,6 +44,7 @@ interface Fake {
   relations?: Record<number, RawRelations | Error>;
   listPulls?: ReadSource["listPulls"];
   listSpecFiles?: ReadSource["listSpecFiles"];
+  timelineDelayMs?: number;
 }
 
 function fakeReader(f: Fake = {}): ReadSource {
@@ -68,7 +69,10 @@ function fakeReader(f: Fake = {}): ReadSource {
         specs.forEach((_, i) => onProgress?.(i + 1, specs.length));
         return specs;
       }),
-    getTimeline: async () => [],
+    getTimeline: async () => {
+      if (f.timelineDelayMs) await new Promise((r) => setTimeout(r, f.timelineDelayMs));
+      return [];
+    },
     getRelations: async (n: number) => {
       const r = (f.relations ?? {})[n] ?? none;
       if (r instanceof Error) throw r;
@@ -535,12 +539,12 @@ describe("GET /api/load：內容跟既有三條路由一樣", () => {
 
 describe("GET /api/load：seed-fail（預覽造失敗）", () => {
   const MSG = "預覽模擬的讀取失敗";
-  const get = async (source: "seed" | "github", query: string): Promise<LoadEvent[]> => {
+  const get = async (source: "seed" | "github", query: string, timelineDelayMs?: number): Promise<LoadEvent[]> => {
     const app = new Hono();
     registerLoadRoutes(app, {
-      reader: fakeReader(),
+      reader: fakeReader({ timelineDelayMs }),
       line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
-      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z" }),
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z", started_at: "2026-02-01T00:00:00Z" }),
       source,
     });
     const text = await (await app.request(`/api/load${query}`)).text();
@@ -572,12 +576,47 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
   });
 
   it("不認得的值等同沒帶", async () => {
-    for (const q of ["?seed-fail=relations", "?seed-fail=pulls,tasks", "?seed-fail="]) {
+    for (const q of ["?seed-fail=pulls,tasks", "?seed-fail="]) {
       const evs = await get("seed", q);
       expect(evs.some((e) => e.type === "fail")).toBe(false);
     }
-    const mixed = await get("seed", "?seed-fail=relations,specs");
+    const mixed = await get("seed", "?seed-fail=pulls,specs");
     expect(mixed.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "specs", reason: MSG }]);
+  });
+
+  it("seed 模式 seed-fail=relations、relations-once：relations 是 fail，沒有 relations 事件，ready 照送", async () => {
+    for (const q of ["?seed-fail=relations", "?seed-fail=relations-once"]) {
+      const evs = await get("seed", q);
+      expect(evs.filter((e) => e.type === "fail")).toEqual([{ type: "fail", key: "relations", reason: MSG }]);
+      expect(evs.some((e) => e.type === "relations")).toBe(false);
+      expect(idx(evs, "ready")).toBeGreaterThan(-1);
+    }
+  });
+
+  it("seed 模式 seed-fail=relations、relations-once：模擬的失敗不會變成沒處理的 rejection（會讓 server 結束）", async () => {
+    const seen: unknown[] = [];
+    const on = (e: unknown): void => {
+      seen.push(e);
+    };
+    process.on("unhandledRejection", on);
+    try {
+      for (const q of ["?seed-fail=relations", "?seed-fail=relations-once"]) {
+        await get("seed", q, 20);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      process.off("unhandledRejection", on);
+    }
+    expect(seen).toEqual([]);
+  });
+
+  it("github 模式帶 relations、relations-once：被忽略，relations 照讀", async () => {
+    for (const q of ["?seed-fail=relations", "?seed-fail=relations-once"]) {
+      const evs = await get("github", q);
+      const rel = evs.find((e) => e.type === "relations");
+      expect(rel?.type === "relations" && rel.body.status).toBe("ok");
+      expect(evs.some((e) => e.type === "fail")).toBe(false);
+    }
   });
 
   it("seed 模式 seed-fail=relations-no-credential：送 no-credential 的 relations 事件，沒有 fail，其餘照常", async () => {
@@ -608,7 +647,7 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
     registerLoadRoutes(app, {
       reader: fakeReader(),
       line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
-      consoleInfo: () => ({ repo: "a/b", has_credential: false, source: "seed", now: "2026-02-01T00:00:00Z" }),
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source: "seed", now: "2026-02-01T00:00:00Z", started_at: "2026-02-01T00:00:00Z" }),
     });
     const text = await (await app.request("/api/load?seed-fail=relations-no-credential")).text();
     expect(text).not.toContain("no-credential");
@@ -626,7 +665,7 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
     registerLoadRoutes(app, {
       reader: fakeReader(),
       line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
-      consoleInfo: () => ({ repo: "a/b", has_credential: false, source: "seed", now: "2026-02-01T00:00:00Z" }),
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source: "seed", now: "2026-02-01T00:00:00Z", started_at: "2026-02-01T00:00:00Z" }),
     });
     const text = await (await app.request("/api/load?seed-fail=specs")).text();
     expect(text).not.toContain('"type":"fail"');
@@ -647,7 +686,7 @@ describe("GET /api/load：seed-severity（預覽情境：沒有任何重大）",
     registerLoadRoutes(app, {
       reader: fakeReader({ tasks }),
       line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
-      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z" }),
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z", started_at: "2026-02-01T00:00:00Z" }),
       source,
     });
     const text = await (await app.request(`/api/load${query}`)).text();
@@ -701,7 +740,7 @@ describe("GET /api/load：seed-board（預覽情境：產線圖沒有任務）",
           : {}),
       } as ReadSource,
       line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
-      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z" }),
+      consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z", started_at: "2026-02-01T00:00:00Z" }),
       source,
     });
     const text = await (await app.request(`/api/load${query}`)).text();

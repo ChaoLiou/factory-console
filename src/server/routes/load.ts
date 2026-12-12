@@ -11,7 +11,7 @@ const STOP = Symbol("stop");
 
 // 預覽用的失敗開關只認這三個值，其他值丟掉。
 // 前端 useLoad.ts 的 SEED_FAIL_VALUES 與 contract.json 的登記要同一組，有測試守。
-export const SEED_FAIL_KEYS = ["specs", "traces", "relations-no-credential"] as const;
+export const SEED_FAIL_KEYS = ["specs", "traces", "relations-no-credential", "relations", "relations-once"] as const;
 type SeedFailKey = (typeof SEED_FAIL_KEYS)[number];
 
 function seedFailKeys(raw: string | undefined): Set<SeedFailKey> {
@@ -154,7 +154,12 @@ export function registerLoadRoutes(
         // 預覽情境「整份關係沒有憑證」：不讀，直接是 no-credential 的那一種。只有 seed 模式才會進來。
         const relationsP: Promise<RelationsResponse> = simulated.has("relations-no-credential")
           ? Promise.resolve({ status: "no-credential", relations: {} })
-          : readRelations(reader, issues, counter("relations"));
+          : simulated.has("relations") || simulated.has("relations-once")
+            ? Promise.reject(new Error("預覽模擬的讀取失敗"))
+            : readRelations(reader, issues, counter("relations"));
+        // 等 timeline 讀完才接 fail 處理。這段時間 relationsP 若已失敗，Node 會當成沒處理的 rejection 讓 server 結束。
+        // 先接一個空的，真正的處理仍在下面的 relationsDone。
+        relationsP.catch(() => {});
         const timelines = await stage(
           "timeline",
           () => readTimelines(reader, issues, counter("timeline")),
@@ -200,10 +205,14 @@ export function registerLoadRoutes(
               }
             });
 
-      const relationsDone = relationsP.then((body) => {
-        emit({ type: "done", key: "relations", total: issues.length });
-        emit({ type: "relations", body });
-      });
+      // 關係整份讀失敗：送 relations 的 fail，不關串流，其餘照常。
+      const relationsDone = relationsP.then(
+        (body) => {
+          emit({ type: "done", key: "relations", total: issues.length });
+          emit({ type: "relations", body });
+        },
+        (e: unknown) => emit({ type: "fail", key: "relations", reason: message(e) }),
+      );
       await Promise.all([completeP, relationsDone]);
     }
 

@@ -1,13 +1,15 @@
-// 時間一律顯示絕對時間（UTC），不顯示「幾分鐘前」，讓兩次錄影畫面一致。
+// 時間一律顯示絕對時間（瀏覽器本地時區），不顯示「幾分鐘前」，讓兩次錄影畫面一致。
+const p2 = (n: number): string => String(n).padStart(2, "0");
+
 export function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
 
-// 只有時與分，UTC。頂端的更新時間用：「03:20 UTC」。
+// 只有時與分，本地時區。頂端的更新時間用：「03:20」。
 export function formatClock(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return `${d.toISOString().slice(11, 16)} UTC`;
+  return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
