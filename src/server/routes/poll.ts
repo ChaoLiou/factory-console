@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { PollResponse } from "../../shared/model.ts";
 import type { Source } from "../config.ts";
-import { lightRead } from "../poll/light-read.ts";
+import { lightRead, lightReadAll } from "../poll/light-read.ts";
 import type { NotifyCache } from "../notify/cache.ts";
 import { createMemo, type Memo } from "../poll/memo.ts";
 import { applyChange, gatesToClose, resolveSeedScript } from "../poll/overlay.ts";
@@ -25,6 +25,22 @@ export function simulatedReader(
   if (sim.fail) return { fail: true };
   if (!sim.change) return { fail: false, reader };
   return { fail: false, reader: closeSpecGates(applyChange(reader, sim.change), gatesToClose(sim.change)) };
+}
+
+// open 查詢參數最多收幾個編號。
+export const MAX_OPEN = 500;
+
+// 逗號分隔的正整數。非正整數、重複的丟掉，不報錯；最多收 MAX_OPEN 個。
+export function parseOpen(raw: string): number[] {
+  const out = new Set<number>();
+  for (const part of raw.split(",")) {
+    if (!/^[1-9]\d*$/.test(part)) continue;
+    const n = Number(part);
+    if (!Number.isSafeInteger(n)) continue;
+    out.add(n);
+    if (out.size >= MAX_OPEN) break;
+  }
+  return [...out];
 }
 
 // 首頁每 10 秒重讀。只有 GET，不送任何 GitHub 事件，不寫檔。
@@ -55,7 +71,13 @@ export function registerPollRoutes(
     try {
       const now = opts.now();
       const source = sim.reader;
-      const read = await lightRead(source, line, now, opts.source === "seed" ? undefined : memo);
+      const useMemo = opts.source === "seed" ? undefined : memo;
+      // 有 open 參數（可為空字串）才走只讀開著的新路；沒有仍讀全部（過渡，第 2 塊拿掉）。
+      const rawOpen = c.req.query("open");
+      const read =
+        rawOpen === undefined
+          ? await lightReadAll(source, line, now, useMemo)
+          : await lightRead(source, line, now, useMemo, parseOpen(rawOpen));
       // 額度在讀完之後才問：這一次讀的標頭才算數。沒有就不放這個欄位。
       const rate = reader.rateLimit?.();
       const body: PollResponse = { now, ...read, ...(rate ? { rate } : {}) };
