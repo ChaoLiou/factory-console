@@ -1,6 +1,8 @@
 import { Stack } from "@mantine/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Box as MapBox, Quota, Task } from "../shared/model.ts";
+import type { Box as MapBox, Console, Quota, Task } from "../shared/model.ts";
+import { CredentialBanner } from "./credential/CredentialBanner.tsx";
+import type { VersionState } from "./version/useVersion.ts";
 import { QuotaBanner } from "./quota/QuotaBanner.tsx";
 import type { LoadGap } from "./load/gaps.ts";
 import { LoadGapBanner } from "./load/LoadGapBanner.tsx";
@@ -28,7 +30,11 @@ export function Home({
   gaps = [],
   relations,
   quota = null,
+  info,
+  version,
 }: {
+  info?: Console | null;
+  version?: VersionState;
   quota?: Quota | null;
   tasks: Task[];
   now?: string;
@@ -108,6 +114,7 @@ export function Home({
 
   return (
     <Stack gap="md" className="home-page">
+      <CredentialBanner info={info} version={version} relations={relations} />
       <QuotaBanner quota={quota} readAt={pollAt} />
       <LoadGapBanner gaps={gaps} />
       <StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={gaps} {...(relations === undefined ? {} : { relations })} />

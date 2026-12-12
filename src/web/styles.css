@@ -3029,6 +3029,37 @@ svg.tabler-icon {
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
+/* 首頁最上面的「沒有憑證」標示。照 specs/relations-retry-credential/ui/a-page-strip.html。 */
+.cred-banner {
+  min-width: 0;
+  border: 1px solid var(--mantine-color-red-6, #c92a2a);
+  border-left-width: 6px;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--mantine-color-red-6, #c92a2a) 10%, transparent);
+}
+.cred-banner p {
+  margin: 6px 0 0;
+}
+.cred-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.cred-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+
 /* 首頁最上面的「有資料沒讀到」標示。照 specs/home-load-failed/ui/b-banner-detail.html。 */
 .load-gap {
   min-width: 0;
