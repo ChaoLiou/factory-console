@@ -1,20 +1,22 @@
 # 實作任務 — poll-open-only
 
-- [ ] 1. 伺服器只讀開著的
-- [ ] 1.1 來源層加開著的清單與單筆讀取
+- [x] 1. 伺服器只讀開著的
+- [x] 1.1 來源層加開著的清單與單筆讀取
   - `src/server/source/types.ts` 的 `ReadSource` 加 `listOpenTasks`、`getTask`、`listOpenPullsLight`
   - `src/server/source/github.ts`：`state=open` 的任務清單（排掉 PR）、`GET /issues/{n}` 單筆（404 → deleted、轉址 → moved、編號是 PR → deleted）、`state=open` 的 PR 清單
   - `src/server/source/seed.ts`、`cached.ts`、`poll/overlay.ts` 實作或轉接同樣三個方法；`cached.ts` 的 `listOpenTasks` 同 `listTasks` 維護 `states` 並清掉開著任務的舊快取
   - 可觀察完成狀態：對 GitHub 的測試替身，`listOpenTasks` 只發 `state=open` 的請求；`getTask` 對 404、轉址、PR 編號、其他錯誤各得到 deleted、moved、deleted、例外；seed 與 overlay 的測試在「變了」「讀不到」下，新方法與舊方法一致
+  - _偏離原計畫：design 11 第 2 點（開著的任務的 PR 已合併，開著的 PR 清單看不到它，站位會變）。照 design 建議，`lightRead` 對開著的任務時間線裡 cross-referenced、不在開著清單的 PR 補 `getPull`，以新的 `memo.pullByNumber` 暫存 5 分鐘；沒有 `listOpenPullsLight` 的來源（seed）讀全部 PR。_
   - _Requirements: 1.1, 1.3, 1.5_
   - _Boundary: 伺服器只讀開著的_
-- [ ] 1.2 `lightRead` 與 `/api/poll` 走新路，回 `gone`
+- [x] 1.2 `lightRead` 與 `/api/poll` 走新路，回 `gone`
   - `src/shared/model.ts`：`PollResponse` 加 `gone`，`gaps` 的 key 加 `"gone"`
   - `src/server/poll/light-read.ts` 多收 `open: number[]`，照 design 6.1 的流程：兩份清單失敗整輪失敗；消失的由小到大取前 20 筆各讀一次；失敗的進 `gaps` 不進 `gone`
   - `src/server/routes/poll.ts`：有 `open` 參數（可為空字串）才走新路，驗證成正整數、去重、最多 500 個；沒有參數仍讀全部（過渡）。通知路由直接呼叫 `lightRead`，不給 `open`，只讀開著的
   - 可觀察完成狀態：測試中，帶 `open` 時回應的 `tasks` 只含開著的；一筆關掉、一筆刪掉、一筆轉走各在 `gone` 得到 closed（帶瘦的任務）、deleted、moved；讀那一筆失敗時 `gone` 沒有它、`gaps` 有 `{ key: "gone" }`；開著的清單丟例外時回應是 502；`open` 有 30 個消失時這一輪只讀 20 個；沒帶 `open` 的請求回應與改動前相同；空的消失時 `gone` 是 `[]` 且沒有額外請求
   - 可觀察完成狀態：開著的任務每一筆的欄位與改動前的同一筆相同
   - 驗證：沒有可操作的畫面
+  - _偏離原計畫：design 11 第 3 點。通知的「完成了」那一類來自已關的任務（`notify/derive.ts`），只讀開著的會少掉它，所以通知路由改呼叫過渡用的 `lightReadAll`（讀全部，行為與改動前相同），不呼叫新的 `lightRead`。`PollResponse.gone` 型別上選填（舊的回應沒有它），以免這一塊動到用戶端的測試。_
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.3, 2.5, 2.7_
   - _Boundary: 伺服器只讀開著的_
 
