@@ -263,6 +263,8 @@ function AppBody(): ReactNode {
           gaps={poll.gaps === null ? loadGaps(load.lines) : pollGaps(poll.gaps)}
           relations={relations}
           quota={quota}
+          info={state.info}
+          version={version}
         />
       </Shell>
     );
