@@ -14,8 +14,8 @@
   - _Requirements: 6.2, 6.3_
   - _Boundary: 預覽情境與啟動時間_
 
-- [ ] 2. 卡片字與名詞表
-- [ ] 2.1 `unknownNote` 與名詞表改字
+- [x] 2. 卡片字與名詞表
+- [x] 2.1 `unknownNote` 與名詞表改字
   - `src/web/map/classify.ts` 的 `unknownNote`：pending 回「關聯讀取中」，其餘一律回「關聯讀取失敗」，不再看有沒有憑證
   - `CONTEXT.md` 卡片上的字那幾句換成同一組字；狀態五格、框標題、圖例、計數的詞不動
   - 可觀察完成狀態：`unknownNote` 的測試涵蓋 pending、unknown 有憑證、unknown 沒有憑證三種，各是預期的字；整個 `src/web` 與 `CONTEXT.md` 在卡片的描述裡找不到「關係還沒讀」「關聯未知・沒有憑證」；`waiting-on` 既有測試沒改動而且全綠

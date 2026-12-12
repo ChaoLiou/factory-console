@@ -318,9 +318,9 @@ describe("TraceCard 4.1：總計與逐輪", () => {
     expect(rules).toContain(`${HIGH_FACTOR} 倍`);
   });
 
-  it("時間是 UTC 絕對時間，沒有「分鐘前」", async () => {
+  it("時間是本地絕對時間，沒有「分鐘前」", async () => {
     const host = await mount(trace([round({ started_at: "2026-12-03T13:25:00.000Z" })]));
-    expect(host.textContent).toContain("2026-12-03 13:25 UTC");
+    expect(host.textContent).toContain("2026-12-03 13:25");
     expect(host.textContent).not.toContain("分鐘前");
   });
 

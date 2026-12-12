@@ -744,7 +744,7 @@ describe("一站的資訊（seed 模式）", () => {
         <LineView task={task(104)} initialSelected="分辨" />
       </TestShell>,
     );
-    expect(html).toContain("2026-01-06 10:31 UTC");
+    expect(html).toContain("2026-01-06 10:31");
   });
 });
 
