@@ -35,13 +35,13 @@
   - _Requirements: 3.1, 3.7, 3.8_
   - _Boundary: 重試按鈕_
 
-- [ ] 4. 沒有憑證標示與複製
-- [ ] 4.1 複製的話
+- [x] 4. 沒有憑證標示與複製
+- [x] 4.1 複製的話
   - 新增 `src/web/credential/credentialPrompt.ts`：輸入 `{ repo, source, version, startedAt }`，輸出一段話含 repo、資料來源、版本與 commit、啟動時間、憑證從哪裡拿、修好要重啟
   - 可觀察完成狀態：測試：輸出含這六項；版本是 null 時那一項寫「版本未知」其餘照常；輸入型別沒有任何憑證欄位，測試用一個假 token 字串確認它不出現在輸出
   - _Requirements: 5.2, 5.3, 5.4_
   - _Boundary: 沒有憑證標示與複製_
-- [ ] 4.2 首頁頂端標示
+- [x] 4.2 首頁頂端標示
   - 新增 `CredentialBanner.tsx`，`Home` 在 `QuotaBanner` 之前放它；`Home` 多收 `info` 與 `version`，`App.tsx` 傳進去；樣式 `.cred-banner`。標示寫「沒有憑證，大部分資料讀不到。先處理這個」、憑證從哪裡拿、修好後要重啟；不收起；複製按鈕寫「複製給 agent」，成功短暫寫「已複製」，剪貼簿拒絕時寫「複製失敗」並顯示那段話的文字區
   - 可觀察完成狀態：測試：github 且沒憑證時標示在 DOM 且排在 `QuotaBanner` 之前；有憑證時不在；seed 且 relations 是 `no-credential` 時在，seed 而 `ok` 時不在；全文一打開就在 DOM；剪貼簿成功與拒絕兩條各有測試；標示內容不含 token
   - 驗證站證據：預覽 `?seed-fail=relations-no-credential` 開首頁，錄到標示在最上面、卡片寫「關聯讀取失敗」且沒有重試按鈕、按複製後按鈕變「已複製」；剪貼簿內容截一張
