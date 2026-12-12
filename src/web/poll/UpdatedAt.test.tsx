@@ -35,7 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z", started_at: "2026-01-01T00:00:00Z" };
 
 async function render(opts: { route?: Route; stale?: Stale | null; scheme?: "light" | "dark"; poll?: boolean }): Promise<HTMLElement> {
   const host = document.createElement("div");

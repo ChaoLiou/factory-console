@@ -180,9 +180,28 @@ describe("路由", () => {
       has_credential: true,
       source: "github",
       now: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      started_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     const { app: app2 } = make(false);
     expect((await (await get(app2, "/api/console")).json()).has_credential).toBe(false);
+  });
+
+  it("GET /api/console 的 started_at：連打兩次相同；給了 startedAt 就用它", async () => {
+    const { app } = make();
+    const a = (await (await get(app, "/api/console")).json()).started_at as string;
+    const b = (await (await get(app, "/api/console")).json()).started_at as string;
+    expect(a).toBe(b);
+    expect(new Date(a).toISOString()).toBe(a);
+    const fixed = createApp({
+      port: PORT,
+      repo: "a/b",
+      source: "seed",
+      hasCredential: () => false,
+      webRoot: "/nonexistent",
+      now: () => "2026-02-01T00:00:00.000Z",
+      startedAt: "2026-01-01T00:00:00.000Z",
+    });
+    expect((await (await get(fixed, "/api/console")).json()).started_at).toBe("2026-01-01T00:00:00.000Z");
   });
 
   it("表外的路徑回 404", async () => {

@@ -64,7 +64,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z", started_at: "2026-01-01T00:00:00Z" };
 const task = (n: number): Task =>
   ({
     number: n,

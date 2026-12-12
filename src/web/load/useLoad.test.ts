@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Console, LoadEvent, Task } from "../../shared/model.ts";
 import { initialLoad, reduceLoad, runLoad, type LoadAction, type LoadState } from "./useLoad.ts";
 
-const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z", started_at: "2026-01-01T00:00:00Z" };
 
 function streamOf(chunks: string[], failWith?: Error): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
@@ -217,8 +217,19 @@ describe("useLoad：runLoad 轉送 seed-fail", () => {
     expect(await urlFor("?seed-fail=relations-no-credential,pulls")).toBe("/api/load?seed-fail=relations-no-credential");
   });
 
+  it("?seed-fail=relations、relations-once：帶過去", async () => {
+    expect(await urlFor("?seed-fail=relations")).toBe("/api/load?seed-fail=relations");
+    expect(await urlFor("?seed-fail=relations-once")).toBe("/api/load?seed-fail=relations-once");
+    expect(await urlFor("?seed-fail=relations,traces")).toBe("/api/load?seed-fail=relations,traces");
+  });
+
   it("不認得的值丟掉：全不認得就打 /api/load，混著只留認得的", async () => {
-    expect(await urlFor("?seed-fail=relations")).toBe("/api/load");
-    expect(await urlFor("?seed-fail=relations,traces")).toBe("/api/load?seed-fail=traces");
+    expect(await urlFor("?seed-fail=pulls")).toBe("/api/load");
+    expect(await urlFor("?seed-fail=pulls,traces")).toBe("/api/load?seed-fail=traces");
+  });
+
+  it("fail 事件的 key 是 relations：relations 狀態變成 failed", () => {
+    const s = reduceLoad(initialLoad(0), { type: "fail", key: "relations", reason: "x" }, 1);
+    expect(s.relations).toEqual({ phase: "failed", reason: "x" });
   });
 });

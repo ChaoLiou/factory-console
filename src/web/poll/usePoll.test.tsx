@@ -10,7 +10,7 @@ beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-const seedInfo: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
+const seedInfo: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z", started_at: "2026-01-01T00:00:00Z" };
 const ghInfo: Console = { ...seedInfo, source: "github" };
 const task = (n: number): Task => ({ number: n, title: `t${n}`, state: "open" }) as Task;
 const T0: Task[] = [task(1)];

@@ -41,6 +41,8 @@ export interface AppOptions {
   webRoot: string;
   // 「現在」。seed 模式由 main.ts 注入固定的時間；沒給就是處理請求的時間。
   now?: () => string;
+  // server 啟動的時間（ISO）。由 main.ts 記一次；seed 模式用固定時間。
+  startedAt?: string;
   // 讀取來源。由 main.ts 注入；沒給就是沒有東西可讀。
   reader?: ReadSource;
   // 分類快取層的控制。由 main.ts 在 github 模式注入；沒給就沒有快取，refresh 什麼都不做。
@@ -120,11 +122,14 @@ export function createApp(opts: AppOptions): Hono {
 
   app.get("/api/health", (c) => c.text("ok"));
 
+  // 沒給就是這個 app 建好的時間，只記一次。
+  const startedAt = opts.startedAt ?? new Date().toISOString();
   const consoleInfo = (): Console => ({
     repo: opts.repo,
     has_credential: opts.hasCredential(),
     source: opts.source,
     now: opts.now ? opts.now() : new Date().toISOString(),
+    started_at: startedAt,
   });
   app.get("/api/console", (c) => c.json(consoleInfo()));
 

@@ -27,9 +27,15 @@ export function toRelationsState(body: RelationsResponse): RelationsState {
   return { phase: "loaded", status: body.status, relations: body.relations };
 }
 
+// 預覽情境：網址的 seed-fail 含 relations（不是 relations-once）才帶開關，重試一樣失敗。
+export function relationsUrl(search: string = globalThis.location?.search ?? ""): string {
+  const values = (new URLSearchParams(search).get("seed-fail") ?? "").split(",");
+  return values.includes("relations") ? "/api/relations?seed-fail=relations" : "/api/relations";
+}
+
 export async function loadRelations(doFetch: typeof fetch = fetch): Promise<RelationsState> {
   try {
-    const res = await doFetch("/api/relations");
+    const res = await doFetch(relationsUrl());
     const text = await res.text();
     if (!res.ok) return { phase: "failed", reason: `${res.status} ${text.slice(0, 500)}` };
     let parsed: unknown;
