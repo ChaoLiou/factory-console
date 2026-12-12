@@ -1,15 +1,16 @@
 # 實作任務 — relations-retry-credential
 
-- [ ] 1. 預覽情境與啟動時間
-- [ ] 1.1 `Console` 加 `started_at`
+- [x] 1. 預覽情境與啟動時間
+- [x] 1.1 `Console` 加 `started_at`
   - `src/shared/model.ts` 的 `Console` 加 `started_at: string`；`src/server/main.ts` 啟動時記一次，經 `createApp` 的 `startedAt` 進 `consoleInfo`；seed 模式用 seed 的固定時間。所有造 `Console` 的測試資料與 seed 一起補
   - 可觀察完成狀態：`GET /api/console` 的回應有 `started_at`，是 ISO 字串；seed 模式連打兩次值相同；`npm test` 與型別檢查全綠
   - _Requirements: 5.6_
   - _Boundary: 預覽情境與啟動時間_
-- [ ] 1.2 讀取失敗的預覽開關
+- [x] 1.2 讀取失敗的預覽開關
   - `SEED_FAIL_KEYS` 與 `SEED_FAIL_VALUES` 加 `relations`、`relations-once`；seed 模式下 `/api/load` 的 relations 事件走真的讀失敗那條路；`/api/relations` 在 `seed-fail=relations` 時回 502；`loadRelations` 重試時只有值是 `relations` 才帶開關。github 模式不看開關
   - `.factory/contract.json` 的 `preview.scenarios` 加「關聯讀取失敗而有憑證」「關聯讀取失敗，重試一次就好」兩筆，「整份關係沒有憑證」的 how 補一句首頁最上面的標示
   - 可觀察完成狀態：seed 模式 `?seed-fail=relations` 時頁面的 `RelationsState` 是 `failed` 而 `/api/relations` 是 502；`?seed-fail=relations-once` 時第一次失敗、第二次回 `ok`；github 模式帶同一個參數時回應與沒帶完全相同；`contract.json` 讀得進來並含那兩筆
+  - _偏離原計畫：規格寫「`/api/load` 的 relations 事件走真的讀失敗那條路」，code 裡那條路原本只有 `broken`。改成 server 送 `fail` key `relations`，前端 `reduceLoad` 的 `fail` 在 relations 還是 loading 時把它設成 `failed`。_
   - _Requirements: 6.2, 6.3_
   - _Boundary: 預覽情境與啟動時間_
 

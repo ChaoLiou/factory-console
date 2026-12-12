@@ -12,7 +12,7 @@ beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-const info: Console = { repo: "o/r", has_credential: true, source: "github", now: "2026-01-01T00:00:00Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "github", now: "2026-01-01T00:00:00Z", started_at: "2026-01-01T00:00:00Z" };
 const seedInfo: Console = { ...info, source: "seed" };
 const mk = (n: number, label: string | null): Task =>
   ({

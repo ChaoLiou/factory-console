@@ -27,7 +27,7 @@ beforeAll(() => {
   };
 });
 
-const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z" };
+const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T00:00:00Z", started_at: "2026-01-01T00:00:00Z" };
 
 function stubLoad(events: LoadEvent[]): void {
   vi.stubGlobal("fetch", async (url: string) => {

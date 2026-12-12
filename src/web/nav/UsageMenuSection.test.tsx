@@ -93,7 +93,7 @@ describe("UsageMenuSection", () => {
 });
 
 describe("RepoChip 與用量區", () => {
-  const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z" };
+  const info: Console = { repo: "o/r", has_credential: true, source: "seed", now: "2026-01-01T03:20:00Z", started_at: "2026-01-01T00:00:00Z" };
 
   it("開了才畫用量區；開關回報給外層", async () => {
     const seen: boolean[] = [];
