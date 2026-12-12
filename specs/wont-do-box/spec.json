@@ -3,11 +3,10 @@
   "issue": 1072,
   "language": "zh-TW",
   "created_at": "2026-12-12T13:00:00Z",
-  "phase": "requirements-generated",
-  "hold": "不確定的地方有 1 題要廠主答：改不變量第 5 條",
+  "phase": "initialized",
   "approvals": {
     "requirements": {
-      "generated": true,
+      "generated": false,
       "approved": false
     },
     "design": {
@@ -19,5 +18,5 @@
       "approved": false
     }
   },
-  "updated_at": "2026-12-12T12:46:48Z"
+  "updated_at": "2026-12-12T12:58:58Z"
 }
