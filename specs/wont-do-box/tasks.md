@@ -24,8 +24,8 @@
   - _Boundary: 通知_
   - 驗證：沒有可操作的畫面，證據指向測試
 
-- [ ] 3. 動作元件
-- [ ] 3.1 `WontDoActions`
+- [x] 3. 動作元件
+- [x] 3.1 `WontDoActions`
   - 新增 `src/web/actions/WontDo.tsx`：顯示理由、「關掉」、「送回分辨」與選填的理由輸入欄
   - 理由取法照 design 6.3：「分辨」站最後一則留言，沒有就取所有站最後一則，都沒有寫「沒有留言」
   - 只對傳進來的那一筆送；用 `useSend` 與 `SendStatus`；任務不是開著且只帶 `fac-wont-do` 時回 `null`
