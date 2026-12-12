@@ -1,13 +1,13 @@
 # 實作任務 — relations-speed
 
-- [ ] 1. 一、關係請求同時發
-- [ ] 1.1 `getRelations` 的 4 個請求同時發
+- [x] 1. 一、關係請求同時發
+- [x] 1.1 `getRelations` 的 4 個請求同時發
   - 在 `src/server/source/github.ts` 把 issue、sub_issues、blocked_by、timeline 改成 `Promise.all` 同時發
   - 任何一個失敗整個 `getRelations` 拒絕；回傳的欄位、排序、去重不變
   - 可觀察完成狀態：用每個請求固定延遲的假來源，`getRelations` 在任何一個請求回來之前，4 個請求都已發出；一個請求拒絕時整筆拒絕；同一份假資料回傳與改動之前相同的 `RawRelations`
   - _Requirements: 1.1, 1.2, 1.3, 3.1_
   - _Boundary: 一、關係請求同時發_
-- [ ] 1.2 `getRelations` 的請求加同時在飛上限 50
+- [x] 1.2 `getRelations` 的請求加同時在飛上限 50
   - 在 `createGithubSource` 的閉包加限流器與寫死的常數 50，只包 `getRelations` 裡的每一個請求
   - 失敗的請求也要釋放名額
   - 可觀察完成狀態：開著的任務多到會同時要打超過 50 個請求時，假來源記到的最高同時在飛數不超過 50，而且大於 4；其中一個請求失敗之後，後面排隊的請求仍然會做完
