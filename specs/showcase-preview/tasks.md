@@ -1,7 +1,7 @@
 # 實作任務 — showcase-preview
 
-- [ ] 1. 展示版伺服器與起法
-- [ ] 1.1 寫 `scripts/showcase/serve.mjs` 與測試
+- [x] 1. 展示版伺服器與起法
+- [x] 1.1 寫 `scripts/showcase/serve.mjs` 與測試
   - 只用 `@hono/node-server` 與 `hono`，不新增依賴
   - 綁 `127.0.0.1`，埠預設 4871（`SHOWCASE_PORT` 可改），等於 4870 就非零退出
   - 只回 GET、HEAD，其他方法回 405 帶 `Allow`
@@ -9,7 +9,7 @@
   - 可觀察完成狀態：`serve.test.mjs` 在暫存目錄驗到：GET 根路徑 200；POST、PUT、DELETE 都 405；`..` 路徑拿不到根之外的檔；根目錄不存在時非零退出；`SHOWCASE_PORT=4870` 非零退出；伺服器只綁 `127.0.0.1`。`npm test` 綠
   - _Requirements: 1.2, 1.5_
   - _Boundary: 展示版伺服器與起法_
-- [ ] 1.2 寫 `scripts/showcase/start.mjs` 與測試
+- [x] 1.2 寫 `scripts/showcase/start.mjs` 與測試
   - 讀 `package.json` 的 `scripts`，沒有 `build:showcase` 就印一行並退出 0
   - 有就跑 `npm run build:showcase`，確認 `dist/showcase/index.html`，再不 `detached` 地起 `serve.mjs` 並 `unref()`，stdio 進 log
   - 最多等 10 秒 `http://127.0.0.1:4871/` 回應
