@@ -1,7 +1,7 @@
 {
   "scaffold": {
-    "version": "bbccb74",
-    "commit": "bbccb74093b1fe507c15bb91ca85a04410d83de0"
+    "version": "e348f5e",
+    "commit": "e348f5e6458534ab7d35ac9911aa2eda3420159c"
   },
   "tier": "L3",
   "console": {
@@ -13,7 +13,7 @@
   "shared": {
     ".claude/skills/fac-implement/SKILL.md": {
       "mode": "file",
-      "sha256": "3e3f46ad8a3aa53d5b97cb36cc11d5a665a2d90090630c9bcdf24c08773862e8"
+      "sha256": "e982903d89be15d82aae84d933e66d64fd225777e9962e74f35a807bbe7b784e"
     },
     ".claude/skills/fac-improve-implement/SKILL.md": {
       "mode": "file",
@@ -41,11 +41,11 @@
     },
     ".claude/skills/fac-monitor/SKILL.md": {
       "mode": "file",
-      "sha256": "38fa18464bca328e6c4ec1944df20ae71b2400044890935d960f7450f8c18510"
+      "sha256": "d00f3fb68e4a6cb2dcd7f113b42f8d44d0b13e79f51a0c3dcf75e09bebea4f9e"
     },
     ".claude/skills/fac-review/SKILL.md": {
       "mode": "file",
-      "sha256": "48f02d1313d69bdf7b915c478eed1ccf6565748c4a4c852bdcc4a473233b4cc7"
+      "sha256": "5eb60a5b71da8a43bccbdf9468164e72c6731de7bfe0a3c29463ab618f510c3f"
     },
     ".claude/skills/fac-ship/SKILL.md": {
       "mode": "file",
@@ -53,11 +53,11 @@
     },
     ".claude/skills/fac-spec/SKILL.md": {
       "mode": "file",
-      "sha256": "941336f241fe086c1a5297121b565011cb9a45e74e30a4f9466c0bea061c1667"
+      "sha256": "64b1b6ca448fe9ee457a68338b6fb031ee6ad4e4c779a33e8872d21f84268e02"
     },
     ".claude/skills/fac-triage/SKILL.md": {
       "mode": "file",
-      "sha256": "ea4317c54ae95d99e3ed137f5e722a289cc3e63f96214ab1e5cb11f18e0eef29"
+      "sha256": "a62f2f96f3b64cd8f76ea3565cbb852d75ad16d7e86e7bc2df3e276643cccea4"
     },
     ".claude/skills/fac-verify/SKILL.md": {
       "mode": "file",
@@ -129,11 +129,11 @@
     },
     "CLAUDE.md": {
       "mode": "region",
-      "sha256": "69f3a23d1869e23c32148a9ce2b382e7b4d8b2bd97cb8e7df2a7dbbaf70c7a28"
+      "sha256": "69ddef1ebaa5c5e985f1ee589ad3bdaed82803104d49e30f8dd1be9cbb04c79f"
     },
     "CONTEXT.md": {
       "mode": "region",
-      "sha256": "35e705a2693e23c892c9e97d531d20ec8a476035cf1e04db5b3360196c73be7e"
+      "sha256": "b69b2afbbdab4f8ab95a2c963ee68d771b98dd59f361b49c02dadffb52995c2b"
     }
   }
 }
