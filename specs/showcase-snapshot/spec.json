@@ -3,8 +3,7 @@
   "issue": 1018,
   "language": "zh-TW",
   "created_at": "2026-12-12T08:30:00Z",
-  "phase": "design-generated",
-  "hold": "Requirement 4.7 沒對照到 GitHub 官方文件（WebFetch 被拒），Pages 上限要有人確認",
+  "phase": "tasks-generated",
   "approvals": {
     "requirements": {
       "generated": true,
@@ -15,9 +14,9 @@
       "approved": true
     },
     "tasks": {
-      "generated": false,
+      "generated": true,
       "approved": false
     }
   },
-  "updated_at": "2026-12-12T09:11:47Z"
+  "updated_at": "2026-12-12T09:13:08Z"
 }
