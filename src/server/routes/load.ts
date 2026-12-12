@@ -157,6 +157,9 @@ export function registerLoadRoutes(
           : simulated.has("relations") || simulated.has("relations-once")
             ? Promise.reject(new Error("預覽模擬的讀取失敗"))
             : readRelations(reader, issues, counter("relations"));
+        // 等 timeline 讀完才接 fail 處理。這段時間 relationsP 若已失敗，Node 會當成沒處理的 rejection 讓 server 結束。
+        // 先接一個空的，真正的處理仍在下面的 relationsDone。
+        relationsP.catch(() => {});
         const timelines = await stage(
           "timeline",
           () => readTimelines(reader, issues, counter("timeline")),
