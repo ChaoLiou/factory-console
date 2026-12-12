@@ -157,4 +157,4 @@ flowchart LR
 
 ## 跟別的規格重疊
 
-（待 `push-spec.sh` 比對後補。）
+`push-spec.sh` 比對過第 5 節的檔案清單，沒有跟其他還沒做完的規格重疊。
