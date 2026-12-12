@@ -14,7 +14,7 @@ const gatesDoc = () => JSON.parse(text("gates.json")) as {
 const factory = (dispatch: unknown, rest: Record<string, unknown> = {}): FileResult =>
   ok(JSON.stringify({ declaration_version: 1, ...rest, dispatch }), "sha-factory");
 
-// 從 gates.json 取名字，測試也不寫死五格或套餐的 id。
+// 從 gates.json 取名字，測試也不寫死五格或模式的 id。
 const ids = gatesDoc().gates.map((g) => g.id);
 const presets = gatesDoc().presets;
 const allOf = (v: "stop" | "auto") => presets.find((p) => Object.values(p.gates).every((x) => x === v))!;
@@ -23,7 +23,7 @@ const allAuto = allOf("auto");
 const cellsOf = (v: string) => Object.fromEntries(ids.map((id) => [id, v]));
 
 describe("interpretSettings：有 dispatch.gates", () => {
-  it("等於某個套餐：回那個套餐的 id，五格逐格照檔", () => {
+  it("等於某個模式：回那個模式的 id，五格逐格照檔", () => {
     const p = presets.find((x) => x !== allStop && x !== allAuto)!;
     const s = interpretSettings(GATES, factory({ gates: p.gates, parallel: 3 }));
     expect(s.status).toBe("ok");
@@ -35,9 +35,9 @@ describe("interpretSettings：有 dispatch.gates", () => {
     expect(s.factory_sha).toBe("sha-factory");
   });
 
-  it("不等於任何套餐：custom", () => {
+  it("不等於任何模式：custom", () => {
     const cells = { ...allStop.gates, [ids[0]!]: "auto" };
-    // 確認這組真的不等於任何套餐。
+    // 確認這組真的不等於任何模式。
     expect(presets.some((p) => ids.every((id) => p.gates[id] === cells[id]))).toBe(false);
     const s = interpretSettings(GATES, factory({ gates: cells }));
     expect(s.preset).toBe("custom");
@@ -81,7 +81,7 @@ describe("interpretSettings：有 dispatch.gates", () => {
 });
 
 describe("interpretSettings：舊的 dispatch.autopilot", () => {
-  it("enabled 為真而且 when 是 all：全自動的套餐", () => {
+  it("enabled 為真而且 when 是 all：全自動的模式", () => {
     const s = interpretSettings(GATES, factory({ autopilot: { enabled: true, when: "all" } }));
     expect(s.cells).toEqual(allAuto.gates);
     expect(s.preset).toBe(allAuto.id);
@@ -89,7 +89,7 @@ describe("interpretSettings：舊的 dispatch.autopilot", () => {
     expect(s.saveable).toBe(true);
   });
 
-  it("when 是標籤清單：全停的套餐，legacy.when 列出標籤（兩種寫法）", () => {
+  it("when 是標籤清單：全停的模式，legacy.when 列出標籤（兩種寫法）", () => {
     for (const when of [["a", "b"], { labels: ["a", "b"] }]) {
       const s = interpretSettings(GATES, factory({ autopilot: { enabled: true, when } }));
       expect(s.cells).toEqual(allStop.gates);
@@ -98,13 +98,13 @@ describe("interpretSettings：舊的 dispatch.autopilot", () => {
     }
   });
 
-  it("enabled 為假：全停的套餐，不管 when 是什麼", () => {
+  it("enabled 為假：全停的模式，不管 when 是什麼", () => {
     const s = interpretSettings(GATES, factory({ autopilot: { enabled: false, when: "all" } }));
     expect(s.cells).toEqual(allStop.gates);
     expect(s.legacy).toEqual({ when: "all" });
   });
 
-  it("都沒有 gates 也沒有 autopilot：全停的套餐，legacy 是 null", () => {
+  it("都沒有 gates 也沒有 autopilot：全停的模式，legacy 是 null", () => {
     const s = interpretSettings(GATES, factory({ poll: "cron" }));
     expect(s.cells).toEqual(allStop.gates);
     expect(s.preset).toBe(allStop.id);
@@ -118,7 +118,7 @@ describe("interpretSettings：舊的 dispatch.autopilot", () => {
     expect(s.legacy).toBeNull();
   });
 
-  it("gates.json 沒有全停或全自動的套餐：unreadable", () => {
+  it("gates.json 沒有全停或全自動的模式：unreadable", () => {
     const kept = gatesDoc().presets.filter((p) => p.id !== allAuto.id);
     const s = interpretSettings(ok(JSON.stringify({ ...JSON.parse(text("gates.json")), presets: kept })), factory({ autopilot: { enabled: true, when: "all" } }));
     expect(s.status).toBe("unreadable");
@@ -205,7 +205,7 @@ describe("interpretSettings：輸出", () => {
     expect(s.always_stop).toEqual(doc.always_stop);
   });
 
-  it("seed 的三種 factory.json：舊 autopilot、等於套餐、不等於任何套餐", () => {
+  it("seed 的三種 factory.json：舊 autopilot、等於模式、不等於任何模式", () => {
     const legacy = interpretSettings(GATES, ok(text("factory-legacy.json")));
     expect(legacy.legacy).not.toBeNull();
     expect(legacy.status).toBe("ok");
@@ -231,7 +231,7 @@ describe("interpretSettings：輸出", () => {
 });
 
 describe("gates.ts 的程式碼", () => {
-  it("找不到五格 id 或套餐 id 的字面值", () => {
+  it("找不到五格 id 或模式 id 的字面值", () => {
     const code = readFileSync(join(import.meta.dirname, "gates.ts"), "utf8");
     const names = [...ids, ...presets.map((p) => p.id)];
     for (const name of names) {

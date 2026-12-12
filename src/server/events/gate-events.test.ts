@@ -41,7 +41,7 @@ function setup(handlers: Record<string, Handler>, gatesOk = true) {
 const issue = (state: string, labels: string[]) => () => ({ state, labels: labels.map((name) => ({ name })) });
 
 describe("setGateLabel", () => {
-  it("換套餐：先貼新、再撕舊，任務同時只帶一個", async () => {
+  it("換模式：先貼新、再撕舊，任務同時只帶一個", async () => {
     const f = setup({ [ISSUE]: issue("open", [FIRST, "fac-ready"]), [LABELS]: () => [], [UNLABEL]: () => [] });
     const r = await writer.setGateLabel(f.ctx, { issue: 4, seen: [FIRST], add: SECOND });
     expect(r).toEqual({ ok: true });
@@ -50,7 +50,7 @@ describe("setGateLabel", () => {
     expect(f.writes()[1]?.params).toMatchObject({ name: FIRST });
   });
 
-  it("本來沒有套餐標籤：只貼不撕", async () => {
+  it("本來沒有模式標籤：只貼不撕", async () => {
     const f = setup({ [ISSUE]: issue("open", ["fac-ready"]), [LABELS]: () => [], [UNLABEL]: () => [] });
     expect((await writer.setGateLabel(f.ctx, { issue: 4, seen: [], add: FIRST })).ok).toBe(true);
     expect(f.writes().map((c) => c.route)).toEqual([LABELS]);
@@ -135,7 +135,7 @@ describe("markReviewed", () => {
 });
 
 describe("createTask 帶標籤", () => {
-  it("帶套餐標籤：建立的同時貼上，不貼狀態標籤", async () => {
+  it("帶模式標籤：建立的同時貼上，不貼狀態標籤", async () => {
     const f = setup({ [CREATE]: () => ({ html_url: "u" }) });
     expect(await writer.createTask(f.ctx, { title: "a", body: "b", labels: [FIRST] })).toEqual({ ok: true, url: "u" });
     expect(f.calls[0]?.params).toMatchObject({ labels: [FIRST] });
@@ -149,7 +149,7 @@ describe("createTask 帶標籤", () => {
     expect(f.calls).toEqual([]);
   });
 
-  it("帶兩個套餐標籤被拒", async () => {
+  it("帶兩個模式標籤被拒", async () => {
     const f = setup({ [CREATE]: () => ({}) });
     expect((await writer.createTask(f.ctx, { title: "a", body: "b", labels: [FIRST, SECOND] })).ok).toBe(false);
     expect(f.calls).toEqual([]);

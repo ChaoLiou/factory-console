@@ -81,7 +81,7 @@ describe("待決定：審查那一格", () => {
     const stopId = base.presets.find((p) => p.gates[REVIEW_GATE] === "stop");
     const autoId = base.presets.find((p) => p.gates[REVIEW_GATE] === "auto");
 
-    it("自己帶套餐：以自己的為準，蓋過預設", () => {
+    it("自己帶模式：以自己的為準，蓋過預設", () => {
       expect(stopId && autoId).toBeTruthy();
       const own = task(1, "fac-review-clean", [(stopId as { label: string }).label]);
       expect(numbers(waitingOnOwner([own], gateOf(withReview("auto"))))).toEqual([1]);
@@ -89,7 +89,7 @@ describe("待決定：審查那一格", () => {
       expect(numbers(waitingOnOwner([auto], gateOf(withReview("stop"))))).toEqual([2]);
     });
 
-    it("子任務沿用主任務的套餐", () => {
+    it("子任務沿用主任務的模式", () => {
       const parent = { ...task(10, "fac-ready", [(stopId as { label: string }).label]), place: null } as unknown as Task;
       const child = task(11, "fac-review-clean");
       expect(numbers(waitingOnOwner([parent, child], gateOf(withReview("auto"), { 11: 10 })))).toEqual([11]);
