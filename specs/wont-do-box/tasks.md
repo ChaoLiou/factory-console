@@ -16,8 +16,8 @@
   - _Boundary: 事件與路由_
   - 驗證：沒有可操作的畫面，證據指向測試
 
-- [ ] 2. 通知
-- [ ] 2.1 `gateOf` 認得 `fac-wont-do`
+- [x] 2. 通知
+- [x] 2.1 `gateOf` 認得 `fac-wont-do`
   - 在 `src/server/notify/derive.ts` 的 `Key` 加 `"wontdo"`，`gateOf` 加 `fac-wont-do` → `{ kind: "info", to: "不處理", gated: false }`
   - 可觀察完成狀態：`derive.test.ts` 看得到：貼上 `fac-wont-do` 的任務產生一則通知，`to` 是「不處理」；沒有自動通過的模式也照樣產生；標籤被撕掉之後那一則的 `handled` 有值；超過通知窗口的不產生。沒有任何帶 `fac-wont-do` 事件的任務時，輸出跟改之前一樣
   - _Requirements: 1.2_
