@@ -44,7 +44,7 @@ describe("GateCard", () => {
     expect(pressable()).toEqual([]);
   });
 
-  it("選比現在嚴的套餐直接送，只送這一筆", async () => {
+  it("選比現在嚴的模式直接送，只送這一筆", async () => {
     const send = vi.fn(async (): Promise<EventResult> => ({ ok: true }));
     const onDone = vi.fn();
     await mount(
@@ -69,7 +69,7 @@ describe("GateCard", () => {
     expect(send).toHaveBeenCalledWith("/api/tasks/5/gate", { seen: ["fac-gate-autopilot"], add: null });
   });
 
-  it("選比現在鬆的套餐先跳提醒，按我了解才送", async () => {
+  it("選比現在鬆的模式先跳提醒，按我了解才送", async () => {
     const send = vi.fn(async (): Promise<EventResult> => ({ ok: true }));
     await mount(<GateCard task={task(5)} settings={settings()} send={send} onDone={() => {}} />);
     await click(button("autopilot"));
@@ -107,9 +107,9 @@ describe("GateCard", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it("帶兩個套餐標籤時寫出來", async () => {
+  it("帶兩個模式標籤時寫出來", async () => {
     await mount(<GateCard task={task(5, { gate_labels: ["fac-gate-engineer", "fac-gate-autopilot"] })} settings={settings()} />);
-    expect(text()).toContain("帶了兩個套餐標籤");
+    expect(text()).toContain("帶了兩個模式標籤");
   });
 
   it("設定讀不到時不給改", async () => {

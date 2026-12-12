@@ -64,7 +64,7 @@ describe("handlingOf：design 6.1 八條", () => {
     expect(handlingOf(task(), settings, null, item("design"))).toBe("auto");
     expect(handlingOf(task(), settings, null, item("verify"))).toBe("auto");
   });
-  it("7 套餐標籤蓋過預設，主任務的也沿用", () => {
+  it("7 模式標籤蓋過預設，主任務的也沿用", () => {
     expect(handlingOf(task({ gate_labels: ["fac-gate-p"] }), settings, null, item("design"))).toBe("owner");
     expect(handlingOf(task(), settings, { gate_labels: ["fac-gate-p"] }, item("design"))).toBe("owner");
   });

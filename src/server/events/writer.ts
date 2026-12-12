@@ -18,8 +18,8 @@ const urlOf = (data: unknown, path: (d: Data) => unknown): EventResult => {
   return typeof u === "string" ? { ok: true, url: u } : { ok: true };
 };
 
-// 套餐標籤與看過了的標籤名稱只從預設分支的 gates.json 讀，這裡不寫死。
-// 讀不到套餐就回失敗，不猜。
+// 模式標籤與看過了的標籤名稱只從預設分支的 gates.json 讀，這裡不寫死。
+// 讀不到模式就回失敗，不猜。
 async function gateLabels(ctx: EventContext): Promise<{ ok: true; presets: string[]; reviewed: string } | { ok: false; error: string }> {
   const s = await readSettings(ctx.reader);
   if (s.presets.length === 0 || s.reviewed_label === "") {
@@ -39,7 +39,7 @@ async function issueNow(ctx: EventContext, issue: number): Promise<{ state: stri
   };
 }
 
-// 1. 開任務：建 issue。不給 labels 就不帶任何標籤；給了只收套餐標籤，而且最多一個。
+// 1. 開任務：建 issue。不給 labels 就不帶任何標籤；給了只收模式標籤，而且最多一個。
 export async function createTask(
   ctx: EventContext,
   a: { title: string; body: string; labels?: string[] },
@@ -50,8 +50,8 @@ export async function createTask(
       const known = await gateLabels(ctx);
       if (!known.ok) return known;
       const bad = labels.find((l) => !known.presets.includes(l));
-      if (bad !== undefined) return { ok: false, error: `不認得的標籤：${bad}。開任務只收套餐標籤` };
-      if (new Set(labels).size > 1) return { ok: false, error: "開任務最多帶一個套餐標籤" };
+      if (bad !== undefined) return { ok: false, error: `不認得的標籤：${bad}。開任務只收模式標籤` };
+      if (new Set(labels).size > 1) return { ok: false, error: "開任務最多帶一個模式標籤" };
     }
     const { data } = await ctx.request("POST /repos/{owner}/{repo}/issues", {
       title: a.title,
@@ -64,7 +64,7 @@ export async function createTask(
   }
 }
 
-// 8. 換單一任務的套餐標籤。add 是 null 是「照預設」，只撕。任務同時只帶一個套餐標籤。
+// 8. 換單一任務的模式標籤。add 是 null 是「照預設」，只撕。任務同時只帶一個模式標籤。
 // 先貼新、再撕舊；第二步失敗任務會同時帶兩個，訊息同 swapLabel。已關掉的任務拒絕。
 export async function setGateLabel(
   ctx: EventContext,
@@ -78,7 +78,7 @@ export async function setGateLabel(
     if (stray !== undefined) return { ok: false, error: `不認得的標籤：${stray}` };
 
     const now = await issueNow(ctx, a.issue);
-    if (now.state !== "open") return { ok: false, error: `任務 #${a.issue} 已經關掉，不改套餐` };
+    if (now.state !== "open") return { ok: false, error: `任務 #${a.issue} 已經關掉，不改模式` };
     const onNow = now.labels.filter((l) => known.presets.includes(l));
     if ([...onNow].sort().join("\n") !== [...a.seen].sort().join("\n")) return { ok: false, error: STALE };
 

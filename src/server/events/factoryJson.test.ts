@@ -31,7 +31,7 @@ describe("patch：只改 dispatch.gates 與 dispatch.parallel", () => {
       expect((b.dispatch as Json).parallel).toBe(7);
     });
 
-    it(`${name}：寫的是五格，不是套餐名`, () => {
+    it(`${name}：寫的是五格，不是模式名`, () => {
       const r = patch(seed(name), allAuto, 3);
       if (!r.ok) throw new Error(r.error);
       const g = (JSON.parse(r.text) as { dispatch: { gates: Json } }).dispatch.gates;

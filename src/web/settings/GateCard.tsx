@@ -11,7 +11,7 @@ const defaultSend: SendFn = (path, body) => sendAction(path, body);
 
 const SOURCE_TEXT = { own: "這一筆另外設的", default: "整座工廠的預設" } as const;
 
-// 任務頁的套餐卡。顯示這一筆實際生效的五格與來源，下面四顆套餐加「照預設」。
+// 任務頁的模式卡。顯示這一筆實際生效的五格與來源，下面四顆模式加「照預設」。
 // 子任務沿用主任務時、已關掉的任務、設定讀不到時都不給改。每按一次只作用在這一筆。
 export function GateCard(props: {
   task: Task;
@@ -61,10 +61,10 @@ export function GateCard(props: {
   const released = asking === null ? [] : releasedGates(eff.cells, asking.to);
 
   return (
-    <section data-block="gate-card" aria-label="關卡套餐" className="gate-card">
-      <h3>關卡套餐</h3>
+    <section data-block="gate-card" aria-label="關卡模式" className="gate-card">
+      <h3>關卡模式</h3>
       <p className="gate-source">{sourceText}</p>
-      {eff.multiple ? <p role="note" className="gate-multiple">帶了兩個套餐標籤，照順序取第一個</p> : null}
+      {eff.multiple ? <p role="note" className="gate-multiple">帶了兩個模式標籤，照順序取第一個</p> : null}
       <List className="gate-cells" listStyleType="none">
         {settings.gates.map((g) => (
           <List.Item key={g.id} data-gate={g.id}>
@@ -73,7 +73,7 @@ export function GateCard(props: {
         ))}
       </List>
       {editable ? (
-        <div className="gate-choices" role="group" aria-label="換套餐">
+        <div className="gate-choices" role="group" aria-label="換模式">
           {settings.presets.map((p) => (
             <Button key={p.id} variant="default" disabled={pending} onClick={() => choose(p.label, p.name, p.gates)}>
               {p.name}
@@ -85,7 +85,7 @@ export function GateCard(props: {
         </div>
       ) : (
         <p className="gate-locked">
-          {task.state !== "open" ? "任務已經關掉，不能改套餐" : "子任務沿用主任務，要改請到主任務"}
+          {task.state !== "open" ? "任務已經關掉，不能改模式" : "子任務沿用主任務，要改請到主任務"}
         </p>
       )}
       {pending ? <span role="status">送出中</span> : null}

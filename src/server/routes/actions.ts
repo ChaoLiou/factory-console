@@ -87,7 +87,7 @@ export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
   }
   const isTask = (x: Task | EventResult): x is Task => "number" in x;
 
-  // 1. 入口：標題與內文。可以帶一個套餐標籤，其他標籤 writer 一律拒絕；不帶就不貼任何 fac- 標籤。
+  // 1. 入口：標題與內文。可以帶一個模式標籤，其他標籤 writer 一律拒絕；不帶就不貼任何 fac- 標籤。
   route("/api/tasks", async (_c, body, events) => {
     const title = str(body.title)?.trim();
     const text = str(body.body);
@@ -149,12 +149,12 @@ export function registerActionRoutes(app: Hono, deps: ActionDeps): void {
     return writer.swapKindLabel(events, { issue: task.number, seen: task.kind_labels, add: to, remove: current });
   });
 
-  // 4a. 換這一筆的套餐。add 是 null 是「照預設」。已關掉的任務 freshTask 與 writer 都拒絕。
+  // 4a. 換這一筆的模式。add 是 null 是「照預設」。已關掉的任務 freshTask 與 writer 都拒絕。
   route("/api/tasks/:number/gate", async (c, body, events) => {
     const seen = strList(body.seen);
     const add = body.add === null ? null : str(body.add);
-    if (!seen) return fail("缺少畫面上的套餐標籤");
-    if (add === null && body.add !== null) return fail("缺少要換成的套餐標籤");
+    if (!seen) return fail("缺少畫面上的模式標籤");
+    if (add === null && body.add !== null) return fail("缺少要換成的模式標籤");
     const task = await freshTask(c, null);
     if (!isTask(task)) return task;
     return writer.setGateLabel(events, { issue: task.number, seen, add });

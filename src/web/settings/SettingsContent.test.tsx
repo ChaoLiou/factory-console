@@ -92,7 +92,7 @@ async function typeParallel(v: string): Promise<void> {
 }
 
 describe("SettingsContent", () => {
-  it("選套餐只填格，不送出", async () => {
+  it("選模式只填格，不送出", async () => {
     const save = vi.fn();
     await render(settings(), save);
     await click(preset("autopilot"));
@@ -100,7 +100,7 @@ describe("SettingsContent", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("改一格後重新判斷：變自訂（不是按鈕），改回又等於套餐、自訂消失", async () => {
+  it("改一格後重新判斷：變自訂（不是按鈕），改回又等於模式、自訂消失", async () => {
     await render(settings());
     expect(text()).not.toContain("自訂");
     await click(cell("review", "自動"));
@@ -115,7 +115,7 @@ describe("SettingsContent", () => {
     expect(text()).not.toContain("自訂");
   });
 
-  it("套餐一條四選一：名字下一行步數；五格全自動寫「不停」", async () => {
+  it("模式一條四選一：名字下一行步數；五格全自動寫「不停」", async () => {
     await render(settings());
     const bar = q(".settings-presets");
     expect(bar.querySelectorAll('input[type="radio"]')).toHaveLength(PRESETS.length);
