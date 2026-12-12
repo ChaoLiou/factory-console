@@ -26,14 +26,14 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 2.3_
   - _Boundary: 前端能吃精簡版_
 
-- [ ] 2. `/api/load` 送精簡版
-- [ ] 2.1 `ready` 與 `tasks` 事件套 `slimClosed`
+- [x] 2. `/api/load` 送精簡版
+- [x] 2.1 `ready` 與 `tasks` 事件套 `slimClosed`
   - `src/server/routes/load.ts`：兩個事件的 `tasks` 都過 `slimClosed`（`filterBoard` 之後）
   - 可觀察完成狀態：route 測試中，`ready` 與後來的 `tasks` 事件裡，已關的任務有 `slim: true`、`line.stations` 與 `line.edges` 是空陣列，`number`、`title`、`state`、`status_labels`、`kind_labels`、`severity`、`place`、`pulls`、`closed_at`、`line.waiting`、`waiting_items`、`anomaly`、`anomaly_reasons`、`current`、`unknown_labels`、`previous_state` 與精簡前逐欄相同；開著的任務與精簡前深度相等
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
   - _Boundary: `/api/load` 送精簡版_
   - 依賴：1 的 `summary` 欄位與前端讀單筆，`--blocked-by` 第 1 塊
-- [ ] 2.2 大小上限測試
+- [x] 2.2 大小上限測試
   - 新增 `src/server/routes/load-size.test.ts`：496 筆任務、10 筆開著，已關的帶大的 `trace.rounds[].tools`；量 `ready` 事件位元組，上限寫死 2 MB
   - 可觀察完成狀態：`npm test` 在夾具上綠；把 2.1 的 `slimClosed` 暫時拿掉，這支測試紅，且訊息有實際位元組數與上限；它在 `.factory/checks.json` 的 `commands.test`（`npm test`）範圍內
   - _Requirements: 1.6, 1.7, 1.8_
