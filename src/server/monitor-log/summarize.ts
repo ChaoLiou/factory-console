@@ -51,10 +51,16 @@ function bump(into: Record<string, number>, key: string): void {
 
 export function errorsReport(s: Summary, w: Window) {
   const by_kind: Record<string, number> = {};
+  const by_route: Record<string, number> = {};
+  const by_status: Record<string, number> = {};
   let server_errors = 0;
   let exceptions = 0;
   for (const l of s.lines) {
-    if (l.status >= 500 && l.status <= 599) server_errors += 1;
+    if (l.status >= 500 && l.status <= 599) {
+      server_errors += 1;
+      bump(by_route, l.path);
+      bump(by_status, String(l.status));
+    }
     if (l.kind !== "") {
       exceptions += 1;
       bump(by_kind, l.kind);
@@ -68,6 +74,8 @@ export function errorsReport(s: Summary, w: Window) {
     server_errors,
     exceptions,
     by_kind,
+    by_route,
+    by_status,
     skipped_lines: s.skipped,
   };
 }
