@@ -56,6 +56,49 @@ describe("summarize", () => {
     expect(r.by_kind).toEqual({ TypeError: 1 });
   });
 
+  it("by_route 與 by_status 只含 5xx，總和等於 server_errors", () => {
+    const file = tmpFile([
+      j(row(IN, "/a", 500)),
+      j(row(IN, "/a", 502)),
+      j(row(IN, "/b", 500)),
+      j(row(IN, "/a", 404)),
+      j(row(IN, "/b", 200)),
+    ]);
+    const r = errorsReport(summarize(file, win), win);
+    expect(r.by_route).toEqual({ "/a": 2, "/b": 1 });
+    expect(r.by_status).toEqual({ "500": 2, "502": 1 });
+    const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+    expect(sum(r.by_route)).toBe(r.server_errors);
+    expect(sum(r.by_status)).toBe(r.server_errors);
+  });
+
+  it("5xx 沒有 kind 照樣進兩格，by_kind 仍是空的", () => {
+    const file = tmpFile([j(row(IN, "/a", 500)), j(row(IN, "/a", 500))]);
+    const r = errorsReport(summarize(file, win), win);
+    expect(r.by_route).toEqual({ "/a": 2 });
+    expect(r.by_status).toEqual({ "500": 2 });
+    expect(r.by_kind).toEqual({});
+  });
+
+  it("有 kind 但狀態碼是 4xx 的行不進兩格", () => {
+    const file = tmpFile([j(row(IN, "/a", 404, "TypeError"))]);
+    const r = errorsReport(summarize(file, win), win);
+    expect(r.exceptions).toBe(1);
+    expect(r.by_kind).toEqual({ TypeError: 1 });
+    expect(r.by_route).toEqual({});
+    expect(r.by_status).toEqual({});
+  });
+
+  it("沒有 5xx 或日誌不存在時兩格是空物件", () => {
+    const none = errorsReport(summarize(tmpFile([j(row(IN, "/a", 200))]), win), win);
+    expect(none.by_route).toEqual({});
+    expect(none.by_status).toEqual({});
+    const missing = errorsReport(summarize(join(mkdtempSync(join(tmpdir(), "msum-")), "nope.jsonl"), win), win);
+    expect(missing.log).toBe("missing");
+    expect(missing.by_route).toEqual({});
+    expect(missing.by_status).toEqual({});
+  });
+
   it("t 等於 since 在窗內，等於 until 不在", () => {
     const file = tmpFile([
       j(row("2026-12-07T00:00:00.000Z", "/a", 500)),
