@@ -67,14 +67,14 @@ describe("重讀失敗的橫幅", () => {
   it("stale：橫幅有「讀不到，顯示的是」與時間，並有圖示字元", async () => {
     const host = await render({ stale: { at: "2026-01-01T03:20:00Z", reason: "讀取失敗：額度用完" } });
     const banner = host.querySelector(".stale-banner")!;
-    expect(banner.textContent).toContain("讀不到，顯示的是 03:20 UTC 的資料");
+    expect(banner.textContent).toContain("讀不到，顯示的是 03:20 的資料");
     expect(banner.querySelector(".heading-sub svg.tabler-icon")).not.toBeNull();
     expect(banner.textContent).toContain("讀取失敗：額度用完");
   });
 
   it("staleText 只回傳文字，不以 ⚠ 開頭", () => {
     const t = staleText("2026-01-01T03:20:00Z");
-    expect(t).toBe("讀不到，顯示的是 03:20 UTC 的資料");
+    expect(t).toBe("讀不到，顯示的是 03:20 的資料");
     expect(t.startsWith("⚠")).toBe(false);
   });
 

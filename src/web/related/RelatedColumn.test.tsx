@@ -121,7 +121,7 @@ describe("RelatedColumn：有卡", () => {
     const html = view(cards([{ number: 2, kinds: ["child"] }], ts), ts);
     expect(html.indexOf("fac-triage")).toBeGreaterThan(-1);
     expect(html.indexOf("fac-triage")).toBeLessThan(html.indexOf("fac-ready"));
-    expect(html).toContain("2026-01-01 00:00 UTC");
+    expect(html).toContain("2026-01-01 00:00");
     expect(html).toContain("貼上");
     expect(html).toContain("撕掉");
     expect(html).toContain("amy");

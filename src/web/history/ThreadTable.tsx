@@ -7,9 +7,13 @@ import { SeverityBadge } from "../severity/SeverityBadge.tsx";
 import { Mark } from "./Mark.tsx";
 import type { HistoryTask, Thread } from "./threads.ts";
 
-// UTC 日期：ISO 字串前十個字。沒有就「—」。
+// 本地日期 YYYY-MM-DD。沒有就「—」，讀不懂就原樣回。
 export function dayOf(closedAt: string | null): string {
-  return closedAt === null ? "—" : closedAt.slice(0, 10);
+  if (closedAt === null) return "—";
+  const d = new Date(closedAt);
+  if (Number.isNaN(d.getTime())) return closedAt;
+  const p2 = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 }
 
 // 類型只改顯示。值（feature、bug、copy、chore）不動，篩選與標籤都照舊。
