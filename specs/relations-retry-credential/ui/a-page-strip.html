@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>A：一頁一顆重試（建議）</title>
+<style>
+  :root { --bg:#fff; --fg:#212529; --dim:#868e96; --warn:#b35900; --err:#c92a2a; --line:#ced4da; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141517; --fg:#e9ecef; --dim:#909296; --warn:#d29922; --err:#ff6b6b; --line:#373a40; } }
+  body { font:14px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); margin:16px; max-width:880px; }
+  h1 { font-size:15px; }
+  .ctl { margin:0 0 12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .ctl button { padding:4px 10px; }
+  .mono { font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+  .banner { border:1px solid var(--err); border-left-width:6px; border-radius:8px; padding:12px 14px; margin-bottom:12px; background:color-mix(in srgb,var(--err) 10%,transparent); }
+  .banner b { font-size:15px; }
+  .banner p { margin:6px 0 0; }
+  .banner .row { display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .banner pre { white-space:pre-wrap; background:color-mix(in srgb,var(--fg) 6%,transparent); padding:8px; border-radius:6px; margin:8px 0 0; }
+  .strip { border:1px solid var(--warn); border-left-width:6px; border-radius:8px; padding:8px 14px; margin-bottom:12px; display:flex; gap:10px; align-items:center; background:color-mix(in srgb,var(--warn) 12%,transparent); }
+  .strip span { flex:1; min-width:0; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:10px; }
+  .box h2 { font-size:14px; margin:0 0 6px; }
+  a.card { display:block; border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-bottom:6px; color:inherit; text-decoration:none; }
+  a.card .t { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  a.card .n { color:var(--dim); font-size:13px; }
+  .hide { display:none; }
+</style>
+<h1>A：一頁一顆重試。按鈕在產線圖上方的提示列，卡片裡只有字（假資料）</h1>
+<div class="ctl">
+  情境：
+  <button data-s="ok">正常</button>
+  <button data-s="loading">關聯讀取中</button>
+  <button data-s="fail">關聯讀取失敗</button>
+  <button data-s="nocred">沒有憑證</button>
+  <button data-s="many">很多張卡片（失敗）</button>
+</div>
+
+<div id="banner" class="banner hide" role="region" aria-label="沒有憑證">
+  <b>⚠ 沒有憑證，大部分資料讀不到。先處理這個</b>
+  <p>憑證在控制台啟動時跑一次 <code>gh auth token</code> 拿。<b>修好之後要重啟控制台</b>，只重新整理頁面不會好。</p>
+  <div class="row">
+    <button id="copy">複製給 agent</button>
+    <span id="copied" class="hide">已複製</span>
+    <a href="#" id="copyfail" class="hide">複製失敗，自己選取</a>
+  </div>
+  <pre id="text" class="hide mono"></pre>
+</div>
+
+<div id="strip" class="strip hide" role="status">
+  <span>⚠ 關聯讀取失敗。卡片上的擋住者可能不完整</span>
+  <button id="retry">重試</button>
+</div>
+
+<div id="boxes"></div>
+
+<script>
+  const text = [
+    "控制台沒有 GitHub 憑證，請幫我處理。",
+    "repo：example-org/factory-console",
+    "資料來源：github",
+    "控制台版本：2026-12-12 10:00（commit ab12cd3）",
+    "server 啟動時間：2026-12-12 09:40",
+    "憑證從哪裡拿：server 啟動時跑一次 gh auth token（src/server/credential.ts）",
+    "修好之後要重啟控制台。憑證只在啟動時讀一次，只重新整理頁面不會好。",
+  ].join("\n");
+  const long = "一個非常非常長的任務標題用來測試截斷會不會把整列撐開而且還要看得到 Tooltip 的全文";
+  function cards(note, n) {
+    let s = "";
+    for (let i = 0; i < n; i++) s += `<a class="card" href="#t${i}"><div class="t" title="${long}">${i % 3 === 0 ? long : "任務 " + (100 + i)}</div><div class="n mono">#${100 + i}${note ? "・" + note : ""}</div></a>`;
+    return s;
+  }
+  function render(s) {
+    const note = s === "loading" ? "關聯讀取中" : (s === "fail" || s === "nocred" || s === "many") ? "關聯讀取失敗" : "";
+    const n = s === "many" ? 14 : 3;
+    document.getElementById("boxes").innerHTML =
+      `<div class="box"><h2>實作　待派工 ${n}</h2>${cards(note, n)}</div><div class="box"><h2>審查　待派工 1</h2>${cards(note, 1)}</div>`;
+    document.getElementById("banner").classList.toggle("hide", s !== "nocred");
+    document.getElementById("strip").classList.toggle("hide", !(s === "fail" || s === "many"));
+    document.getElementById("copied").classList.add("hide");
+    document.getElementById("text").classList.add("hide");
+    document.getElementById("copyfail").classList.add("hide");
+  }
+  document.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => render(b.dataset.s)));
+  document.getElementById("retry").addEventListener("click", (e) => {
+    const b = e.target; b.disabled = true; b.textContent = "重讀中";
+    setTimeout(() => { b.disabled = false; b.textContent = "重試"; render("ok"); }, 800);
+  });
+  document.getElementById("copy").addEventListener("click", () => {
+    const ok = () => { const c = document.getElementById("copied"); c.classList.remove("hide"); setTimeout(() => c.classList.add("hide"), 1500); };
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(ok, () => {
+      document.getElementById("copyfail").classList.remove("hide");
+      const p = document.getElementById("text"); p.textContent = text; p.classList.remove("hide");
+    });
+  });
+  document.getElementById("copyfail").addEventListener("click", (e) => e.preventDefault());
+  render("fail");
+</script>
+</html>
