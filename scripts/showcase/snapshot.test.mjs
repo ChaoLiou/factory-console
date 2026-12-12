@@ -9,7 +9,7 @@ import { FIXED_PATHS, isDenied, reasonFor, SECRET_PATTERN, FIELD_PATTERNS } from
 import { filterValue, REMOVED } from "./filter.mjs";
 import { runSnapshot, takeSnapshot, writeSnapshot, sameContent } from "./snapshot.mjs";
 import { scanSnapshot, describeHits } from "./scan.mjs";
-import { buildSeedSnapshot, checkSeed, freePort } from "./seed-snapshot.mjs";
+import { buildSeedSnapshot, checkSeed, freePort, makeCtx } from "./seed-snapshot.mjs";
 
 const dirs = [];
 function tmp() {
@@ -331,7 +331,8 @@ describe("樣本快照腳本", () => {
   async function fakeServer(source) {
     const srv = createServer((req, res) => {
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify(req.url === "/api/console" ? { source } : {}));
+      const bodies = { "/api/console": { source }, "/api/tasks": { tasks: [] }, "/api/specs": { specs: [] } };
+      res.end(JSON.stringify(bodies[req.url] ?? {}));
     });
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     servers.push(srv);
@@ -373,6 +374,30 @@ describe("樣本快照腳本", () => {
     const port = await freePort();
     await expect(buildSeedSnapshot({ port, outDir: out, spawnConsole: dead, timeoutMs: 2000 })).rejects.toThrow(/起不來/);
     expect(existsSync(out)).toBe(false);
+  });
+
+  it("userInfo 丟錯時：退回 USER，再沒有就略過帳號，home 照樣在", () => {
+    const boom = () => {
+      throw new Error("uv_os_get_passwd returned ENOENT");
+    };
+    expect(makeCtx({ getUserInfo: boom, env: { USER: "ci" } }).user).toBe("ci");
+    const bare = makeCtx({ getUserInfo: boom, env: {} });
+    expect(bare.user).toBeUndefined();
+    expect(bare.home).toMatch(/\S/);
+  });
+
+  it("userInfo 丟錯時，腳本照樣能跑完並寫出快照", async () => {
+    const port = await fakeServer("seed");
+    const out = join(tmp(), "out");
+    const ctx = makeCtx({
+      getUserInfo: () => {
+        throw new Error("ENOENT");
+      },
+      env: {},
+    });
+    const r = await buildSeedSnapshot({ port, outDir: out, spawnConsole: idle, timeoutMs: 2000, ctx });
+    expect(r.status).toBe("changed");
+    expect(existsSync(join(out, "manifest.json"))).toBe(true);
   });
 
   it("checkSeed：seed 通過，連不上回 null", async () => {

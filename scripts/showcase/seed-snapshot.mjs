@@ -13,7 +13,16 @@ import { runSnapshot } from "./snapshot.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const SEED_SNAPSHOT_DIR = join(root, ".factory", "tmp", "showcase-seed");
 // 快照裡不要有 repo 這台機器的路徑，所以代稱照一般規則改寫。
-const ctx = { home: homedir(), user: userInfo().username, factory: root };
+// 帳號名稱用到才取。讀不到（例如容器裡的 uid 沒有 passwd 項目）就退回 USER，再沒有就不改寫帳號這一項。
+export function makeCtx({ getUserInfo = userInfo, env = process.env } = {}) {
+  let user;
+  try {
+    user = getUserInfo().username;
+  } catch {
+    user = env.USER;
+  }
+  return { home: homedir(), user: user || undefined, factory: root };
+}
 
 // 向系統要一個空埠。
 export function freePort() {
@@ -76,7 +85,7 @@ export function spawnSeedConsole({ port, configFile }) {
 }
 
 // 回傳 runSnapshot 的結果。失敗就丟錯，輸出目錄不會被寫。
-export async function buildSeedSnapshot({ port, outDir = SEED_SNAPSHOT_DIR, spawnConsole = spawnSeedConsole, timeoutMs = 15000 } = {}) {
+export async function buildSeedSnapshot({ port, outDir = SEED_SNAPSHOT_DIR, spawnConsole = spawnSeedConsole, timeoutMs = 15000, ctx = makeCtx() } = {}) {
   const p = port ?? (await freePort());
   const base = `http://127.0.0.1:${p}`;
   const configFile = join(root, ".factory", "tmp", `showcase-seed-${p}.json`);
