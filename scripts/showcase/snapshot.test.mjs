@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { EventEmitter } from "node:events";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { scanDir } from "../check-secrets.mjs";
@@ -7,6 +9,7 @@ import { FIXED_PATHS, isDenied, reasonFor, SECRET_PATTERN, FIELD_PATTERNS } from
 import { filterValue, REMOVED } from "./filter.mjs";
 import { runSnapshot, takeSnapshot, writeSnapshot, sameContent } from "./snapshot.mjs";
 import { scanSnapshot, describeHits } from "./scan.mjs";
+import { buildSeedSnapshot, checkSeed, freePort } from "./seed-snapshot.mjs";
 
 const dirs = [];
 function tmp() {
@@ -320,6 +323,62 @@ describe("writeSnapshot 與 runSnapshot", () => {
       total += readFileSync(join(out, "api", r.manifest.files[p].file)).length;
     }
     expect(total).toBeLessThan(LIMIT);
+  });
+});
+
+describe("樣本快照腳本", () => {
+  // 在一個空埠上起假的 HTTP 伺服器，/api/console 回指定的 source。
+  async function fakeServer(source) {
+    const srv = createServer((req, res) => {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(req.url === "/api/console" ? { source } : {}));
+    });
+    await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+    servers.push(srv);
+    return srv.address().port;
+  }
+  const servers = [];
+  afterEach(async () => {
+    while (servers.length) await new Promise((r) => servers.pop().close(r));
+  });
+  const idle = () => {
+    const child = new EventEmitter();
+    child.exited = false;
+    child.kill = () => {};
+    return child;
+  };
+
+  it("freePort 回一個現在沒人用的埠，而且不是 4870", async () => {
+    const p = await freePort();
+    expect(p).not.toBe(4870);
+    const s = createServer();
+    await new Promise((r) => s.listen(p, "127.0.0.1", r));
+    await new Promise((r) => s.close(r));
+  });
+
+  it("/api/console 回的 source 不是 seed 時失敗，而且不寫輸出目錄", async () => {
+    const port = await fakeServer("github");
+    const out = join(tmp(), "out");
+    await expect(buildSeedSnapshot({ port, outDir: out, spawnConsole: idle, timeoutMs: 2000 })).rejects.toThrow(/不是 seed 控制台/);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("埠被占用而 seed 控制台自己結束時失敗，而且不寫輸出目錄", async () => {
+    const out = join(tmp(), "out");
+    const dead = () => {
+      const child = idle();
+      child.exited = true;
+      return child;
+    };
+    const port = await freePort();
+    await expect(buildSeedSnapshot({ port, outDir: out, spawnConsole: dead, timeoutMs: 2000 })).rejects.toThrow(/起不來/);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("checkSeed：seed 通過，連不上回 null", async () => {
+    const port = await fakeServer("seed");
+    expect((await checkSeed(`http://127.0.0.1:${port}`)).source).toBe("seed");
+    expect(await checkSeed(`http://127.0.0.1:${await freePort()}`)).toBeNull();
   });
 });
 
