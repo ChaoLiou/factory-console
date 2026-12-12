@@ -171,7 +171,7 @@ export function SettingsContent(props: {
       <SegmentedControl
         className="settings-presets"
         fullWidth
-        aria-label="套餐"
+        aria-label="模式"
         value={currentPreset === "custom" || currentPreset === "unreadable" ? "" : currentPreset}
         data={settings.presets.map((p) => {
           const n = gates.filter((g) => p.gates[g.id] === "stop").length;

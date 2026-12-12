@@ -14,7 +14,7 @@ const [P1, P2] = settings.presets as [GateSettings["presets"][number], GateSetti
 const t = (...gate_labels: string[]) => ({ gate_labels });
 
 describe("effective", () => {
-  it("自己帶套餐標籤：取那一個，來源是自己", () => {
+  it("自己帶模式標籤：取那一個，來源是自己", () => {
     const e = effective(t(P1.label), settings, t(P2.label));
     expect(e).toEqual({ cells: P1.gates, source: "own", multiple: false });
   });
@@ -33,11 +33,11 @@ describe("effective", () => {
     expect(effective({}, settings)).toMatchObject({ source: "default" });
   });
 
-  it("不是套餐的關卡標籤（看過了）不算", () => {
+  it("不是模式的關卡標籤（看過了）不算", () => {
     expect(effective(t(settings.reviewed_label), settings)).toMatchObject({ source: "default" });
   });
 
-  it("同時帶兩個套餐標籤：取 gates.json 順序的第一個，multiple 為真", () => {
+  it("同時帶兩個模式標籤：取 gates.json 順序的第一個，multiple 為真", () => {
     const e = effective(t(P2.label, P1.label), settings);
     expect(e).toEqual({ cells: P1.gates, source: "own", multiple: true });
   });

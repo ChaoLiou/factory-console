@@ -28,7 +28,7 @@ const submit = (): Promise<void> => click(button("開任務"));
 
 const mk = () => vi.fn(async (_p: string, _b: unknown): Promise<EventResult> => ({ ok: true }));
 
-describe("新任務視窗的套餐", () => {
+describe("新任務視窗的模式", () => {
   it("預設選照預設，寫出現在預設的名字，與「會原樣送出，之後由工人整理」", async () => {
     await mount(<NewTask settings={settings()} send={mk()} />);
     expect(radio("照預設")!.checked).toBe(true);
@@ -37,7 +37,7 @@ describe("新任務視窗的套餐", () => {
     expect(text()).toContain("會原樣送出，之後由工人整理");
   });
 
-  it("預設不等於任何套餐時寫自訂", async () => {
+  it("預設不等於任何模式時寫自訂", async () => {
     await mount(<NewTask settings={settings({ preset: "custom" })} send={mk()} />);
     expect(text()).toContain("自訂");
   });
@@ -51,7 +51,7 @@ describe("新任務視窗的套餐", () => {
     expect(Object.keys(send.mock.calls[0]![1] as object)).not.toContain("labels");
   });
 
-  it("另外設時只能選四個套餐之一，送出帶套餐標籤且不帶狀態標籤", async () => {
+  it("另外設時只能選四個模式之一，送出帶模式標籤且不帶狀態標籤", async () => {
     const send = mk();
     await mount(<NewTask settings={settings({ cells: all("auto"), preset: "autopilot" })} send={send} onDone={() => {}} />);
     await click(radio("這筆另外設"));
@@ -64,14 +64,14 @@ describe("新任務視窗的套餐", () => {
     expect(labels.every((l) => l.startsWith("fac-gate-"))).toBe(true);
   });
 
-  it("另外設的選項只有 gates.json 的套餐，不含照預設", async () => {
+  it("另外設的選項只有 gates.json 的模式，不含照預設", async () => {
     await mount(<NewTask settings={settings()} send={mk()} />);
     await click(radio("這筆另外設"));
-    const group = document.querySelector('[role="group"][aria-label="這筆的套餐"]')!;
+    const group = document.querySelector('[role="group"][aria-label="這筆的模式"]')!;
     expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["工程師", "autopilot"]);
   });
 
-  it("另外設但還沒選套餐不能送出", async () => {
+  it("另外設但還沒選模式不能送出", async () => {
     const send = mk();
     await mount(<NewTask settings={settings()} send={send} onDone={() => {}} />);
     await click(radio("這筆另外設"));
@@ -103,7 +103,7 @@ describe("新任務視窗的套餐", () => {
     expect(text()).toContain("GitHub 說不行");
   });
 
-  it("設定讀不到時只能照預設，不問套餐", async () => {
+  it("設定讀不到時只能照預設，不問模式", async () => {
     await mount(<NewTask settings={null} send={mk()} />);
     expect(radio("這筆另外設")).toBeUndefined();
     expect(text()).toContain("會原樣送出，之後由工人整理");

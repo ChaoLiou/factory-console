@@ -36,7 +36,7 @@ describe("決定頁的看過了", () => {
     expect(shown()).toBe(false);
   });
 
-  it("沿用主任務的套餐是自動時不出現", async () => {
+  it("沿用主任務的模式是自動時不出現", async () => {
     await mount(
       <Reviewed
         task={flagged()}

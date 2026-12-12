@@ -1,5 +1,5 @@
 // 一筆任務實際生效的五格，與「改鬆」的判斷。前後端同一份，純函式。
-// 套餐與格的名字都從 GateSettings 讀（它來自 gates.json）。
+// 模式與格的名字都從 GateSettings 讀（它來自 gates.json）。
 // 唯一寫死的是「審查」那一格的 id：派工也是照這個 id 判。
 import type { EffectiveGates, GateCell, GateSettings, Task } from "./model.ts";
 
@@ -7,14 +7,14 @@ export const REVIEW_GATE = "review";
 
 const labelsOf = (t: Pick<Task, "gate_labels"> | undefined): string[] => t?.gate_labels ?? [];
 
-// 任務身上的套餐標籤，照 gates.json 的順序。不是套餐標籤的（例如看過了）不算。
+// 任務身上的模式標籤，照 gates.json 的順序。不是模式標籤的（例如看過了）不算。
 function presetsOn(task: Pick<Task, "gate_labels"> | undefined, settings: GateSettings) {
   const on = labelsOf(task);
   return settings.presets.filter((p) => on.includes(p.label));
 }
 
 // 順序：任務自己帶的、主任務帶的、整座工廠的預設。
-// 帶兩個以上的套餐標籤（不該發生）取 gates.json 順序的第一個，multiple 記下來。
+// 帶兩個以上的模式標籤（不該發生）取 gates.json 順序的第一個，multiple 記下來。
 export function effective(
   task: Pick<Task, "gate_labels">,
   settings: GateSettings,
