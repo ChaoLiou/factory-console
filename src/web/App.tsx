@@ -21,6 +21,7 @@ import { useLoad, type LoadState } from "./load/useLoad.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { relationOf, useRelationsFollowPoll, type RelationsState } from "./relations/useRelations.ts";
 import { SubtaskProvider } from "./relations/SubtaskContext.tsx";
+import { RelationsRetryContext } from "./relations/RelationsRetryContext.ts";
 import { pageTitle } from "./notify/title.ts";
 import { useBellFeed } from "./notify/useBellFeed.ts";
 import { useGateWatch } from "./notify/useGateWatch.ts";
@@ -158,7 +159,7 @@ function AppBody(): ReactNode {
     ready !== null && (route.page === "task" || route.page === "decide") && route.number !== null && !ready.tasks.some((t) => t.number === route.number);
   const poll = usePoll({ active: polling, info: ready?.info ?? null, readAtOnce: needsPoll, tasks: ready?.tasks ?? null });
   // 每次重讀成功，關係也重讀；沒重讀過就用打開那一次的。
-  const relations = useRelationsFollowPoll(load.relations, poll.polled ? poll.lastOk : null);
+  const { state: relations, retry: relationsRetry } = useRelationsFollowPoll(load.relations, poll.polled ? poll.lastOk : null);
   // 額度橫幅：跟著首頁的重讀，每一輪結束讀一次。重讀進行中不讀，免得一輪讀兩次。
   // 輪詢帶了額度就用它，同一條橫幅；沒帶（預覽的 seed 模式）才用 /api/quota 讀到的。
   const fetchedQuota = useQuota(onHome && poll.status !== "reading", `${poll.status}|${poll.lastOk ?? ""}`);
@@ -235,7 +236,11 @@ function AppBody(): ReactNode {
   }
   const state = ready;
   // 這一頁要的類逐類看：全部 done 畫那一頁；否則內容區畫讀取畫面，導覽列照舊。
-  const waiting = neededKeys(route).filter((k) => load.lines.find((l) => l.key === k)?.state !== "done");
+  // relations 失敗不擋：頁面照畫，各頁的 RetryBar 讓人重試（specs/relations-retry-credential）。
+  const waiting = neededKeys(route).filter((k) => {
+    const s = load.lines.find((l) => l.key === k)?.state;
+    return s !== "done" && !(k === "relations" && s === "fail");
+  });
   if (waiting.length > 0) {
     const failed = waiting.some((k) => load.lines.find((l) => l.key === k)?.state === "fail");
     return (
@@ -313,9 +318,11 @@ function AppBody(): ReactNode {
   return (
     <VersionProvider value={version}>
       <UsageMenuProvider value={usageMenu}>
-        <SubtaskProvider tasks={pageTasks} relations={relations}>
-          {render()}
-        </SubtaskProvider>
+        <RelationsRetryContext.Provider value={relationsRetry}>
+          <SubtaskProvider tasks={pageTasks} relations={relations}>
+            {render()}
+          </SubtaskProvider>
+        </RelationsRetryContext.Provider>
       </UsageMenuProvider>
     </VersionProvider>
   );

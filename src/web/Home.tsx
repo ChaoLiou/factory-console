@@ -11,6 +11,7 @@ import { classifyQueued } from "./map/classify.ts";
 import { type DrawerMemo, readDrawer, writeDrawer } from "./map/drawerHistory.ts";
 import { StationDrawer } from "./map/StationDrawer.tsx";
 import type { PollStamp } from "./poll/stamps.ts";
+import { RetryBar } from "./retry/RetryBar.tsx";
 import type { RelationsState } from "./relations/useRelations.ts";
 import { StatusRow } from "./standing/StatusRow.tsx";
 import { WaitingList } from "./standing/WaitingList.tsx";
@@ -118,6 +119,7 @@ export function Home({
       <QuotaBanner quota={quota} readAt={pollAt} />
       <LoadGapBanner gaps={gaps} />
       <StatusRow tasks={tasks} now={now} pollAt={pollAt} gaps={gaps} {...(relations === undefined ? {} : { relations })} />
+      <RetryBar />
       <div className="standing-grid">
         <PipelineMap tasks={tasks} now={now} onPick={toggle} {...(relations === undefined ? {} : { relations })} />
         <WaitingList tasks={tasks} now={now} relations={relations} />

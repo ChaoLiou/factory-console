@@ -44,6 +44,7 @@ interface Fake {
   relations?: Record<number, RawRelations | Error>;
   listPulls?: ReadSource["listPulls"];
   listSpecFiles?: ReadSource["listSpecFiles"];
+  timelineDelayMs?: number;
 }
 
 function fakeReader(f: Fake = {}): ReadSource {
@@ -68,7 +69,10 @@ function fakeReader(f: Fake = {}): ReadSource {
         specs.forEach((_, i) => onProgress?.(i + 1, specs.length));
         return specs;
       }),
-    getTimeline: async () => [],
+    getTimeline: async () => {
+      if (f.timelineDelayMs) await new Promise((r) => setTimeout(r, f.timelineDelayMs));
+      return [];
+    },
     getRelations: async (n: number) => {
       const r = (f.relations ?? {})[n] ?? none;
       if (r instanceof Error) throw r;
@@ -535,10 +539,10 @@ describe("GET /api/load：內容跟既有三條路由一樣", () => {
 
 describe("GET /api/load：seed-fail（預覽造失敗）", () => {
   const MSG = "預覽模擬的讀取失敗";
-  const get = async (source: "seed" | "github", query: string): Promise<LoadEvent[]> => {
+  const get = async (source: "seed" | "github", query: string, timelineDelayMs?: number): Promise<LoadEvent[]> => {
     const app = new Hono();
     registerLoadRoutes(app, {
-      reader: fakeReader(),
+      reader: fakeReader({ timelineDelayMs }),
       line: { table, account: "seed-owner", dispatchRecords: () => ({}), traces: () => ({ get: () => [] }) },
       consoleInfo: () => ({ repo: "a/b", has_credential: false, source, now: "2026-02-01T00:00:00Z", started_at: "2026-02-01T00:00:00Z" }),
       source,
@@ -587,6 +591,23 @@ describe("GET /api/load：seed-fail（預覽造失敗）", () => {
       expect(evs.some((e) => e.type === "relations")).toBe(false);
       expect(idx(evs, "ready")).toBeGreaterThan(-1);
     }
+  });
+
+  it("seed 模式 seed-fail=relations、relations-once：模擬的失敗不會變成沒處理的 rejection（會讓 server 結束）", async () => {
+    const seen: unknown[] = [];
+    const on = (e: unknown): void => {
+      seen.push(e);
+    };
+    process.on("unhandledRejection", on);
+    try {
+      for (const q of ["?seed-fail=relations", "?seed-fail=relations-once"]) {
+        await get("seed", q, 20);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      process.off("unhandledRejection", on);
+    }
+    expect(seen).toEqual([]);
   });
 
   it("github 模式帶 relations、relations-once：被忽略，relations 照讀", async () => {

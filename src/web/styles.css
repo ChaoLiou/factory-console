@@ -3029,6 +3029,23 @@ svg.tabler-icon {
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
+/* 關聯讀失敗的提示列，一頁一顆。照 specs/relations-retry-credential/ui/a-page-strip.html。 */
+.retry-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--warn);
+  border-left-width: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.retry-bar span {
+  flex: 1;
+  min-width: 0;
+}
+
 /* 首頁最上面的「沒有憑證」標示。照 specs/relations-retry-credential/ui/a-page-strip.html。 */
 .cred-banner {
   min-width: 0;
