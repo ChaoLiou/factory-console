@@ -22,16 +22,18 @@
   - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.5, 6.1_
   - _Boundary: 卡片字與名詞表_
 
-- [ ] 3. 重試按鈕
-- [ ] 3.1 重讀入口與提示列元件
+- [x] 3. 重試按鈕
+- [x] 3.1 重讀入口與提示列元件
   - `useRelationsFollowPoll` 回傳 `{ state, retry }`，`retry` 是 `RelationsRetry`（`failed`、`retrying`、`retry()`）；新增 `RelationsRetryContext.ts` 與 `RetryBar.tsx`；`App.tsx` 放 provider，並改用新的回傳
   - 可觀察完成狀態：測試：failed 且有憑證時 `RetryBar` 有一顆按鈕；`no-credential`、`ok`、沒有 context 時不畫；按下去 `/api/relations` 多一次請求，進行中按鈕停用且寫「重讀中」，連按兩次只有一次請求；成功後提示列與卡片的失敗字都消失；再失敗時提示列留著；測試裡數請求，畫面開著一段時間 `/api/relations` 次數不增加
+  - _偏離原計畫：規格把 `RetryBar.tsx` 放在 `src/web/relations/`，但 `Home.test.tsx` 的「新檔案沒有 <button>」掃那個目錄的原始碼（不分大小寫，連 `<Button` 也中）。不放寬檢查，改放 `src/web/retry/RetryBar.tsx`；`RelationsRetryContext.ts` 仍在 `relations/`，測試仍在 `relations/RetryBar.test.tsx`。_
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9_
   - _Boundary: 重試按鈕_
-- [ ] 3.2 放進每一頁
+- [x] 3.2 放進每一頁
   - `Home`（`PipelineMap` 上方）、`History`、`MobileLine`、`MobileDone`、`MobileSpec` 放 `RetryBar`；樣式 `.retry-bar` 沿用 `.load-gap` 的外形
   - 可觀察完成狀態：測試：這五個頁面在 failed 且有憑證時各有一顆 `RetryBar`，不在任何 `a` 底下；`ok` 時一顆都沒有
   - 驗證站證據：預覽 `?seed-fail=relations-once` 開首頁，錄到提示列出現、按重試、卡片字換掉、提示列消失；`?seed-fail=relations` 錄到按了仍是失敗；手機寬度與歷史頁各截一張
+  - _偏離原計畫：`MobileDone` 畫的就是 `History`，`RetryBar` 已在 `History` 裡；`MobileDone` 自己不再放一顆，不然同一頁兩顆。_
   - _Requirements: 3.1, 3.7, 3.8_
   - _Boundary: 重試按鈕_
 

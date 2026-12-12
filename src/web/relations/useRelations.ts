@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Relations, RelationsResponse } from "../../shared/model.ts";
+import type { RelationsRetry } from "./RelationsRetryContext.ts";
 
 // loading：請求還沒回來。loaded：回來了，status 是最上層的。
 // failed：整個請求失敗（網路、502、回應讀不懂），每一筆都當 unreadable。
@@ -69,8 +70,18 @@ export function useRelations(enabled: boolean): RelationsState {
 
 // 首頁每次自動重讀成功（stamp 換了），關係也跟著重讀一次，換掉打開頁面時那一份。
 // 重讀失敗就留著手上那一份，不降成讀不到。見 specs/blocked-by-who/design.md 的「輪詢更新任務」。
-export function useRelationsFollowPoll(base: RelationsState, stamp: string | null): RelationsState {
+// 回傳 retry：廠主按重試時重讀一次。成功換掉手上那一份，失敗留著現在的狀態。進行中再按不重送。
+export function useRelationsFollowPoll(base: RelationsState, stamp: string | null): { state: RelationsState; retry: RelationsRetry } {
   const [latest, setLatest] = useState<RelationsState | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (stamp === null) return;
     let alive = true;
@@ -81,7 +92,19 @@ export function useRelationsFollowPoll(base: RelationsState, stamp: string | nul
       alive = false;
     };
   }, [stamp]);
-  return latest ?? base;
+  const retry = useCallback((): void => {
+    if (busy.current) return;
+    busy.current = true;
+    setRetrying(true);
+    void loadRelations().then((s) => {
+      busy.current = false;
+      if (!mounted.current) return;
+      if (s.phase === "loaded") setLatest(s);
+      setRetrying(false);
+    });
+  }, []);
+  const state = latest ?? base;
+  return { state, retry: { failed: state.phase === "failed", retrying, retry } };
 }
 
 // 取某一筆任務的關係。整個請求失敗，或最上層 ok 卻沒有這一筆，都是 unreadable。
