@@ -1,13 +1,13 @@
 # 實作任務 — wont-do-box
 
-- [ ] 1. 事件與路由
-- [ ] 1.1 `writer.closeTask`
+- [x] 1. 事件與路由
+- [x] 1.1 `writer.closeTask`
   - 在 `src/server/events/writer.ts` 加 `closeTask(ctx, { issue })`：先讀這一筆，已關掉回失敗；沒關才 PATCH `state: "closed"`、`state_reason: "not_planned"`。不動標籤
   - 開頭註解的事件數與 `writer.test.ts` 的「十個」改十一
   - 可觀察完成狀態：`writer.test.ts` 看得到 PATCH 的內容只有 `state` 與 `state_reason`；已關掉的任務不送 PATCH；匯出的事件函式數是十一個
   - _Requirements: 2.1_
   - _Boundary: 事件與路由_
-- [ ] 1.2 兩個路由
+- [x] 1.2 兩個路由
   - 在 `src/server/routes/actions.ts` 加 `POST /api/tasks/:number/close` 與 `POST /api/tasks/:number/retriage`，兩個都進 `ACTION_ROUTES`
   - 兩個都用 `freshTask`，現在的狀態標籤不是剛好 `["fac-wont-do"]` 就拒絕
   - `retriage`：`reason` 去掉空白後有字才先 `postComment`，留言失敗不換標籤；然後 `swapStatusLabel` 把 `fac-wont-do` 換成 `fac-triage`
