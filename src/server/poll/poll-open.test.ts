@@ -187,11 +187,11 @@ describe("GET /api/poll?open=", () => {
     for (const t of withMerged) expect(got.tasks.find((x) => x.number === t.number)).toEqual(t);
   });
 
-  it("沒帶 open：仍讀全部，回應與改動前相同（含已關的瘦版本）", async () => {
-    const { seed, closed } = await pick();
+  it("沒帶 open：等於空的 open，只讀開著的，沒有過渡的讀全部", async () => {
+    const { seed } = await pick();
     const body = (await poll(seed, "")).body as PollResponse;
-    expect(body.tasks.some((t) => t.state === "closed")).toBe(true);
-    expect(body.tasks.length).toBeGreaterThanOrEqual(closed.length);
+    expect(body.tasks.length).toBeGreaterThan(0);
+    expect(body.tasks.every((t) => t.state === "open")).toBe(true);
     expect(body.gone ?? []).toEqual([]);
   });
 
