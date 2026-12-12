@@ -12,9 +12,24 @@ const contract = JSON.parse(readFileSync(join(ROOT, ".factory", "contract.json")
 
 describe(".factory/contract.json：讀取畫面", () => {
   it("up_command 在 seed 模式帶 40 毫秒的延遲", () => {
-    expect(contract.preview.up_command).toBe(
-      "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
-    );
+    expect(contract.preview.up_command.endsWith("CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start")).toBe(true);
+  });
+
+  it("up_command 先建一般版，再用樣本快照建展示版並放進 dist/showcase，最後才起 server", () => {
+    const steps = contract.preview.up_command.split(" && ");
+    const at = (s: string) => steps.findIndex((x) => x.startsWith(s));
+    expect(at("npm ci")).toBe(0);
+    expect(at("npm run build")).toBeGreaterThan(at("npm ci"));
+    expect(at("npm run showcase:seed")).toBeGreaterThan(at("npm run build"));
+    expect(at("npm run build:showcase")).toBeGreaterThan(at("npm run showcase:seed"));
+    expect(at("cp -r .factory/tmp/showcase-seed/. dist/showcase/")).toBeGreaterThan(at("npm run build:showcase"));
+    expect(at("CONSOLE_SOURCE=seed")).toBe(steps.length - 1);
+  });
+
+  it("有一條展示版的情境，網址在 preview.address 底下的 /showcase/，來自 showcase-snapshot", () => {
+    const s = contract.preview.scenarios.find((x) => x.name === "展示版");
+    expect(s?.from).toBe("specs/showcase-snapshot/");
+    expect(s?.how).toContain("http://127.0.0.1:4870/showcase/");
   });
 
   it("allowance 有 .loading-screen，而且每一項都有理由", () => {

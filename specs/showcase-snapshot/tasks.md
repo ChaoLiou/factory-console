@@ -38,6 +38,7 @@
   - _偏離原計畫：design 第 5 節寫 `base` 設為 repo 子路徑。實際用相對路徑 `./`：放在 Pages 的 repo 子路徑或本機任何目錄都找得到資產與快照，驗證站不用把預覽掛在固定子路徑。_
   - _偏離原計畫：快照時間放在 `TopBar.tsx`（每一頁同一條頂端），不在 `App.tsx`；`App.tsx` 沒改，不起計時器是在 `usePoll`、`useBellFeed`、`useGateWatch` 三個 hook 裡檢查旗標。快照時間存在 `snapshotTime.ts`，shim 與 `SnapshotTime.tsx` 都從那裡讀，這樣不帶旗標的建置不會把 shim 帶進來。_
   - _偏離原計畫：`main.tsx` 的動態載入直接寫 `import.meta.env.VITE_SHOWCASE === "1"`，不用 `SHOWCASE`，並在 `vite.config.ts` 用 `define` 把它內聯成字面值。跨模組的常數折不掉，shim 的 chunk 會留在一般建置裡。_
+  - _偏離原計畫（退回一輪，併入 #1049）：預覽要看得到展示版，design 沒寫。改了三處。一，`.factory/contract.json` 的 `preview.up_command` 在 `npm run build` 後接 `npm run showcase:seed`、`npm run build:showcase`，再把 `.factory/tmp/showcase-seed/` 複製進 `dist/showcase/`（建置 `emptyOutDir` 會清掉輸出目錄，所以快照要建完才放），最後才起 seed server。二，server 在 seed 模式把 `dist/showcase` 掛在同一個位址的 `/showcase/` 底下（`createApp` 的 `showcaseRoot`，`/showcase` 轉到 `/showcase/`）；github 模式不送，生產行為不變。驗證站只連得到 `preview.address`，另開埠連不到，所以不另起一個靜態 server。三，`scenarios` 加一條「展示版」。_
 - [x] 3.2 拿掉所有動作控制項
   - design 第 5 節列的元件在 `SHOWCASE` 為真時回傳 `null`：核准、退回、貼標籤、派工、重新整理、開任務、合併、審查按鈕
   - 可觀察完成狀態：以 `VITE_SHOWCASE=1` 渲染每一個列出的元件，斷言輸出為空；用 grep 式測試確認 `src/web/` 沒有第 5 節以外、直接發 `POST` 的元件漏掉旗標檢查
