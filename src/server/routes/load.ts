@@ -3,6 +3,7 @@ import type { Box, Console, LoadEvent, LoadKey, RelationsResponse, Task } from "
 import { deriveSeverity } from "../../shared/severity.ts";
 import type { Source } from "../config.ts";
 import type { TraceIndex } from "../local/traces.ts";
+import { slimClosed } from "../poll/slim.ts";
 import type { OnProgress, ReadSource, SpecFile } from "../source/types.ts";
 import { assembleTasks, readRelations, readTimelines, type LineContext } from "./read.ts";
 
@@ -178,7 +179,7 @@ export function registerLoadRoutes(
       // ready 送出時兩類都已結束：ready 本身就是用成功的那幾類組的那一次，不再組。
       const bothSettled = late.specs !== undefined && late.traces !== undefined;
       try {
-        const tasks = filterBoard(assembleTasks(issues, timelines, pulls, readySpecs, line, readyTraces), board);
+        const tasks = slimClosed(filterBoard(assembleTasks(issues, timelines, pulls, readySpecs, line, readyTraces), board));
         emit({ type: "ready", info, tasks });
       } catch (e) {
         emit({ type: "fail", key: "tasks", reason: message(e) });
@@ -194,9 +195,11 @@ export function registerLoadRoutes(
               try {
                 emit({
                   type: "tasks",
-                  tasks: filterBoard(
-                    assembleTasks(issues, timelines, pulls, s.ok ? s.v : [], line, t.ok ? t.v : noTraces),
-                    board,
+                  tasks: slimClosed(
+                    filterBoard(
+                      assembleTasks(issues, timelines, pulls, s.ok ? s.v : [], line, t.ok ? t.v : noTraces),
+                      board,
+                    ),
                   ),
                 });
               } catch (e) {
