@@ -1,0 +1,344 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { scanDir } from "../check-secrets.mjs";
+import { FIXED_PATHS, isDenied, reasonFor, SECRET_PATTERN, FIELD_PATTERNS } from "./allowlist.mjs";
+import { filterValue, REMOVED } from "./filter.mjs";
+import { runSnapshot, takeSnapshot, writeSnapshot, sameContent } from "./snapshot.mjs";
+import { scanSnapshot, describeHits } from "./scan.mjs";
+
+const dirs = [];
+function tmp() {
+  const d = mkdtempSync(join(tmpdir(), "showcase-"));
+  dirs.push(d);
+  return d;
+}
+afterEach(() => {
+  while (dirs.length) rmSync(dirs.pop(), { recursive: true, force: true });
+});
+
+const CTX = { home: "/home/alice", user: "alice", factory: "/home/alice/orca/factory-console" };
+const BASE = "http://127.0.0.1:4870";
+
+// 假的控制台：每支 API 回一個預設內容。calls 記每一次請求。
+function fakeConsole({ tasks = [{ number: 1, state: "open" }], specs = [{ name: "alpha" }], override = {}, fail = {} } = {}) {
+  const calls = [];
+  const body = {
+    "/api/tasks": { tasks },
+    "/api/specs": { specs },
+    ...Object.fromEntries(tasks.map((t) => [`/api/tasks/${t.number}`, { number: t.number, title: `t${t.number}`, body: "x" }])),
+    ...Object.fromEntries(tasks.filter((t) => t.state === "open").map((t) => [`/api/tasks/${t.number}/containers`, { status: "ok", containers: [] }])),
+    ...Object.fromEntries(specs.map((s) => [`/api/specs/${s.name}`, { name: s.name }])),
+    ...override,
+  };
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    calls.push({ host: u.hostname, method: init.method ?? "GET", path: u.pathname, headers: init.headers ?? {} });
+    const status = fail[u.pathname];
+    if (status) return new Response("boom", { status });
+    const b = body[u.pathname] ?? { ok: true, path: u.pathname };
+    const etag = `"${u.pathname}-v1"`;
+    if (init.headers?.["If-None-Match"] === etag) return new Response(null, { status: 304 });
+    return new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json", etag } });
+  };
+  return { fetch, calls };
+}
+
+describe("allowlist", () => {
+  it("settings、證據、diff、health 不收，每一項有理由", () => {
+    for (const p of ["/api/settings", "/api/pulls/3/evidence/a.png", "/api/pulls/3/diff", "/api/health"]) {
+      expect(isDenied(p)).toBe(true);
+      expect(reasonFor(p)).toMatch(/\S/);
+    }
+    expect(isDenied("/api/load")).toBe(false);
+  });
+
+  it("固定清單裡沒有被拒的路徑，也沒有 POST 的路徑", () => {
+    for (const p of FIXED_PATHS) {
+      expect(isDenied(p)).toBe(false);
+    }
+    expect(FIXED_PATHS).toContain("/api/dispatch");
+    expect(FIXED_PATHS).toContain("/api/usage");
+  });
+
+  it("機密樣式與 check-secrets 的 PATTERN 認同一組字串", () => {
+    const d = tmp();
+    for (const s of ["ghp_abc123", "gho_abc123", "ghu_abc123", "ghs_abc123", "ghr_abc123", "github_pat_abc123", "plain text"]) {
+      writeFileSync(join(d, "f.txt"), s);
+      expect(SECRET_PATTERN.test(s)).toBe(scanDir(d).length > 0);
+      SECRET_PATTERN.lastIndex = 0;
+    }
+    expect(FIELD_PATTERNS.length).toBeGreaterThan(1);
+  });
+});
+
+describe("filter", () => {
+  it("路徑改成 <home>、<factory>、<worktree>，帳號改成 <user>", () => {
+    const { value } = filterValue(
+      {
+        a: "/home/alice/orca/factory-console/.worktrees/task-9/src/x.ts",
+        b: "/home/alice/orca/factory-console/docs/a.md",
+        c: "/home/alice/.config/x",
+        d: "owner alice did it",
+        e: "/home/bob/other",
+      },
+      "/api/x",
+      CTX,
+    );
+    expect(value.a).toBe("<worktree>/src/x.ts");
+    expect(value.b).toBe("<factory>/docs/a.md");
+    expect(value.c).toBe("<home>/.config/x");
+    expect(value.d).toBe("owner <user> did it");
+    expect(value.e).toBe("<home>/other");
+    expect(JSON.stringify(value)).not.toContain("/home/alice");
+  });
+
+  it("本機位址改成 <local>", () => {
+    const { value } = filterValue({ u: "see http://127.0.0.1:4870/api/x and localhost:3000" }, "/api/x", CTX);
+    expect(value.u).toBe("see <local>/api/x and <local>");
+  });
+
+  it("ghp_ 開頭的欄位整個換成 Removed，並列在 removed", () => {
+    const { value, removed } = filterValue({ ok: "fine", log: { lines: [{ text: "token ghp_abcDEF0123456789 here" }] } }, "/api/tasks/5/containers", CTX);
+    expect(value.ok).toBe("fine");
+    expect(value.log.lines[0].text).toEqual(REMOVED);
+    expect(removed).toEqual(["/api/tasks/5/containers#log.lines[0].text"]);
+    expect(JSON.stringify(value)).not.toContain("ghp_");
+  });
+
+  it("Authorization 標頭、Bearer、私鑰也被換掉", () => {
+    const { value, removed } = filterValue(
+      { a: "Authorization: token abc", b: "Bearer abcdefghijklmnopqrstuvwxyz0123", c: "-----BEGIN RSA PRIVATE KEY-----", d: "ok" },
+      "/api/x",
+      CTX,
+    );
+    expect(value.a).toEqual(REMOVED);
+    expect(value.b).toEqual(REMOVED);
+    expect(value.c).toEqual(REMOVED);
+    expect(value.d).toBe("ok");
+    expect(removed).toHaveLength(3);
+  });
+
+  it("不是字串的欄位原樣放行", () => {
+    const { value, removed } = filterValue({ n: 3, b: true, z: null, arr: [1, 2] }, "/api/x", CTX);
+    expect(value).toEqual({ n: 3, b: true, z: null, arr: [1, 2] });
+    expect(removed).toEqual([]);
+  });
+});
+
+describe("takeSnapshot", () => {
+  it("只對 127.0.0.1 發 GET，不呼叫被拒的路徑", async () => {
+    const c = fakeConsole();
+    await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX });
+    expect(c.calls.length).toBeGreaterThan(10);
+    for (const call of c.calls) {
+      expect(call.host).toBe("127.0.0.1");
+      expect(call.method).toBe("GET");
+      expect(isDenied(call.path)).toBe(false);
+    }
+  });
+
+  it("目標主機不是 127.0.0.1 就中止，一個請求也不發", async () => {
+    const c = fakeConsole();
+    await expect(takeSnapshot({ base: "http://example.com:4870", fetch: c.fetch, ctx: CTX })).rejects.toThrow(/127\.0\.0\.1/);
+    await expect(takeSnapshot({ base: "http://localhost:4870", fetch: c.fetch, ctx: CTX })).rejects.toThrow();
+    expect(c.calls).toHaveLength(0);
+  });
+
+  it("任務詳情與規格各自一支；容器只讀開著的任務", async () => {
+    const c = fakeConsole({ tasks: [{ number: 1, state: "open" }, { number: 2, state: "closed" }], specs: [{ name: "a" }, { name: "b" }] });
+    const r = await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX });
+    const paths = [...r.files.keys()];
+    expect(paths).toContain("/api/tasks/1");
+    expect(paths).toContain("/api/tasks/2");
+    expect(paths).toContain("/api/tasks/1/containers");
+    expect(paths).not.toContain("/api/tasks/2/containers");
+    expect(paths).toContain("/api/specs/a");
+    expect(paths).toContain("/api/specs/b");
+    expect(paths).not.toContain("/api/settings");
+  });
+
+  it("帶 If-None-Match，收到 304 沿用上次的內容", async () => {
+    const c = fakeConsole();
+    const first = await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX });
+    c.calls.length = 0;
+    const second = await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, cache: first.cache });
+    expect(c.calls.every((x) => x.headers["If-None-Match"])).toBe(true);
+    expect([...second.files.keys()].sort()).toEqual([...first.files.keys()].sort());
+    expect(second.files.get("/api/tasks")).toEqual(first.files.get("/api/tasks"));
+  });
+
+  it("一支回 500 就整輪丟錯", async () => {
+    const c = fakeConsole({ fail: { "/api/usage": 500 } });
+    await expect(takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX })).rejects.toThrow(/\/api\/usage/);
+  });
+
+  it("/api/load 一行一個事件：每行過濾，寫回同樣的格式", async () => {
+    const c = fakeConsole();
+    const inner = c.fetch;
+    const fetch = async (url, init) => {
+      if (new URL(url).pathname === "/api/load") {
+        const lines = [{ type: "run", key: "a" }, { type: "done", note: "ghp_abcDEF0123456789", path: "/home/alice/x" }];
+        return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200 });
+      }
+      return inner(url, init);
+    };
+    const out = join(tmp(), "out");
+    const r = await runSnapshot({ base: BASE, fetch, ctx: CTX, outDir: out });
+    expect(r.status).toBe("changed");
+    expect(r.manifest.removed).toContain("/api/load#[1].note");
+    const text = readFileSync(join(out, "api", r.manifest.files["/api/load"].file), "utf8");
+    const rows = text.split("\n").map((l) => JSON.parse(l));
+    expect(rows).toHaveLength(2);
+    expect(rows[1].note).toEqual(REMOVED);
+    expect(rows[1].path).toBe("<home>/x");
+  });
+
+  it("不是 JSON 也丟錯", async () => {
+    const fetch = async () => new Response("<html>", { status: 200 });
+    await expect(takeSnapshot({ base: BASE, fetch, ctx: CTX })).rejects.toThrow();
+  });
+
+  it("任務全開著時，容器讀到預算用完為止，總請求數仍不超過 N + 40", async () => {
+    const N = 120;
+    const tasks = Array.from({ length: N }, (_, i) => ({ number: i + 1, state: "open", place: { state: i === 0 ? "running" : "queued" } }));
+    const c = fakeConsole({ tasks, specs: [{ name: "a" }] });
+    const r = await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX });
+    expect(c.calls.length).toBeLessThanOrEqual(N + 40);
+    expect(r.skippedContainers).toBeGreaterThan(0);
+    // 跑中的先讀，其餘編號大的先讀。
+    expect(r.files.has("/api/tasks/1/containers")).toBe(true);
+    expect(r.files.has(`/api/tasks/${N}/containers`)).toBe(true);
+    expect(r.files.has("/api/tasks/2/containers")).toBe(false);
+  });
+
+  it("請求數不超過 N + 40", async () => {
+    const N = 60;
+    const tasks = Array.from({ length: N }, (_, i) => ({ number: i + 1, state: i < 8 ? "open" : "closed" }));
+    const c = fakeConsole({ tasks, specs: Array.from({ length: 6 }, (_, i) => ({ name: `s${i}` })) });
+    const r = await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX });
+    expect(r.requests).toBe(c.calls.length);
+    expect(c.calls.length).toBeLessThanOrEqual(N + 40);
+  });
+});
+
+describe("writeSnapshot 與 runSnapshot", () => {
+  it("寫出 manifest 與每支 API 一個檔，sha256 對得上", async () => {
+    const c = fakeConsole();
+    const r = await takeSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX });
+    const out = join(tmp(), "out");
+    const manifest = writeSnapshot(r, out, { now: () => "2026-12-12T00:00:00.000Z" });
+    const onDisk = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+    expect(onDisk).toEqual(manifest);
+    expect(onDisk.version).toBe(1);
+    expect(onDisk.generated_at).toBe("2026-12-12T00:00:00.000Z");
+    const entry = onDisk.files["/api/tasks/1"];
+    expect(existsSync(join(out, "api", entry.file))).toBe(true);
+    expect(entry.file).not.toContain("/");
+    expect(entry.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(readdirSync(join(out, "api")).length).toBe(Object.keys(onDisk.files).length);
+  });
+
+  it("一支 API 回 500 時輸出目錄沒有被寫入", async () => {
+    const c = fakeConsole({ fail: { "/api/version": 500 } });
+    const out = join(tmp(), "out");
+    await expect(runSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, outDir: out })).rejects.toThrow();
+    expect(existsSync(out)).toBe(false);
+
+    // 已經有上一份的時候，上一份原封不動。
+    mkdirSync(out);
+    writeFileSync(join(out, "keep.txt"), "old");
+    await expect(runSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, outDir: out })).rejects.toThrow();
+    expect(readFileSync(join(out, "keep.txt"), "utf8")).toBe("old");
+  });
+
+  it("兩輪相同輸入，第二輪回報沒變；generated_at 不參與", async () => {
+    const c = fakeConsole();
+    const out = join(tmp(), "out");
+    const first = await runSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, outDir: out, now: () => "2026-12-12T00:00:00.000Z" });
+    expect(first.status).toBe("changed");
+    const second = await runSnapshot({
+      base: BASE,
+      fetch: c.fetch,
+      ctx: CTX,
+      outDir: out,
+      previous: first.manifest,
+      cache: first.cache,
+      now: () => "2026-12-12T00:15:00.000Z",
+    });
+    expect(second.status).toBe("unchanged");
+    expect(second.manifest.generated_at).not.toBe(first.manifest.generated_at);
+    expect(sameContent(first.manifest, second.manifest)).toBe(true);
+  });
+
+  it("內容變了就回報 changed", async () => {
+    const a = fakeConsole();
+    const out = join(tmp(), "out");
+    const first = await runSnapshot({ base: BASE, fetch: a.fetch, ctx: CTX, outDir: out });
+    const b = fakeConsole({ override: { "/api/version": { v: 2 } } });
+    const second = await runSnapshot({ base: BASE, fetch: b.fetch, ctx: CTX, outDir: out, previous: first.manifest });
+    expect(second.status).toBe("changed");
+  });
+
+  it("欄位級過濾：塞 ghp_ 的欄位被換掉並列在 manifest.removed", async () => {
+    const c = fakeConsole({ override: { "/api/tasks/1": { number: 1, body: "secret ghp_abcDEF0123456789" } } });
+    const out = join(tmp(), "out");
+    const r = await runSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, outDir: out });
+    expect(r.status).toBe("changed");
+    expect(r.manifest.removed).toEqual(["/api/tasks/1#body"]);
+    const file = readFileSync(join(out, "api", r.manifest.files["/api/tasks/1"].file), "utf8");
+    expect(JSON.parse(file).body).toEqual(REMOVED);
+  });
+
+  it("整份掃描命中時回傳失敗，輸出目錄被清掉，日誌文字不含命中的字串", async () => {
+    // 欄位名稱不被欄位級過濾看到，只剩整份掃描這道網。
+    const secret = "ghp_abcDEF0123456789";
+    const c = fakeConsole({ override: { "/api/version": { [secret]: 1 } } });
+    const out = join(tmp(), "out");
+    const r = await runSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, outDir: out });
+    expect(r.status).toBe("scan-hit");
+    expect(r.log.join("\n")).not.toContain(secret);
+    expect(r.log.join("\n")).toContain("ghp_");
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("首頁讀的三個檔（load、poll、tasks）小於寫死的上限", async () => {
+    // 以 seed/ 的任務數與內文當規模：每一筆任務放進 load、poll、tasks。
+    const seed = JSON.parse(readFileSync("seed/issues.json", "utf8")).issues;
+    const tasks = seed.map((i) => ({ number: i.number, title: i.title, body: i.body ?? "", state: i.state, status_labels: i.labels }));
+    const c = fakeConsole({ tasks: tasks.map((t) => ({ number: t.number, state: t.state })), override: {
+      "/api/tasks": { tasks },
+      "/api/load": { tasks: tasks.map((t) => ({ number: t.number, title: t.title })) },
+      "/api/poll": { tasks: tasks.map((t) => ({ number: t.number, status_labels: t.status_labels })) },
+    } });
+    const out = join(tmp(), "out");
+    const r = await runSnapshot({ base: BASE, fetch: c.fetch, ctx: CTX, outDir: out });
+    const LIMIT = 1_000_000; // 首頁三個檔合計 1 MB。
+    let total = 0;
+    for (const p of ["/api/load", "/api/poll", "/api/tasks"]) {
+      total += readFileSync(join(out, "api", r.manifest.files[p].file)).length;
+    }
+    expect(total).toBeLessThan(LIMIT);
+  });
+});
+
+describe("scan", () => {
+  it("乾淨的目錄 ok", () => {
+    const d = tmp();
+    writeFileSync(join(d, "a.json"), "{}");
+    expect(scanSnapshot(d).ok).toBe(true);
+  });
+
+  it("命中時 ok 為 false，只描述前綴與相對路徑", () => {
+    const d = tmp();
+    mkdirSync(join(d, "api"));
+    writeFileSync(join(d, "api", "a.json"), '{"x":"ghp_abcDEF0123456789"}');
+    const r = scanSnapshot(d);
+    expect(r.ok).toBe(false);
+    const text = describeHits(r.hits, d).join("\n");
+    expect(text).toContain("ghp_");
+    expect(text).toContain("api/a.json");
+    expect(text).not.toContain("abcDEF");
+  });
+});
