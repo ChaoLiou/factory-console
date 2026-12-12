@@ -18,8 +18,8 @@
   - _Requirements: 1.1, 1.3, 1.4, 1.6, 4.2_
   - _Boundary: 展示版伺服器與起法_
 
-- [ ] 2. 合約宣告
-- [ ] 2.1 改 `.factory/contract.json` 的 `preview.up_command` 與 `preview.scenarios`
+- [x] 2. 合約宣告
+- [x] 2.1 改 `.factory/contract.json` 的 `preview.up_command` 與 `preview.scenarios`
   - 改 `contract.json` 的 `preview.scenarios`：這一筆的任務內文要寫明這句，實作站才准改那一份
   - `up_command` 在 `npm run build` 之後、`npm start` 之前加 `node scripts/showcase/start.mjs`，用 `&&` 串
   - `scenarios` 加一條「展示版」：位址 `http://127.0.0.1:4871/`，列出產線地圖、站的抽屜、任務頁、動作紀錄頁與頂端列快照時間，`from` 是 `specs/showcase-preview/`

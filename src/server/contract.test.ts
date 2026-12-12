@@ -11,10 +11,18 @@ const contract = JSON.parse(readFileSync(join(ROOT, ".factory", "contract.json")
 };
 
 describe(".factory/contract.json：讀取畫面", () => {
-  it("up_command 在 seed 模式帶 40 毫秒的延遲", () => {
+  it("up_command 在 seed 模式帶 40 毫秒的延遲，build 之後、start 之前起展示版", () => {
     expect(contract.preview.up_command).toBe(
-      "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
+      "npm ci && npm run build && node scripts/showcase/start.mjs && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
     );
+  });
+
+  it("展示版：address 與 ready_check 不動，有一條 4871 的情境", () => {
+    const p = contract.preview as unknown as { address: string };
+    expect(p.address).toBe("http://127.0.0.1:4870");
+    const s = contract.preview.scenarios.filter((x) => x.from === "specs/showcase-preview/");
+    expect(s).toHaveLength(1);
+    expect(s[0].how).toContain("http://127.0.0.1:4871/");
   });
 
   it("allowance 有 .loading-screen，而且每一項都有理由", () => {

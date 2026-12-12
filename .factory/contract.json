@@ -3,7 +3,7 @@
   "product_form": "web",
   "design": { "system": "docs/design-system.md" },
   "preview": {
-    "up_command": "npm ci && npm run build && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
+    "up_command": "npm ci && npm run build && node scripts/showcase/start.mjs && CONSOLE_SOURCE=seed CONSOLE_SEED_DELAY_MS=40 npm start",
     "address": "http://127.0.0.1:4870",
     "ready_timeout_seconds": 600,
     "scenarios": [
@@ -74,7 +74,8 @@
       {"name": "用量變化：派工紀錄讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=fail-dispatch", "from": "specs/usage-timeline/"},
       {"name": "用量變化：設定歷史讀取失敗", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=fail-changes", "from": "specs/usage-timeline/"},
       {"name": "用量變化：樣本太少", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=few-samples", "from": "specs/usage-timeline/"},
-      {"name": "用量變化：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=extreme", "from": "specs/usage-timeline/"}
+      {"name": "用量變化：極端量", "how": "seed 模式，開 #/usage，網址加 ?seed-timeline=extreme", "from": "specs/usage-timeline/"},
+      {"name": "展示版", "how": "開 http://127.0.0.1:4871/（不是 4870）。看產線地圖、站的抽屜、任務頁、動作紀錄頁：每個畫面頂端列都有快照時間，而且都沒有動作控制項", "from": "specs/showcase-preview/"}
     ]
   },
   "seed": {
