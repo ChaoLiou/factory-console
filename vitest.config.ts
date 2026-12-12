@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config";
 
+// 顯示用本地時區，測試固定成 UTC，結果不隨機器變。
+process.env.TZ = "UTC";
+
 export default defineConfig({
   test: {
     environment: "node",

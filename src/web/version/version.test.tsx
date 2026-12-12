@@ -11,7 +11,7 @@ const v = (c: string): VersionInfo => ({ commit: c.repeat(40), merged_at: "2026-
 const NONE: VersionInfo = { commit: null };
 
 describe("versionLabel", () => {
-  it("輸出 MM-DD HH:mm（UTC，與 formatClock 同一套規則）", () => {
+  it("輸出 MM-DD HH:mm（本地時區，與 formatClock 同一套規則）", () => {
     expect(versionLabel("2026-12-10T08:05:59.000Z")).toBe("12-10 08:05");
     expect(versionLabel("2026-01-02T23:59:00+08:00")).toBe("01-02 15:59");
   });

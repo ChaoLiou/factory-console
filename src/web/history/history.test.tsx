@@ -140,7 +140,7 @@ describe("脈絡表與時間線欄", () => {
     expect(all[0]!.querySelector('a[href="#/task/40"]')).not.toBeNull();
   });
 
-  it("標題列：幾筆主任務、幾筆子任務、日期範圍（UTC 日期）", async () => {
+  it("標題列：幾筆主任務、幾筆子任務、日期範圍（本地日期）", async () => {
     const host = await mount();
     const s = detailsOf(host, 10).querySelector("summary")!.textContent!;
     expect(s).toContain("2 筆主任務");
